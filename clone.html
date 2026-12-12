@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#22153a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>House Horde: Clone</title>
 <meta name="claude:search" content="Clone, a play style of House Horde, the family crowd-shooter. Fire emoji family members up a living-room path, steer them around toy blocks and sofa cushions, send them through sliding clone gates that multiply each runner once, and knock down two laundry forts before the dust bunnies and sock monsters reach your line. Buddy the white dog is the charged-up champion. Phone mode shows one lane; TV mode is a full-screen split screen for 1 to 4 players.">
 <style>
@@ -71,6 +77,16 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 @media(max-width:430px){body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}.top{align-items:center;padding:6px 10px;gap:6px}h1{font-size:24px}.top p,.note{display:none}.seg{padding:3px}.seg button{padding:6px 12px}.wrap{flex:1;min-height:0;padding:0}.stage{border-radius:0;padding:0;width:100%;height:100%;box-shadow:none}.screen{border-radius:0}.hud{padding-top:8px}.ctl{padding-bottom:max(12px,env(safe-area-inset-bottom))}.tv .stage{min-width:0;border-radius:0}.tv .screen{border-radius:0}}
 @media(prefers-reduced-motion:reduce){.champ.ready{animation:none}}
 </style>
+<style>
+/* no phone frame, description or note: the game fills the whole screen, like the main game's hosted copy */
+body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.top{align-items:center;padding:calc(4px + env(safe-area-inset-top)) 12px 4px;gap:6px}.top h1{font-size:22px}.top p,.note{display:none}
+.wrap{flex:1;min-height:0;padding:0 0 env(safe-area-inset-bottom)}
+.stage{border-radius:0;padding:0;height:100%;box-shadow:none;width:min(100%,520px)}.screen{border-radius:0}
+.tv .stage{width:100%;min-width:0;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}.tv .screen{border-radius:0}
+/* phones and tablets get no TV toggle */
+@media(hover:none) and (pointer:coarse){#scr{display:none}}
+</style>
 </head>
 <body>
 <div class="top">
@@ -81,7 +97,7 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
   <div class="segs">
     <a class="seg" id="back" href="house-horde.html" style="text-decoration:none;color:inherit"><span style="padding:8px 14px;color:var(--ink);font-weight:700">◀ House Horde</span></a>
     <div class="seg" id="pSeg" role="group" aria-label="Players"><span>Players</span><button data-p="1">1</button><button data-p="2">2</button><button data-p="3">3</button><button data-p="4">4</button></div>
-    <div class="seg" role="group" aria-label="Screen">
+    <div class="seg" id="scr" role="group" aria-label="Screen">
       <button id="mPhone" aria-pressed="true">Phone</button>
       <button id="mTv" aria-pressed="false">TV</button>
     </div>
@@ -142,7 +158,9 @@ const keepProg=()=>{try{localStorage.setItem('hh-clone',JSON.stringify(prog))}ca
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const home=()=>{location.href='house-horde.html'+location.hash};
+// the TV app (a local file) keeps the main game as house-horde.html; on the website it is the site's index page
+const homeUrl=()=>(location.protocol==='file:'||location.hostname==='appassets.androidplatform.net'?'house-horde.html':'./')+location.hash;
+const home=()=>{location.href=homeUrl()};
 
 // ---- sound: the same looping music file and synthesized effects as the main game, same volume save (hh-audio)
 let vol={m:5,s:7};try{const o=JSON.parse(localStorage.getItem('hh-audio'));if(o)vol={m:clamp(Math.round(+o.m)||0,0,10),s:clamp(Math.round(+o.s)||0,0,10)}}catch(e){}
@@ -474,7 +492,7 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 addEventListener('blur',()=>{for(const h of held){h.l=h.r=0;clearTimeout(h.up);h.up=0}stop()});
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(music)music.pause();if(actx&&actx.state==='running')actx.suspend()}else wake()}catch(e){}});
 $('champ').onclick=()=>champ(G[0]);$('gear').onclick=home;$('bBack').onclick=home;$('bBoard').onclick=board;
-$('back').onclick=e=>{e.preventDefault();home()};
+$('back').href=homeUrl();$('back').onclick=e=>{e.preventDefault();home()};
 $('bFull').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen();if(p)p.catch(()=>{})}catch(e){}};
 $('pSeg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){players=+b.dataset.p;prog.players=players;keepProg();attract()}});
 function setTv(v){tv=v;$('app').classList.toggle('tv',tv);document.body.classList.toggle('tvon',tv);$('mTv').setAttribute('aria-pressed',tv);$('mPhone').setAttribute('aria-pressed',!tv);
