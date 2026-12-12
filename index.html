@@ -88,6 +88,12 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .tv .card.vert .tiles{grid-template-columns:1fr}.tv .card.vert .tile{flex-direction:row;align-items:center;gap:8px;padding:5px}.tv .card.vert .tart{width:38%;flex:none}.tv .card.vert .tbuy{flex:1;min-height:calc(var(--art)*.8)}.tv .card.vert .ttab{right:auto;left:8px;top:8px}
 .tv .shop.n3{--art:clamp(40px,calc(var(--fh,540px)*.105),120px);--buy:25px}.tv .card.vert .res{margin-bottom:6px}.tv .card.vert .scol{gap:4px}.tv .shop.n3 .shead,.tv .shop.n3 .shead .coin{font-size:21px}.tv .shop.n3 .ttab em{font-size:15px;min-width:24px}.tv .shop.n3 .upb{font-size:18px}.tv .shop.n3 .tart strong{font-size:15px}.tv .shop.n3 .tm .tart strong{font-size:16px}.tv .shop.n3 .srow{font-size:18px;min-height:32px}
 .tv .card:not(.wide) h2{font-size:30px}.tv .card:not(.wide) p{font-size:18px}
+.lpick{position:absolute;z-index:1;display:grid;place-items:center;background:#170d29c4;overflow:hidden}.lpick[hidden]{display:none}
+.lp{width:330px;display:grid;gap:6px;padding:8px;background:#22153af2;border-radius:16px;text-align:center;box-shadow:0 8px 30px #0008}.lp.rows{width:300px;gap:8px}
+.lpm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;line-height:1.05;font-weight:800}.lpm span{font-size:30px;line-height:1}
+.lbar{position:relative;height:12px;border-radius:6px;background:#ffffff22;margin:2px 18px 4px 6px}.lbar s{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#3fe0c0,#ffd75e)}.lbar i{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:#fff;border-radius:2px}.lbar em{position:absolute;right:-16px;top:-8px;font-style:normal;font-size:18px;line-height:1}
+.lp .shead{font-size:18px}.lp .shead .coin{font-size:18px}.lp .tiles{--art:52px;--buy:17px}.lp .ttab{font-size:12px;padding-left:6px}.lp .ttab em{font-size:11px;min-width:20px;padding:3px 4px 2px}.lp .pips{display:none}.lp .tart strong{font-size:13px}.lp .srow{font-size:17px;min-height:32px}
+.lp.rows .tiles{grid-template-columns:1fr;--art:66px;--buy:23px}.lp.rows .tile{flex-direction:row;align-items:center;gap:8px;padding:5px}.lp.rows .tart{width:38%;flex:none}.lp.rows .tbuy{flex:1;min-height:52px}.lp.rows .ttab{position:absolute;left:8px;top:8px;margin:0;padding:0;background:none;z-index:1}.lp.rows .ttab b{display:none}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .tile{--tc:#ff9d3d;--td:#d9641a;display:flex;flex-direction:column;align-items:stretch;gap:4px;border:3px solid #ffffff30;border-radius:14px;background:#f4eee6;padding:0 5px 5px;cursor:pointer;color:#2a1b45;font-family:inherit;line-height:1.1;position:relative;overflow:hidden}
 .tile.tb{--tc:#5fb8ff;--td:#2b7fd0}.tile.tm{--tc:#55d98a;--td:#1f9d58}
@@ -195,7 +201,7 @@ const save=()=>{try{localStorage.setItem('hh-family',JSON.stringify(fam))}catch(
 // saved progress: a level per play style, coins per lane
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // three upgrades, bought with coins between levels. Income makes every coin worth more, so it pays for the other two.
-const UPS=[['c','Cannon','💥',60,8],['b','','🐶',60,15],['m','Income','💰',50,15]],UMAX=15,GROW=1.75,cost=(u,l)=>Math.round(u[3]*Math.pow(GROW,l)/5)*5;
+const UPS=[['c','Cannon','💥',60,8],['b','','🐶',60,15],['m','Money','💰',50,15]],UMAX=15,GROW=1.75,cost=(u,l)=>Math.round(u[3]*Math.pow(GROW,l)/5)*5;
 const PV=2; // save version: older saves used a different economy and start fresh
 const noUp=()=>[0,1,2,3].map(()=>({c:0,b:0,m:0}));
 const CLONE_READY=true; // set true once clone.html sits next to this page
@@ -212,19 +218,25 @@ const MODES={A:{n:'Advance',d:'Clear each pile, then push on to the boss.'},B:{n
 
 // ---- sound: looping music from a file next to the page, effects synthesized with Web Audio (no sound files)
 let vol={m:5,s:7};try{const o=JSON.parse(localStorage.getItem('hh-audio'));if(o)vol={m:clamp(Math.round(+o.m)||0,0,10),s:clamp(Math.round(+o.s)||0,0,10)}}catch(e){}
-let music=null,boss=null,bmix=0,volOK=true,actx=null,fxOut=null;const sfxT={};
+let music=null,boss=null,bmix=0,volOK=true,bossBad=false,primed=false,bossWant=false,actx=null,fxOut=null;const sfxT={};
 function setVol(){try{localStorage.setItem('hh-audio',JSON.stringify(vol))}catch(e){}mixVol();if(fxOut)fxOut.gain.value=vol.s/10*.5}
 // two tracks share the Music volume: the boss track fades in over the main one (a little quieter) and back out again
 function mixVol(){const b=vol.m/10*.6;try{if(music)music.volume=volOK?b*(1-bmix):b;if(boss)boss.volume=volOK?b*.8*bmix:b*.8}catch(e){}}
-function audioTick(dt){if(!boss||!music)return;const on=!demo&&!over&&vol.m>0&&G.some(S=>S.bossOn&&!S.out),low=on&&G.some(S=>S.bossOn&&S.boss&&S.boss.hp<S.boss.max*.25);
-  try{if(on&&boss.paused){boss.currentTime=0;const p=boss.play();if(p)p.catch(()=>{});if(!volOK)music.pause()}
-    const m=clamp(bmix+(on?dt:-dt)/2.5,0,1);if(m!==bmix){bmix=m;mixVol()}
-    if(!on&&!boss.paused&&(bmix<=0||!volOK||vol.m<=0)){boss.pause();if(!volOK&&vol.m>0&&!document.hidden){const p=music.play();if(p)p.catch(()=>{})}}
+// The boss track never takes the main music away unless it is really playing: if the file is missing or the
+// device refuses to start it, the main track simply carries on.
+function audioTick(dt){if(!boss||!music)return;const on=!bossBad&&!demo&&!over&&vol.m>0&&G.some(S=>S.bossOn&&!S.out),low=on&&G.some(S=>S.bossOn&&S.boss&&S.boss.hp<S.boss.max*.25);bossWant=on;
+  try{if(on&&boss.paused&&!boss.starting){boss.starting=1;boss.muted=false;try{boss.currentTime=0}catch(e){}const p=boss.play();if(p)p.then(()=>{boss.starting=0},()=>{boss.starting=0;boss.fails=(boss.fails||0)+1;if(boss.fails>3)bossBad=true});else boss.starting=0}
+    const live=on&&!boss.paused&&boss.readyState>=2;if(!volOK){if(live&&!music.paused)music.pause()}
+    const m=clamp(bmix+(live?dt:-dt)/2.5,0,1);if(m!==bmix){bmix=m;mixVol()}
+    if(!on&&!boss.paused&&!boss.starting&&(bmix<=0||!volOK||vol.m<=0)){boss.pause()}
+    if(!live&&music.paused&&vol.m>0&&!document.hidden&&(!volOK||bmix<=0)){const p=music.play();if(p)p.catch(()=>{})}
     const r=low?1.07:1;if(boss.playbackRate!==r)boss.playbackRate=r}catch(e){}}
 // browsers only allow sound after a press; the TV app may allow it at once, so this is tried at load and on every input
 function wake(){try{
   if(!music){music=new Audio('music.mp3');music.loop=true;music.preload='auto'}
-  if(!boss){boss=new Audio('boss.mp3');boss.loop=true;boss.preload='auto';boss.volume=.5;volOK=boss.volume===.5;boss.volume=0}
+  if(!boss){boss=new Audio('boss.mp3');boss.loop=true;boss.preload='auto';boss.volume=.5;volOK=boss.volume===.5;boss.volume=0;boss.addEventListener('error',()=>{bossBad=true;hhTelemetry.boss='missing'})}
+  // phones and tablets only let a sound start from a press, so the boss track is started silently once on the first press and stopped again
+  if(!primed&&!bossBad&&boss.paused&&!boss.starting&&!bossWant){boss.starting=1;boss.muted=true;const p=boss.play();if(p)p.then(()=>{primed=true;if(!bossWant){boss.pause();boss.muted=false}else boss.muted=false;boss.starting=0},()=>{boss.starting=0;boss.muted=false});else{boss.starting=0;boss.muted=false}}
   if(music.paused&&vol.m>0&&(volOK||boss.paused)){const p=music.play();if(p)p.catch(()=>{})}
   const AC=window.AudioContext||window.webkitAudioContext;if(!actx&&AC){actx=new AC();fxOut=actx.createGain();fxOut.connect(actx.destination)}
   if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});setVol()}catch(e){}}
@@ -250,7 +262,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='3.13';
+const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='3.14';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[]];
 const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
@@ -269,16 +281,34 @@ const RUSH=[20,14,10];
 const BH=f=>Math.round(f*DIFF[diff].hp*(1000+500*level+25*level*level));
 function section(S,off){const R=rng(level*131+S.sec*17+7),last=S.sec>=S.nSec-1;
   row(S,R,230+off,S.sec*2,S.sec===0&&level>1?2:null);row(S,R,480+off,S.sec*2+1,last?.4:null);
-  S.boss={x:0,z:(last?820:800)+off,boss:last,r:last?40:46,t:1,hp:0,fl:0};S.boss.hp=S.boss.max=last?BH(1):BH(.45)+60*S.sec}
-function track(S){S.dur=true;const R=rng(level*977+3),n=3+Math.min(level,3);let z=520;
-  for(let i=0;i<n;i++,z+=520){row(S,R,z,i,i===1&&level>1?2:null);const cnt=Math.round((11+Math.min(level,12)*3+i*3)*DIFF[diff].en),cols=Math.min(9,5+Math.floor(level/2));
+  S.boss={x:0,z:(last?820:800)+off,boss:last,r:last?40:46,t:S.sec?1:3,hp:0,fl:0};S.boss.hp=S.boss.max=last?BH(1):BH(.45)+60*S.sec}
+function track(S){S.dur=true;const R=rng(level*977+3),n=3+Math.min(level,3);let z=680;
+  for(let i=0;i<n;i++,z+=520){row(S,R,z,i,i===1&&level>1?2:null);const cnt=Math.round((11+Math.min(level,12)*3+i*3)*DIFF[diff].en*(i?1:.5)),cols=Math.min(9,5+Math.floor(level/2));
     for(let j=0;j<cnt;j++)foe(S,(j%cols-(cols-1)/2)*18+(R()-.5)*6,z+230+Math.floor(j/cols)*18,R()<Math.min(.5,.22+level*.04));
     if(level>1)for(let j=0,g=1+(i>1)+(level>5);j<g;j++)foe(S,(j-(g-1)/2)*60,z+330,0,1)}
-  S.dur=false;row(S,R,z,n,.4);S.boss={x:0,z:z+420,boss:true,r:40,t:1,fl:0,hp:BH(1.15)};S.boss.max=S.boss.hp}
-function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,ph:i*1.7,units:[],en:[],gates:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,c0:coins||0,gain:0,up:prog.up[i],inc:1+.15*prog.up[i].m,cf:0,spN:0,rt:7,cu:0,pw:1,home:100,out:false,won:false,shake:0,
+  S.dur=false;S.len=z+420-720;row(S,R,z,n,.4);S.boss={x:0,z:z+420,boss:true,r:40,t:1,fl:0,hp:BH(1.15)};S.boss.max=S.boss.hp}
+// ---- with two or more players every lane plays its own round: a fallen house ends that player's round, they keep
+// their coins, pick an upgrade in their own lane and go again, while the others keep playing
+const pickEl=[];let lastP={};
+const progOf=S=>{const b=S.boss;if(mode==='A')return clamp((S.sec+(b&&b.max?1-b.hp/b.max:0))/S.nSec,0,1);return S.stop&&b?.6+.4*(1-b.hp/b.max):.6*clamp(S.roll/Math.max(1,S.len||1),0,1)};
+const enc=(p,last,S)=>p>=.8?['🔥','So close!']:last!=null&&p>last+.03?['📈','Better than last time!']:canBuy(S)?['⬆️','Upgrade to beat level '+level]:['💪','Go again!'];
+function laneOut(S){S.home=0;S.out=true;S.units=[];S.fire=false;prog.coins[S.i]=S.coins;keepProg();const key=mode+level+'-'+S.i,p=progOf(S),last=lastP[key];lastP[key]=Math.max(p,last||0);S.enc=enc(p,last,S);
+  if(G.length<2||demo)return;if(S.bot)spend(S);if(S.auto){S.outT=3;return}
+  S.pick={sel:firstBuy(S),t:30,p,last,sec:0};drawPick(S);sfx('lose')}
+function pickBox(i){let e=pickEl[i];if(!e){e=pickEl[i]=document.createElement('div');e.className='lpick';field.appendChild(e);e.addEventListener('click',ev=>{const q=ev.target.closest('[data-j]'),S=G[i];if(q&&S&&S.pick)pickDo(S,+q.dataset.j)})}return e}
+const pickRows=()=>VH>VW*1.15;
+function drawPick(S){const e=pickBox(S.i),v=views[S.i],k=S.pick,m=F(S.m),[ic,msg]=enc(k.p,k.last,S),rows=pickRows(),z=rows?Math.min(VW/312,VH/455):Math.min(VW/344,VH/296);if(!v)return;
+  e.hidden=false;e.style.cssText=`left:${v.x}px;top:${v.y}px;width:${VW}px;height:${VH}px;${v.rot?'transform:rotate(180deg)':''}`;k.sec=Math.ceil(k.t);
+  e.innerHTML=`<div class="lp${rows?' rows':''}" style="zoom:${z.toFixed(3)}"><div class="lpm"><span>${ic}</span><b>${esc(msg)}</b></div><div class="lbar"><s style="width:${Math.round(k.p*100)}%"></s>${k.last!=null?`<i style="left:${Math.round(k.last*100)}%"></i>`:''}<em>👑</em></div><div class="shead">${av(m)}<b>${esc(m.n)}</b>${coin(fmt(S.coins))}</div>${tilesH(S,k.sel)}<button class="srow${k.sel===3?' sel':''}" data-j="3"><span>Go again</span><b>${touch?'▶':'OK'} · <span class="lpt">${k.sec}</span></b></button></div>`}
+function pickDo(S,j){const k=S.pick;if(!k)return;if(j>2)return relane(S);k.sel=j;if(buy(S,UPS[j])){k.bought=1;const u=UPS[j];if(S.up[u[0]]>=UMAX||cost(u,S.up[u[0]])>S.coins)k.sel=firstBuy(S)}k.t=Math.max(k.t,12);drawPick(S)}
+function pickKey(S,k){const q=S.pick,s=q.sel;if(k==='Enter')return pickDo(S,s);q.t=Math.max(q.t,12);
+  q.sel=pickRows()?clamp(s+(k==='ArrowDown'||k==='ArrowRight'?1:-1),0,3):k==='ArrowDown'?3:k==='ArrowUp'?(s===3?1:s):s===3?(k==='ArrowLeft'?0:2):clamp(s+(k==='ArrowRight'?1:-1),0,2);drawPick(S)}
+function relane(S){const i=S.i,N=lane(i,S.coins);N.bot=S.bot;N.m=S.m;N.auto=S.auto;N.cap=S.cap;N.pw=S.pw;N.lx=S.lx;N.tryN=(S.tryN||1)+1;G[i]=N;for(const [k,v] of drags)if(v===S)drags.set(k,N);if(pickEl[i])pickEl[i].hidden=true;catchUp();sfx('coin')}
+const noPicks=()=>{for(const e of pickEl)if(e)e.hidden=true;for(const S of G)S.pick=null};
+function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,ph:i*1.7,units:[],en:[],gates:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,c0:coins||0,gain:0,up:prog.up[i],inc:1+.15*prog.up[i].m,cf:0,spN:0,rt:13,cu:0,pw:1,home:100,out:false,won:false,shake:0,
   t:0,roll:0,shift:0,sec:0,nSec:level>=3?3:2,stop:false,boss:null};
   if(mode==='A')section(S,0);else track(S);return S}
-function setup(seed){fin=null;const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0));
+function setup(seed){fin=null;noPicks();const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0));
   // fewer, stronger runners when the screen is split, so four lanes cost about what one does
   const cap=n>2?80:n===2?130:200;for(const S of G){S.cap=cap;S.pw=CAP/cap}catchUp()}
 function catchUp(){const tot=S=>S.up.c+S.up.b+S.up.m,top=Math.max(0,...G.filter(S=>!weak(S)).map(tot));for(const S of G)S.cu=Math.min(.24,.04*Math.max(0,top-tot(S)))}
@@ -296,7 +326,7 @@ function fit(){
   document.body.classList.toggle('face',face);
   K=Math.min(VW*.44,VH*.62)/RW;yH=VH*.05;dY=VH*(tv?.74:.78);
   const d=DPR();for(const k in sp)if(/^(bg|gate)/.test(k))delete sp[k];cv.style.width=FW+'px';cv.style.height=FH+'px';cv.width=Math.round(FW*d);cv.height=Math.round(FH*d);
-  document.querySelector('.tvbar').style.inset=tv?`${sy+4}px ${sx+4}px auto auto`:'';$('over').style.padding=tv?`${sy}px ${sx}px`:'';
+  for(const S of G)if(S.pick)drawPick(S);document.querySelector('.tvbar').style.inset=tv?`${sy+4}px ${sx+4}px auto auto`:'';$('over').style.padding=tv?`${sy}px ${sx}px`:'';
 }
 const ro=new ResizeObserver(fit);ro.observe(field);
 
@@ -343,7 +373,7 @@ const petSp=()=>mk('pet',120,x=>{const tri=(a,b,c,d,e,f,col)=>{x.fillStyle=col;x
   x.fillStyle='#ff7d95';x.beginPath();x.ellipse(60,90,6,8,0,0,7);x.fill()});
 
 // ---- simulation (per lane)
-function addUnit(S,x,z,m){if(S.units.length>=S.cap)return;const u={x,z,pz:z,vx:(Math.random()-.5)*14,m,r:6,odd:(S.un=(S.un|0)+1)&1};S.units.push(u);return u}
+function addUnit(S,x,z,m){if(S.units.length>=S.cap)return;const u={x,z,pz:z,vx:(Math.random()-.5)*14,m,r:6,s:1+(S.pw-1)*.45,odd:(S.un=(S.un|0)+1)&1};S.units.push(u);return u}
 function puff(S,x,z,c,n){if(S.parts.length>(G.length>2?20:40))return;for(let i=0;i<n;i++)S.parts.push({x,z,y:8,vx:(Math.random()-.5)*90,vz:(Math.random()-.5)*90,vy:30+Math.random()*50,life:.4+Math.random()*.3,c})}
 const earn=(S,n)=>{S.cf+=n*S.inc;const k=Math.floor(S.cf);S.cf-=k;S.coins+=k};
 const pop=(S,x,z,txt,c,y)=>{for(const q of S.pops)if(q.txt===txt&&q.life>.35&&Math.abs(q.z-z)<260)return;if(S.pops.length>7)S.pops.shift();if(!y){y=34;for(const g of S.gates)if(Math.abs(g.z-z)<160&&Math.abs(g.x-x)<g.w/2+40){y=70+(g.z-z)*.25;break}}S.pops.push({x,z,y,txt,c,life:.9})};
@@ -367,8 +397,9 @@ function step(S,dt){
   for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.g&&(p.vy-=p.g*dt,p.y<0)){p.y=0;p.vy*=-.4}p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
   for(const p of S.pops){p.y+=26*dt;p.life-=dt}S.pops=S.pops.filter(p=>p.life>0);
   if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt;if(S.boss)S.boss.fl-=dt;
-  // knocked out with others still playing: back after a few seconds with half a house, and the boss gets some strength back
-  if(S.out&&!S.won&&!over&&!demo&&G.length>1&&(S.outT-=dt)<=0){S.out=false;S.home=50;S.en=[];S.rt=9;S.charge=Math.max(S.charge,50);if(S.boss){const b=S.boss;b.hp=Math.min(b.max,b.hp+b.max*.2);if(b.boss&&b.z<400)b.z=400}sfx('bark')}
+  if(S.out&&!S.won&&!over&&!demo&&G.length>1){const k=S.pick;
+    if(k){if((k.t-=dt)<=0){if(!k.bought)spend(S);return relane(S)}if(Math.ceil(k.t)!==k.sec){k.sec=Math.ceil(k.t);const e=pickEl[S.i]&&pickEl[S.i].querySelector('.lpt');if(e)e.textContent=k.sec}}
+    else if((S.outT-=dt)<=0)return relane(S)}
   if(S.out||S.won)return;
   let fire=S.fire;const lim=RW-14;
   if(demo||S.auto){const t=aim(S),d=t-S.lx,m=(S.i?170:210)*dt;S.lx+=clamp(d,-m,m);fire=true;if(S.charge>=100&&(!S.bot||botGo(S))){S.fullT=0;champ(S)}}
@@ -379,7 +410,7 @@ function step(S,dt){
   let b=S.boss,mv=0;const adv=S.shift>0;
   if(!demo){const on=!!(b&&b.boss&&b.z<ZF-60&&!adv);if(on&&!S.bossOn){S.warn=2.4;S.shake=.5;sfx('warn')}S.bossOn=on}
   if(adv){mv=Math.min(S.shift,850*dt);S.shift-=mv}
-  else if(mode==='B'&&!S.stop){mv=Math.min(86,58+level*3)*dt;if(b&&b.z-mv<=720)S.stop=true}
+  else if(mode==='B'&&!S.stop){mv=Math.min(86,58+level*3)*(.45+.55*Math.min(1,S.t/7))*dt;if(b&&b.z-mv<=720)S.stop=true}
   if(mv){S.roll+=mv;if(b)b.z-=mv;for(const e of S.en)e.z-=mv;for(const p of S.parts)p.z-=mv}
   for(const g of S.gates){g.pz=g.z;g.z-=mv;g.cd-=dt;g.fl-=dt;const e=RW-g.w/2-2;if(g.vx){g.x+=g.vx*dt;if(g.x<-e||g.x>e){g.vx*=-1;g.x=clamp(g.x,-e,e)}}}
   // gates in the same row bounce off each other instead of sliding through
@@ -389,7 +420,7 @@ function step(S,dt){
   // the base or boss sends out a stream that thickens with the level
   if(b&&b.z<ZF&&!over&&(mode==='A'?!adv:S.stop)){
     if(b.boss){b.z-=Math.min(14,6+level*.6)*dt;if(b.z<70&&!demo)S.home=0}
-    if((b.t-=dt)<=0&&S.en.length<150){b.t=Math.max(.38,.62-level*.02);const n=Math.round(Math.min(10,3+Math.floor(level*.5)+(b.boss?1:0)+Math.floor(Math.random()*2))*DIFF[diff].en);
+    if((b.t-=dt)<=0&&S.en.length<150){b.t=Math.max(.38,.62-level*.02);const n=Math.max(1,Math.round(Math.min(10,3+Math.floor(level*.5)+(b.boss?1:0)+Math.floor(Math.random()*2))*DIFF[diff].en*(mode==='A'&&S.sec===0?.3+.7*Math.min(1,S.t/12):1)));
       for(let i=0;i<n;i++)foe(S,clamp(b.x+(Math.random()-.5)*150,-RW+10,RW-10),b.z-30-Math.random()*20,Math.random()<Math.min(.5,.22+level*.04));
       if(level>1&&++S.spN%Math.max(5,12-level)===0)foe(S,clamp(b.x+(Math.random()<.5?-1:1)*(58+Math.random()*24),-RW+24,RW-24),b.z-70,0,1)}
     // now and then a fast pack runs down one side: swing over and stop it mid-lane, or it reaches the house
@@ -416,13 +447,13 @@ function step(S,dt){
     const bi=clamp(e.z>>6,0,27);
     near:for(let q=Math.max(0,bi-1);q<=Math.min(27,bi+1);q++)for(const u of BINS[q]){if(u.dead)continue;const dz=u.z-e.z;if(dz>42||dz<-42)continue;const dx=u.x-e.x;
       if(dx*dx+dz*dz<(u.r+e.r)*(u.r+e.r)){
-        if(u.champ){e.hp=0;if((u.hp-=e.giant?5:1)<=0)u.dead=1}else{u.dead=1;e.hp--;e.fl=.12;if(e.hp>0){e.z+=5;if(e.giant)puff(S,e.x,e.z,'#fff',1)}}
+        if(u.champ){e.hp=0;if((u.hp-=e.giant?5:1)<=0)u.dead=1}else{const d=Math.min(u.s,e.hp);e.hp-=d;if((u.s-=d)<.05)u.dead=1;e.fl=.12;if(e.hp>0){e.z+=5;if(e.giant)puff(S,e.x,e.z,'#fff',1)}}
         if(e.hp<=0){sfx('hit');ko[u.m]++;earn(S,e.giant?3:e.sock?.35:.18);S.charge=Math.min(100,S.charge+.7);puff(S,e.x,e.z,e.sock?'#e9e3f5':'#b9b4c7',e.giant?14:5);if(e.giant)pop(S,e.x,e.z,'Giant down!','#ffe9a8');break near}}}
     if(e.z<8&&e.hp>0){e.hp=0;S.home-=e.giant?20:e.sock?5:e.rush?2:3;S.shake=.25;puff(S,e.x,10,'#ff5a5f',6)}
   }
   b=S.boss;S.units=S.units.filter(u=>!u.dead&&u.z<(b?Math.min(ZF,b.z+90):ZF));S.en=S.en.filter(e=>e.hp>0);
   if(demo){if(S.home<40)S.home=100}
-  else if(S.home<=0){S.home=0;S.out=true;S.outT=6;S.units=[]}
+  else if(S.home<=0)laneOut(S)
 }
 // the last hit: a held breath in slow motion, the King bursts, then the winner card comes in
 let fin=null;const CONF=['#ffd75e','#ff6b76','#3fe0c0','#b98cff','#fff','#5fb8ff'];
@@ -438,7 +469,7 @@ function tick(dt){
   if(demo||over)return;
   const w=G.find(S=>S.won);
   if(w){fin={t:0,S:w};sfx('boss');return}
-  else if(G.every(S=>S.out))end('🧦','The socks got in','Level '+level+' · the horde reached the house',`Retry level ${level}`,()=>start(level));
+  else if(G.length===1&&G[0].out)end('🧦','The socks got in',(G[0].enc||['',''])[0]+' '+(G[0].enc||['','Level '+level])[1],`Retry level ${level}`,()=>start(level));
 }
 
 // ---- drawing: everything is projected with one perspective scale, s = D/(D+z)
@@ -510,7 +541,7 @@ function drawLane(S){
       const bw=110*k,by=Math.max(34+26*k,y-z*.9-16*k);ctx.fillStyle='#170d29';rr(x-bw/2,by,bw,13*k,4*k);ctx.fill();ctx.fillStyle='#f0525c';rr(x-bw/2+2*k,by+2*k,(bw-4*k)*Math.max(0,o.hp/o.max),9*k,3*k);ctx.fill();
       stext(Math.ceil(o.hp),x,by-3*k,Math.max(12,26*k),'#fff','#b3202c')}
     else if(o.champ){const z=44*k;ctx.drawImage(pick(petSp(),z),x-z/2,y-z*.88-Math.abs(Math.sin(S.t*9+o.x))*9*k,z,z)}
-    else if(o.v){const fz=1+Math.min(.6,o.z/1300),z=(o.giant?54:o.sock?26:21)*k*fz;const hit=o.fl>0,im=o.sock?ss:bs,zw=hit?z*1.14:z,zh=hit?z*.9:z;ctx.drawImage(pick(hit?flashOf(im):im,z),x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant&&(o.z<820||o.fl>0))stext(o.hp,x,y-z*.3,Math.max(12,19*k*fz),'#fff','#b3202c')}
+    else if(o.v){const fz=1+Math.min(.6,o.z/1300),z=(o.giant?54:o.sock?26:21)*k*fz;const hit=o.fl>0,im=o.sock?ss:bs,zw=hit?z*1.14:z,zh=hit?z*.9:z;ctx.drawImage(pick(hit?flashOf(im):im,z),x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant&&(o.z<820||o.fl>0))stext(Math.ceil(o.hp),x,y-z*.3,Math.max(12,19*k*fz),'#fff','#b3202c')}
     else{const z=16*k*(o.born>0?1+o.born*3.5:1);ctx.drawImage(pick(us[o.m],z),x-z/2,y-z*.86,z,z)}}
   for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1);ctx.fillRect(X(p.x,s)-r,Y(s)-p.y*K*s-r,r*2,r*2)}ctx.globalAlpha=1;
   for(const p of S.pops){const s=sc(p.z);ctx.globalAlpha=Math.min(1,p.life*2);stext(p.txt,X(p.x,s),Y(s)-p.y*K*s,Math.max(14,22*K*s*(1+Math.min(.9,p.z/800))),p.c,'#170d29');ctx.globalAlpha=1}
@@ -539,7 +570,7 @@ function drawLane(S){
       else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<5))stext(S.auto?'Press a button to join':'Left and right to aim',VW/2,VH-28*u,(S.auto?15:13)*u,'#fff','#170d29')}
   }
   if(S.flash>0){ctx.fillStyle='rgba(255,255,255,'+Math.min(.85,S.flash*2).toFixed(2)+')';ctx.fillRect(-20,-20,VW+40,VH+40)}
-  if(S.out||S.won&&G.length>1&&over){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);stext(S.out?'The socks got in!':'Winner!',VW/2,VH/2,24,'#fff','#170d29');if(S.out&&!over&&G.length>1)stext('Back in '+Math.max(1,Math.ceil(S.outT)),VW/2,VH/2+34,20,'#ffe9a8','#170d29')}
+  if(S.out||S.won&&G.length>1&&over){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);if(!S.pick){const u=UI();stext(S.out?'The socks got in!':'Winner!',VW/2,VH/2,24*u,'#fff','#170d29');if(S.out&&!over&&G.length>1)stext('Back in '+Math.max(1,Math.ceil(S.outT)),VW/2,VH/2+34*u,20*u,'#ffe9a8','#170d29')}}
 }
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH);
@@ -575,7 +606,7 @@ const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventS
 const cardZoom=()=>{let z=tv&&!touch?Math.max(.6,FH/540):1;const c=$('card'),put=()=>{c.style.zoom=z===1?'':z;c.style.setProperty('--fh',$('field').clientHeight/z+'px')};put();if(z!==1&&!$('over').hidden){const h=c.getBoundingClientRect().height,av=FH*.9-2;if(h>av){z*=av/h;put()}}};
 function card(html,k,fn){$('card').classList.remove('wide','vert');$('card').innerHTML=html;$('over').hidden=false;cardZoom();cur=k;$('goBtn').onclick=fn;goFocus()}
 function show(h,p,btn,fn,k,extra,hint){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>${hint?`<div class="hint">${hint}</div>`:''}`,k||'end',fn)}
-function end(...a){sfx(G.some(S=>S.won)?'win':'lose');over=true;endArgs=a;G.forEach(S=>{S.coins+=Math.round((15+5*level)*S.inc);prog.coins[S.i]=S.coins;S.gain=S.coins-S.c0});if(G.some(S=>S.won))prog.lv[mode]=level+1;
+function end(...a){noPicks();sfx(G.some(S=>S.won)?'win':'lose');over=true;endArgs=a;G.forEach(S=>{S.coins+=Math.round((15+5*level)*S.inc);prog.coins[S.i]=S.coins;S.gain=S.coins-S.c0});if(G.some(S=>S.won))prog.lv[mode]=level+1;
   shop={sel:[3,3,3,3],rdy:[false,false,false,false]};const rec={v:VER,level,style:MODES[mode].n,difficulty:DIFF[diff].n,players:G.length,secs:Math.round(G[0].t),result:G.some(S=>S.won)?'win':'lose',try:tries[mode+level]||1,fps:fpsS.length?{min:Math.round(Math.min(...fpsS)),avg:Math.round(fpsS.reduce((p,q)=>p+q,0)/fpsS.length)}:null,scale:+rs.toFixed(2),half:slow,
     lanes:G.map(S=>({name:F(S.m).n,bot:!!S.bot,auto:S.auto,won:S.won,out:S.out,home:S.home,earned:S.gain,coins:S.coins,gates:S.gl,crowd:S.cp,up:{...S.up},bought:lastBought[S.i]}))};
   hhTelemetry.levels.push(rec);if(hhTelemetry.levels.length>60)hhTelemetry.levels.shift();try{console.log('HHT '+JSON.stringify(rec))}catch(e){}lastBought=[[],[],[],[]];
@@ -593,10 +624,11 @@ const canBuy=S=>UPS.some(u=>S.up[u[0]]<UMAX&&cost(u,S.up[u[0]])<=S.coins);
 let shopT=0,shopI=0;
 function shopClock(n){clearInterval(shopI);shopT=n;if(touch||!tv)return;const show=()=>{const e=$('shopT');if(e)e.textContent=' · next level in '+shopT};show();
   shopI=setInterval(()=>{if(cur!=='shop')return clearInterval(shopI);if(--shopT<=0){clearInterval(shopI);for(const S of G)if(!S.auto&&!lastBought[S.i].length)spend(S);keepProg();$('goBtn').click()}else show()},1000)}
+const tilesH=(S,s)=>`<div class="tiles">${UPS.map((u,j)=>{const L=S.up[u[0]],mx=L>=UMAX,c=cost(u,L),no=!mx&&c>S.coins;
+      return `<button class="tile t${u[0]}${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="ttab"><b>${esc(u[1]||fam.pet)}</b><em>${L}</em></span><span class="tart">${u[0]==='b'?`<img src="${petUrl()}" alt="">`:`<span class="tic">${u[2]}</span>`}<strong>${u[0]==='m'?'×'+(1+L*.15).toFixed(2).replace(/0$/,''):L?'+'+L*u[4]+'%':''}</strong></span><span class="pips">${[0,1,2,3,4].map(q=>`<i${q<L%5||mx?' class="on"':''}></i>`).join('')}</span>${mx?'<span class="tbuy no">MAX</span>':no?`<span class="tbuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="tbuy"><i>🪙</i>${fmt(c)}</span>`}</button>`}).join('')}</div>`;
 function shopCard(){const a=endArgs,multi=G.length>1&&!touch;
   card(`<div class="res"><span>${a[0]}</span><div><h2>${esc(a[1])}</h2><small>${esc(a[2])}</small></div></div><div class="shop n${G.length}">${G.map(S=>{const m=F(S.m),s=shop.sel[S.i],rd=shop.rdy[S.i];
-    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(fmt(S.coins))}</div>${!S.auto&&canBuy(S)?'<div class="upb">⬆ Upgrade available!</div>':''}<div class="tiles">${UPS.map((u,j)=>{const L=S.up[u[0]],mx=L>=UMAX,c=cost(u,L),no=!mx&&c>S.coins;
-      return `<button class="tile t${u[0]}${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="ttab"><b>${esc(u[1]||fam.pet)}</b><em>${L}</em></span><span class="tart">${u[0]==='b'?`<img src="${petUrl()}" alt="">`:`<span class="tic">${u[2]}</span>`}<strong>${u[0]==='m'?'×'+(1+L*.15).toFixed(2).replace(/0$/,''):L?'+'+L*u[4]+'%':''}</strong></span><span class="pips">${[0,1,2,3,4].map(q=>`<i${q<L%5||mx?' class="on"':''}></i>`).join('')}</span>${mx?'<span class="tbuy no">MAX</span>':no?`<span class="tbuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="tbuy"><i>🪙</i>${fmt(c)}</span>`}</button>`}).join('')}</div>${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a tile to upgrade':(vert()?'▲ ▼ pick · OK buy':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play'))+'<span id="shopT">'+(shopT>0?' · next level in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
+    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(fmt(S.coins))}</div>${!S.auto&&canBuy(S)?'<div class="upb">⬆ Upgrade available!</div>':''}${tilesH(S,s)}${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a tile to upgrade':(vert()?'▲ ▼ pick · OK buy':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play'))+'<span id="shopT">'+(shopT>0?' · next level in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
 const shopWake=S=>{if(S.auto&&!S.bot){S.auto=false;shop.rdy[S.i]=false}};
 function shopPick(S,j){if(!S||S.bot)return;shop.sel[S.i]=j;shopWake(S);
   if(j<3){buy(S,UPS[j]);const u=UPS[j];if(S.up[u[0]]>=UMAX||cost(u,S.up[u[0]])>S.coins)shop.sel[S.i]=firstBuy(S);return shopCard()}
@@ -678,6 +710,7 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,3),h=held[i],S=tv?
     else if(cur==='confirm'){if(k==='Enter')alt(csel?cq.a:'keep');else{csel=csel?0:1;confirmCard(1)}}
     else if(k==='Enter'){const g=$('over').querySelector('.go');if(g)g.click()}
     return}
+  if(S&&S.pick&&!demo){pickKey(S,k);return}
   // Up is the menu button. With two or more players a tap is ignored: hold it for a second.
   if(k==='ArrowUp'&&tv){if(demo)return;if(G.length<2)pauseCard(i);else h.up=setTimeout(()=>{h.up=0;if($('over').hidden)pauseCard(i)},1000);return}
   if(!S||demo||S.bot)return;

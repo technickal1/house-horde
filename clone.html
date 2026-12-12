@@ -126,6 +126,12 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
 .tv .stage{width:100%;min-width:0;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}.tv .screen{border-radius:0}
 /* pause menu, as in the main game: a pause button on phones, ▲ on the TV */
 .pause{position:absolute;z-index:1;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:#170d29cc;display:grid;place-items:center;cursor:pointer;padding:0}.pause svg{width:22px;height:22px}.tv .pause{display:none}
+.lpick{position:absolute;z-index:1;display:grid;place-items:center;background:#170d29c4;overflow:hidden}.lpick[hidden]{display:none}
+.lp{width:330px;display:grid;gap:6px;padding:8px;background:#22153af2;border-radius:16px;text-align:center;box-shadow:0 8px 30px #0008}.lp.rows{width:300px;gap:8px}
+.lpm{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;line-height:1.05;font-weight:800}.lpm span{font-size:30px;line-height:1}
+.lbar{position:relative;height:12px;border-radius:6px;background:#ffffff22;margin:2px 18px 4px 6px}.lbar s{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#3fe0c0,#ffd75e)}.lbar i{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:#fff;border-radius:2px}.lbar em{position:absolute;right:-16px;top:-8px;font-style:normal;font-size:18px;line-height:1}
+.lp .shead{font-size:18px}.lp .shead .coin{font-size:18px}.lp .tiles{--art:52px;--buy:17px}.lp .ttab{font-size:12px;padding-left:6px}.lp .ttab em{font-size:11px;min-width:20px;padding:3px 4px 2px}.lp .pips{display:none}.lp .tart strong{font-size:13px}.lp .srow{font-size:17px;min-height:32px}
+.lp.rows .tiles{grid-template-columns:1fr;--art:66px;--buy:23px}.lp.rows .tile{flex-direction:row;align-items:center;gap:8px;padding:5px}.lp.rows .tart{width:38%;flex:none}.lp.rows .tbuy{flex:1;min-height:52px}.lp.rows .ttab{position:absolute;left:8px;top:8px;margin:0;padding:0;background:none;z-index:1}.lp.rows .ttab b{display:none}
 .alts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.alt{border:0;border-radius:999px;background:#ffffff1c;min-height:44px;padding:6px 16px;font-weight:700;font-size:15px;cursor:pointer}.alt.warn{color:#ffb3ba}.alt.sel{outline:3px solid var(--gold);outline-offset:1px}
 .hint{margin-top:10px;color:var(--mute);font-size:13px;line-height:1.2}.hint .alts{margin-top:10px}.go.sel{outline:3px solid var(--gold);outline-offset:2px}
 .fam{display:none!important}
@@ -199,8 +205,8 @@ let fam;try{fam=valid(JSON.parse(localStorage.getItem('hh-family')))}catch(e){fa
 // this page saves only to its own key, hh-clone
 const okL=v=>Number.isInteger(v)&&v>=1&&v<=999?v:1;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-// the upgrade shop, the same three cards as the main game: Cannon (fire rate), Buddy (charge, health, hit), Income (+15% coins)
-const UPS=[['c','Cannon','💥',60,8],['b','','🐶',60,15],['m','Income','💰',50,15]],UMAX=15,GROW=1.75,cost=(u,l)=>Math.round(u[3]*Math.pow(GROW,l)/5)*5;
+// the upgrade shop, the same three cards as the main game: Cannon (fire rate), Buddy (charge, health, hit), Money (+15% coins)
+const UPS=[['c','Cannon','💥',60,8],['b','','🐶',60,15],['m','Money','💰',50,15]],UMAX=15,GROW=1.75,cost=(u,l)=>Math.round(u[3]*Math.pow(GROW,l)/5)*5;
 const noUp=()=>[0,1,2,3].map(()=>({c:0,b:0,m:0}));
 let prog={players:2,lv:1,coins:[0,0,0,0],up:noUp()};
 try{const o=JSON.parse(localStorage.getItem('hh-progress'));if(o&&[1,2,3,4].includes(o.players))prog.players=o.players}catch(e){}
@@ -257,7 +263,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=0,dY=400,views=[];
 const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
 // A lane can be handed to a built-in player called Claude, as in the main game: localStorage 'hh-bot' = lane number (or ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-5';
+const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-6';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};const tries={};let fpsS=[];
 const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
@@ -324,7 +330,7 @@ const foe=(S,x,z,big)=>{if(S.en.length>=90)return;S.en.push({x,z,big,id:Math.ran
 function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,c0:coins||0,gain:0,up:prog.up[i],inc:1+.15*prog.up[i].m,cf:0,otm:1,ph:i*1.7,units:[],en:[],parts:[],pops:[],fx:[],gh:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,t:0,won:false,shake:0,reset:0,tries:0,aimT:0,ax:0,pets:0};
   layout(S);return S}
 function relayout(S){S.bossOn=false;S.units=[];S.en=[];S.gh=[];S.fx=[];S.t=0;S.otm=1;S.charge=0;S.pets=0;layout(S)}
-function setup(seed){fin=null;const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0))}
+function setup(seed){fin=null;noPicks();const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0))}
 let dprCap=2;const DPR=()=>Math.min(dprCap,devicePixelRatio||1);
 const sp={};
 function fit(){
@@ -335,6 +341,7 @@ function fit(){
   // a steep camera: the cannon sits near the bottom, the forts' rug near the top
   const sf=sc(PZ+PR),yb=VH*(tv?.82:.86),yt=VH*(tv?.13:.1);dY=(yb-yt)/(1-sf);yH=yb-dY;K=Math.min(VW*.47,VH*.62)/RW;
   const d=DPR();for(const k in sp)if(/^(bg|gate)/.test(k))delete sp[k];cv.style.width=FW+'px';cv.style.height=FH+'px';cv.width=Math.round(FW*d);cv.height=Math.round(FH*d);
+  for(const S of G)if(S.pick)drawPick(S);
   document.querySelector('.tvbar').style.inset=tv?`${sy+4}px ${sx+4}px auto auto`:'';$('over').style.padding=tv?`${sy}px ${sx}px`:'';
 }
 const ro=new ResizeObserver(fit);ro.observe(field);
@@ -407,7 +414,28 @@ function hitFort(S,f,dmg,x,pet){const d=dmg*S.otm;f.hp-=d;f.shake=.15;if(pet||!(
   if(S.forts.every(q=>q.hp<=0)){if(demo){S.reset=.8}else S.won=true}}
 function lose(S){if(S.reset>0)return;S.tries++;
   if(!demo&&!SIM&&G.length===1){S.units=[];end('🧦','The socks got through!',`Upgrade, then try level ${level} again`,`Restart level ${level}`,()=>start(level));return}
+  if(!demo&&!SIM&&G.length>1)return laneOut(S);
   sfx('lose');S.reset=1.6;pop(S,0,120,'Start over!','#ffb3ba')}
+// Per-player rounds (as in the main game): a lane the horde gets through is out on its own. Its player keeps their coins,
+// picks an upgrade inside their lane (30 s, any key adds time) and goes again on fresh forts; everyone else keeps playing.
+// The first to topple both forts still wins the level for everyone.
+const pickEl=[];let lastP={};
+const progOf=S=>{let h=0,m=0;for(const f of S.forts){h+=Math.max(0,f.hp);m+=f.max}return m?clamp(1-h/m,0,1):0};
+const enc=(p,last,S)=>p>=.8?['🔥','So close!']:last!=null&&p>last+.03?['📈','Better than last time!']:canBuy(S)?['⬆️','Upgrade to beat level '+level]:['💪','Go again!'];
+function laneOut(S){S.out=true;S.units=[];S.fire=false;S.bossOn=false;prog.coins[S.i]=S.coins;keepProg();const key=diff+level+'-'+S.i,p=progOf(S),last=lastP[key];lastP[key]=Math.max(p,last||0);
+  sfx('lose');if(S.bot)spend(S);if(S.auto){S.outT=3;return}
+  S.pick={sel:first(S),t:30,p,last,sec:0};drawPick(S)}
+function pickBox(i){let e=pickEl[i];if(!e){e=pickEl[i]=document.createElement('div');e.className='lpick';field.appendChild(e);e.addEventListener('click',ev=>{const q=ev.target.closest('[data-j]'),S=G[i];if(q&&S&&S.pick)pickDo(S,+q.dataset.j)})}return e}
+const pickRows=()=>VH>VW*1.15;
+function drawPick(S){const e=pickBox(S.i),v=views[S.i],k=S.pick,m=F(S.m),[ic,msg]=enc(k.p,k.last,S),rows=pickRows(),z=rows?Math.min(VW/312,VH/455):Math.min(VW/344,VH/296);if(!v)return;
+  e.hidden=false;e.style.cssText=`left:${v.x}px;top:${v.y}px;width:${VW}px;height:${VH}px`;k.sec=Math.ceil(k.t);
+  e.innerHTML=`<div class="lp${rows?' rows':''}" style="zoom:${z.toFixed(3)}"><div class="lpm"><span>${ic}</span><b>${esc(msg)}</b></div><div class="lbar"><s style="width:${Math.round(k.p*100)}%"></s>${k.last!=null?`<i style="left:${Math.round(k.last*100)}%"></i>`:''}<em>🏰</em></div><div class="shead">${av(m)}<b>${esc(m.n)}</b>${coin(S.coins)}</div>${tilesH(S,k.sel)}<button class="srow${k.sel===3?' sel':''}" data-j="3"><span>Go again</span><b>${touch?'▶':'OK'} · <span class="lpt">${k.sec}</span></b></button></div>`}
+function pickDo(S,j){const k=S.pick;if(!k)return;if(j>2)return relane(S);k.sel=j;if(buy(S,UPS[j])){k.bought=1;if(!canAfford(S,UPS[j]))k.sel=first(S)}k.t=Math.max(k.t,12);drawPick(S)}
+function pickKey(S,k){const q=S.pick,s=q.sel;if(k==='Enter')return pickDo(S,s);q.t=Math.max(q.t,12);
+  q.sel=pickRows()?clamp(s+(k==='ArrowDown'||k==='ArrowRight'?1:-1),0,3):k==='ArrowDown'?3:k==='ArrowUp'?(s===3?1:s):s===3?(k==='ArrowLeft'?0:2):clamp(s+(k==='ArrowRight'?1:-1),0,2);drawPick(S)}
+// back in: fresh forts and gates (each retry also thins the horde a little), same coins and upgrades
+function relane(S){S.out=false;S.pick=null;S.reset=0;if(pickEl[S.i])pickEl[S.i].hidden=true;relayout(S);sfx('coin')}
+const noPicks=()=>{for(const e of pickEl)if(e)e.hidden=true;for(const S of G)S.pick=null};
 function step(S,dt){
   S.t+=dt;if((S.cpT+=dt)>=10){S.cpT=0;if(S.cp.length<30)S.cp.push(S.units.length)}
   for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.g&&(p.vy-=p.g*dt,p.y<0)){p.y=0;p.vy*=-.4}p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
@@ -415,8 +443,11 @@ function step(S,dt){
   for(const p of S.fx)p.life-=dt;S.fx=S.fx.filter(p=>p.life>0);for(const p of S.gh)p.life-=dt;S.gh=S.gh.filter(p=>p.life>0);
   if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt;
   // the final phase: one fort is down (or both are nearly down). Boss music fades in and a banner warns once.
-  if(!demo&&!S.won&&S.reset<=0){const up=S.forts.filter(f=>f.hp>0),on=up.length===1||up.every(f=>f.hp<f.max*.35);if(on&&!S.bossOn){S.warn=2.4;S.shake=.5;sfx('warn')}S.bossOn=on}
-  if(S.won)return;
+  if(!demo&&!S.won&&!S.out&&S.reset<=0){const up=S.forts.filter(f=>f.hp>0),on=up.length===1||up.every(f=>f.hp<f.max*.35);if(on&&!S.bossOn){S.warn=2.4;S.shake=.5;sfx('warn')}S.bossOn=on}
+  if(S.out&&!S.won&&!over&&!demo){const k=S.pick;
+    if(k){if((k.t-=dt)<=0){if(!k.bought)spend(S);return relane(S)}if(Math.ceil(k.t)!==k.sec){k.sec=Math.ceil(k.t);const e=pickEl[S.i]&&pickEl[S.i].querySelector('.lpt');if(e)e.textContent=k.sec}}
+    else if((S.outT-=dt)<=0)return relane(S)}
+  if(S.won||S.out)return;
   if(S.reset>0){S.reset-=dt;if(S.reset<=0){S.reset=0;relayout(S)}return}
   if(S.t>T.ot&&!demo){const m=1+(S.t-T.ot)/T.otStep;if(S.otm===1)pop(S,0,PZ-120,'Overtime!','#ffc83d');S.otm=m}
   let fire=S.fire;
@@ -428,14 +459,15 @@ function step(S,dt){
   for(const g of S.gates){g.fl-=dt;g.pt-=dt;if(g.vx){g.x+=g.vx*dt;if(g.x<g.lo||g.x>g.hi){g.vx*=-1;g.x=clamp(g.x,g.lo,g.hi)}}}
   // each fort sends its timed waves, then keeps a smaller stream coming (thinner in overtime)
   for(const f of S.forts){if(f.shake>0)f.shake-=dt;if(f.fl>-1)f.fl-=dt;if(f.hp<=0)continue;f.t+=dt;
-    for(const w of f.waves)if(!w.done&&f.t>=w[0]){w.done=1;for(let i=0;i<w[1];i++)foe(S,f.x+(Math.random()-.5)*50,f.z-24-Math.random()*30,false);for(let i=0;i<(w[2]||0);i++)foe(S,f.x+(Math.random()-.5)*30,f.z-30,true);sfx('wave')}
-    if(f.t>T.repAt&&(f.rep-=dt)<=0){f.rep=Math.max(3,T.rep-f.big*.25)*S.otm;const n=Math.round((4+f.big)*f.more);for(let i=0;i<n;i++)foe(S,f.x+(Math.random()-.5)*50,f.z-24-Math.random()*30,false);if(f.big&&Math.random()<.2)foe(S,f.x,f.z-30,true)}}
+    const ramp=.35+.65*Math.min(1,S.t/12);
+    for(const w of f.waves)if(!w.done&&f.t>=Math.max(3,w[0])){w.done=1;for(let i=0;i<Math.round(w[1]*ramp);i++)foe(S,f.x+(Math.random()-.5)*50,f.z-24-Math.random()*30,false);for(let i=0;i<(w[2]||0);i++)foe(S,f.x+(Math.random()-.5)*30,f.z-30,true);sfx('wave')}
+    if(f.t>T.repAt&&(f.rep-=dt)<=0){f.rep=Math.max(3,T.rep-f.big*.25)*S.otm;const n=Math.round((4+f.big)*f.more*ramp);for(let i=0;i<n;i++)foe(S,f.x+(Math.random()-.5)*50,f.z-24-Math.random()*30,false);if(f.big&&Math.random()<.2)foe(S,f.x,f.z-30,true)}}
   const alive=S.forts.filter(f=>f.hp>0);
   for(const u of S.units){
     u.pz=u.z;const spd=u.champ?T.pet:T.unit;if(u.cd>0)u.cd-=dt;if(u.fl>0)u.fl-=dt;if(u.sp>0)u.sp-=dt;
     if(!u.cp){u.z+=spd*dt;u.x+=u.vx*dt;u.vx*=.9;if(u.z>=CP)u.cp=1}
     else{let f=null,bd=1e9;for(const q of alive){const d=(q.x-u.x)**2+(q.z-u.z)**2;if(d<bd){bd=d;f=q}}
-      if(f){const d=Math.sqrt(bd)||1;u.x+=(f.x-u.x)/d*spd*dt;u.z+=(f.z-u.z)/d*spd*dt;if(d<30+u.r){u.dead=1;hitFort(S,f,u.champ?petDmg(S):T.dmg*u.hp,u.x,u.champ);continue}}else u.z+=spd*dt}
+      if(f){const d=Math.sqrt(bd)||1;u.x+=(f.x-u.x)/d*spd*dt;u.z+=(f.z-u.z)/d*spd*dt;if(d<30+u.r){u.dead=1;hitFort(S,f,u.champ?petDmg(S):T.dmg*u.hp*(1+(200/capN()-1)*.45),u.x,u.champ);continue}}else u.z+=spd*dt}
     u.x=clamp(u.x,-RW+u.r,RW-u.r);const b=solid(S,u);
     // pressed against a block and not getting anywhere (Buddy is wide): slide off sideways, away from it
     if(!u.cp){if(b&&u.z-u.pz<spd*dt*.4){if((u.stk=(u.stk||0)+dt)>.15){u.stk=0;u.vx=(Math.sign(u.x-b.x)||(u.id&1?1:-1))*(u.champ?160:110)}}else if(!b)u.stk=0}
@@ -620,7 +652,8 @@ function drawLane(S){
     else if(!demo&&!S.bot&&(S.auto||S.t<5))text(S.auto?'Press a button to join':'Left and right to steer',VW/2,VH-28*u,(S.auto?15:13)*u,'#fff','#170d29');
   }
   if(S.flash>0){ctx.fillStyle='rgba(255,255,255,'+Math.min(.85,S.flash*2).toFixed(2)+')';ctx.fillRect(-20,-20,VW+40,VH+40)}
-  if(S.reset>0||S.won&&G.length>1&&!fin){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);text(S.won?'Winner!':'Start over!',VW/2,VH/2,24,'#fff','#170d29');if(!S.won)text('The horde reached the line',VW/2,VH/2+24,14,'#cbbfe0')}
+  if(S.out){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);if(!S.pick){const u=UI();text('The socks got through!',VW/2,VH/2,24*u,'#fff','#170d29');text('Back in '+Math.max(1,Math.ceil(S.outT)),VW/2,VH/2+34*u,20*u,'#ffe9a8','#170d29')}}
+  else if(S.reset>0||S.won&&G.length>1&&!fin){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);text(S.won?'Winner!':'Start over!',VW/2,VH/2,24,'#fff','#170d29');if(!S.won)text('The horde reached the line',VW/2,VH/2+24,14,'#cbbfe0')}
 }
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH);
@@ -657,11 +690,11 @@ function record(result){
     scale:DPR(),half:slow,overtime:+(G[0].otm||1).toFixed(2),
     lanes:G.map(S=>({name:F(S.m).n,bot:!!S.bot,auto:S.auto,won:S.won,restarts:S.tries,earned:S.gain,coins:S.coins,gates:S.gl,crowd:S.cp,up:{...S.up},bought:lastBought[S.i]}))};
   hhTelemetry.levels.push(rec);if(hhTelemetry.levels.length>60)hhTelemetry.levels.shift();try{console.log('HHT '+JSON.stringify(rec))}catch(e){}}
-// The end of a level (a win, or a solo loss) opens the shop: three big cards per player, Cannon, Buddy and Income.
+// The end of a level (a win, or a solo loss) opens the shop: three big cards per player, Cannon, Buddy and Money.
 // Everyone gets a bonus for a finished level (the winner a bit more). Lanes that can't afford anything are marked Ready,
 // lanes nobody is playing buy for themselves, and on the TV the shop moves on by itself after 30 s (6 s if nobody can buy).
 let shop=null,lastBought=[[],[],[],[]],shopT=0,shopI=0;
-function end(icon,title,sub,btn,fn){const won=G.some(S=>S.won);sfx(won?'win':'lose');over=true;endArgs=[icon,title,sub,btn,fn];
+function end(icon,title,sub,btn,fn){noPicks();for(const S of G)S.out=false;const won=G.some(S=>S.won);sfx(won?'win':'lose');over=true;endArgs=[icon,title,sub,btn,fn];
   G.forEach(S=>{if(won)S.coins+=Math.round((15+5*level)*(S.won?1.5:1)*S.inc);prog.coins[S.i]=S.coins;S.gain=S.coins-S.c0});if(won)prog.lv=level+1;
   record(won?'win':'lose');lastBought=[[],[],[],[]];shop={sel:[3,3,3,3],rdy:[false,false,false,false]};
   for(const S of G)if(S.auto){if(S.bot)spend(S);shop.rdy[S.i]=true}
@@ -678,10 +711,11 @@ const coin=n=>`<span class="coin"><i>🪙</i>${fmt(n)}</span>`;
 let petU='';const petUrl=()=>petU||(petU=petSp().toDataURL());
 // the same cards as the main game: a title tab with the level, big art with the bonus, 5 pips (level % 5), and a coin price
 // (grey with have / cost and a fill when it's out of reach)
+const tilesH=(S,s)=>`<div class="tiles">${UPS.map((u,j)=>{const L=S.up[u[0]],mx=L>=UMAX,c=cost(u,L),no=!mx&&c>S.coins;
+      return `<button class="tile t${u[0]}${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="ttab"><b>${esc(u[1]||fam.pet)}</b><em>${L}</em></span><span class="tart">${u[0]==='b'?`<img src="${petUrl()}" alt="">`:`<span class="tic">${u[2]}</span>`}<strong>${u[0]==='m'?'×'+(1+L*.15).toFixed(2).replace(/0$/,''):L?'+'+L*u[4]+'%':''}</strong></span><span class="pips">${[0,1,2,3,4].map(q=>`<i${q<L%5||mx?' class="on"':''}></i>`).join('')}</span>${mx?'<span class="tbuy no">MAX</span>':no?`<span class="tbuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="tbuy"><i>🪙</i>${fmt(c)}</span>`}</button>`}).join('')}</div>`;
 function shopCard(){const a=endArgs,multi=G.length>1&&!touch;
   card(`<div class="res"><span>${a[0]}</span><div><h2>${esc(a[1])}</h2><small>${esc(a[2])}</small></div></div><div class="shop n${G.length}">${G.map(S=>{const m=F(S.m),s=shop.sel[S.i],rd=shop.rdy[S.i];
-    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(S.coins)}</div>${!S.auto&&canBuy(S)?'<div class="upb">⬆ Upgrade available!</div>':''}<div class="tiles">${UPS.map((u,j)=>{const L=S.up[u[0]],mx=L>=UMAX,c=cost(u,L),no=!mx&&c>S.coins;
-      return `<button class="tile t${u[0]}${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="ttab"><b>${esc(u[1]||fam.pet)}</b><em>${L}</em></span><span class="tart">${u[0]==='b'?`<img src="${petUrl()}" alt="">`:`<span class="tic">${u[2]}</span>`}<strong>${u[0]==='m'?'×'+(1+L*.15).toFixed(2).replace(/0$/,''):L?'+'+L*u[4]+'%':''}</strong></span><span class="pips">${[0,1,2,3,4].map(q=>`<i${q<L%5||mx?' class="on"':''}></i>`).join('')}</span>${mx?'<span class="tbuy no">MAX</span>':no?`<span class="tbuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="tbuy"><i>🪙</i>${fmt(c)}</span>`}</button>`}).join('')}</div>${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a card to upgrade':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+'<span id="shopT">'+(shopT>0?' · '+(G.some(S=>S.won)?'next level':'restart')+' in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
+    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(S.coins)}</div>${!S.auto&&canBuy(S)?'<div class="upb">⬆ Upgrade available!</div>':''}${tilesH(S,s)}${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a card to upgrade':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+'<span id="shopT">'+(shopT>0?' · '+(G.some(S=>S.won)?'next level':'restart')+' in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
 const shopWake=S=>{if(S.auto&&!S.bot){S.auto=false;shop.rdy[S.i]=false}};
 function shopPick(S,j){if(!S||S.bot)return;shop.sel[S.i]=j;shopWake(S);
   if(j<3){buy(S,UPS[j]);if(!canAfford(S,UPS[j]))shop.sel[S.i]=first(S);return shopCard()}
@@ -755,6 +789,7 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,3),h=held[i],S=tv?
     else if(cur==='confirm'){if(k==='Enter')alt(csel?cq.a:'keep');else{csel=csel?0:1;confirmCard(1)}}
     else if(k==='Enter'){const g=$('over').querySelector('.go');if(g)g.click()}
     return}
+  if(S&&S.pick&&!demo){pickKey(S,k);return}
   // Up is the menu button. With two or more players a tap is ignored: hold it for a second.
   if(k==='ArrowUp'&&tv){if(demo)return;if(G.length<2)pauseCard(i);else h.up=setTimeout(()=>{h.up=0;if($('over').hidden)pauseCard(i)},1000);return}
   if(!S||demo||S.bot)return;
