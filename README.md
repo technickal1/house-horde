@@ -3,7 +3,7 @@
 A family crowd-shooter for the living room. Plain static files, no build step on the host.
 
 - `index.html` is the whole game (built from `game-source.js` and `shell-source.html`; do not edit it by hand).
-- `music.mp3` is the soundtrack and must sit next to `index.html`.
+- `music.mp3` is the soundtrack (tags stripped) and must sit next to `index.html`. `fonts/baloo2.woff2` is the Baloo 2 font (Open Font License).
 - `manifest.webmanifest`, `sw.js` and `icons/` make it installable and playable offline.
 - Add `#tv` to the address for the split-screen TV view.
 

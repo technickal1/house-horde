@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>House Horde: Clone</title>
+<meta name="claude:search" content="Clone, a play style of House Horde, the family crowd-shooter. Fire emoji family members up a living-room path, steer them around toy blocks and sofa cushions, send them through sliding clone gates that multiply each runner once, and knock down two laundry forts before the dust bunnies and sock monsters reach your line. Buddy the white dog is the charged-up champion. Phone mode shows one lane; TV mode is a full-screen split screen for 1 to 4 players.">
+<style>
+@font-face{font-family:"Baloo 2";font-style:normal;font-weight:500 800;font-display:swap;src:url(fonts/baloo2.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#22153a;--deep:#170d29;--ink:#fff7ee;--mute:#cbbfe0;--acc:#ff5a5f;--gold:#ffc83d;--teal:#1fc7a9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3a2360,var(--bg) 60%,var(--deep));color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.top{max-width:1240px;margin:0 auto;padding:14px 16px 6px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:800}
+.top p{margin:4px 0 0;color:var(--mute);max-width:60ch}
+.segs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:flex;align-items:center;background:#0000003a;border-radius:999px;padding:4px}
+.seg span{padding:0 6px 0 12px;color:var(--mute);font-size:14px}
+.seg button{border:0;background:none;padding:8px 16px;border-radius:999px;min-height:44px;min-width:44px;cursor:pointer;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
+#pSeg{display:none}.tvon #pSeg{display:flex}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{display:flex;justify-content:center;padding:10px 16px 30px}
+.stage{background:#0c0716;border-radius:48px;padding:12px;box-shadow:0 30px 80px #0008,inset 0 0 0 2px #ffffff22;width:390px;height:844px;max-width:100%}
+.screen{position:relative;display:grid;grid-template-rows:auto 1fr auto;border-radius:38px;overflow:hidden;background:#6b3f1f;height:100%}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:30px 16px 8px;background:#170d29;font-weight:700}
+.pill{display:flex;align-items:center;gap:6px;background:#ffffff18;border-radius:999px;padding:2px 12px;font-size:15px;white-space:nowrap}
+.field{position:relative;overflow:hidden;touch-action:none;background:#c98a4f}
+canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:pointer}
+.ctl{background:#170d29;padding:10px 12px 22px;display:grid;gap:10px}
+.fam{display:flex;gap:6px}
+.chip{flex:1;display:flex;flex-direction:column;align-items:center;border:2px solid transparent;background:#ffffff12;border-radius:16px;padding:4px 2px;min-height:44px;cursor:pointer;font-size:13px;font-weight:700;line-height:1.25}
+.chip[aria-pressed=true]{border-color:var(--gold);background:#ffffff26}
+.av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:19px;line-height:1;box-shadow:inset 0 -3px 0 #0003,inset 0 3px 0 #fff4}
+.row{display:flex;gap:8px;align-items:center}
+.champ{flex:1;position:relative;border:0;border-radius:16px;min-height:52px;background:#ffffff14;overflow:hidden;cursor:pointer;font-weight:800;font-size:16px}
+.champ i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8fd3ff,#fff);opacity:.85;width:0;transition:width .2s}
+.champ span{position:relative;text-shadow:0 1px 3px #000a}
+.champ.ready{animation:pulse 1s infinite;color:#1a2a44}.champ.ready span{text-shadow:none}
+@keyframes pulse{50%{transform:scale(1.03)}}
+.gear,.tvbar button{border:0;border-radius:16px;width:52px;min-height:52px;background:#ffffff14;cursor:pointer;font-size:22px}
+.gear svg,.tvbar svg{width:24px;height:24px;vertical-align:middle}
+.tvbar{display:none;position:absolute;top:8px;right:8px;gap:6px;z-index:1}
+.tvbar button{width:44px;min-height:44px;border-radius:12px;background:#170d29cc}
+.over{position:absolute;inset:0;display:grid;place-items:center;background:#170d29aa;text-align:center;padding:16px;z-index:2;overflow:auto}
+.over[hidden]{display:none}
+.card{background:#22153af2;border-radius:24px;padding:20px;width:min(100%,340px);box-shadow:0 12px 40px #0008}
+.card h2{margin:0;font-size:32px;line-height:1.05}
+.card p{margin:8px 0 14px;color:var(--mute);font-size:15px}
+.go{border:0;background:var(--acc);border-radius:999px;padding:10px 28px;min-height:48px;font-weight:800;font-size:18px;cursor:pointer;box-shadow:0 5px 0 #b32b34}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #b32b34}
+.cust label{display:flex;gap:8px;align-items:center;margin:8px 0;text-align:left}
+.cust input[type=text]{width:100%;font-size:16px;border-radius:10px;border:0;padding:8px 10px;background:#ffffff1c}
+.cust select{font-size:20px;border-radius:10px;border:0;padding:6px;background:#3a2360;min-height:44px;flex:none}
+.cust input[type=color]{width:44px;height:44px;border:0;padding:0;background:none;border-radius:50%;flex:none}
+.menu{display:grid;gap:6px;margin:0 0 14px}
+.mrow{display:grid;grid-template-columns:28px 64px 1fr 28px;align-items:center;gap:4px;border:2px solid transparent;border-radius:14px;background:#ffffff12;min-height:44px;padding:2px 8px;cursor:pointer;font-size:17px}
+.mrow small{color:var(--mute);text-align:left;font-size:14px}.mrow span{color:var(--mute)}
+.mrow.sel{border-color:var(--gold);background:#ffffff26}.mrow.sel span{color:var(--gold)}
+.board{display:grid;gap:8px;margin:12px 0 16px;text-align:left}
+.brow{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:4px 10px;font-weight:700}
+.brow small{color:var(--mute);font-weight:500}
+.bar{grid-column:1/-1;height:8px;background:#ffffff18;border-radius:8px;overflow:hidden}
+.bar b{display:block;height:100%;border-radius:8px}
+.note{max-width:1240px;margin:0 auto;padding:0 16px 30px;color:var(--mute);font-size:14px;text-align:center}
+.tv .stage{width:min(100%,calc((100vh - 150px)*16/9));min-width:min(100%,560px);height:auto;aspect-ratio:16/9;border-radius:16px;padding:0;box-shadow:0 30px 80px #0008,0 0 0 6px #0c0716}
+.tv .screen{border-radius:16px;grid-template-rows:1fr}
+.tv .hud,.tv .ctl{display:none}.tv .tvbar{display:flex;opacity:0;transition:opacity .2s}.tv .field:hover .tvbar,.tv .tvbar:focus-within{opacity:1}
+.stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}.stage:fullscreen .screen{border-radius:0}
+@media(max-width:430px){body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}.top{align-items:center;padding:6px 10px;gap:6px}h1{font-size:24px}.top p,.note{display:none}.seg{padding:3px}.seg button{padding:6px 12px}.wrap{flex:1;min-height:0;padding:0}.stage{border-radius:0;padding:0;width:100%;height:100%;box-shadow:none}.screen{border-radius:0}.hud{padding-top:8px}.ctl{padding-bottom:max(12px,env(safe-area-inset-bottom))}.tv .stage{min-width:0;border-radius:0}.tv .screen{border-radius:0}}
+@media(prefers-reduced-motion:reduce){.champ.ready{animation:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>House Horde <small style="font-size:.55em;color:var(--gold)">Clone</small></h1>
+    <p id="intro"></p>
+  </div>
+  <div class="segs">
+    <a class="seg" id="back" href="house-horde.html" style="text-decoration:none;color:inherit"><span style="padding:8px 14px;color:var(--ink);font-weight:700">◀ House Horde</span></a>
+    <div class="seg" id="pSeg" role="group" aria-label="Players"><span>Players</span><button data-p="1">1</button><button data-p="2">2</button><button data-p="3">3</button><button data-p="4">4</button></div>
+    <div class="seg" role="group" aria-label="Screen">
+      <button id="mPhone" aria-pressed="true">Phone</button>
+      <button id="mTv" aria-pressed="false">TV</button>
+    </div>
+  </div>
+</div>
+<div class="wrap" id="app">
+  <div class="stage" id="stage">
+    <div class="screen">
+      <header class="hud">
+        <span class="pill" id="lvl">Level 1</span>
+        <span class="pill">🪙 <span id="coins">0</span></span>
+        <span class="pill" title="Fort health left">🏰 <span id="home">60</span></span>
+        <span class="pill" title="Crowd on the floor">👪 <span id="crowd">0</span></span>
+      </header>
+      <div class="field" id="field">
+        <canvas id="cv"></canvas>
+        <div class="tvbar">
+          <button id="bBoard" aria-label="Scoreboard">🏆</button>
+          <button id="bBack" aria-label="Back to House Horde"><svg viewBox="0 0 24 24" fill="none" stroke="#fff7ee" stroke-width="2.2" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/></svg></button>
+          <button id="bFull" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff7ee" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        </div>
+        <div class="over" id="over"><div class="card" id="card"></div></div>
+      </div>
+      <footer class="ctl">
+        <div class="fam" id="fam"></div>
+        <div class="row">
+          <button class="champ" id="champ" disabled><i id="meter"></i><span id="champTxt"></span></button>
+          <button class="gear" id="gear" aria-label="Back to House Horde"><svg viewBox="0 0 24 24" fill="none" stroke="#fff7ee" stroke-width="2.2" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/></svg></button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</div>
+<p class="note">Clone style: steer your family around the toy blocks and cushions and through the clone gates. A gate copies each runner once, so line up different gates. Knock down both laundry forts before anything reaches your dashed line, or the level starts over. Names and faces come from the main game. In TV mode the remote or first controller is player 1; on a keyboard player 1 uses the arrow keys and Enter, player 2 uses A, D and W.</p>
+<script>
+{
+// House Horde: Clone style.
+// The mechanics follow MobControl-Clone by ataayyildiz (https://github.com/satas20/MobControl-Clone),
+// MIT License, Copyright (c) 2023 ataayyıldız. Nothing from that project is copied here: no Unity code, models
+// or art. The rules (clone gates that remember their runners, blocks to steer around, a checkpoint, two forts
+// with timed waves, a charged big runner, and a restart when an enemy reaches the line) are rebuilt in canvas JS.
+const $=id=>document.getElementById(id);
+const cv=$('cv'),field=$('field');let ctx=cv.getContext('2d',{alpha:false});
+const FACES=['👨','👩','👧','👦','🧔','👵','👴','👶','🧑','🦸','🥷','🤖','🦄','🐱'];
+const def={members:[{n:'Dad',c:'#4aa3ff',e:'👨'},{n:'Mom',c:'#ff5a5f',e:'👩'},{n:'Ava',c:'#ffc83d',e:'👧'},{n:'Leo',c:'#3ddc84',e:'👦'}],pet:'Buddy'};
+const okS=s=>typeof s==='string'&&s.trim()!=='';
+function valid(o){o=o&&typeof o==='object'?o:{};const ms=Array.isArray(o.members)&&o.members.length===4?o.members:[];
+  return{members:def.members.map((d,i)=>{const m=ms[i]&&typeof ms[i]==='object'?ms[i]:{};return{n:okS(m.n)?m.n.trim().slice(0,10):d.n,c:typeof m.c==='string'&&/^#[0-9a-f]{6}$/i.test(m.c)?m.c:d.c,e:FACES.includes(m.e)?m.e:d.e}}),
+    pet:okS(o.pet)&&o.pet.trim()!=='Biscuit'?o.pet.trim().slice(0,10):def.pet}}
+// the family (names, faces, colors) is edited in the main game; this page only reads it
+let fam;try{fam=valid(JSON.parse(localStorage.getItem('hh-family')))}catch(e){fam=valid(def)}
+// this page saves only to its own key, hh-clone
+const okL=v=>Number.isInteger(v)&&v>=1&&v<=999?v:1;
+let prog={players:2,lv:1,coins:[0,0,0,0]};
+try{const o=JSON.parse(localStorage.getItem('hh-progress'));if(o&&[1,2,3,4].includes(o.players))prog.players=o.players}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('hh-clone'));if(o&&typeof o==='object')prog={players:[1,2,3,4].includes(o.players)?o.players:prog.players,lv:okL(o.lv),coins:[0,1,2,3].map(i=>Math.max(0,Math.floor(+(o.coins||[])[i])||0))}}catch(e){}
+const keepProg=()=>{try{localStorage.setItem('hh-clone',JSON.stringify(prog))}catch(e){}};
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const home=()=>{location.href='house-horde.html'+location.hash};
+
+// ---- sound: the same looping music file and synthesized effects as the main game, same volume save (hh-audio)
+let vol={m:5,s:7};try{const o=JSON.parse(localStorage.getItem('hh-audio'));if(o)vol={m:clamp(Math.round(+o.m)||0,0,10),s:clamp(Math.round(+o.s)||0,0,10)}}catch(e){}
+let music=null,actx=null,fxOut=null;const sfxT={};
+function setVol(){try{localStorage.setItem('hh-audio',JSON.stringify(vol))}catch(e){}if(music)music.volume=vol.m/10*.6;if(fxOut)fxOut.gain.value=vol.s/10*.5}
+function wake(){try{
+  if(!music){music=new Audio('music.mp3');music.loop=true;music.preload='auto'}
+  if(music.paused&&vol.m>0){const p=music.play();if(p)p.catch(()=>{})}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!actx&&AC){actx=new AC();fxOut=actx.createGain();fxOut.connect(actx.destination)}
+  if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});setVol()}catch(e){}}
+const FX={pop:['sine',520,240,.06,.5,45],gate:['triangle',700,1300,.09,.5,60],thud:['square',150,90,.06,.25,90],hit:['triangle',260,110,.05,.4,45],fort:['sawtooth',120,60,.1,.4,90],
+  bark:['square',520,280,.09,.45,200],coin:['sine',1200,1900,.12,.5,100],wave:['sawtooth',90,140,.25,.25,400]};
+function tone(type,f0,f1,dur,g,at){const o=actx.createOscillator(),a=actx.createGain(),t=actx.currentTime+(at||0);o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(a);a.connect(fxOut);o.start(t);o.stop(t+dur+.02)}
+function sfx(n){if(demo||!actx||actx.state!=='running'||vol.s<=0)return;const now=actx.currentTime*1000;try{
+  if(n==='win'||n==='lose'){(n==='win'?[523,659,784,1047]:[392,330,262,196]).forEach((f,i)=>tone(n==='win'?'triangle':'sawtooth',f,f*.99,.22,.4,i*.13));return}
+  const d=FX[n];if(now-(sfxT[n]||0)<d[5])return;sfxT[n]=now;tone(d[0],d[1],d[2],d[3],d[4]);if(n==='bark')tone(d[0],d[1]*1.1,d[2],d[3],d[4],.13)}catch(e){}}
+
+// ---- world. x runs -RW..RW across the path, z runs away from the cannon (z 0). One repo unit is 5 of ours.
+// Tuned by simulation (an aiming bot, 3 runs per level): levels 1-7 take 25-100 s, 8 is hard, 9 and up need good Buddy timing.
+// Pre-checkpoint, runners go straight up the path; past the checkpoint (CP) they head for the nearest fort.
+const RW=100,D=520,ZF=740,CP=345,PZ=520,PR=150,END=-16,LIM=68;
+const T={unit:105,foe:80,big:60,pet:90,fire:.25,shots:27,unitR:6,foeR:7,bigR:12,petR:16,hp:110,hpStep:25,dmg:1,petDmg:8,more:.25,rep:4.5,repAt:12};
+let SIM=false,G=[],me=0,tv=false,players=prog.players,demo=true,over=false,level=1,last=0,cur='start',endArgs=null;
+let FW=390,FH=700,VW=390,VH=700,K=2,yH=0,dY=400,views=[];
+const ko=[0,0,0,0],wins=[0,0,0,0];
+const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
+const rng=seed=>{let a=seed>>>0;return()=>(a=(a*1664525+1013904223)>>>0)/4294967296};
+const U=(x,z)=>[x*5,(z+34)*5];   // repo coordinates to ours
+const capN=()=>[0,220,150,110,100][G.length]||100;
+
+// Two layouts from the repo, then harder mixes of them. Walls are rounded (capsules), blocks are turned 45° (diamonds),
+// so a stream that hits one slides off to the side instead of stopping.
+function layout(S){const L=level,R=rng(L*733+11),kind=(L-1)%2,step=Math.floor((L-1)/2),pass=Math.max(1.8,3-step*.25),sl=[-70,55];
+  S.obs=[];S.gates=[];let id=0;
+  // the repo's gate positions are their left post; the panel is about 8 units wide, so the centre is 4 to the right
+  const gate=(ux,uz,n,slide)=>{const[x,z]=U(ux+4,uz);S.gates.push({id:++id,x,z,w:40,n,vx:slide?(sl[1]-sl[0])/pass*(slide>0?1:-1):0,fl:0})};
+  const wall=(ux,uz,len,w)=>{const[x,z]=U(ux,uz);S.obs.push({k:'cap',x,z1:z-len*2.5+w*2.5,z2:z+len*2.5-w*2.5,r:w*2.5,c:S.obs.length})};
+  const block=(ux,uz)=>{const[x,z]=U(ux,uz);S.obs.push({k:'dia',x,z,h:22,c:S.obs.length})};
+  if(kind===0){wall(1.6,0,50,12);wall(-19.6,0,50,5);wall(20.8,0,50,5);
+    gate(-15.2,-17,2);gate(7.8,-17,step>0&&R()<.5?3:2);gate(8,11.8,4,-1);gate(-13.1,3.1,step>1?3:4,1);
+    S.forts=[fort(-10.7,67,[[2,8],[5,6],[10,12]]),fort(11.7,67,[[2,3],[5,6],[10,12],[15,14,2],[19,14]])]}
+  else{[[-19.3,-21.1],[0.5,-21.1],[20.4,-21.1],[-9.1,-8.4],[10.7,-8.5],[-0.2,1.4],[-9.3,13.6],[10.5,13.6]].forEach(p=>block(...p));
+    gate(-13.6,-21.1,2);gate(6.4,-21.1,2);gate(-17.4,1.7,3,1);gate(-4.9,13.6,step>0?3:2,1);
+    S.forts=[fort(-9.2,69,[[2,8],[5,6],[10,12]]),fort(10.2,69,[[2,8],[5,6],[10,12]])]}
+  // later levels: more waves, bigger socks, tougher forts
+  for(const f of S.forts){f.hp=f.max=T.hp+step*T.hpStep;f.big=step;f.more=1+step*T.more;f.waves.forEach(w=>{w[1]=Math.round(w[1]*f.more);w[2]=(w[2]||0)+(step>1&&w[0]>=10?1:0)})}}
+function fort(ux,uz,waves){const[x,z]=U(ux,uz);return{x,z,hp:30,max:30,waves:waves.map(w=>w.slice()),t:0,rep:0,shake:0}}
+const foe=(S,x,z,big)=>{if(S.en.length>=90)return;S.en.push({x,z,big,id:Math.random()*1e9|0,hp:big?10:1,max:big?10:1,r:big?T.bigR:T.foeR,v:(big?T.big:T.foe)*(.92+Math.random()*.16),w:Math.random()*6,cd:0})};
+function lane(i,coins){const S={i,m:(me+i)%4,auto:i>0,ph:i*1.7,units:[],en:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,t:0,won:false,shake:0,reset:0,tries:0,aimT:0,ax:0,pets:0};
+  layout(S);return S}
+function relayout(S){S.units=[];S.en=[];S.t=0;S.charge=0;S.pets=0;layout(S)}
+function setup(seed){const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0))}
+const DPR=()=>Math.min(2,devicePixelRatio||1);
+const sp={};
+function fit(){
+  const r=field.getBoundingClientRect();if(r.width<10||r.height<10)return;
+  FW=r.width;FH=r.height;const sx=tv?FW*.05:0,sy=tv?FH*.05:0,n=G.length||1,cols=n===4?2:n,rws=n===4?2:1,gap=n>1?4:0;
+  VW=(FW-2*sx-gap*(cols-1))/cols;VH=(FH-2*sy-gap*(rws-1))/rws;
+  views=[];for(let i=0;i<n;i++)views.push({x:sx+(i%cols)*(VW+gap),y:sy+Math.floor(i/cols)*(VH+gap)});
+  // a steep camera: the cannon sits near the bottom, the forts' rug near the top
+  const sf=sc(PZ+PR),yb=VH*(tv?.82:.86),yt=VH*(tv?.13:.1);dY=(yb-yt)/(1-sf);yH=yb-dY;K=Math.min(VW*.47,VH*.62)/RW;
+  const d=DPR();for(const k in sp)if(/^(bg|gate)/.test(k))delete sp[k];cv.style.width=FW+'px';cv.style.height=FH+'px';cv.width=Math.round(FW*d);cv.height=Math.round(FH*d);
+  document.querySelector('.tvbar').style.inset=tv?`${sy+4}px ${sx+4}px auto auto`:'';$('over').style.padding=tv?`${sy}px ${sx}px`:'';
+}
+const ro=new ResizeObserver(fit);ro.observe(field);
+
+// ---- sprites, drawn once and stamped
+const EF='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+function mk(key,size,fn){let c=sp[key];if(!c){c=sp[key]=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';fn(x,size)}return c}
+const emo=ch=>mk('e'+ch,80,(x,s)=>{x.font='60px '+EF;x.fillText(ch,s/2,s/2+4)});
+function ball(x,cx,cy,r,col){x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+  let g=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r);g.addColorStop(0,'#ffffffaa');g.addColorStop(.5,'#ffffff00');g.addColorStop(1,'#00000055');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
+const sh=(x,cx,cy,rx)=>{x.fillStyle='#00000038';x.beginPath();x.ellipse(cx,cy,rx,rx*.4,0,0,7);x.fill()};
+const unitSp=m=>{const f=fam.members[m];return mk('u'+m+f.c+f.e,64,(x,s)=>{sh(x,32,56,22);ball(x,32,30,24,f.c);x.font='32px '+EF;x.fillText(f.e,32,31)})};
+const eye=(x,cx,cy,r)=>{x.fillStyle='#fff';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle='#1b1230';x.beginPath();x.arc(cx,cy+r*.25,r*.55,0,7);x.fill()};
+const brow=(x,a,b,c,d,e,f,g,h,w)=>{x.strokeStyle='#1b1230';x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.moveTo(e,f);x.lineTo(g,h);x.stroke()};
+const bunnySp=()=>mk('bunny',72,x=>{sh(x,36,62,22);x.fillStyle='#8f8aa3';x.beginPath();x.ellipse(26,16,6,14,-.3,0,7);x.ellipse(46,16,6,14,.3,0,7);x.fill();
+  for(let k=0;k<9;k++){const a=k/9*6.28;ball(x,36+Math.cos(a)*14,42+Math.sin(a)*13,11,'#aaa5bd')}ball(x,36,42,20,'#bdb8cf');eye(x,29,40,5);eye(x,43,40,5);brow(x,23,32,33,35,49,32,39,35,2.5)});
+const sockSp=()=>mk('sock',80,x=>{sh(x,40,72,24);x.font='60px '+EF;x.fillText('🧦',40,44);eye(x,31,30,6);eye(x,47,30,6);brow(x,24,21,36,25,54,21,42,25,3)});
+// the two forts: a laundry-basket heap and a sock drawer, both with an angry face
+const fortSp=k=>mk('fort'+k,200,x=>{sh(x,100,182,82);
+  if(k===0){const P=['👕','👖','🧦','👗','🧥','🩳','👚','🧣','🧤'];for(let i=0;i<12;i++){x.font=(58-i*2)+'px '+EF;x.fillText(P[i%9],100+Math.cos(i*2.4)*(58-i*3),84-(i%4)*13-i*2)}x.font='120px '+EF;x.fillText('🧺',100,132)}
+  else{x.fillStyle='#8a5a36';x.beginPath();x.roundRect?x.roundRect(30,60,140,120,14):x.rect(30,60,140,120);x.fill();x.fillStyle='#a8703f';for(let i=0;i<3;i++){x.fillRect(40,70+i*36,120,28)}
+    x.fillStyle='#ffd48a';for(let i=0;i<3;i++){x.beginPath();x.arc(100,84+i*36,5,0,7);x.fill()}x.font='54px '+EF;x.fillText('🧦',62,52);x.fillText('🧦',138,48);x.fillText('🧦',100,38)}
+  eye(x,80,k?134:110,13);eye(x,120,k?134:110,13);brow(x,64,k?116:92,90,k?124:100,136,k?116:92,110,k?124:100,6)});
+// Buddy: a white, fluffy American Eskimo dog
+const petSp=()=>mk('pet',120,x=>{const tri=(a,b,c,d,e,f,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.lineTo(e,f);x.fill()};
+  sh(x,60,110,40);tri(26,46,34,8,56,34,'#f4f6fb');tri(94,46,86,8,64,34,'#f4f6fb');tri(32,38,36,18,48,34,'#ffc2cf');tri(88,38,84,18,72,34,'#ffc2cf');
+  for(let k=0;k<14;k++){const a=k/14*6.28;ball(x,60+Math.cos(a)*34,66+Math.sin(a)*32,17,'#eef1f8')}
+  ball(x,60,64,36,'#ffffff');ball(x,60,80,16,'#f7f8fc');
+  x.fillStyle='#1b1230';x.beginPath();x.arc(46,58,5,0,7);x.arc(74,58,5,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(47.5,56,1.8,0,7);x.arc(75.5,56,1.8,0,7);x.fill();
+  x.fillStyle='#1b1230';x.beginPath();x.ellipse(60,73,7,5,0,0,7);x.fill();
+  x.strokeStyle='#1b1230';x.lineWidth=2.5;x.lineCap='round';x.beginPath();x.arc(53,79,7,.2,2.6);x.stroke();x.beginPath();x.arc(67,79,7,.5,2.9);x.stroke();
+  x.fillStyle='#ff7d95';x.beginPath();x.ellipse(60,90,6,8,0,0,7);x.fill()});
+
+// ---- simulation (per lane)
+function addUnit(S,x,z,m,src){if(S.units.length>=capN())return null;const u={x,z,pz:z,vx:0,m,r:T.unitR,src:src||0,cp:0,id:Math.random()*1e9|0};S.units.push(u);return u}
+function puff(S,x,z,c,n){if(S.parts.length>60)return;for(let i=0;i<n;i++)S.parts.push({x,z,y:8,vx:(Math.random()-.5)*90,vz:(Math.random()-.5)*90,vy:30+Math.random()*50,life:.4+Math.random()*.3,c})}
+const pop=(S,x,z,txt,c)=>{if(S.pops.length<12)S.pops.push({x,z,y:30,txt,c,life:.9})};
+function champ(S){if(!S||over||S.reset>0||S.won||S.charge<100||(!demo&&!$('over').hidden))return;S.charge=0;S.pets++;
+  S.units.push({x:S.lx,z:16,pz:16,vx:0,m:S.m,r:T.petR,champ:1,hp:16,max:16,src:0,cp:0,cd:0,id:Math.random()*1e9|0});sfx('bark');pop(S,S.lx,40,fam.pet+'!','#fff')}
+// push something out of a wall or block; rounded fronts make it slide off to one side
+function solid(S,o){for(const b of S.obs){let dx,dz,lim;
+  if(b.k==='cap'){const cz=clamp(o.z,b.z1,b.z2);dx=o.x-b.x;dz=o.z-cz;lim=b.r+o.r;if(dx*dx+dz*dz>=lim*lim)continue;
+    let d=Math.hypot(dx,dz);if(Math.abs(dx)<.5){dx=(o.id||1)&1?1:-1;d=Math.hypot(dx,dz)}const k=(lim-d)/d;o.x+=dx*k;o.z+=dz*k;return 1}
+  else{dx=o.x-b.x;dz=o.z-b.z;lim=b.h+o.r*1.41;const m=lim-Math.abs(dx)-Math.abs(dz);if(m<=0)continue;
+    const sx=Math.abs(dx)<.5?((o.id||1)&1?1:-1):Math.sign(dx),sz=Math.sign(dz)||-1;o.x+=sx*m/2;o.z+=sz*m/2;return 1}}return 0}
+function aim(S){
+  if((S.aimT-=1/60)>0)return S.ax;S.aimT=.2;let bx=S.lx,bs=-1e9;
+  for(let x=-LIM;x<=LIM;x+=8){let s=-Math.abs(x-S.lx)*.01;
+    for(const g of S.gates)if(Math.abs(x-g.x)<g.w/2-4)s+=g.n*(g.vx?1.5:3);
+    for(const b of S.obs)if(b.k==='dia'?Math.abs(x-b.x)<b.h+6&&b.z<150:Math.abs(x-b.x)<b.r+6)s-=b.k==='dia'?5:12;
+    for(const e of S.en)if(e.z<CP+40&&Math.abs(x-e.x)<24)s+=(e.big?4:1)*(e.z<160?3:1);
+    if(s>bs){bs=s;bx=x}}
+  return S.ax=bx}
+function hitFort(S,f,dmg,x){f.hp-=dmg;f.shake=.15;sfx('fort');S.coins+=1;if(Math.random()<.4)puff(S,x,f.z-10,'#fff',2);
+  if(f.hp>0)return;f.hp=0;puff(S,f.x,f.z,'#ffc83d',22);pop(S,f.x,f.z-30,'Toppled!','#ffe9a8');S.coins+=10;sfx('coin');
+  if(S.forts.every(q=>q.hp<=0)){if(demo){S.reset=.8}else S.won=true}}
+function lose(S){if(S.reset>0)return;S.tries++;
+  if(!demo&&!SIM&&G.length===1){over=true;S.units=[];endArgs=['The socks got through!','The horde reached your line, so the level starts over. Line up the clone gates and send in '+fam.pet+' sooner.',`Restart level ${level}`,()=>start(level)];show(...endArgs);sfx('lose');return}
+  sfx('lose');S.reset=1.6;pop(S,0,120,'Start over!','#ffb3ba')}
+function step(S,dt){
+  S.t+=dt;for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
+  for(const p of S.pops){p.y+=26*dt;p.life-=dt}S.pops=S.pops.filter(p=>p.life>0);
+  if(S.shake>0)S.shake-=dt;
+  if(S.won)return;
+  if(S.reset>0){S.reset-=dt;if(S.reset<=0){S.reset=0;relayout(S)}return}
+  let fire=S.fire;
+  if(demo||S.auto){const t=aim(S)+Math.sin(S.t*2.3+S.ph)*6,d=t-S.lx,m=(S.i?150:180)*dt;S.lx=clamp(S.lx+clamp(d,-m,m),-LIM,LIM);fire=true;if(S.charge>=100)champ(S)}
+  else{const h=held[S.i],k=(h.r?1:0)-(h.l?1:0);if(k)S.lx=clamp(S.lx+k*150*dt,-LIM,LIM);if(tv)fire=true}
+  S.cd-=dt;
+  if(fire&&S.cd<=0&&!over){S.cd=T.fire;if(!S.auto)sfx('pop');addUnit(S,S.lx,14,demo&&!tv?(Math.floor(S.t/3)%4):S.m);S.charge=Math.min(100,S.charge+100/T.shots)}
+  // gates slide back and forth across the path
+  for(const g of S.gates){g.fl-=dt;if(g.vx){g.x+=g.vx*dt;if(g.x<-70||g.x>55){g.vx*=-1;g.x=clamp(g.x,-70,55)}}}
+  // each fort sends its timed waves, then keeps a smaller stream coming
+  for(const f of S.forts){if(f.shake>0)f.shake-=dt;if(f.hp<=0)continue;f.t+=dt;
+    for(const w of f.waves)if(!w.done&&f.t>=w[0]){w.done=1;for(let i=0;i<w[1];i++)foe(S,f.x+(Math.random()-.5)*50,f.z-24-Math.random()*30,false);for(let i=0;i<(w[2]||0);i++)foe(S,f.x+(Math.random()-.5)*30,f.z-30,true);sfx('wave')}
+    if(f.t>T.repAt&&(f.rep-=dt)<=0){f.rep=Math.max(3,T.rep-f.big*.25);const n=Math.round((4+f.big)*f.more);for(let i=0;i<n;i++)foe(S,f.x+(Math.random()-.5)*50,f.z-24-Math.random()*30,false);if(f.big&&Math.random()<.2)foe(S,f.x,f.z-30,true)}}
+  const alive=S.forts.filter(f=>f.hp>0);
+  for(const u of S.units){
+    u.pz=u.z;const spd=u.champ?T.pet:T.unit;if(u.cd>0)u.cd-=dt;
+    if(!u.cp){u.z+=spd*dt;u.x+=u.vx*dt;u.vx*=.9;if(u.z>=CP)u.cp=1}
+    else{let f=null,bd=1e9;for(const q of alive){const d=(q.x-u.x)**2+(q.z-u.z)**2;if(d<bd){bd=d;f=q}}
+      if(f){const d=Math.sqrt(bd)||1;u.x+=(f.x-u.x)/d*spd*dt;u.z+=(f.z-u.z)/d*spd*dt;if(d<30+u.r){u.dead=1;hitFort(S,f,u.champ?T.petDmg:T.dmg,u.x);continue}}else u.z+=spd*dt}
+    u.x=clamp(u.x,-RW+u.r,RW-u.r);solid(S,u);
+    // a gate copies a runner only if it was not the gate that made it; copies remember the gate too
+    if(!u.cp)for(const g of S.gates){if(u.pz<g.z&&u.z>=g.z&&Math.abs(u.x-g.x)<g.w/2&&u.src!==g.id){u.src=g.id;g.fl=.15;sfx('gate');
+      for(let i=1;i<g.n;i++){
+        if(u.champ){if(S.pets>=4)break;S.pets++;S.units.push({...u,x:clamp(u.x+(i%2?1:-1)*Math.ceil(i/2)*22,-RW+16,RW-16),z:u.z+4+i*3,pz:u.z+4+i*3,id:Math.random()*1e9|0})}
+        else{const n=addUnit(S,clamp(u.x+(Math.random()-.5)*36,-RW+6,RW-6),u.z+2+Math.random()*16,u.m,g.id);if(!n)break;n.pz=n.z;n.vx=(Math.random()-.5)*40}}
+      if(u.champ)pop(S,g.x,g.z,'×'+g.n+' '+fam.pet+'!','#fff')}}
+  }
+  // enemies march toward the middle of your line and slow down as they get close
+  for(const e of S.en){e.w+=dt*6;const sl=e.z<140?.5:1,dx=-e.x*.35,dz=END-20-e.z,d=Math.hypot(dx,dz)||1;
+    e.x+=dx/d*e.v*sl*dt+Math.sin(e.w)*6*dt;e.z+=dz/d*e.v*sl*dt;e.x=clamp(e.x,-RW+e.r,RW-e.r);solid(S,e);if(e.cd>0)e.cd-=dt;
+    for(const u of S.units){if(u.dead)continue;const dz2=u.z-e.z;if(dz2>30||dz2<-30)continue;const dx2=u.x-e.x,rr2=u.r+e.r;
+      if(dx2*dx2+dz2*dz2<rr2*rr2){
+        if(u.champ){if(!e.big){e.hp=0;u.hp-=2}else if(u.cd<=0){u.cd=.2;e.hp-=4;u.hp-=4}u.r=T.petR*(.45+.55*Math.max(0,u.hp)/u.max);if(u.hp<=0)u.dead=1}
+        else{u.dead=1;e.hp-=e.big?2:1}
+        if(e.big&&e.hp>0)e.r=T.bigR*(.5+.5*e.hp/e.max);
+        if(e.hp<=0){sfx('hit');ko[u.m]++;S.coins+=e.big?2:1;puff(S,e.x,e.z,e.big?'#e9e3f5':'#b9b4c7',e.big?8:4);break}}}
+    if(e.hp>0&&e.z<END){lose(S);break}}
+  S.units=S.units.filter(u=>!u.dead&&u.z<ZF);S.en=S.en.filter(e=>e.hp>0);
+}
+function tick(dt){
+  for(const S of G)step(S,dt);
+  if(demo||over)return;
+  const w=G.find(S=>S.won),nm=S=>fam.members[S.m].n;
+  if(w){w.coins+=25*level;wins[w.m]++;
+    end(G.length>1?`${nm(w)} wins level ${level}!`:'Both forts toppled!',G.length>1?`First to knock down both forts. +${25*level} coins for ${nm(w)}.`:`Level ${level} cleared. +${25*level} coins for the family jar.`,`Play level ${level+1}`,()=>start(level+1))}
+}
+
+// ---- drawing: one perspective scale, s = D/(D+z)
+function rr(x,y,w,h,r){w=Math.max(0,w);r=Math.max(0,Math.min(r,w/2,h/2));ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);
+  else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}}
+const text=(t,x,y,size,col,stroke)=>{ctx.font=`800 ${size}px "Baloo 2",sans-serif`;if(stroke){ctx.lineWidth=Math.max(3,size/5);ctx.strokeStyle=stroke;ctx.lineJoin='round';ctx.strokeText(t,x,y)}ctx.fillStyle=col;ctx.fillText(t,x,y)};
+const sc=z=>D/(D+z),X=(x,s)=>VW/2+x*K*s,Y=s=>yH+dY*s;
+function layer(key,w,h,res,fn,opaque){let c=sp[key];if(!c){c=sp[key]=document.createElement('canvas');c.width=Math.ceil(w*res);c.height=Math.ceil(h*res);const old=ctx;ctx=c.getContext('2d',opaque?{alpha:false}:undefined);ctx.scale(res,res);ctx.textAlign='center';fn();ctx=old}return c}
+const quad=(x1,x2,z1,z2)=>{const a=sc(z1),b=sc(z2);ctx.beginPath();ctx.moveTo(X(x1,a),Y(a));ctx.lineTo(X(x2,a),Y(a));ctx.lineTo(X(x2,b),Y(b));ctx.lineTo(X(x1,b),Y(b));ctx.fill()};
+const poly=(pts,h)=>{ctx.beginPath();pts.forEach(([x,z,y],i)=>{const s=sc(z),px=X(x,s),py=Y(s)-(y||0)*K*s;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.closePath();ctx.fill()};
+// the floor, the rugs, the walls and the blocks never move, so they are painted once per level into one opaque layer
+// (one copy per lane each frame is much cheaper than redrawing them on a Chromecast)
+function bgLayer(){const key='bg'+level;if(!sp[key])for(const k in sp)if(k.startsWith('bg'))delete sp[k];return layer(key,VW,VH,DPR(),()=>{const zn=-160,sf=sc(ZF),yf=Y(sf);
+  let g=ctx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#6b4426');g.addColorStop(1,'#b97f48');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  ctx.strokeStyle='#00000026';ctx.lineWidth=1;for(let x=-400;x<=400;x+=26){const a=sc(zn);ctx.beginPath();ctx.moveTo(X(x,a),Y(a));ctx.lineTo(X(x,sf),yf);ctx.stroke()}
+  // the forts' round braided rug
+  const ell=(r,col)=>{ctx.fillStyle=col;ctx.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.283,z=PZ+Math.sin(a)*r,s=sc(z),px=X(Math.cos(a)*r,s),py=Y(s);i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.fill()};
+  ell(PR+8,'#f4e3c5');ell(PR,'#c8505a');ell(PR-12,'#e9b36a');ell(PR-24,'#c8505a');ell(PR-34,'#2f7f7a');ell(PR-80,'#3a948e');
+  // the runner rug up the middle
+  ctx.fillStyle='#f4e3c5';quad(-RW-5,RW+5,zn,PZ-PR+20);g=ctx.createLinearGradient(0,Y(sc(PZ)),0,VH);g.addColorStop(0,'#2a6d8f');g.addColorStop(1,'#4aa8cf');ctx.fillStyle=g;quad(-RW,RW,zn,PZ-PR+22);
+  ctx.fillStyle='#ffffff22';for(let z=0;z<PZ-PR;z+=60)quad(-RW,RW,z,z+8);
+  // checkpoint stripe, then your dashed line
+  ctx.fillStyle='#ffffff55';quad(-RW,RW,CP-4,CP+4);
+  ctx.fillStyle='#ff5a5f';for(let x=-RW;x<RW;x+=20)quad(x,x+11,END-3,END+3);
+  if(G[0])[...G[0].obs].sort((p,q)=>(q.z2||q.z)-(p.z2||p.z)).forEach(drawObs);
+  g=ctx.createLinearGradient(0,0,0,VH*.12);g.addColorStop(0,'#1a0f33aa');g.addColorStop(1,'#1a0f3300');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH*.12)},true)}
+const gateLayer=(w,n,hit)=>layer('gate'+w+n+hit,w+12,30,3,()=>{const big=n>2,c1=big?'#c9a2ff':'#7ff0dc',c2=big?'#6a35d6':'#0f9c84';
+  ctx.globalAlpha=hit?.9:.5;let g=ctx.createLinearGradient(0,4,0,28);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;rr(6,8,w,20,4);ctx.fill();ctx.globalAlpha=1;
+  for(const px of [1,w+1]){ctx.fillStyle=c2;rr(px,0,9,30,4);ctx.fill();ctx.fillStyle='#fff7';rr(px+2,2,3,24,2);ctx.fill()}
+  ctx.textBaseline='alphabetic';text('×'+n,6+w/2,25,18,'#fff',c2)});
+const BC=[['#ff6b6b','#c23b3b','#ff9a9a'],['#4aa3ff','#2a6fc0','#8cc6ff'],['#ffc83d','#c9901a','#ffe08a'],['#3ddc84','#1f9a58','#8ff0b8']];
+function drawObs(b){const H=b.k==='dia'?17:22,c=BC[b.c%4];
+  if(b.k==='dia'){const{x,z,h}=b,L=[x-h,z],F=[x,z-h],Rr=[x+h,z],B=[x,z+h];
+    ctx.fillStyle=c[1];poly([[...L,0],[...F,0],[...F,H],[...L,H]]);ctx.fillStyle=c[0];poly([[...F,0],[...Rr,0],[...Rr,H],[...F,H]]);
+    ctx.fillStyle=c[2];poly([[...L,H],[...F,H],[...Rr,H],[...B,H]]);const s=sc(z),fs=Math.max(9,20*K*s);text('ABCD'[b.c%4],X(x,s),Y(s)-H*K*s+fs*.35,fs,'#fff',c[1])}
+  else{ // a long sofa cushion: its rounded outline stacked up from dark to light gives it height
+    const{x,z1,z2,r}=b,H2=16,pts=[];for(let i=0;i<=12;i++){const a=Math.PI+i/12*Math.PI;pts.push([x+Math.cos(a)*r,z1+Math.sin(a)*r])}
+    for(let i=0;i<=12;i++){const a=i/12*Math.PI;pts.push([x+Math.cos(a)*r,z2+Math.sin(a)*r])}
+    const lay=(y,col)=>{ctx.fillStyle=col;poly(pts.map(([px,pz])=>[px,pz,y]))};
+    for(let i=0;i<=8;i++)lay(i*H2/8,i<8?'#3d2a6b':'#7d62c4');
+    ctx.fillStyle='#9b84dc';poly(pts.map(([px,pz])=>[x+(px-x)*.55,pz+(pz<z1?(z1-pz)*.45:pz>z2?(z2-pz)*.45:0),H2]));
+    ctx.strokeStyle='#2a1c4f';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([px,pz],i)=>{const s2=sc(pz),qx=X(px,s2),qy=Y(s2)-H2*K*s2;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});ctx.closePath();ctx.stroke()}}
+const dl=[];
+function drawLane(S){
+  const m=fam.members[S.m];
+  ctx.drawImage(bgLayer(),0,0,VW,VH);
+  if(S.shake>0&&!calm.matches)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
+  dl.length=0;for(const g of S.gates)dl.push(g);for(const f of S.forts)dl.push(f);for(const e of S.en)dl.push(e);for(const u of S.units)dl.push(u);
+  dl.sort((p,q)=>q.z-p.z);
+  const us=[0,1,2,3].map(unitSp),bs=bunnySp(),ss=sockSp();
+  for(const o of dl){const s=sc(o.z),x=X(o.x,s),y=Y(s),k=K*s;
+    if(o.n){const w=(o.w+12)*k,h=30*k;ctx.drawImage(gateLayer(o.w,o.n,o.fl>0?1:0),x-w/2,y-h,w,h)}
+    else if(o.waves){const z=66*k,dead=o.hp<=0,jig=o.shake>0&&!calm.matches?(Math.random()-.5)*4*k:0;ctx.globalAlpha=dead?.3:1;ctx.drawImage(fortSp(S.forts.indexOf(o)),x-z/2+jig,y-z*.92,z,z);ctx.globalAlpha=1;
+      // the fort's health sits on a plaque on its front, like the repo's castles
+      const pw=30*k,py=y-z*.36;ctx.fillStyle=dead?'#0f9c84':'#170d29';rr(x-pw/2,py-9*k,pw,15*k,4*k);ctx.fill();
+      if(!dead){ctx.fillStyle='#f0525c';rr(x-pw/2+1.5*k,py+3*k,(pw-3*k)*o.hp/o.max,2*k,1*k);ctx.fill()}
+      text(dead?'\u2713':Math.ceil(o.hp),x,py+2.5*k,Math.max(12,11*k),'#fff')}
+    else if(o.champ){const z=o.r*2.9*k;ctx.drawImage(petSp(),x-z/2,y-z*.88-Math.abs(Math.sin(S.t*9+o.x))*5*k,z,z)}
+    else if(o.v){const z=(o.big?o.r*2.3:17)*k;ctx.drawImage(o.big?ss:bs,x-z/2+Math.sin(o.w)*1.5*k,y-z*.86,z,z)}
+    else{const z=14*k;ctx.drawImage(us[o.m],x-z/2,y-z*.86,z,z)}}
+  for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(X(p.x,s),Y(s)-p.y*K*s,2*K*s,0,7);ctx.fill()}ctx.globalAlpha=1;
+  for(const p of S.pops){const s=sc(p.z);ctx.globalAlpha=Math.min(1,p.life*2);text(p.txt,X(p.x,s),Y(s)-p.y*K*s,Math.max(13,20*K*s),p.c,'#170d29');ctx.globalAlpha=1}
+  // cannon
+  const cx=X(S.lx,1),cy=Y(1),k=K*.85,mc=demo&&!tv?fam.members[Math.floor(S.t/3)%4]:m;
+  ctx.fillStyle='#00000038';ctx.beginPath();ctx.ellipse(cx,cy+13*k,26*k,7*k,0,0,7);ctx.fill();
+  ctx.fillStyle='#1b1230';rr(cx-6*k,cy-22*k,12*k,26*k,5*k);ctx.fill();ctx.fillStyle='#ffffff33';rr(cx-4*k,cy-20*k,3*k,20*k,1.5*k);ctx.fill();
+  ctx.fillStyle='#1b1230';ctx.beginPath();ctx.arc(cx-17*k,cy+12*k,6*k,0,7);ctx.arc(cx+17*k,cy+12*k,6*k,0,7);ctx.fill();
+  ctx.fillStyle=mc.c;rr(cx-23*k,cy-6*k,46*k,20*k,8*k);ctx.fill();ctx.fillStyle='#ffffff55';rr(cx-20*k,cy-4*k,40*k,5*k,2.5*k);ctx.fill();ctx.fillStyle='#00000033';rr(cx-23*k,cy+8*k,46*k,6*k,3*k);ctx.fill();
+  const ez=19*k;ctx.drawImage(emo(mc.e),cx-ez/2,cy+4*k-ez/2,ez,ez);
+  if(tv){ // per-lane heads-up display, inside the lane so it stays in the TV safe area
+    const ready=S.charge>=100,u=Math.max(.8,Math.min(1.25,VH/420)),bw=VW-80*u;
+    ctx.fillStyle='#170d29cc';rr(6,6,150*u,28*u,14*u);ctx.fill();ball(ctx,20*u,20*u,11*u,m.c);const az=18*u;ctx.drawImage(emo(m.e),20*u-az/2,20*u-az/2,az,az);
+    ctx.textAlign='left';text(m.n,36*u,26*u,16*u,'#fff');ctx.textAlign='right';text('🪙'+S.coins,148*u,26*u,13*u,'#ffc83d');ctx.textAlign='center';
+    ctx.fillStyle='#170d29cc';rr(30*u,VH-18*u,bw+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#fff':'#8fd3ff';rr(44*u,VH-15*u,bw*S.charge/100,8*u,4*u);ctx.fill();
+    const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(petSp(),30*u-pz/2,VH-12*u-pz/2,pz,pz);
+    if(ready&&!demo&&!S.auto)text('OK: send '+fam.pet+'!',VW/2,VH-28*u,17*u,'#fff','#170d29');
+    else if(!demo&&(S.auto||S.t<5))text(S.auto?'Press a button to join':'Left and right to steer',VW/2,VH-28*u,(S.auto?15:13)*u,'#fff','#170d29');
+  }
+  if(S.reset>0||S.won&&G.length>1){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);text(S.won?'Winner!':'Start over!',VW/2,VH/2,24,'#fff','#170d29');if(!S.won)text('The horde reached the line',VW/2,VH/2+24,14,'#cbbfe0')}
+}
+function draw(){
+  const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH);
+  G.forEach((S,i)=>{const v=views[i];if(!v)return;ctx.save();ctx.beginPath();ctx.rect(v.x,v.y,VW,VH);ctx.clip();ctx.translate(v.x,v.y);drawLane(S);ctx.restore()});
+}
+
+// ---- interface
+const set=(id,v)=>{const e=$(id);if(e.textContent!==String(v))e.textContent=v};
+function hud(){
+  const S=G[0];if(!S||tv)return;
+  set('lvl','Level '+level);set('coins',S.coins);set('home',S.forts.reduce((a,f)=>a+Math.max(0,Math.ceil(f.hp)),0));set('crowd',S.units.length);
+  const w=Math.round(S.charge)+'%',ready=S.charge>=100&&!demo;if($('meter').style.width!==w)$('meter').style.width=w;if($('champ').disabled===ready){$('champ').disabled=!ready;$('champ').classList.toggle('ready',ready)}
+  set('champTxt',ready?`Release ${fam.pet}!`:`Charging ${fam.pet}`);
+}
+const av=m=>`<span class="av" style="background:${m.c}">${m.e}</span>`;
+function chips(){$('fam').innerHTML=fam.members.map((m,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===me}">${av(m)}${esc(m.n)}</button>`).join('')}
+$('fam').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){me=+b.dataset.i;if(G[0])G[0].m=me;chips()}});
+const paused=()=>!demo&&!$('over').hidden;
+let hudT=0;
+function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(!paused())tick(dt);draw();if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
+const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
+function card(html,k,fn){$('card').innerHTML=html;$('over').hidden=false;cur=k;$('goBtn').onclick=fn;goFocus()}
+function show(h,p,btn,fn,k,extra){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>`,k||'end',fn)}
+function end(...a){sfx('win');over=true;endArgs=a;G.forEach(S=>prog.coins[S.i]=S.coins);prog.lv=level+1;keepProg();show(...a)}
+function hide(){$('over').hidden=true;cur=null}
+// start menu: up and down pick a row, left and right change it, OK plays. Changing Style goes back to the main game.
+let mrow=0,fromOne=false;
+function rows(){const r=[{k:'style',l:'Style',v:'Clone'}];if(tv)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if(prog.lv>1)r.push({k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv});return r.concat(vrows())}
+const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
+const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
+function change(k,d){if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):startCard()}
+  if(k==='style')return home();
+  if(k==='players'){players=clamp(players+d,1,4);prog.players=players;keepProg();attract()}else{fromOne=!fromOne;startCard()}}
+function startCard(){const r=rows();mrow=clamp(mrow,0,r.length-1);const lv=fromOne?1:prog.lv;
+  show('Clone',`🏰🏰 Topple both forts. ✖️ Each gate copies a runner once. 🚫 Keep the horde off your dashed line. `+(tv?'◀ ▶ steer · OK '+fam.pet+(players>1?' · hold ▲ scores':' · ▲ scores'):'Drag to steer · hold to fire · tap '+fam.pet+' when full'),'Play level '+lv,()=>{if(fromOne){prog.lv=1;prog.coins=[0,0,0,0];keepProg();fromOne=false}start(prog.lv)},'start',
+    menu(r))}
+$('card').addEventListener('click',e=>{const b=e.target.closest('.mrow');if(!b)return;mrow=+b.dataset.r;const r=b.getBoundingClientRect();change(b.dataset.k,e.clientX<r.left+r.width/2?-1:1)});
+function start(l){if(demo){ko.fill(0);wins.fill(0)}demo=false;over=false;level=l;setup(prog.coins);for(const S of G)if(held[S.i].l||held[S.i].r)S.auto=false;fit();hide()}
+function attract(){demo=true;over=false;level=prog.lv;setup();fit();for(const b of document.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',+b.dataset.p===players);startCard()}
+function resume(){if(demo)startCard();else if(over&&endArgs)show(...endArgs);else hide()}
+function board(again){if(cur==='board'&&!again)return resume();if(!again)mrow=0;mrow=clamp(mrow,0,1);
+  const rws=(demo?fam.members.map((_,i)=>({m:i})):G).map(S=>({m:fam.members[S.m],k:ko[S.m],w:wins[S.m],c:S.coins})),mx=Math.max(1,...rws.map(r=>r.k));
+  card(`<h2>Scoreboard</h2><div class="board">${rws.map(r=>`<div class="brow">${av(r.m)}<span>${esc(r.m.n)} <small>${r.w} ${r.w===1?'win':'wins'}${r.c==null?'':' · '+r.c+' coins'}</small></span><span>${r.k}</span><div class="bar"><b style="width:${r.k/mx*100}%;background:${r.m.c}"></b></div></div>`).join('')}</div><p>Knockouts this session in Clone.</p>${menu(vrows())}<button class="go" id="goBtn">Back to the game</button>`,'board',resume)}
+const laneAt=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let i=views.findIndex(v=>px>=v.x&&px<v.x+VW&&py>=v.y&&py<v.y+VH);if(i<0)i=0;return{S:G[i],x:(px-views[i].x-VW/2)/K,y:py-views[i].y}};
+let drag=null;
+addEventListener('pointerdown',wake,true);
+field.addEventListener('pointerdown',e=>{if(demo||over||!$('over').hidden||e.target!==cv)return;const p=laneAt(e);if(!p.S)return;field.setPointerCapture(e.pointerId);
+  if(tv&&p.y>VH*.9)return champ(p.S);p.S.auto=false;p.S.lx=clamp(p.x,-LIM,LIM);drag=p.S;if(!tv)p.S.fire=true});
+field.addEventListener('pointermove',e=>{if(demo||!$('over').hidden)return;if(drag){const r=cv.getBoundingClientRect();drag.lx=clamp((e.clientX-r.left-views[drag.i].x-VW/2)/K,-LIM,LIM)}else if(!tv&&e.pointerType==='mouse'&&e.target===cv)G[0].lx=clamp(laneAt(e).x,-LIM,LIM)});
+const stop=()=>{drag=null;for(const S of G)S.fire=false};field.addEventListener('pointerup',stop);field.addEventListener('pointercancel',stop);
+// Same input contract as the main game: the TV app calls window.onRemoteKey(player,key,down), player = 1..4.
+function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,3),h=held[i],S=tv?G[i]:i===0?G[0]:null,open=!$('over').hidden;
+  if(k==='ArrowLeft')h.l=down?1:0;if(k==='ArrowRight')h.r=down?1:0;
+  if(k==='ArrowUp'){clearTimeout(h.up);h.up=0}
+  if(!down)return;
+  if(open){
+    if(cur==='start'){const r=rows();if(k==='ArrowUp'||k==='ArrowDown'){mrow=(mrow+(k==='ArrowDown'?1:r.length-1))%r.length;startCard()}
+      else if(k==='ArrowLeft'||k==='ArrowRight')change(r[mrow].k,k==='ArrowRight'?1:-1);
+      else if(k==='Enter')$('goBtn').click()}
+    else if(cur==='board'){if(k==='ArrowUp'&&mrow===0)resume();else if(k==='ArrowUp'||k==='ArrowDown'){mrow=k==='ArrowDown'?1:0;board(1)}else if(k==='Enter')resume();else change(vrows()[mrow].k,k==='ArrowRight'?1:-1)}
+    else if(k==='Enter'){const g=$('over').querySelector('.go');if(g)g.click()}
+    return}
+  if(k==='ArrowUp'&&tv){if(demo||G.length<2)board();else h.up=setTimeout(()=>{h.up=0;if($('over').hidden)board()},1000);return}
+  if(!S||demo)return;
+  if(k==='ArrowLeft'||k==='ArrowRight')S.auto=false;
+  if(k==='Enter'){S.auto=false;champ(S)}}
+window.onRemoteKey=(pl,k,down)=>input(+pl||1,String(k),!!down);
+const P2={a:'ArrowLeft',d:'ArrowRight',w:'Enter'};
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,arrow=k.startsWith('Arrow'),act=k==='Enter'||k===' ',open=!$('over').hidden;
+  if(arrow||act)e.preventDefault();
+  if(open){if(k==='Escape'&&cur==='board')resume();else if(!e.repeat&&(arrow||act))input(1,act?'Enter':k,true);return}
+  if(k===' '){if(!demo&&!tv)G[0].fire=true;return}
+  if(P2[k]&&tv){if(!e.repeat)input(2,P2[k],true)}
+  else if((arrow||k==='Enter')&&!e.repeat)input(1,k,true)});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(k===' '){if($('over').hidden)e.preventDefault();stop()}
+  else if(P2[k])input(2,P2[k],false);else input(1,k,false)});
+addEventListener('blur',()=>{for(const h of held){h.l=h.r=0;clearTimeout(h.up);h.up=0}stop()});
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(music)music.pause();if(actx&&actx.state==='running')actx.suspend()}else wake()}catch(e){}});
+$('champ').onclick=()=>champ(G[0]);$('gear').onclick=home;$('bBack').onclick=home;$('bBoard').onclick=board;
+$('back').onclick=e=>{e.preventDefault();home()};
+$('bFull').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen();if(p)p.catch(()=>{})}catch(e){}};
+$('pSeg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){players=+b.dataset.p;prog.players=players;keepProg();attract()}});
+function setTv(v){tv=v;$('app').classList.toggle('tv',tv);document.body.classList.toggle('tvon',tv);$('mTv').setAttribute('aria-pressed',tv);$('mPhone').setAttribute('aria-pressed',!tv);
+  $('intro').textContent='Clone style: the family vs. two laundry forts. '+(tv?'Full-screen TV view: every player gets their own path, and the first to topple both forts wins the round.':'Steer around the toy blocks, line up the clone gates, and topple both forts.');
+  cv.setAttribute('aria-label',tv?'Game lanes, one per player. Left and right to steer, OK to send in the pet.':'Game lane. Drag to steer and hold to fire.');
+  mrow=0;attract();requestAnimationFrame(fit)}
+$('mTv').onclick=()=>{setTv(true);if(location.hash!=='#tv')history.replaceState(null,'','#tv')};$('mPhone').onclick=()=>{setTv(false);if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
+addEventListener('hashchange',()=>{if((location.hash==='#tv')!==tv)setTv(!tv)});
+chips();setTv(location.hash==='#tv');wake();requestAnimationFrame(loop);
+
+}
+</script>
+</body>
+</html>
