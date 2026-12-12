@@ -79,6 +79,17 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .srow{display:flex;justify-content:space-between;align-items:center;gap:6px;border:2px solid transparent;border-radius:10px;background:#ffffff12;min-height:30px;padding:0 10px;cursor:pointer;font-size:14px;text-align:left;color:inherit;font-family:inherit}
 .srow b{color:var(--gold)}.srow.sel{border-color:var(--gold);background:#ffffff26}.go.sel{outline:3px solid var(--gold);outline-offset:2px}.go[hidden]{display:none}
 .tile{min-width:0}.shop{min-width:0}.scol{min-width:0}
+.tart img{height:calc(var(--art)*.88);width:auto}
+.card.slide{animation:cin .5s cubic-bezier(.2,.9,.3,1.15)}@keyframes cin{from{transform:translateY(70px) scale(.92);opacity:0}}@media(prefers-reduced-motion:reduce){.card.slide{animation:none}}
+.tv .card.wide{width:100%;max-width:none}.tv .card.wide h2{font-size:36px}.tv .res>span{font-size:50px}.tv .res small{font-size:19px}.tv .card.wide .hint{font-size:17px}
+.tv .shop{--art:clamp(70px,calc(var(--fh,540px)*.2),220px);--buy:26px}.tv .shop.n1{--art:clamp(70px,calc(var(--fh,540px)*.175),220px)}.tv .shead{font-size:22px}.tv .shead .gain{font-size:16px}.tv .shead .coin{font-size:22px}.tv .ttab{font-size:20px}.tv .ttab em{font-size:17px;min-width:30px}.tv .upb{font-size:21px}.tv .srow{font-size:19px;min-height:36px}.tv .pips i{height:10px}
+.tv .shop.n3{--art:clamp(60px,calc(var(--fh,540px)*.2),170px);--buy:15px}.tv .shop.n3 .shead{font-size:18px}.tv .shop.n3 .shead .coin{font-size:18px}.tv .shop.n3 .ttab{font-size:12px}.tv .shop.n3 .ttab em{font-size:12px;min-width:20px}.tv .shop.n3 .upb{font-size:16px}
+.tv .card.wide:has(.n4) h2{font-size:22px}.tv .card.wide:has(.n4) .res>span{font-size:26px}.tv .card.wide:has(.n4) .hint{font-size:13px}.tv .shop.n4{--art:clamp(26px,calc(var(--fh,540px)*.07),90px);--buy:16px}.tv .shop.n4 .shead{font-size:16px}.tv .shop.n4 .shead .coin{font-size:16px}.tv .shop.n4 .ttab{font-size:13px}.tv .shop.n4 .ttab em{font-size:12px;min-width:20px}.tv .shop.n4 .upb{font-size:13px}.tv .shop.n4 .srow{font-size:13px;min-height:22px}.tv .shop.n4 .pips i{height:5px}
+.tv .shop.n3 .ttab,.tv .shop.n4 .ttab{position:absolute;right:4px;top:4px;margin:0;padding:0;background:none;z-index:1}.tv .shop.n3 .ttab b,.tv .shop.n4 .ttab b,.tv .shop.n3 .pips,.tv .shop.n4 .pips{display:none}
+.tv .shop.n4 .upb{display:none}.tv .shop.n4{--art:clamp(26px,calc(var(--fh,540px)*.1),90px);--buy:21px}.tv .shop.n4 .shead,.tv .shop.n4 .shead .coin{font-size:21px}.tv .shop.n4 .ttab em{font-size:15px;min-width:24px}.tv .shop.n4 .srow{font-size:17px;min-height:28px}.tv .shop.n4 .tart strong{font-size:15px}.tv .shop.n4 .tm .tart strong{font-size:16px}.tv .shop.n4 .tile{padding-top:4px}
+.tv .card.vert .tiles{grid-template-columns:1fr}.tv .card.vert .tile{flex-direction:row;align-items:center;gap:8px;padding:5px}.tv .card.vert .tart{width:38%;flex:none}.tv .card.vert .tbuy{flex:1;min-height:calc(var(--art)*.8)}.tv .card.vert .ttab{right:auto;left:8px;top:8px}
+.tv .shop.n3{--art:clamp(40px,calc(var(--fh,540px)*.105),120px);--buy:25px}.tv .card.vert .res{margin-bottom:6px}.tv .card.vert .scol{gap:4px}.tv .shop.n3 .shead,.tv .shop.n3 .shead .coin{font-size:21px}.tv .shop.n3 .ttab em{font-size:15px;min-width:24px}.tv .shop.n3 .upb{font-size:18px}.tv .shop.n3 .tart strong{font-size:15px}.tv .shop.n3 .tm .tart strong{font-size:16px}.tv .shop.n3 .srow{font-size:18px;min-height:32px}
+.tv .card:not(.wide) h2{font-size:30px}.tv .card:not(.wide) p{font-size:18px}
 .upb{background:linear-gradient(#ffd75e,#ffb62e);color:#2a1b45;font-weight:800;font-size:17px;line-height:1;border-radius:9px;padding:6px 8px 5px;text-align:center;animation:tp 1s ease-in-out infinite}.shop.n3 .upb{font-size:14px}.shop.n4 .upb{font-size:12px;padding:3px 6px 2px}
 .card{background:#22153af2;border-radius:24px;padding:20px;width:min(100%,340px);box-shadow:0 12px 40px #0008}
 .card h2{margin:0;font-size:32px;line-height:1.05}
@@ -205,11 +216,20 @@ const home=()=>{location.href=homeUrl()};
 
 // ---- sound: the same looping music file and synthesized effects as the main game, same volume save (hh-audio)
 let vol={m:5,s:7};try{const o=JSON.parse(localStorage.getItem('hh-audio'));if(o)vol={m:clamp(Math.round(+o.m)||0,0,10),s:clamp(Math.round(+o.s)||0,0,10)}}catch(e){}
-let music=null,actx=null,fxOut=null;const sfxT={};
-function setVol(){try{localStorage.setItem('hh-audio',JSON.stringify(vol))}catch(e){}if(music)music.volume=vol.m/10*.6;if(fxOut)fxOut.gain.value=vol.s/10*.5}
+let music=null,boss=null,bmix=0,volOK=true,actx=null,fxOut=null;const sfxT={};
+function setVol(){try{localStorage.setItem('hh-audio',JSON.stringify(vol))}catch(e){}mixVol();if(fxOut)fxOut.gain.value=vol.s/10*.5}
+// two tracks share the Music volume (as in the main game): the boss track (boss.mp3) fades in over the main one, a little
+// quieter, while a lane is down to its last fort, and back out again; it speeds up a touch when that fort is nearly gone
+function mixVol(){const b=vol.m/10*.6;try{if(music)music.volume=volOK?b*(1-bmix):b;if(boss)boss.volume=volOK?b*.8*bmix:b*.8}catch(e){}}
+function audioTick(dt){if(!boss||!music)return;const on=!demo&&!over&&vol.m>0&&G.some(S=>S.bossOn),low=on&&G.some(S=>S.bossOn&&S.forts.some(f=>f.hp>0&&f.hp<f.max*.25));
+  try{if(on&&boss.paused){boss.currentTime=0;const p=boss.play();if(p)p.catch(()=>{});if(!volOK)music.pause()}
+    const m=clamp(bmix+(on?dt:-dt)/2.5,0,1);if(m!==bmix){bmix=m;mixVol()}
+    if(!on&&!boss.paused&&(bmix<=0||!volOK||vol.m<=0)){boss.pause();if(!volOK&&vol.m>0&&!document.hidden){const p=music.play();if(p)p.catch(()=>{})}}
+    const r=low?1.07:1;if(boss.playbackRate!==r)boss.playbackRate=r}catch(e){}}
 function wake(){try{
   if(!music){music=new Audio('music.mp3');music.loop=true;music.preload='auto'}
-  if(music.paused&&vol.m>0){const p=music.play();if(p)p.catch(()=>{})}
+  if(!boss){boss=new Audio('boss.mp3');boss.loop=true;boss.preload='auto';boss.volume=.5;volOK=boss.volume===.5;boss.volume=0}
+  if(music.paused&&vol.m>0&&(volOK||boss.paused)){const p=music.play();if(p)p.catch(()=>{})}
   const AC=window.AudioContext||window.webkitAudioContext;if(!actx&&AC){actx=new AC();fxOut=actx.createGain();fxOut.connect(actx.destination)}
   if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});setVol()}catch(e){}}
 const FX={pop:['sine',520,240,.06,.5,45],gate:['triangle',700,1300,.09,.5,60],thud:['square',150,90,.06,.25,90],hit:['triangle',260,110,.05,.4,45],fort:['sawtooth',120,60,.1,.4,90],
@@ -217,6 +237,8 @@ const FX={pop:['sine',520,240,.06,.5,45],gate:['triangle',700,1300,.09,.5,60],th
 function tone(type,f0,f1,dur,g,at){const o=actx.createOscillator(),a=actx.createGain(),t=actx.currentTime+(at||0);o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(a);a.connect(fxOut);o.start(t);o.stop(t+dur+.02)}
 function sfx(n){if(demo||!actx||actx.state!=='running'||vol.s<=0)return;const now=actx.currentTime*1000;try{
+  if(n==='boom'){tone('sawtooth',240,30,.8,.8);tone('square',95,28,.6,.6,.03);tone('triangle',900,60,.35,.5);return}
+  if(n==='warn'){[0,.28,.56].forEach(t=>tone('square',196,180,.2,.4,t));return}
   if(n==='win'||n==='lose'){(n==='win'?[523,659,784,1047]:[392,330,262,196]).forEach((f,i)=>tone(n==='win'?'triangle':'sawtooth',f,f*.99,.22,.4,i*.13));return}
   const d=FX[n];if(now-(sfxT[n]||0)<d[5])return;sfxT[n]=now;tone(d[0],d[1],d[2],d[3],d[4]);if(n==='bark')tone(d[0],d[1]*1.1,d[2],d[3],d[4],.13)}catch(e){}}
 
@@ -235,7 +257,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=0,dY=400,views=[];
 const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
 // A lane can be handed to a built-in player called Claude, as in the main game: localStorage 'hh-bot' = lane number (or ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-3';
+const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-5';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};const tries={};let fpsS=[];
 const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
@@ -301,8 +323,8 @@ function fort(ux,uz,waves){const[x,z]=U(ux,uz);return{x,z,hp:30,max:30,waves:wav
 const foe=(S,x,z,big)=>{if(S.en.length>=90)return;S.en.push({x,z,big,id:Math.random()*1e9|0,hp:big?10:1,max:big?10:1,r:big?T.bigR:T.foeR,v:(big?T.big:T.foe)*DIFF[diff].spd*(.92+Math.random()*.16),w:Math.random()*6,cd:0})};
 function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,c0:coins||0,gain:0,up:prog.up[i],inc:1+.15*prog.up[i].m,cf:0,otm:1,ph:i*1.7,units:[],en:[],parts:[],pops:[],fx:[],gh:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,t:0,won:false,shake:0,reset:0,tries:0,aimT:0,ax:0,pets:0};
   layout(S);return S}
-function relayout(S){S.units=[];S.en=[];S.gh=[];S.fx=[];S.t=0;S.otm=1;S.charge=0;S.pets=0;layout(S)}
-function setup(seed){const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0))}
+function relayout(S){S.bossOn=false;S.units=[];S.en=[];S.gh=[];S.fx=[];S.t=0;S.otm=1;S.charge=0;S.pets=0;layout(S)}
+function setup(seed){fin=null;const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0))}
 let dprCap=2;const DPR=()=>Math.min(dprCap,devicePixelRatio||1);
 const sp={};
 function fit(){
@@ -381,17 +403,19 @@ function aim(S){
 // Overtime: from T.ot seconds on, hits on the forts count for more and the forts send less, so no level can drag on forever
 function hitFort(S,f,dmg,x,pet){const d=dmg*S.otm;f.hp-=d;f.shake=.15;if(pet||!(f.fl>-.25))f.fl=pet?.16:.07;sfx('fort');earn(S,pet?T.cPet:T.cHit*dmg);
   if(pet){pop(S,f.x+(Math.random()-.5)*30,f.z-20,'-'+Math.round(d),'#ffe9a8');puff(S,x,f.z-10,'#fff',6)}else if(Math.random()<.3)puff(S,x,f.z-10,'#fff',1);
-  if(f.hp>0)return;f.hp=0;puff(S,f.x,f.z,'#ffc83d',16);ring(S,f.x,f.z,'#ffc83d',70);pop(S,f.x,f.z-30,'Toppled!','#ffe9a8');earn(S,T.cTop);sfx('coin');S.shake=.3;
+  if(f.hp>0)return;f.hp=0;S.lastF=f;puff(S,f.x,f.z,'#ffc83d',16);ring(S,f.x,f.z,'#ffc83d',70);pop(S,f.x,f.z-30,'Toppled!','#ffe9a8');earn(S,T.cTop);sfx('coin');S.shake=.3;
   if(S.forts.every(q=>q.hp<=0)){if(demo){S.reset=.8}else S.won=true}}
 function lose(S){if(S.reset>0)return;S.tries++;
   if(!demo&&!SIM&&G.length===1){S.units=[];end('🧦','The socks got through!',`Upgrade, then try level ${level} again`,`Restart level ${level}`,()=>start(level));return}
   sfx('lose');S.reset=1.6;pop(S,0,120,'Start over!','#ffb3ba')}
 function step(S,dt){
   S.t+=dt;if((S.cpT+=dt)>=10){S.cpT=0;if(S.cp.length<30)S.cp.push(S.units.length)}
-  for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
+  for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.g&&(p.vy-=p.g*dt,p.y<0)){p.y=0;p.vy*=-.4}p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
   for(const p of S.pops){p.y+=26*dt;p.life-=dt}S.pops=S.pops.filter(p=>p.life>0);
   for(const p of S.fx)p.life-=dt;S.fx=S.fx.filter(p=>p.life>0);for(const p of S.gh)p.life-=dt;S.gh=S.gh.filter(p=>p.life>0);
-  if(S.shake>0)S.shake-=dt;
+  if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt;
+  // the final phase: one fort is down (or both are nearly down). Boss music fades in and a banner warns once.
+  if(!demo&&!S.won&&S.reset<=0){const up=S.forts.filter(f=>f.hp>0),on=up.length===1||up.every(f=>f.hp<f.max*.35);if(on&&!S.bossOn){S.warn=2.4;S.shake=.5;sfx('warn')}S.bossOn=on}
   if(S.won)return;
   if(S.reset>0){S.reset-=dt;if(S.reset<=0){S.reset=0;relayout(S)}return}
   if(S.t>T.ot&&!demo){const m=1+(S.t-T.ot)/T.otStep;if(S.otm===1)pop(S,0,PZ-120,'Overtime!','#ffc83d');S.otm=m}
@@ -439,11 +463,21 @@ function step(S,dt){
     if(e.hp>0&&e.z<END){lose(S);break}}
   S.units=S.units.filter(u=>!u.dead&&u.z<ZF);S.en=S.en.filter(e=>e.hp>0);
 }
+// The winning moment, as in the main game: a beat of slow motion, then the last fort goes boom (flash, ring, confetti),
+// and the shop card slides in a moment later.
+let fin=null;const CONF=['#ffd75e','#ff6b76','#3fe0c0','#b98cff','#fff','#5fb8ff'];
+function boom(S){const b=S.lastF||S.forts[0];S.bossOn=false;S.shake=.9;S.flash=.5;S.ring={x:b.x,z:b.z,t:0};sfx('boom');const n=G.length>2?36:60;
+  for(let i=0;i<n;i++)S.parts.push({x:b.x+(Math.random()-.5)*50,z:b.z+(Math.random()-.5)*30,y:30+Math.random()*60,vx:(Math.random()-.5)*340,vz:(Math.random()-.7)*420,vy:80+Math.random()*260,g:420,life:1+Math.random()*.9,c:CONF[i%6],s:2});
+  for(const e of S.en)ghost(S,e);S.en=[]}
 function tick(dt){
+  const nm=S=>F(S.m).n;
+  if(fin&&!demo){fin.t+=dt;const k=fin.t<.7?.1:1;for(const S of G)step(S,dt*k);if(!fin.boom&&fin.t>=.7){fin.boom=1;boom(fin.S)}
+    if(fin.t>=2.2){const w=fin.S;fin=null;wins[w.m]++;end('🏆',G.length>1?`${nm(w)} wins level ${level}!`:'Both forts toppled!',G.length>1?'First to knock down both forts':`Level ${level} cleared`,`Play level ${level+1}`,()=>start(level+1))}return}
+  fin=null;
   for(const S of G)step(S,dt);
   if(demo||over)return;
-  const w=G.find(S=>S.won),nm=S=>F(S.m).n;
-  if(w){wins[w.m]++;end('🏆',G.length>1?`${nm(w)} wins level ${level}!`:'Both forts toppled!',G.length>1?'First to knock down both forts':`Level ${level} cleared`,`Play level ${level+1}`,()=>start(level+1))}
+  const w=G.find(S=>S.won);
+  if(w){fin={t:0,S:w};sfx('fort')}
 }
 
 // ---- drawing: one perspective scale, s = D/(D+z)
@@ -451,6 +485,8 @@ function rr(x,y,w,h,r){w=Math.max(0,w);r=Math.max(0,Math.min(r,w/2,h/2));ctx.beg
   if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);
   else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}}
 const text=(t,x,y,size,col,stroke)=>{ctx.font=`800 ${size}px "Baloo 2",sans-serif`;if(stroke){ctx.lineWidth=Math.max(3,size/5);ctx.strokeStyle=stroke;ctx.lineJoin='round';ctx.strokeText(t,x,y)}ctx.fillStyle=col;ctx.fillText(t,x,y)};
+// HUD scale: on the TV (about 1280x720 CSS px) sized for the couch, as in the main game
+const UI=()=>tv&&!touch?Math.max(.8,Math.min(VW/250,VH/200,FH/360)):Math.max(.8,Math.min(1.25,VH/420));
 const sc=z=>D/(D+z),X=(x,s)=>VW/2+x*K*s,Y=s=>yH+dY*s;
 function layer(key,w,h,res,fn,opaque){let c=sp[key];if(!c){c=sp[key]=document.createElement('canvas');c.width=Math.ceil(w*res);c.height=Math.ceil(h*res);const old=ctx;ctx=c.getContext('2d',opaque?{alpha:false}:undefined);ctx.scale(res,res);ctx.textAlign='center';fn();ctx=old}return c}
 const quad=(x1,x2,z1,z2)=>{const a=sc(z1),b=sc(z2);ctx.beginPath();ctx.moveTo(X(x1,a),Y(a));ctx.lineTo(X(x2,a),Y(a));ctx.lineTo(X(x2,b),Y(b));ctx.lineTo(X(x1,b),Y(b));ctx.fill()};
@@ -559,7 +595,9 @@ function drawLane(S){
     else if(o.v){const q=o.sq>0?o.sq/.15:0,z=(o.big?o.r*2.3:17)*k,w=z*(1+.35*q),h=z*(1-.3*q),src=o.big?ss:bs,ex=x-w/2+Math.sin(o.w)*1.5*k;ctx.drawImage(src,ex,y-h*.86,w,h);
       if(o.fl>0){ctx.globalAlpha=o.fl/.12*.85;ctx.drawImage(whiteSp(o.big?'sock':'bunny',src),ex,y-h*.86,w,h);ctx.globalAlpha=1}}
     else{const g=o.sp>0?1-o.sp*2.2:1,z=14*k*o.r/T.unitR*g;ctx.drawImage(us[o.m],x-z/2,y-z*.86,z,z);if(o.sp>0){ctx.globalAlpha=o.sp*4;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y-z*.45,z*.42,0,7);ctx.fill();ctx.globalAlpha=1}}}
-  for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(X(p.x,s),Y(s)-p.y*K*s,2.2*K*s,0,7);ctx.fill()}ctx.globalAlpha=1;
+  for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;const r=2*K*s*(p.s||1);ctx.fillRect(X(p.x,s)-r,Y(s)-p.y*K*s-r,r*2,r*2)}ctx.globalAlpha=1;
+  if(S.ring&&S.ring.t<.7){const q=S.ring,s=sc(q.z),r=(30+q.t*520)*K*s;ctx.globalAlpha=1-q.t/.7;ctx.strokeStyle='#fff';ctx.lineWidth=(10-q.t*10)*K*s+1;ctx.beginPath();ctx.ellipse(X(q.x,s),Y(s)-30*K*s,r,r*.6,0,0,7);ctx.stroke();if(q.t<.45){const z=(160+q.t*900)*K*s;ctx.globalAlpha=1-q.t/.45;ctx.drawImage(emo('💥'),X(q.x,s)-z/2,Y(s)-50*K*s-z/2,z,z)}ctx.globalAlpha=1}
+  if(S.warn>0){const q=1+Math.sin(S.t*14)*.07,u=UI(),z=34*u*q;ctx.globalAlpha=Math.min(1,S.warn*2);ctx.fillStyle='#b3202cb0';ctx.fillRect(-20,VH*.36-24*u,VW+40,48*u);ctx.drawImage(emo('🏰'),VW/2-z/2,VH*.36-50*u,z,z);text('Last fort!',VW/2,VH*.36+9*u,26*u*q,'#fff','#170d29');ctx.globalAlpha=1}
   for(const p of S.pops){const s=sc(p.z),c=textSp(p.txt,p.c),h=Math.max(16,26*K*s),w=c.width/c.height*h;ctx.globalAlpha=Math.min(1,p.life*2);ctx.drawImage(c,X(p.x,s)-w/2,Y(s)-p.y*K*s-h*.75,w,h);ctx.globalAlpha=1}
   // cannon
   const cx=X(S.lx,1),cy=Y(1),k=K*.85,mc=demo&&!tv?fam.members[Math.floor(S.t/3)%4]:m;
@@ -569,16 +607,20 @@ function drawLane(S){
   ctx.fillStyle=mc.c;rr(cx-23*k,cy-6*k,46*k,20*k,8*k);ctx.fill();ctx.fillStyle='#ffffff55';rr(cx-20*k,cy-4*k,40*k,5*k,2.5*k);ctx.fill();ctx.fillStyle='#00000033';rr(cx-23*k,cy+8*k,46*k,6*k,3*k);ctx.fill();
   const ez=19*k;ctx.drawImage(emo(mc.e),cx-ez/2,cy+4*k-ez/2,ez,ez);
   if(tv){ // per-lane heads-up display, inside the lane so it stays in the TV safe area
-    const ready=S.charge>=100,u=Math.max(.8,Math.min(1.25,VH/420));
-    ctx.fillStyle='#170d29cc';rr(6,6,150*u,28*u,14*u);ctx.fill();ball(ctx,20*u,20*u,11*u,m.c);const az=18*u;ctx.drawImage(emo(m.e),20*u-az/2,20*u-az/2,az,az);
-    ctx.textAlign='left';text(m.n,36*u,26*u,16*u,'#fff');if(!touch&&!demo&&!S.bot&&S.t<8)text((G.length>1?'Hold ▲':'▲')+' menu',10,50*u,12*u,'#fff','#170d29');ctx.textAlign='right';text('🪙'+S.coins,148*u,26*u,13*u,'#ffc83d');if(S.otm>1&&!demo)text('⏱ Overtime ×'+S.otm.toFixed(1),VW-10,24*u,13*u,'#ffc83d','#170d29');ctx.textAlign='center';
+    const ready=S.charge>=100,u=UI(),tw=(t,z)=>{ctx.font=`800 ${z}px "Baloo 2",sans-serif`;return ctx.measureText(t).width},cs='🪙'+S.coins,nw=tw(m.n,16*u),W=36*u+nw+10*u+tw(cs,14*u)+12*u;
+    ctx.fillStyle='#170d29cc';rr(6,6,W,28*u,14*u);ctx.fill();ball(ctx,20*u,20*u,11*u,m.c);const az=18*u;ctx.drawImage(emo(m.e),20*u-az/2,20*u-az/2,az,az);
+    ctx.textAlign='left';text(m.n,36*u,26*u,16*u,'#fff');text(cs,36*u+nw+10*u,26*u,14*u,'#ffc83d');ctx.textAlign='center';
+    // a "▲ Menu" pill in the top right of every lane someone is playing
+    const menu=!touch&&!demo&&!S.bot&&!S.auto;if(menu){const t=(G.length>1?'Hold ▲':'▲')+' Menu',mw=tw(t,12*u)+18*u;ctx.fillStyle='#170d29cc';rr(VW-6-mw,6,mw,24*u,12*u);ctx.fill();text(t,VW-6-mw/2,6+16.5*u,12*u,'#fff')}
+    if(S.otm>1&&!demo){ctx.textAlign='right';text('⏱ Overtime ×'+S.otm.toFixed(1),VW-10,(menu?50:24)*u,13*u,'#ffc83d','#170d29');ctx.textAlign='center'}
     const bx=36*u,bw2=VW/3;ctx.fillStyle='#170d29cc';rr(bx-6*u,VH-18*u,bw2+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#ffc83d':'#8fd3ff';rr(bx+8*u,VH-15*u,bw2*S.charge/100,8*u,4*u);ctx.fill();
     const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(petSp(),bx-6*u-pz/2+6*u,VH-12*u-pz/2,pz,pz);
     if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.1,bz=74*u*q,gx=40*u,by=VH-50*u,r=21*u*q;ctx.drawImage(emo('💥'),gx-bz/2,by-bz/2,bz,bz);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,by,r,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3*u;ctx.beginPath();ctx.arc(gx,by,r-3*u,0,7);ctx.stroke();
       text('OK',gx,by+6.5*u*q,19*u*q,'#b3202c');ctx.textAlign='left';text('Send '+fam.pet+'!',gx+34*u,by+6.5*u,19*u,'#fff','#b3202c');ctx.textAlign='center'}
     else if(!demo&&!S.bot&&(S.auto||S.t<5))text(S.auto?'Press a button to join':'Left and right to steer',VW/2,VH-28*u,(S.auto?15:13)*u,'#fff','#170d29');
   }
-  if(S.reset>0||S.won&&G.length>1){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);text(S.won?'Winner!':'Start over!',VW/2,VH/2,24,'#fff','#170d29');if(!S.won)text('The horde reached the line',VW/2,VH/2+24,14,'#cbbfe0')}
+  if(S.flash>0){ctx.fillStyle='rgba(255,255,255,'+Math.min(.85,S.flash*2).toFixed(2)+')';ctx.fillRect(-20,-20,VW+40,VH+40)}
+  if(S.reset>0||S.won&&G.length>1&&!fin){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);text(S.won?'Winner!':'Start over!',VW/2,VH/2,24,'#fff','#170d29');if(!S.won)text('The horde reached the line',VW/2,VH/2+24,14,'#cbbfe0')}
 }
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH);
@@ -604,9 +646,10 @@ let hudT=0;
 let fAcc=0,fN=0,low=0,slow=false,odd=0;
 function pace(raw){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;const fps=fN/fAcc;fAcc=fN=0;if(fpsS.length<300)fpsS.push(fps);hhTelemetry.fps=Math.round(fps);hhTelemetry.scale=DPR();hhTelemetry.half=slow;
   if(fps<45&&!slow){if(++low>=2){low=0;if(DPR()>1){dprCap=1;fit()}else slow=true}}else low=0}
-function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){tick(dt);if(!demo)pace(raw)}if(!slow||(odd^=1))draw();if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
+function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){tick(dt);if(!demo)pace(raw)}audioTick(Math.min(.1,raw));if(!slow||(odd^=1))draw();if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
 const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
-function card(html,k,fn){$('card').classList.remove('wide');$('card').innerHTML=html;$('over').hidden=false;cur=k;$('goBtn').onclick=fn;goFocus()}
+const cardZoom=()=>{let z=tv&&!touch?Math.max(.6,FH/540):1;const c=$('card'),put=()=>{c.style.zoom=z===1?'':z;c.style.setProperty('--fh',field.clientHeight/z+'px')};put();if(z!==1&&!$('over').hidden){const h=c.getBoundingClientRect().height,av=FH*.9-2;if(h>av){z*=av/h;put()}}};
+function card(html,k,fn){$('card').classList.remove('wide','slide','vert');$('card').innerHTML=html;$('over').hidden=false;cardZoom();cur=k;$('goBtn').onclick=fn;goFocus()}
 function show(h,p,btn,fn,k,extra,hint){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>${hint?`<div class="hint">${hint}</div>`:''}`,k||'end',fn)}
 function record(result){
   const rec={v:VER,level,style:'clone',difficulty:DIFF[diff].n,players:G.length,secs:Math.round(G[0].t),result,try:tries[diff+level]||1,
@@ -623,7 +666,7 @@ function end(icon,title,sub,btn,fn){const won=G.some(S=>S.won);sfx(won?'win':'lo
   record(won?'win':'lose');lastBought=[[],[],[],[]];shop={sel:[3,3,3,3],rdy:[false,false,false,false]};
   for(const S of G)if(S.auto){if(S.bot)spend(S);shop.rdy[S.i]=true}
   for(const S of G){if(!canBuy(S))shop.rdy[S.i]=true;shop.sel[S.i]=S.auto?3:first(S)}
-  keepProg();shopCard();shopClock(G.some(S=>!S.auto&&canBuy(S))?40:6)}
+  keepProg();shopCard();{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}shopClock(G.some(S=>!S.auto&&canBuy(S))?40:6)}
 // Claude's lane spends its own coins: income first while it is behind, then whichever of the others is lower
 const spend=S=>{for(let g=1;g;){g=0;const u=S.up,o=u.m<=Math.min(u.c,u.b)+1?[2,0,1]:u.c<=u.b?[0,1,2]:[1,0,2];for(const j of o)if(buy(S,UPS[j],1)){g=1;break}}};
 const canAfford=(S,u)=>S.up[u[0]]<UMAX&&cost(u,S.up[u[0]])<=S.coins,canBuy=S=>UPS.some(u=>canAfford(S,u)),first=S=>{const j=UPS.findIndex(u=>canAfford(S,u));return j<0?3:j};
@@ -638,14 +681,16 @@ let petU='';const petUrl=()=>petU||(petU=petSp().toDataURL());
 function shopCard(){const a=endArgs,multi=G.length>1&&!touch;
   card(`<div class="res"><span>${a[0]}</span><div><h2>${esc(a[1])}</h2><small>${esc(a[2])}</small></div></div><div class="shop n${G.length}">${G.map(S=>{const m=F(S.m),s=shop.sel[S.i],rd=shop.rdy[S.i];
     return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(S.coins)}</div>${!S.auto&&canBuy(S)?'<div class="upb">⬆ Upgrade available!</div>':''}<div class="tiles">${UPS.map((u,j)=>{const L=S.up[u[0]],mx=L>=UMAX,c=cost(u,L),no=!mx&&c>S.coins;
-      return `<button class="tile t${u[0]}${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="ttab"><b>${esc(u[1]||fam.pet)}</b><em>${L}</em></span><span class="tart">${u[0]==='b'?`<img src="${petUrl()}" alt="">`:`<span class="tic">${u[2]}</span>`}<strong>${u[0]==='m'?'×'+(1+L*.15).toFixed(2).replace(/0$/,''):L?'+'+L*u[4]+'%':''}</strong></span><span class="pips">${[0,1,2,3,4].map(q=>`<i${q<L%5||mx?' class="on"':''}></i>`).join('')}</span>${mx?'<span class="tbuy no">MAX</span>':no?`<span class="tbuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="tbuy"><i>🪙</i>${fmt(c)}</span>`}</button>`}).join('')}</div>${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a card to upgrade':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+'<span id="shopT">'+(shopT>0?' · '+(G.some(S=>S.won)?'next level':'restart')+' in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').style.setProperty('--fh',field.clientHeight+'px')}
+      return `<button class="tile t${u[0]}${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="ttab"><b>${esc(u[1]||fam.pet)}</b><em>${L}</em></span><span class="tart">${u[0]==='b'?`<img src="${petUrl()}" alt="">`:`<span class="tic">${u[2]}</span>`}<strong>${u[0]==='m'?'×'+(1+L*.15).toFixed(2).replace(/0$/,''):L?'+'+L*u[4]+'%':''}</strong></span><span class="pips">${[0,1,2,3,4].map(q=>`<i${q<L%5||mx?' class="on"':''}></i>`).join('')}</span>${mx?'<span class="tbuy no">MAX</span>':no?`<span class="tbuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="tbuy"><i>🪙</i>${fmt(c)}</span>`}</button>`}).join('')}</div>${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a card to upgrade':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+'<span id="shopT">'+(shopT>0?' · '+(G.some(S=>S.won)?'next level':'restart')+' in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
 const shopWake=S=>{if(S.auto&&!S.bot){S.auto=false;shop.rdy[S.i]=false}};
 function shopPick(S,j){if(!S||S.bot)return;shop.sel[S.i]=j;shopWake(S);
   if(j<3){buy(S,UPS[j]);if(!canAfford(S,UPS[j]))shop.sel[S.i]=first(S);return shopCard()}
   if(G.length>1&&!touch){shop.rdy[S.i]=!shop.rdy[S.i];if(!G.every(q=>q.auto||shop.rdy[q.i]))return shopCard()}
   $('goBtn').click()}
 // left and right move across the cards, down drops to Ready (or Play), OK buys or confirms; any key puts the clock back to 30
+const vert=()=>tv&&!touch&&G.length===3; // three lanes on a TV: the cards are stacked, so up and down move through them
 function shopKey(S,k){if(!S||S.bot)return;if(shopT>0&&shopT<40)shopT=40;const s=shop.sel[S.i];if(k==='Enter')return shopPick(S,s);shopWake(S);
+  if(vert()){shop.sel[S.i]=clamp(s+(k==='ArrowDown'||k==='ArrowRight'?1:-1),0,3);return shopCard()}
   shop.sel[S.i]=k==='ArrowDown'?3:k==='ArrowUp'?(s===3?1:s):s===3?(k==='ArrowLeft'?0:2):clamp(s+(k==='ArrowRight'?1:-1),0,2);shopCard()}
 function hide(){clearInterval(shopI);$('over').hidden=true;$('card').classList.remove('wide');cur=null}
 // start menu: up and down pick a row, left and right change it, OK plays. Changing Style goes back to the main game.
@@ -654,7 +699,7 @@ function rows(){if(touch&&!full)return prog.lv>1?[{k:'lv',l:'Start',v:fromOne?'L
 const drow=()=>({k:'diff',l:'Skill',v:DIFF[diff].n});
 const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
 const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
-function change(k,d){if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):cur==='pause'?pauseCard(pwho,1):startCard()}
+function change(k,d){if(k==='np')return askPlayers(G.length+d);if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):cur==='pause'?pauseCard(pwho,1):startCard()}
   if(k==='style')return home();
   if(k.startsWith('who')){const i=+k[3];sit(i,(seat[i]+d+4)%4);return pauseCard(pwho,1)}
   if(k==='diff'){const K2=Object.keys(DIFF);diff=K2[(K2.indexOf(diff)+d+3)%3];keepDiff();return cur==='pause'?pauseCard(pwho,1):attract()}
@@ -668,11 +713,16 @@ function attract(){demo=true;over=false;level=prog.lv;setup();fit();for(const b 
 // the pause menu (▲ on the TV, the pause button on a phone): the player's seat, skill and sound, then actions
 const PA=[['resume','Resume'],['change','Change game'],['board','🏆 Scores'],['gear','Family'],['restart','Restart']];
 // on the TV the menu belongs to the player who opened it; on a phone it lists every lane
-const prow=()=>{const all=touch||!tv;return(all?G:[G[pwho]]).filter(S=>S&&!S.bot).map(S=>({k:'who'+S.i,l:all&&G.length>1?'Player '+(S.i+1):'Player',v:F(S.m).n})).concat(drow(),vrows())};
+const prow=()=>{const all=touch||!tv;return(all?G:[G[pwho]]).filter(S=>S&&!S.bot).map(S=>({k:'who'+S.i,l:all&&G.length>1?'Player '+(S.i+1):'Player',v:F(S.m).n})).concat(tv?[{k:'np',l:'Players',v:G.length}]:[],drow(),vrows())};
 function pauseCard(i,again){if(demo||over||cur==='gear'||cur==='board'&&!again)return;for(const S of G)S.fire=false;if(!again){pwho=clamp(i||0,0,G.length-1);mrow=prow().length}const r=prow();
   card(`<h2>Paused</h2>${menu(r)}<button class="go${mrow===r.length?' sel':''}" id="goBtn">Resume</button><div class="alts">${PA.slice(1).map((a,j)=>`<button class="alt${a[0]==='restart'?' warn':''}${mrow===r.length+1+j?' sel':''}" data-a="${a[0]}">${a[1]}</button>`).join('')}</div>${tv&&!touch?'<div class="hint">▲ ▼ pick · ◀ ▶ change · OK choose</div>':''}`,'pause',hide)}
-function confirmCard(again){if(!again)csel=0;card(`<h2>Restart?</h2><p>Back to level 1. Clone coins, upgrades and levels reset.</p><button class="go${csel?'':' sel'}" id="goBtn">Keep playing</button><div class="alts"><button class="alt warn${csel?' sel':''}" data-a="wipe">Yes, restart</button></div>`,'confirm',hide)}
-function alt(a){if(a==='resume'||a==='keep')hide();else if(a==='change'){full=true;mrow=0;attract()}else if(a==='setup'){full=true;mrow=0;startCard()}else if(a==='board'){cur=null;board()}else if(a==='gear'){cur=null;gear()}else if(a==='restart')confirmCard();else if(a==='wipe'){prog.lv=1;prog.coins=[0,0,0,0];prog.up=noUp();keepProg();fromOne=false;attract()}}
+const RST={h:'Restart?',p:'Back to level 1. Clone coins, upgrades and levels reset.',y:'Yes, restart',a:'wipe'};let cq=RST,pn=1;
+function confirmCard(again){if(!again)csel=0;card(`<h2>${cq.h}</h2><p>${cq.p}</p><button class="go${csel?'':' sel'}" id="goBtn">Keep playing</button><div class="alts"><button class="alt warn${csel?' sel':''}" data-a="${cq.a}">${cq.y}</button></div>`,'confirm',hide)}
+// changing the number of players mid-game ends the round and starts the level over; coins and upgrades stay
+function askPlayers(n){n=clamp(Math.round(+n)||0,1,4);if(!tv||n===G.length)return false;pn=n;if(demo){setPlayers();attract();return true}
+  cq={h:pn+(pn>1?' players?':' player?'),p:'This game ends and level '+level+' starts over. Coins and upgrades stay.',y:'Yes, '+pn+(pn>1?' players':' player'),a:'np'};for(const S of G)S.fire=false;confirmCard();return true}
+function setPlayers(){players=pn;prog.players=pn;keepProg()}
+function alt(a){if(a==='resume'||a==='keep')hide();else if(a==='change'){full=true;mrow=0;attract()}else if(a==='setup'){full=true;mrow=0;startCard()}else if(a==='board'){cur=null;board()}else if(a==='gear'){cur=null;gear()}else if(a==='restart'){cq=RST;confirmCard()}else if(a==='np'){const hum=G.filter(S=>!S.auto).map(S=>S.i);for(const S of G)prog.coins[S.i]=S.coins;setPlayers();over=false;start(level);for(const S of G)if(!S.bot&&hum.includes(S.i))S.auto=false}else if(a==='wipe'){prog.lv=1;prog.coins=[0,0,0,0];prog.up=noUp();keepProg();fromOne=false;attract()}}
 function resume(){if(demo)startCard();else if(over&&shop)shopCard();else hide()}
 // the family editor, the same one as the main game's (names, faces and colors are shared)
 function gear(){if(cur==='gear')return;for(const S of G)S.fire=false;
@@ -702,7 +752,7 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,3),h=held[i],S=tv?
     else if(cur==='pause'){const r=prow(),n=r.length+PA.length;if(k==='ArrowUp'||k==='ArrowDown'){mrow=(mrow+(k==='ArrowDown'?1:n-1))%n;pauseCard(pwho,1)}
       else if(k==='Enter'){if(mrow>=r.length)alt(PA[mrow-r.length][0])}else if(mrow<r.length)change(r[mrow].k,k==='ArrowRight'?1:-1);else{mrow=clamp(mrow+(k==='ArrowRight'?1:-1),r.length,n-1);pauseCard(pwho,1)}}
     else if(cur==='shop')shopKey(tv?G[i]:G[0],k);
-    else if(cur==='confirm'){if(k==='Enter')alt(csel?'wipe':'keep');else{csel=csel?0:1;confirmCard(1)}}
+    else if(cur==='confirm'){if(k==='Enter')alt(csel?cq.a:'keep');else{csel=csel?0:1;confirmCard(1)}}
     else if(k==='Enter'){const g=$('over').querySelector('.go');if(g)g.click()}
     return}
   // Up is the menu button. With two or more players a tap is ignored: hold it for a second.
@@ -718,6 +768,8 @@ window.hhLanes=()=>G.map(S=>{const m=F(S.m);return{name:m.n,color:m.c,face:m.e,m
 window.hhJoin=pl=>{pl=+pl;if(!tv||![1,2,3,4].includes(pl))return false;
   if(pl>G.length){players=prog.players=pl;keepProg();if(demo){attract();return true}if(!over){for(let i=G.length;i<pl;i++)G.push(lane(i,prog.coins[i]));fit()}}
   const S=G[pl-1];if(!S)return true;if(S.bot){S.bot=false;S.m=seat[S.i]}else if(!S.auto)return false;S.auto=false;if(over&&cur==='shop'){shop.rdy[S.i]=false;shop.sel[S.i]=first(S);shopCard()}return true};
+window.hhMenu=pl=>{const i=(+pl||1)-1;if(!G[i]||demo||over||!$('over').hidden)return false;pauseCard(i);return true};
+window.hhPlayers=n=>askPlayers(n);
 window.hhSit=(l,m)=>{l=+l;m=+m;if(!(l>=0&&l<4&&m>=0&&m<4))return false;sit(l,m);if(cur==='pause')pauseCard(pwho,1);return true};
 const P2={a:'ArrowLeft',d:'ArrowRight',w:'Enter'};
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,arrow=k.startsWith('Arrow'),act=k==='Enter'||k===' ',tag=e.target.tagName,open=!$('over').hidden;
