@@ -84,6 +84,12 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
 .wrap{flex:1;min-height:0;padding:0 0 env(safe-area-inset-bottom)}
 .stage{border-radius:0;padding:0;height:100%;box-shadow:none;width:min(100%,520px)}.screen{border-radius:0}
 .tv .stage{width:100%;min-width:0;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}.tv .screen{border-radius:0}
+/* pause menu, as in the main game: a pause button on phones, ▲ on the TV */
+.pause{position:absolute;z-index:1;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:#170d29cc;display:grid;place-items:center;cursor:pointer;padding:0}.pause svg{width:22px;height:22px}.tv .pause{display:none}
+.alts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.alt{border:0;border-radius:999px;background:#ffffff1c;min-height:44px;padding:6px 16px;font-weight:700;font-size:15px;cursor:pointer}.alt.warn{color:#ffb3ba}.alt.sel{outline:3px solid var(--gold);outline-offset:1px}
+.hint{margin-top:10px;color:var(--mute);font-size:13px;line-height:1.2}.hint .alts{margin-top:10px}.go.sel{outline:3px solid var(--gold);outline-offset:2px}
+.fam{display:none!important}
+body.touch{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}.touch .top,.touch .note{display:none}
 /* phones and tablets get no TV toggle */
 @media(hover:none) and (pointer:coarse){#scr{display:none}}
 </style>
@@ -119,6 +125,7 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
           <button id="bBack" aria-label="Back to House Horde"><svg viewBox="0 0 24 24" fill="none" stroke="#fff7ee" stroke-width="2.2" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5"/></svg></button>
           <button id="bFull" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#fff7ee" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
+        <button id="bMenu" class="pause" aria-label="Menu"><svg viewBox="0 0 24 24" fill="#fff7ee"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
         <div class="over" id="over"><div class="card" id="card"></div></div>
       </div>
       <footer class="ctl">
@@ -155,6 +162,7 @@ let prog={players:2,lv:1,coins:[0,0,0,0]};
 try{const o=JSON.parse(localStorage.getItem('hh-progress'));if(o&&[1,2,3,4].includes(o.players))prog.players=o.players}catch(e){}
 try{const o=JSON.parse(localStorage.getItem('hh-clone'));if(o&&typeof o==='object')prog={players:[1,2,3,4].includes(o.players)?o.players:prog.players,lv:okL(o.lv),coins:[0,1,2,3].map(i=>Math.max(0,Math.floor(+(o.coins||[])[i])||0))}}catch(e){}
 const keepProg=()=>{try{localStorage.setItem('hh-clone',JSON.stringify(prog))}catch(e){}};
+const saveFam=()=>{try{localStorage.setItem('hh-family',JSON.stringify(fam))}catch(e){}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -184,7 +192,10 @@ function sfx(n){if(demo||!actx||actx.state!=='running'||vol.s<=0)return;const no
 // Pre-checkpoint, runners go straight up the path; past the checkpoint (CP) they head for the nearest fort.
 const RW=100,D=520,ZF=740,CP=345,PZ=520,PR=150,END=-16,LIM=68;
 const T={unit:105,foe:80,big:60,pet:90,fire:.25,shots:45,unitR:6,foeR:7,bigR:12,petR:16,hp:200,hpStep:15,dmg:1,petDmg:8,more:.2,rep:4.5,repAt:12,foes:1.05};
-let SIM=false,G=[],me=0,tv=false,players=prog.players,demo=true,over=false,level=1,last=0,cur='start',endArgs=null;
+// who plays which lane is shared with the main game: localStorage 'hh-seats' = [member index for lane 1..4]
+let seat=[0,1,2,3];try{const o=JSON.parse(localStorage.getItem('hh-seats'));if(Array.isArray(o)&&o.length===4&&o.every(v=>[0,1,2,3].includes(v)))seat=o}catch(e){}
+const touch=location.hash!=='#tv'&&(/[?&]touch\b/.test(location.search)||matchMedia('(pointer:coarse)').matches);
+let SIM=false,G=[],me=seat[0],tv=false,players=prog.players,demo=true,over=false,level=1,last=0,cur='start',endArgs=null;
 let FW=390,FH=700,VW=390,VH=700,K=2,yH=0,dY=400,views=[];
 const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
 // A lane can be handed to a built-in player called Claude, as in the main game: localStorage 'hh-bot' = lane number (or ?bot=3).
@@ -235,7 +246,7 @@ function layout(S){const L=level,R=rng(L*733+11),kind=(L-1)%2,step=Math.floor((L
   for(const f of S.forts){f.hp=f.max=Math.round((T.hp+step*T.hpStep)*dd.hp*(kind===0?1.5:1));f.big=step;f.more=(1+step*T.more)*dd.foes*T.foes;f.waves.forEach(w=>{w[1]=Math.round(w[1]*f.more);w[2]=(w[2]||0)+(step>1&&w[0]>=10?1:0)+(diff==='hard'&&w[0]>=10?1:0)})}}
 function fort(ux,uz,waves){const[x,z]=U(ux,uz);return{x,z,hp:30,max:30,waves:waves.map(w=>w.slice()),t:0,rep:0,shake:0}}
 const foe=(S,x,z,big)=>{if(S.en.length>=90)return;S.en.push({x,z,big,id:Math.random()*1e9|0,hp:big?10:1,max:big?10:1,r:big?T.bigR:T.foeR,v:(big?T.big:T.foe)*DIFF[diff].spd*(.92+Math.random()*.16),w:Math.random()*6,cd:0})};
-function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:(me+i)%4,auto:bot||i>0,gl:{},cp:[],cpT:0,c0:coins||0,gain:0,ph:i*1.7,units:[],en:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,t:0,won:false,shake:0,reset:0,tries:0,aimT:0,ax:0,pets:0};
+function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,c0:coins||0,gain:0,ph:i*1.7,units:[],en:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,t:0,won:false,shake:0,reset:0,tries:0,aimT:0,ax:0,pets:0};
   layout(S);return S}
 function relayout(S){S.units=[];S.en=[];S.t=0;S.charge=0;S.pets=0;layout(S)}
 function setup(seed){const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0))}
@@ -437,7 +448,7 @@ function drawLane(S){
   if(tv){ // per-lane heads-up display, inside the lane so it stays in the TV safe area
     const ready=S.charge>=100,u=Math.max(.8,Math.min(1.25,VH/420));
     ctx.fillStyle='#170d29cc';rr(6,6,150*u,28*u,14*u);ctx.fill();ball(ctx,20*u,20*u,11*u,m.c);const az=18*u;ctx.drawImage(emo(m.e),20*u-az/2,20*u-az/2,az,az);
-    ctx.textAlign='left';text(m.n,36*u,26*u,16*u,'#fff');ctx.textAlign='right';text('🪙'+S.coins,148*u,26*u,13*u,'#ffc83d');ctx.textAlign='center';
+    ctx.textAlign='left';text(m.n,36*u,26*u,16*u,'#fff');if(!touch&&!demo&&!S.bot&&S.t<8)text((G.length>1?'Hold ▲':'▲')+' menu',10,50*u,12*u,'#fff','#170d29');ctx.textAlign='right';text('🪙'+S.coins,148*u,26*u,13*u,'#ffc83d');ctx.textAlign='center';
     const bx=36*u,bw2=VW/3;ctx.fillStyle='#170d29cc';rr(bx-6*u,VH-18*u,bw2+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#ffc83d':'#8fd3ff';rr(bx+8*u,VH-15*u,bw2*S.charge/100,8*u,4*u);ctx.fill();
     const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(petSp(),bx-6*u-pz/2+6*u,VH-12*u-pz/2,pz,pz);
     if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.08,bz=64*u*q;ctx.drawImage(emo('💥'),VW/2-bz/2,VH-52*u-bz/2,bz,bz);text('OK: Send '+fam.pet+'!',VW/2,VH-38*u,21*u*q,'#fff','#b3202c')}
@@ -460,7 +471,8 @@ function hud(){
 }
 const av=m=>`<span class="av" style="background:${m.c}">${m.e}</span>`;
 function chips(){$('fam').innerHTML=fam.members.map((m,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===me}">${av(m)}${esc(m.n)}</button>`).join('')}
-$('fam').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){me=+b.dataset.i;if(G[0])G[0].m=me;chips()}});
+function sit(i,m){const j=seat.indexOf(m),old=seat[i];if(j>=0&&j!==i)seat[j]=old;seat[i]=m;me=seat[0];for(const S of G)if(!S.bot)S.m=seat[S.i];try{localStorage.setItem('hh-seats',JSON.stringify(seat))}catch(e){}chips()}
+$('fam').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)sit(0,+b.dataset.i)});
 const paused=()=>!demo&&!$('over').hidden;
 let hudT=0;
 let fAcc=0,fN=0;
@@ -468,7 +480,7 @@ function pace(raw){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;con
 function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){tick(dt);if(!demo)pace(raw)}draw();if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
 const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
 function card(html,k,fn){$('card').innerHTML=html;$('over').hidden=false;cur=k;$('goBtn').onclick=fn;goFocus()}
-function show(h,p,btn,fn,k,extra){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>`,k||'end',fn)}
+function show(h,p,btn,fn,k,extra,hint){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>${hint?`<div class="hint">${hint}</div>`:''}`,k||'end',fn)}
 function record(result){G.forEach(S=>S.gain=S.coins-S.c0);
   const rec={v:VER,level,style:'clone',difficulty:DIFF[diff].n,players:G.length,secs:Math.round(G[0].t),result,try:tries[diff+level]||1,
     fps:fpsS.length?{min:Math.round(Math.min(...fpsS)),avg:Math.round(fpsS.reduce((p,q)=>p+q,0)/fpsS.length)}:null,scale:1,
@@ -477,22 +489,37 @@ function record(result){G.forEach(S=>S.gain=S.coins-S.c0);
 function end(...a){sfx('win');over=true;endArgs=a;G.forEach(S=>prog.coins[S.i]=S.coins);prog.lv=level+1;keepProg();record('win');show(...a)}
 function hide(){$('over').hidden=true;cur=null}
 // start menu: up and down pick a row, left and right change it, OK plays. Changing Style goes back to the main game.
-let mrow=0,fromOne=false;
-function rows(){const r=[{k:'style',l:'Style',v:'Clone'}];if(tv)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});r.push({k:'diff',l:'Difficulty',v:DIFF[diff].n});if(prog.lv>1)r.push({k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv});return r.concat(vrows())}
+let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
+function rows(){if(touch&&!full)return prog.lv>1?[{k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv}]:[];const r=[{k:'style',l:'Style',v:'Clone'}];if(tv)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});r.push(drow());if(prog.lv>1)r.push({k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv});return r.concat(vrows())}
+const drow=()=>({k:'diff',l:'Skill',v:DIFF[diff].n});
 const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
 const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
-function change(k,d){if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):startCard()}
+function change(k,d){if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):cur==='pause'?pauseCard(pwho,1):startCard()}
   if(k==='style')return home();
-  if(k==='diff'){const K2=Object.keys(DIFF);diff=K2[(K2.indexOf(diff)+d+3)%3];keepDiff();return attract()}
+  if(k.startsWith('who')){const i=+k[3];sit(i,(seat[i]+d+4)%4);return pauseCard(pwho,1)}
+  if(k==='diff'){const K2=Object.keys(DIFF);diff=K2[(K2.indexOf(diff)+d+3)%3];keepDiff();return cur==='pause'?pauseCard(pwho,1):attract()}
   if(k==='players'){players=clamp(players+d,1,4);prog.players=players;keepProg();attract()}else{fromOne=!fromOne;startCard()}}
-function startCard(){const r=rows();mrow=clamp(mrow,0,r.length-1);const lv=fromOne?1:prog.lv;
-  show('Clone',`🏰🏰 Topple both forts. ✖️ Each gate copies a runner once. 🚫 Keep the horde off your dashed line. `+(tv?'◀ ▶ steer · OK '+fam.pet+(players>1?' · hold ▲ scores':' · ▲ scores'):'Drag to steer · hold to fire · tap '+fam.pet+' when full'),'Play level '+lv,()=>{if(fromOne){prog.lv=1;prog.coins=[0,0,0,0];keepProg();fromOne=false}start(prog.lv)},'start',
-    menu(r))}
-$('card').addEventListener('click',e=>{const b=e.target.closest('.mrow');if(!b)return;mrow=+b.dataset.r;const r=b.getBoundingClientRect();change(b.dataset.k,e.clientX<r.left+r.width/2?-1:1)});
+function startCard(){const r=rows();mrow=clamp(mrow,0,Math.max(0,r.length-1));const lv=fromOne?1:prog.lv;
+  show('Clone',`🏰🏰 Topple both forts. ✖️ Each gate copies a runner once. 🚫 Keep the horde off your dashed line.`,'Play level '+lv,()=>{full=false;if(fromOne){prog.lv=1;prog.coins=[0,0,0,0];keepProg();fromOne=false}start(prog.lv)},'start',
+    r.length?menu(r):'',touch?'Drag to steer · hold to fire · tap '+esc(fam.pet)+' when full'+(full?'':'<div class="alts"><button class="alt" data-a="setup">Settings</button></div>'):tv?'▲ ▼ pick · ◀ ▶ change · OK play':'Drag to steer · hold to fire')}
+$('card').addEventListener('click',e=>{const al=e.target.closest('.alt');if(al)return alt(al.dataset.a);const b=e.target.closest('.mrow');if(!b)return;mrow=+b.dataset.r;const r=b.getBoundingClientRect();change(b.dataset.k,e.clientX<r.left+r.width/2?-1:1)});
 function start(l){if(demo){ko.fill(0);wins.fill(0)}demo=false;over=false;level=l;tries[diff+l]=(tries[diff+l]||0)+1;fpsS=[];setup(prog.coins);for(const S of G)if(!S.bot&&(held[S.i].l||held[S.i].r))S.auto=false;fit();hide()}
 function attract(){demo=true;over=false;level=prog.lv;setup();fit();for(const b of document.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',+b.dataset.p===players);startCard()}
+// the pause menu (▲ on the TV, the pause button on a phone): the player's seat, skill and sound, then actions
+const PA=[['resume','Resume'],['change','Change game'],['board','🏆 Scores'],['gear','Family'],['restart','Restart']];
+// on the TV the menu belongs to the player who opened it; on a phone it lists every lane
+const prow=()=>{const all=touch||!tv;return(all?G:[G[pwho]]).filter(S=>S&&!S.bot).map(S=>({k:'who'+S.i,l:all&&G.length>1?'Player '+(S.i+1):'Player',v:F(S.m).n})).concat(drow(),vrows())};
+function pauseCard(i,again){if(demo||over||cur==='gear'||cur==='board'&&!again)return;for(const S of G)S.fire=false;if(!again){pwho=clamp(i||0,0,G.length-1);mrow=prow().length}const r=prow();
+  card(`<h2>Paused</h2>${menu(r)}<button class="go${mrow===r.length?' sel':''}" id="goBtn">Resume</button><div class="alts">${PA.slice(1).map((a,j)=>`<button class="alt${a[0]==='restart'?' warn':''}${mrow===r.length+1+j?' sel':''}" data-a="${a[0]}">${a[1]}</button>`).join('')}</div>${tv&&!touch?'<div class="hint">▲ ▼ pick · ◀ ▶ change · OK choose</div>':''}`,'pause',hide)}
+function confirmCard(again){if(!again)csel=0;card(`<h2>Restart?</h2><p>Back to level 1. Clone coins and levels reset.</p><button class="go${csel?'':' sel'}" id="goBtn">Keep playing</button><div class="alts"><button class="alt warn${csel?' sel':''}" data-a="wipe">Yes, restart</button></div>`,'confirm',hide)}
+function alt(a){if(a==='resume'||a==='keep')hide();else if(a==='change'){full=true;mrow=0;attract()}else if(a==='setup'){full=true;mrow=0;startCard()}else if(a==='board'){cur=null;board()}else if(a==='gear'){cur=null;gear()}else if(a==='restart')confirmCard();else if(a==='wipe'){prog.lv=1;prog.coins=[0,0,0,0];keepProg();fromOne=false;attract()}}
 function resume(){if(demo)startCard();else if(over&&endArgs)show(...endArgs);else hide()}
-function board(again){if(cur==='board'&&!again)return resume();if(!again)mrow=0;mrow=clamp(mrow,0,1);
+// the family editor, the same one as the main game's (names, faces and colors are shared)
+function gear(){if(cur==='gear')return;for(const S of G)S.fire=false;
+  card(`<h2>Make it yours</h2><div class="cust">${fam.members.map((m,i)=>`<label><select data-e="${i}" aria-label="Face">${FACES.map(f=>`<option${f===m.e?' selected':''}>${f}</option>`).join('')}</select><input type="color" value="${m.c}" data-c="${i}" aria-label="Color"><input type="text" value="${esc(m.n)}" data-n="${i}" maxlength="10" aria-label="Name"></label>`).join('')}<label>Pet champion <input type="text" id="petIn" value="${esc(fam.pet)}" maxlength="10"></label></div><button class="go" id="goBtn">Save</button>`,'gear',()=>{
+    const q=a=>document.querySelectorAll(`[data-${a}]`);q('c').forEach(x=>fam.members[x.dataset.c].c=x.value);q('e').forEach(x=>fam.members[x.dataset.e].e=x.value);q('n').forEach(x=>fam.members[x.dataset.n].n=x.value.trim()||'Player');
+    fam.pet=$('petIn').value.trim()||def.pet;fam=valid(fam);saveFam();for(const k in sp)if(k[0]==='u')delete sp[k];chips();cur=null;resume()})}
+function board(again){if(cur==='board'&&!again)return resume();if(cur==='gear')return;if(!again)mrow=0;mrow=clamp(mrow,0,1);
   const rws=(demo?fam.members.map((_,i)=>({m:i})):G).map(S=>({m:F(S.m),k:ko[S.m],w:wins[S.m],c:S.coins})),mx=Math.max(1,...rws.map(r=>r.k));
   card(`<h2>Scoreboard</h2><div class="board">${rws.map(r=>`<div class="brow">${av(r.m)}<span>${esc(r.m.n)} <small>${r.w} ${r.w===1?'win':'wins'}${r.c==null?'':' · '+r.c+' coins'}</small></span><span>${r.k}</span><div class="bar"><b style="width:${r.k/mx*100}%;background:${r.m.c}"></b></div></div>`).join('')}</div><p>Knockouts this session in Clone.</p>${menu(vrows())}<button class="go" id="goBtn">Back to the game</button>`,'board',resume)}
 const laneAt=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let i=views.findIndex(v=>px>=v.x&&px<v.x+VW&&py>=v.y&&py<v.y+VH);if(i<0)i=0;return{S:G[i],x:(px-views[i].x-VW/2)/K,y:py-views[i].y}};
@@ -512,26 +539,32 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,3),h=held[i],S=tv?
       else if(k==='ArrowLeft'||k==='ArrowRight')change(r[mrow].k,k==='ArrowRight'?1:-1);
       else if(k==='Enter')$('goBtn').click()}
     else if(cur==='board'){if(k==='ArrowUp'&&mrow===0)resume();else if(k==='ArrowUp'||k==='ArrowDown'){mrow=k==='ArrowDown'?1:0;board(1)}else if(k==='Enter')resume();else change(vrows()[mrow].k,k==='ArrowRight'?1:-1)}
+    else if(cur==='pause'){const r=prow(),n=r.length+PA.length;if(k==='ArrowUp'||k==='ArrowDown'){mrow=(mrow+(k==='ArrowDown'?1:n-1))%n;pauseCard(pwho,1)}
+      else if(k==='Enter'){if(mrow>=r.length)alt(PA[mrow-r.length][0])}else if(mrow<r.length)change(r[mrow].k,k==='ArrowRight'?1:-1);else{mrow=clamp(mrow+(k==='ArrowRight'?1:-1),r.length,n-1);pauseCard(pwho,1)}}
+    else if(cur==='confirm'){if(k==='Enter')alt(csel?'wipe':'keep');else{csel=csel?0:1;confirmCard(1)}}
     else if(k==='Enter'){const g=$('over').querySelector('.go');if(g)g.click()}
     return}
-  if(k==='ArrowUp'&&tv){if(demo||G.length<2)board();else h.up=setTimeout(()=>{h.up=0;if($('over').hidden)board()},1000);return}
+  // Up is the menu button. With two or more players a tap is ignored: hold it for a second.
+  if(k==='ArrowUp'&&tv){if(demo)return;if(G.length<2)pauseCard(i);else h.up=setTimeout(()=>{h.up=0;if($('over').hidden)pauseCard(i)},1000);return}
   if(!S||demo||S.bot)return;
   if(k==='ArrowLeft'||k==='ArrowRight')S.auto=false;
   if(k==='Enter'){S.auto=false;champ(S)}}
 window.onRemoteKey=(pl,k,down)=>input(+pl||1,String(k),!!down);
 const P2={a:'ArrowLeft',d:'ArrowRight',w:'Enter'};
-addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,arrow=k.startsWith('Arrow'),act=k==='Enter'||k===' ',open=!$('over').hidden;
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,arrow=k.startsWith('Arrow'),act=k==='Enter'||k===' ',tag=e.target.tagName,open=!$('over').hidden;
+  if(tag==='SELECT'||(tag==='INPUT'&&(open||e.target.type==='text')))return;
   if(arrow||act)e.preventDefault();
-  if(open){if(k==='Escape'&&cur==='board')resume();else if(!e.repeat&&(arrow||act))input(1,act?'Enter':k,true);return}
+  if(!open&&k==='Escape'&&!tv)return pauseCard(0);
+  if(open){if(k==='Escape'&&(cur==='board'||cur==='pause'))resume();else if(!e.repeat&&(arrow||act))input(1,act?'Enter':k,true);return}
   if(k===' '){if(!demo&&!tv)G[0].fire=true;return}
   if(P2[k]&&tv){if(!e.repeat)input(2,P2[k],true)}
   else if((arrow||k==='Enter')&&!e.repeat)input(1,k,true)});
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
-  if(k===' '){if($('over').hidden)e.preventDefault();stop()}
+  if(k===' '){if($('over').hidden&&e.target.tagName!=='INPUT')e.preventDefault();stop()}
   else if(P2[k])input(2,P2[k],false);else input(1,k,false)});
 addEventListener('blur',()=>{for(const h of held){h.l=h.r=0;clearTimeout(h.up);h.up=0}stop()});
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(music)music.pause();if(actx&&actx.state==='running')actx.suspend()}else wake()}catch(e){}});
-$('champ').onclick=()=>champ(G[0]);$('gear').onclick=home;$('bBack').onclick=home;$('bBoard').onclick=board;
+$('bMenu').onclick=()=>pauseCard(0);$('champ').onclick=()=>champ(G[0]);$('gear').onclick=home;$('bBack').onclick=home;$('bBoard').onclick=board;
 $('back').href=homeUrl();$('back').onclick=e=>{e.preventDefault();home()};
 $('bFull').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen();if(p)p.catch(()=>{})}catch(e){}};
 $('pSeg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){players=+b.dataset.p;prog.players=players;keepProg();attract()}});
@@ -541,6 +574,7 @@ function setTv(v){tv=v;$('app').classList.toggle('tv',tv);document.body.classLis
   mrow=0;attract();requestAnimationFrame(fit)}
 $('mTv').onclick=()=>{setTv(true);if(location.hash!=='#tv')history.replaceState(null,'','#tv')};$('mPhone').onclick=()=>{setTv(false);if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
 addEventListener('hashchange',()=>{if((location.hash==='#tv')!==tv)setTv(!tv)});
+if(touch)document.body.classList.add('touch');
 chips();setTv(location.hash==='#tv');wake();requestAnimationFrame(loop);
 
 }

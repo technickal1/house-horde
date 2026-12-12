@@ -174,7 +174,7 @@ const save=()=>{try{localStorage.setItem('hh-family',JSON.stringify(fam))}catch(
 // saved progress: a level per play style, coins per lane
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // three upgrades, bought with coins between levels. Income makes every coin worth more, so it pays for the other two.
-const UPS=[['c','Cannon','💥',100,8],['b','','🐶',100,15],['m','Income','💰',80,15]],UMAX=15,GROW=1.65,cost=(u,l)=>Math.round(u[3]*Math.pow(GROW,l)/5)*5;
+const UPS=[['c','Cannon','💥',60,8],['b','','🐶',60,15],['m','Income','💰',50,15]],UMAX=15,GROW=1.75,cost=(u,l)=>Math.round(u[3]*Math.pow(GROW,l)/5)*5;
 const PV=2; // save version: older saves used a different economy and start fresh
 const noUp=()=>[0,1,2,3].map(()=>({c:0,b:0,m:0}));
 const CLONE_READY=true; // set true once clone.html sits next to this page
@@ -182,7 +182,7 @@ const okL=v=>Number.isInteger(v)&&v>=1&&v<=999?v:1;
 let prog={players:2,mode:'A',lv:{A:1,B:1},coins:[0,0,0,0],up:noUp()};
 try{const o=JSON.parse(localStorage.getItem('hh-progress'));if(o&&typeof o==='object'&&o.v!==PV)prog.players=[1,2,3,4].includes(o.players)?o.players:2,prog.mode=o.mode==='B'?'B':'A';else if(o&&typeof o==='object')prog={players:[1,2,3,4].includes(o.players)?o.players:2,mode:o.mode==='B'?'B':'A',lv:{A:okL(o.lv?o.lv.A:o.level),B:okL(o.lv&&o.lv.B)},coins:[0,1,2,3].map(i=>Math.max(0,Math.floor(+(o.coins||[])[i])||0)),up:noUp().map((u,i)=>{const q=(Array.isArray(o.up)&&o.up[i])||{};for(const k in u)u[k]=clamp(Math.floor(+q[k])||0,0,UMAX);return u})}}catch(e){}
 // difficulty: Normal is the tuned default. Easy thins the horde and speeds the cannon; Hard does the reverse.
-const DIFF=[{n:'Easy',en:.7,fire:1.15,hp:.8},{n:'Normal',en:1,fire:1,hp:1},{n:'Hard',en:1.5,fire:.8,hp:1.25}];
+const DIFF=[{n:'Easy',en:.9,fire:1.1,hp:.8},{n:'Normal',en:1.35,fire:1,hp:1},{n:'Hard',en:1.9,fire:.85,hp:1.25}];
 const DK=['easy','normal','hard'];let diff=1;try{const d=DK.indexOf(localStorage.getItem('hh-difficulty'));if(d>=0)diff=d}catch(e){} // shared with the Clone page
 const keepProg=()=>{prog.v=PV;try{localStorage.setItem('hh-progress',JSON.stringify(prog))}catch(e){}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
@@ -219,7 +219,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='3.9';
+const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='3.11';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[]];
 const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
@@ -233,14 +233,14 @@ function row(S,R,z,i,force){const lv=level,big=Math.min(5,2+Math.floor((lv+i)/2)
   else if(k<.6){gate(S,side*50,z,90,'x'+big);gate(S,-side*50,z,90,plus)}                       // multiply or add?
   else if(k<.8||lv<2){gate(S,-side*20,z,70,'x'+big,45+lv*6);gate(S,side*62,z,70,plus)}         // chase the sliding multiplier, or take the sure thing
   else{gate(S,side*50,z,90,R()<.5?'x'+big:plus);gate(S,-side*50,z,90,bad)}}                    // one good side, one bad side
-const foe=(S,x,z,sock,giant)=>S.en.push({x,z,hp:giant?10+2*level:sock?2:1,sock,giant,r:giant?20:sock?11:8,v:(mode==='A'?(giant?26:42)+Math.min(level,10)*2:16)+Math.random()*(giant?3:10),w:Math.random()*6});
+const foe=(S,x,z,sock,giant)=>S.en.push({x,z,hp:giant?10+2*level:sock?3:1,sock,giant,r:giant?20:sock?11:8,v:(mode==='A'?(giant?26:42)+Math.min(level,10)*2:16)+Math.random()*(giant?3:10),w:Math.random()*6});
 const BH=f=>Math.round(f*DIFF[diff].hp*(1000+500*level+25*level*level));
 function section(S,off){const R=rng(level*131+S.sec*17+7),last=S.sec>=S.nSec-1;
   row(S,R,230+off,S.sec*2,S.sec===0&&level>1?2:null);row(S,R,480+off,S.sec*2+1,last?.4:null);
   S.boss={x:0,z:(last?820:800)+off,boss:last,r:last?40:46,t:1,hp:0,fl:0};S.boss.hp=S.boss.max=last?BH(1):BH(.45)+60*S.sec}
 function track(S){S.dur=true;const R=rng(level*977+3),n=3+Math.min(level,3);let z=520;
   for(let i=0;i<n;i++,z+=520){row(S,R,z,i,i===1&&level>1?2:null);const cnt=Math.round((10+Math.min(level,12)*3+i*3)*DIFF[diff].en),cols=Math.min(9,5+Math.floor(level/2));
-    for(let j=0;j<cnt;j++)foe(S,(j%cols-(cols-1)/2)*18+(R()-.5)*6,z+230+Math.floor(j/cols)*18,R()<Math.min(.45,.15+level*.04));
+    for(let j=0;j<cnt;j++)foe(S,(j%cols-(cols-1)/2)*18+(R()-.5)*6,z+230+Math.floor(j/cols)*18,R()<Math.min(.5,.22+level*.04));
     if(level>1)for(let j=0,g=1+(i>1)+(level>5);j<g;j++)foe(S,(j-(g-1)/2)*60,z+330,0,1)}
   S.dur=false;row(S,R,z,n,.4);S.boss={x:0,z:z+420,boss:true,r:40,t:1,fl:0,hp:BH(1.15)};S.boss.max=S.boss.hp}
 function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,ph:i*1.7,units:[],en:[],gates:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,c0:coins||0,gain:0,up:prog.up[i],inc:1+.15*prog.up[i].m,cf:0,spN:0,pw:1,home:100,out:false,won:false,shake:0,
@@ -248,7 +248,7 @@ function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:seat[i],auto:bo
   if(mode==='A')section(S,0);else track(S);return S}
 function setup(seed){const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0));
   // fewer, stronger runners when the screen is split, so four lanes cost about what one does
-  const cap=n>2?110:n===2?150:200;for(const S of G){S.cap=cap;S.pw=CAP/cap}}
+  const cap=n>2?80:n===2?130:200;for(const S of G){S.cap=cap;S.pw=CAP/cap}}
 let rs=1,rsMax=1; // render scale: drops when the frame rate does, and comes back when there is room
 const DPR=()=>Math.min(2,devicePixelRatio||1)*rs;
 const sp={};
@@ -310,8 +310,8 @@ const petSp=()=>mk('pet',120,x=>{const tri=(a,b,c,d,e,f,col)=>{x.fillStyle=col;x
   x.fillStyle='#ff7d95';x.beginPath();x.ellipse(60,90,6,8,0,0,7);x.fill()});
 
 // ---- simulation (per lane)
-function addUnit(S,x,z,m){if(S.units.length>=S.cap)return;const u={x,z,pz:z,vx:(Math.random()-.5)*14,m,r:6};S.units.push(u);return u}
-function puff(S,x,z,c,n){if(S.parts.length>40)return;for(let i=0;i<n;i++)S.parts.push({x,z,y:8,vx:(Math.random()-.5)*90,vz:(Math.random()-.5)*90,vy:30+Math.random()*50,life:.4+Math.random()*.3,c})}
+function addUnit(S,x,z,m){if(S.units.length>=S.cap)return;const u={x,z,pz:z,vx:(Math.random()-.5)*14,m,r:6,odd:(S.un=(S.un|0)+1)&1};S.units.push(u);return u}
+function puff(S,x,z,c,n){if(S.parts.length>(G.length>2?20:40))return;for(let i=0;i<n;i++)S.parts.push({x,z,y:8,vx:(Math.random()-.5)*90,vz:(Math.random()-.5)*90,vy:30+Math.random()*50,life:.4+Math.random()*.3,c})}
 const earn=(S,n)=>{S.cf+=n*S.inc;const k=Math.floor(S.cf);S.cf-=k;S.coins+=k};
 const pop=(S,x,z,txt,c)=>{if(S.pops.length>7)S.pops.shift();S.pops.push({x,z,y:34,txt,c,life:.9})};
 function champ(S){if(!S||over||S.out||S.charge<100||(!demo&&!$('over').hidden))return;S.charge=0;S.pets=1;S.units.push({x:S.lx,z:20,pz:20,vx:0,m:S.m,r:20,champ:1,hp:30+8*S.up.b});sfx('bark');pop(S,S.lx,40,fam.pet+'!','#fff')}
@@ -352,7 +352,7 @@ function step(S,dt){
   if(b&&b.z<ZF&&!over&&(mode==='A'?!adv:S.stop)){
     if(b.boss){b.z-=Math.min(14,6+level*.6)*dt;if(b.z<70&&!demo)S.home=0}
     if((b.t-=dt)<=0&&S.en.length<150){b.t=Math.max(.38,.62-level*.02);const n=Math.round(Math.min(9,3+Math.floor(level*.5)+(b.boss?1:0)+Math.floor(Math.random()*2))*DIFF[diff].en);
-      for(let i=0;i<n;i++)foe(S,clamp(b.x+(Math.random()-.5)*150,-RW+10,RW-10),b.z-30-Math.random()*20,Math.random()<Math.min(.45,.15+level*.04));
+      for(let i=0;i<n;i++)foe(S,clamp(b.x+(Math.random()-.5)*150,-RW+10,RW-10),b.z-30-Math.random()*20,Math.random()<Math.min(.5,.22+level*.04));
       if(level>1&&++S.spN%Math.max(5,12-level)===0)foe(S,clamp(b.x+(Math.random()-.5)*120,-RW+24,RW-24),b.z-40,0,1)}}
   for(const u of S.units){
     u.pz=u.z;u.z+=(u.champ?130:270)*dt;u.x+=u.vx*dt;u.vx*=.95;
@@ -371,11 +371,11 @@ function step(S,dt){
   if(S.gates.some(g=>g.dead||g.z<14))S.gates=S.gates.filter(g=>!g.dead&&g.z>=14);
   for(const q of BINS)q.length=0;for(const u of S.units)if(!u.dead)BINS[clamp(u.z>>6,0,27)].push(u);
   for(const e of S.en){if(e.z>ZF)continue;
-    e.z-=e.v*dt;e.w+=dt*6;e.x=clamp(e.x+Math.sin(e.w)*10*dt+Math.sign(S.lx-e.x)*Math.min(11,Math.abs(S.lx-e.x))*dt,-RW+8,RW-8);
+    e.z-=e.v*dt;e.w+=dt*6;if(e.fl>0)e.fl-=dt;e.x=clamp(e.x+Math.sin(e.w)*10*dt+Math.sign(S.lx-e.x)*Math.min(11,Math.abs(S.lx-e.x))*dt,-RW+8,RW-8);
     const bi=clamp(e.z>>6,0,27);
     near:for(let q=Math.max(0,bi-1);q<=Math.min(27,bi+1);q++)for(const u of BINS[q]){if(u.dead)continue;const dz=u.z-e.z;if(dz>42||dz<-42)continue;const dx=u.x-e.x;
       if(dx*dx+dz*dz<(u.r+e.r)*(u.r+e.r)){
-        if(u.champ){e.hp=0;if((u.hp-=e.giant?5:1)<=0)u.dead=1}else{u.dead=1;e.hp--}
+        if(u.champ){e.hp=0;if((u.hp-=e.giant?5:1)<=0)u.dead=1}else{u.dead=1;e.hp--;e.fl=.12;if(e.hp>0){e.z+=5;if(e.giant)puff(S,e.x,e.z,'#fff',1)}}
         if(e.hp<=0){sfx('hit');ko[u.m]++;earn(S,e.giant?4:e.sock?.5:.25);S.charge=Math.min(100,S.charge+.7);puff(S,e.x,e.z,e.sock?'#e9e3f5':'#b9b4c7',e.giant?14:5);if(e.giant)pop(S,e.x,e.z,'Giant down!','#ffe9a8');break near}}}
     if(e.z<8&&e.hp>0){e.hp=0;S.home-=e.giant?20:e.sock?5:3;S.shake=.25;puff(S,e.x,10,'#ff5a5f',6)}
   }
@@ -408,11 +408,19 @@ function bgLayer(){return layer('bg',VW,VH,DPR(),()=>{const zn=-150,sf=sc(ZF),yf
     ctx.beginPath();ctx.moveTo(xf,0);ctx.lineTo(xf,yf);ctx.lineTo(xn,Y(a));ctx.lineTo(d<0?-9:VW+9,Y(a));ctx.lineTo(d<0?-9:VW+9,0);ctx.fill();
     ctx.strokeStyle='#f4e3c5';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(xf,yf);ctx.lineTo(xn,Y(a));ctx.stroke()}
   ctx.fillStyle='#1c1136';const dw=(X(40,sf)-X(-40,sf));rr(VW/2-dw/2,yf-dw*1.5,dw,dw*1.5,dw*.2);ctx.fill();
-  g=ctx.createLinearGradient(0,yf,0,VH);g.addColorStop(0,'#7c8394');g.addColorStop(.55,'#a9afbd');g.addColorStop(1,'#c9ced9');ctx.fillStyle='#f4e3c5';quad(-RW-5,RW+5,zn,ZF);ctx.fillStyle=g;quad(-RW,RW,zn,ZF);
+  g=ctx.createLinearGradient(0,yf,0,VH);g.addColorStop(0,'#7c8394');g.addColorStop(.55,'#a9afbd');g.addColorStop(1,'#c9ced9');ctx.fillStyle=g;quad(-RW,RW,zn,ZF);
+  {const a=sc(zn),h=11,W=10,P=(x,s,up)=>[X(x,s),Y(s)-(up?h*K*s:0)],poly=(pts,f)=>{ctx.fillStyle=f;ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.fill()};
+    // light comes from the upper left: the left rail shades the floor beside it, the right rail catches the light
+    ctx.fillStyle='#00000030';quad(-RW,-RW+9,zn,ZF);ctx.fillStyle='#00000014';quad(-RW+9,-RW+18,zn,ZF);quad(RW-7,RW,zn,ZF);ctx.fillStyle='#00000035';quad(RW+W,RW+W+9,zn,ZF);
+    for(const d of [-1,1]){const x0=d*RW,x1=d*(RW+W);
+      poly([P(x0,a),P(x0,sf),P(x0,sf,1),P(x0,a,1)],d<0?'#8e7f6a':'#e2d3b8');
+      let rg=ctx.createLinearGradient(X(x0,1),0,X(x1,1),0);rg.addColorStop(0,d<0?'#fffaf0':'#fff3dc');rg.addColorStop(1,d<0?'#e9d9bd':'#d2c0a0');poly([P(x0,a,1),P(x0,sf,1),P(x1,sf,1),P(x1,a,1)],rg);
+      ctx.strokeStyle='#ff5a5f';ctx.lineWidth=Math.max(1.5,K*.9);ctx.beginPath();const m=d*(RW+W/2);ctx.moveTo(...P(m,a,1));ctx.lineTo(...P(m,sf,1));ctx.stroke();
+      ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(...P(x0,a,1));ctx.lineTo(...P(x0,sf,1));ctx.stroke()}}
   g=ctx.createLinearGradient(0,yf,0,yf+dY*.45);g.addColorStop(0,'#1a0f33cc');g.addColorStop(1,'#1a0f3300');ctx.fillStyle=g;ctx.fillRect(0,yf,VW,dY*.45)})}
 const gateLayer=(w,st,lab)=>layer('gate'+lab+w+st,w+12,44,2,()=>{const bad=lab[0]==='-',big=lab[0]==='x'&&+lab.slice(1)>2,gold=lab[0]==='x'&&+lab.slice(1)>5,c1=bad?'#ff6b76':gold?'#ffd75e':big?'#b98cff':'#3fe0c0',c2=bad?'#c81e33':gold?'#c77a0a':big?'#6a35d6':'#0f9c84';
   ctx.globalAlpha=st==='rest'?.35:st==='hit'?1:.82;let g=ctx.createLinearGradient(0,4,0,40);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;rr(6,6,w,34,6);ctx.fill();
-  ctx.fillStyle='#ffffff55';rr(9,8,w-6,8,4);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#ffffff55';rr(9,8,w-6,8,4);ctx.fill();ctx.globalAlpha=1;if(st==='hit'){ctx.fillStyle='#ffffff66';rr(6,6,w,34,6);ctx.fill()}
   for(const px of [1,w+1]){ctx.fillStyle=c2;rr(px,0,10,44,5);ctx.fill();ctx.fillStyle='#fff7';rr(px+2,2,3,38,2);ctx.fill()}
   ctx.globalAlpha=st==='rest'?.6:1;ctx.textBaseline='alphabetic';text(lab.replace('-','−').replace('x','×'),6+w/2,33,w<70?22:26,'#fff',c2)});
 // Outlined text is slow to draw, so each string is painted once and stamped. Numbers are stamped digit by digit.
@@ -427,6 +435,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const
 // small copies of each sprite, so far-away things are never shrunk from a big picture
 const half=c=>{const h=document.createElement('canvas');h.width=c.width>>1;h.height=c.height>>1;h.getContext('2d').drawImage(c,0,0,h.width,h.height);return h};
 const pick=(c,px)=>{px*=DPR();return px<=c.width/4?c.q||(c.q=half(c.h||(c.h=half(c)))):px<=c.width/2?c.h||(c.h=half(c)):c};
+const flashOf=c=>{if(!c.f){const f=c.f=document.createElement('canvas');f.width=c.width;f.height=c.height;const x=f.getContext('2d');x.drawImage(c,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='#ffffffb0';x.fillRect(0,0,f.width,f.height)}return c.f};
 const dl=[];
 const UI=()=>Math.max(.8,Math.min(1.25,VH/420));
 function drawLane(S){
@@ -435,11 +444,11 @@ function drawLane(S){
   if(S.shake>0&&!calm.matches)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
   // house line
   ctx.fillStyle=S.home>35?'#1fc7a9':'#ff5a5f';quad(-RW,RW,4,8);
-  dl.length=0;for(const g of S.gates)if(g.z<ZF)dl.push(g);for(const e of S.en)if(e.z<ZF)dl.push(e);for(const u of S.units)dl.push(u);if(b&&b.z<ZF)dl.push(b);
+  dl.length=0;for(const g of S.gates)if(g.z<ZF)dl.push(g);for(const e of S.en)if(e.z<ZF)dl.push(e);const thin=G.length>2;for(const u of S.units)if(!(thin&&u.odd&&u.z>420))dl.push(u);if(b&&b.z<ZF)dl.push(b);
   dl.sort((p,q)=>q.z-p.z);
   const us=[0,1,2,3,4].map(unitSp),bs=bunnySp(),ss=sockSp();
   for(const o of dl){const s=sc(o.z),x=X(o.x,s),y=Y(s),k=K*s;
-    if(o.op){ctx.fillStyle='#00000026';quad(o.x-o.w/2+3,o.x+o.w/2+9,o.z-16,o.z-1);const rest=o.t==='-'?o.left<=0:o.t==='+'&&o.cd>0,w=(o.w+12)*k,h=44*k;
+    if(o.op){ctx.fillStyle='#00000026';quad(o.x-o.w/2+3,o.x+o.w/2+9,o.z-16,o.z-1);const rest=o.t==='-'?o.left<=0:o.t==='+'&&o.cd>0,pu=o.fl>0?1+o.fl*.9:1,w=(o.w+12)*k*pu,h=44*k*pu;
       ctx.drawImage(gateLayer(o.w,rest?'rest':o.fl>0?'hit':'on',o.t==='-'&&!rest?'-'+o.left:o.op),x-w/2,y-h,w,h);
       if(o.full||rest&&o.t==='+'){ctx.fillStyle='#ffffffcc';const f=o.full?o.left/o.full:1-o.cd/o.cdMax;ctx.fillRect(x-o.w*k/2+4*k,y-7*k,(o.w-8)*k*f,3*k)}}
     else if(o.max){const z=(o.boss?165:140)*k;
@@ -450,7 +459,7 @@ function drawLane(S){
       const bw=110*k,by=Math.max(34+26*k,y-z*.9-16*k);ctx.fillStyle='#170d29';rr(x-bw/2,by,bw,13*k,4*k);ctx.fill();ctx.fillStyle='#f0525c';rr(x-bw/2+2*k,by+2*k,(bw-4*k)*Math.max(0,o.hp/o.max),9*k,3*k);ctx.fill();
       stext(Math.ceil(o.hp),x,by-3*k,Math.max(12,26*k),'#fff','#b3202c')}
     else if(o.champ){const z=44*k;ctx.drawImage(pick(petSp(),z),x-z/2,y-z*.88-Math.abs(Math.sin(S.t*9+o.x))*9*k,z,z)}
-    else if(o.v){const z=(o.giant?54:o.sock?26:21)*k;ctx.drawImage(pick(o.sock?ss:bs,z),x-z/2+Math.sin(o.w)*2*k,y-z*.86,z,z);if(o.giant)stext(o.hp,x,y-z*.9,Math.max(11,17*k),'#fff','#b3202c')}
+    else if(o.v){const z=(o.giant?54:o.sock?26:21)*k;const hit=o.fl>0,im=o.sock?ss:bs,zw=hit?z*1.14:z,zh=hit?z*.9:z;ctx.drawImage(pick(hit?flashOf(im):im,z),x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant)stext(o.hp,x,y-z*.9,Math.max(11,17*k),'#fff','#b3202c')}
     else{const z=16*k;ctx.drawImage(pick(us[o.m],z),x-z/2,y-z*.86,z,z)}}
   for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;const r=2.2*K*s;ctx.fillRect(X(p.x,s)-r,Y(s)-p.y*K*s-r,r*2,r*2)}ctx.globalAlpha=1;
   for(const p of S.pops){const s=sc(p.z);ctx.globalAlpha=Math.min(1,p.life*2);stext(p.txt,X(p.x,s),Y(s)-p.y*K*s,Math.max(13,22*K*s),p.c,'#170d29');ctx.globalAlpha=1}
@@ -497,36 +506,42 @@ function sit(i,m){const j=seat.indexOf(m),old=seat[i];if(j>=0&&j!==i)seat[j]=old
 $('fam').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)sit(0,+b.dataset.i)});
 const paused=()=>!demo&&!$('over').hidden;
 let hudT=0;
-let fAcc=0,fN=0,good=0,raised=0;
-function pace(raw,t){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;const fps=fN/fAcc;fAcc=fN=0;if(fpsS.length<300)fpsS.push(fps);hhTelemetry.fps=Math.round(fps);hhTelemetry.scale=rs;
+let fAcc=0,fN=0,good=0,raised=0,slow=false,odd=0; // half: draw every other frame while the game logic keeps full speed
+function pace(raw,t){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;const fps=fN/fAcc;fAcc=fN=0;if(fpsS.length<300)fpsS.push(fps);hhTelemetry.fps=Math.round(fps);hhTelemetry.scale=rs;hhTelemetry.half=slow;
+  if(fps<45&&rs<=.65)slow=true;
   if(fps<45&&rs>.65){rs-=.12;if(t-raised<8000)rsMax=rs;good=0;fit()}
   else if(fps>57&&rs<rsMax&&++good>=5){rs=Math.min(rsMax,rs+.12);raised=t;good=0;fit()}}
-function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){tick(dt);pace(raw,t)}draw();if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
+function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){tick(dt);pace(raw,t)}if(!slow||(odd^=1))draw();if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
 const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
 function card(html,k,fn){$('card').classList.remove('wide');$('card').innerHTML=html;$('over').hidden=false;cur=k;$('goBtn').onclick=fn;goFocus()}
 function show(h,p,btn,fn,k,extra,hint){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>${hint?`<div class="hint">${hint}</div>`:''}`,k||'end',fn)}
-function end(...a){sfx(G.some(S=>S.won)?'win':'lose');over=true;endArgs=a;G.forEach(S=>{prog.coins[S.i]=S.coins;S.gain=S.coins-S.c0});if(G.some(S=>S.won))prog.lv[mode]=level+1;
-  shop={sel:[3,3,3,3],rdy:[false,false,false,false]};const rec={v:VER,level,style:MODES[mode].n,difficulty:DIFF[diff].n,players:G.length,secs:Math.round(G[0].t),result:G.some(S=>S.won)?'win':'lose',try:tries[mode+level]||1,fps:fpsS.length?{min:Math.round(Math.min(...fpsS)),avg:Math.round(fpsS.reduce((p,q)=>p+q,0)/fpsS.length)}:null,scale:+rs.toFixed(2),
+function end(...a){sfx(G.some(S=>S.won)?'win':'lose');over=true;endArgs=a;G.forEach(S=>{S.coins+=Math.round((15+5*level)*S.inc);prog.coins[S.i]=S.coins;S.gain=S.coins-S.c0});if(G.some(S=>S.won))prog.lv[mode]=level+1;
+  shop={sel:[3,3,3,3],rdy:[false,false,false,false]};const rec={v:VER,level,style:MODES[mode].n,difficulty:DIFF[diff].n,players:G.length,secs:Math.round(G[0].t),result:G.some(S=>S.won)?'win':'lose',try:tries[mode+level]||1,fps:fpsS.length?{min:Math.round(Math.min(...fpsS)),avg:Math.round(fpsS.reduce((p,q)=>p+q,0)/fpsS.length)}:null,scale:+rs.toFixed(2),half:slow,
     lanes:G.map(S=>({name:F(S.m).n,bot:!!S.bot,auto:S.auto,won:S.won,out:S.out,home:S.home,earned:S.gain,coins:S.coins,gates:S.gl,crowd:S.cp,up:{...S.up},bought:lastBought[S.i]}))};
   hhTelemetry.levels.push(rec);if(hhTelemetry.levels.length>60)hhTelemetry.levels.shift();try{console.log('HHT '+JSON.stringify(rec))}catch(e){}lastBought=[[],[],[],[]];
   // lanes nobody is playing spend their own coins: income first while it is behind, then whichever of the others is lower
   for(const S of G)if(S.auto){for(let g=1;g;){g=0;const u=S.up,o=u.m<=Math.min(u.c,u.b)+1?[2,0,1]:u.c<=u.b?[0,1,2]:[1,0,2];for(const j of o)if(buy(S,UPS[j],1)){g=1;break}}shop.rdy[S.i]=true}
-  keepProg();shopCard()}
+  for(const S of G)if(!canBuy(S))shop.rdy[S.i]=true;
+  keepProg();shopCard();shopClock(G.some(canBuy)?30:6)}
 // the upgrade shop between levels: three big tiles per player, each lane spends its own coins
 function buy(S,u,quiet){const L=S.up[u[0]],c=cost(u,L);if(L>=UMAX||c>S.coins){if(!quiet)sfx('minus');return false}S.coins-=c;S.up[u[0]]++;lastBought[S.i].push(u[0]);prog.coins[S.i]=S.coins;if(!quiet){sfx('coin');keepProg()}return true}
+const canBuy=S=>UPS.some(u=>S.up[u[0]]<UMAX&&cost(u,S.up[u[0]])<=S.coins);
+let shopT=0,shopI=0;
+function shopClock(n){clearInterval(shopI);shopT=n;if(touch||!tv)return;const show=()=>{const e=$('shopT');if(e)e.textContent=' · next level in '+shopT};show();
+  shopI=setInterval(()=>{if(cur!=='shop')return clearInterval(shopI);if(--shopT<=0){clearInterval(shopI);$('goBtn').click()}else show()},1000)}
 function shopCard(){const a=endArgs,multi=G.length>1&&!touch;
   card(`<div class="res"><span>${a[0]}</span><div><h2>${esc(a[1])}</h2><small>${esc(a[2])}</small></div></div><div class="shop n${G.length}">${G.map(S=>{const m=F(S.m),s=shop.sel[S.i],rd=shop.rdy[S.i];
     return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0?`<span class="gain">+${S.gain}</span>`:''}${coin(S.coins)}</div><div class="tiles">${UPS.map((u,j)=>{const L=S.up[u[0]],mx=L>=UMAX,c=cost(u,L),no=!mx&&c>S.coins;
-      return `<button class="tile${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="tic">${u[2]}</span><b>${esc(u[1]||fam.pet)}</b><small>Level ${L}${L?' · +'+L*u[4]+'%':''}</small>${mx?'<em>Max</em>':no?`<i><s style="width:${S.coins/c*100}%"></s></i><em>${S.coins} / ${c}</em>`:`<em class="ok"><i>🪙</i>${c}</em>`}</button>`}).join('')}</div>${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':'Ready!':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a tile to upgrade':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')}</div>`,'shop',a[4]);$('card').classList.add('wide')}
+      return `<button class="tile${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="tic">${u[2]}</span><b>${esc(u[1]||fam.pet)}</b><small>Level ${L}${L?' · +'+L*u[4]+'%':''}</small>${mx?'<em>Max</em>':no?`<i><s style="width:${S.coins/c*100}%"></s></i><em>${S.coins} / ${c}</em>`:`<em class="ok"><i>🪙</i>${c}</em>`}</button>`}).join('')}</div>${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a tile to upgrade':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+'<span id="shopT">'+(shopT>0?' · next level in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide')}
 const shopWake=S=>{if(S.auto&&!S.bot){S.auto=false;shop.rdy[S.i]=false}};
 function shopPick(S,j){if(!S||S.bot)return;shop.sel[S.i]=j;shopWake(S);
   if(j<3){buy(S,UPS[j]);return shopCard()}
   if(G.length>1&&!touch){shop.rdy[S.i]=!shop.rdy[S.i];if(!G.every(q=>q.auto||shop.rdy[q.i]))return shopCard()}
   $('goBtn').click()}
 // left and right move across the tiles, down drops to Ready (or Play), OK buys or confirms
-function shopKey(S,k){if(!S||S.bot)return;const s=shop.sel[S.i];if(k==='Enter')return shopPick(S,s);shopWake(S);
+function shopKey(S,k){if(!S||S.bot)return;if(shopT>0&&shopT<30)shopT=30;const s=shop.sel[S.i];if(k==='Enter')return shopPick(S,s);shopWake(S);
   shop.sel[S.i]=k==='ArrowDown'?3:k==='ArrowUp'?(s===3?1:s):s===3?(k==='ArrowLeft'?0:2):clamp(s+(k==='ArrowRight'?1:-1),0,2);shopCard()}
-function hide(){$('over').hidden=true;cur=null}
+function hide(){$('over').hidden=true;cur=null;clearInterval(shopI)}
 // start menu: up and down pick a row, left and right change it, OK plays
 let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 function rows(){if(touch&&!full)return prog.lv[mode]>1?[{k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv[mode]}]:[];const r=[{k:'mode',l:'Style',v:clone?'Clone':MODES[mode].n}];if(clone)return r.concat(vrows());if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});if(prog.lv[mode]>1)r.push({k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv[mode]});return r.concat(drow(),vrows())}
