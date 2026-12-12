@@ -1,5 +1,5 @@
 // House Horde offline support. Bump VERSION whenever the files change so installed copies update.
-const VERSION='hh-3.11',CORE=['./','index.html','clone.html','house-horde.html','music.mp3','fonts/baloo2.woff2','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
+const VERSION='hh-3.12',CORE=['./','index.html','clone.html','house-horde.html','music.mp3','fonts/baloo2.woff2','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==VERSION).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 const put=(req,res)=>{if(res&&(res.ok||res.type==='opaque')){const copy=res.clone();caches.open(VERSION).then(c=>c.put(req,copy)).catch(()=>{})}return res};
