@@ -58,7 +58,7 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .shop{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 10px}.shop.n2,.shop.n4{grid-template-columns:1fr 1fr}.shop.n3{grid-template-columns:1fr 1fr 1fr}
 .scol{display:grid;gap:5px;background:#ffffff10;border-radius:14px;padding:6px;border:2px solid transparent;align-content:start}.scol.rdy{border-color:#1fc7a9}
 .shead{display:flex;align-items:center;gap:8px;font-size:15px;padding:0 4px;line-height:1}.shead .coin{margin-left:auto}.shead .gain{background:#1fc7a933;color:#7ff0d8;border-radius:999px;padding:4px 8px 3px;font-size:12px;font-weight:800}
-.shop{--art:clamp(70px,calc(var(--fh,540px)*.26),190px);--buy:19px}.shop.n3{--art:clamp(60px,calc(var(--fh,540px)*.22),170px);--buy:15px}.shop.n4{--art:clamp(26px,calc(var(--fh,540px)*.11),90px);--buy:14px}
+.shop{--art:clamp(70px,calc(var(--fh,540px)*.26),190px);--buy:19px}.shop.n3{--art:clamp(60px,calc(var(--fh,540px)*.22),170px);--buy:15px}.shop.n4{--art:clamp(26px,calc(var(--fh,540px)*.082),90px);--buy:14px}
 .shop.n3 .ttab{font-size:12px;padding-left:6px}.shop.n3 .ttab em{font-size:11px;min-width:20px;padding:3px 4px 2px}.shop.n3 .tart strong{font-size:15px}.shop.n3 .tm .tart strong{font-size:19px}
 .shop.n4{gap:5px;margin-bottom:5px}.shop.n4 .scol{gap:3px;padding:4px}.shop.n4 .ttab{font-size:12px;padding-top:1px;padding-bottom:1px}.shop.n4 .tile{gap:3px;padding-bottom:3px;border-width:2px}.shop.n4 .pips i{height:5px}.shop.n4 .srow{min-height:22px;font-size:13px}.shop.n4 .tart strong{font-size:12px;bottom:0}.shop.n4 .tm .tart strong{font-size:13px;top:0}
 .tile:not([data-no]) .tbuy{animation:tp 1s ease-in-out infinite}@keyframes tp{50%{transform:scale(1.05);filter:brightness(1.25)}}@media(prefers-reduced-motion:reduce){.tile .tbuy{animation:none!important}}
@@ -132,6 +132,11 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
 .lbar{position:relative;height:12px;border-radius:6px;background:#ffffff22;margin:2px 18px 4px 6px}.lbar s{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#3fe0c0,#ffd75e)}.lbar i{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:#fff;border-radius:2px}.lbar em{position:absolute;right:-16px;top:-8px;font-style:normal;font-size:18px;line-height:1}
 .lp .shead{font-size:18px}.lp .shead .coin{font-size:18px}.lp .tiles{--art:52px;--buy:17px}.lp .ttab{font-size:12px;padding-left:6px}.lp .ttab em{font-size:11px;min-width:20px;padding:3px 4px 2px}.lp .pips{display:none}.lp .tart strong{font-size:13px}.lp .srow{font-size:17px;min-height:32px}
 .lp.rows .tiles{grid-template-columns:1fr;--art:66px;--buy:23px}.lp.rows .tile{flex-direction:row;align-items:center;gap:8px;padding:5px}.lp.rows .tart{width:38%;flex:none}.lp.rows .tbuy{flex:1;min-height:52px}.lp.rows .ttab{position:absolute;left:8px;top:8px;margin:0;padding:0;background:none;z-index:1}.lp.rows .ttab b{display:none}
+.lpick{grid-template-areas:"a"}.lpick>.lp{grid-area:a}.lnote{width:300px}.lph{display:flex;align-items:center;justify-content:center;gap:10px;font-size:24px;font-weight:800;padding:10px 0;color:var(--gold)}.lph span{font-size:38px;line-height:1}.lph i{font-style:normal;font-size:30px;animation:lbob .8s ease-in-out infinite}.lnote .lpt{margin-left:8px;color:var(--mute)}
+@keyframes lbob{50%{transform:translateY(8px)}}.lfly{background:none;box-shadow:none;pointer-events:none;animation:lfly .9s cubic-bezier(.5,0,.9,.4) forwards}@keyframes lfly{0%{transform:none;opacity:1}25%{transform:translateY(-14px) scale(1.04);opacity:1}100%{transform:translateY(140%) scale(.35);opacity:0}}
+.tv .card:not(.wide){width:min(100%,440px)}.tv .mrow{font-size:21px;min-height:50px;grid-template-columns:28px 92px 1fr 28px}.tv .mrow small{font-size:18px}.tv .card:not(.wide) .hint{font-size:16px}.tv .alt{font-size:18px}
+.menu{grid-template-columns:1fr 1fr}.mrow{grid-column:1/-1}.mrow.half{grid-column:auto;grid-template-columns:18px 1fr 18px;padding:2px 6px}.mrow.half small{display:none}
+.tv .card.wide:has(.n4) .hint{font-size:17px}.tv .shop.n4 .ttab{left:6px;right:4px;justify-content:space-between}.tv .shop.n4 .ttab b{display:block;font-size:14px;text-shadow:0 1px 3px #000,0 0 6px #000a}
 .alts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.alt{border:0;border-radius:999px;background:#ffffff1c;min-height:44px;padding:6px 16px;font-weight:700;font-size:15px;cursor:pointer}.alt.warn{color:#ffb3ba}.alt.sel{outline:3px solid var(--gold);outline-offset:1px}
 .hint{margin-top:10px;color:var(--mute);font-size:13px;line-height:1.2}.hint .alts{margin-top:10px}.go.sel{outline:3px solid var(--gold);outline-offset:2px}
 .fam{display:none!important}
@@ -212,7 +217,8 @@ let prog={players:2,lv:1,coins:[0,0,0,0],up:noUp()};
 try{const o=JSON.parse(localStorage.getItem('hh-progress'));if(o&&[1,2,3,4].includes(o.players))prog.players=o.players}catch(e){}
 try{const o=JSON.parse(localStorage.getItem('hh-clone'));if(o&&typeof o==='object')prog={players:[1,2,3,4].includes(o.players)?o.players:prog.players,lv:okL(o.lv),coins:[0,1,2,3].map(i=>Math.max(0,Math.floor(+(o.coins||[])[i])||0)),
   up:noUp().map((u,i)=>{const q=(Array.isArray(o.up)&&o.up[i])||{};for(const k in u)u[k]=clamp(Math.floor(+q[k])||0,0,UMAX);return u})}}catch(e){}
-const keepProg=()=>{try{localStorage.setItem('hh-clone',JSON.stringify(prog))}catch(e){}};
+try{const n=+localStorage.getItem('hh-players');if([1,2,3,4].includes(n))prog.players=n}catch(e){}
+const keepProg=()=>{try{localStorage.setItem('hh-clone',JSON.stringify(prog));localStorage.setItem('hh-players',prog.players)}catch(e){}};
 const saveFam=()=>{try{localStorage.setItem('hh-family',JSON.stringify(fam))}catch(e){}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -222,12 +228,14 @@ const home=()=>{location.href=homeUrl()};
 
 // ---- sound: the same looping music file and synthesized effects as the main game, same volume save (hh-audio)
 let vol={m:5,s:7};try{const o=JSON.parse(localStorage.getItem('hh-audio'));if(o)vol={m:clamp(Math.round(+o.m)||0,0,10),s:clamp(Math.round(+o.s)||0,0,10)}}catch(e){}
+let bossLatch=false; // once the boss track starts it stays on until the level ends
 let music=null,boss=null,bmix=0,volOK=true,actx=null,fxOut=null;const sfxT={};
 function setVol(){try{localStorage.setItem('hh-audio',JSON.stringify(vol))}catch(e){}mixVol();if(fxOut)fxOut.gain.value=vol.s/10*.5}
 // two tracks share the Music volume (as in the main game): the boss track (boss.mp3) fades in over the main one, a little
 // quieter, while a lane is down to its last fort, and back out again; it speeds up a touch when that fort is nearly gone
 function mixVol(){const b=vol.m/10*.6;try{if(music)music.volume=volOK?b*(1-bmix):b;if(boss)boss.volume=volOK?b*.8*bmix:b*.8}catch(e){}}
-function audioTick(dt){if(!boss||!music)return;const on=!demo&&!over&&vol.m>0&&G.some(S=>S.bossOn),low=on&&G.some(S=>S.bossOn&&S.forts.some(f=>f.hp>0&&f.hp<f.max*.25));
+function audioTick(dt){if(!boss||!music)return;if(!demo&&!over&&G.some(S=>S.bossOn))bossLatch=true;if(demo||over)bossLatch=false;
+  const on=bossLatch&&vol.m>0,low=on&&G.some(S=>S.bossOn&&S.forts.some(f=>f.hp>0&&f.hp<f.max*.25));
   try{if(on&&boss.paused){boss.currentTime=0;const p=boss.play();if(p)p.catch(()=>{});if(!volOK)music.pause()}
     const m=clamp(bmix+(on?dt:-dt)/2.5,0,1);if(m!==bmix){bmix=m;mixVol()}
     if(!on&&!boss.paused&&(bmix<=0||!volOK||vol.m<=0)){boss.pause();if(!volOK&&vol.m>0&&!document.hidden){const p=music.play();if(p)p.catch(()=>{})}}
@@ -263,7 +271,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=0,dY=400,views=[];
 const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
 // A lane can be handed to a built-in player called Claude, as in the main game: localStorage 'hh-bot' = lane number (or ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-7';
+const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-9';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};const tries={};let fpsS=[];
 const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
@@ -286,6 +294,7 @@ function freeRange(S,x,z,w){let lo=-RW+w/2+2,hi=RW-w/2-2;
     else half=b.h+6-Math.abs(z-b.z);
     if(half<=0)continue;const gap=half+w/2+3;if(b.x<x)lo=Math.max(lo,b.x+gap);else hi=Math.min(hi,b.x-gap)}
   return[lo,hi]}
+const LV=()=>level<=10?level:10+(level-10)*.5;
 function layout(S){const L=level,R=rng(L*733+11),kind=(L-1)%2,step=Math.floor((L-1)/2),dd=DIFF[diff],pass=Math.max(1.8,3-step*.25);
   S.obs=[];S.gates=[];let id=0;
   // the repo's gate positions are their left post; the panel is about 8 units wide, so the centre is 4 to the right
@@ -311,7 +320,7 @@ function layout(S){const L=level,R=rng(L*733+11),kind=(L-1)%2,step=Math.floor((L
   // later levels: more waves, bigger socks, tougher forts; difficulty scales the waves and the forts
   // each restart of the same level makes the horde a bit thinner (up to ten times), so nobody gets stuck on one level
   const mercy=Math.pow(.88,Math.min(10,(S.tries||0)+Math.max(0,(tries[diff+L]||1)-1)));
-  for(const f of S.forts){f.hp=f.max=Math.round((T.hp+step*T.hpStep)*dd.hp*(kind===0?Math.min(T.k0,1.5+.3*step):1));f.big=step;f.more=(1+step*T.more)*dd.foes*T.foes*mercy;f.waves.forEach(w=>{w[1]=Math.round(w[1]*f.more);w[2]=(w[2]||0)+(step>1&&w[0]>=10?1:0)+(diff==='hard'&&w[0]>=10?1:0)})}}
+  for(const f of S.forts){const sl=Math.floor((LV()-1)/2);f.hp=f.max=Math.round((T.hp+sl*T.hpStep)*dd.hp*(kind===0?Math.min(T.k0,1.5+.3*sl):1));f.big=step;f.more=(1+sl*T.more)*dd.foes*T.foes*mercy;f.waves.forEach(w=>{w[1]=Math.round(w[1]*f.more);w[2]=(w[2]||0)+(step>1&&w[0]>=10?1:0)+(diff==='hard'&&w[0]>=10?1:0)})}}
 // Toy blocks (cubes turned 45°), tall towers and round drums, different every level: spread out, some in mirrored pairs,
 // always a Buddy-wide gap between two of them or between one and the rail (or flush against the rail), and never so close
 // to a gate row that the gate has nowhere to sit.
@@ -329,8 +338,8 @@ function fort(ux,uz,waves){const[x,z]=U(ux,uz);return{x,z,hp:30,max:30,waves:wav
 const foe=(S,x,z,big)=>{if(S.en.length>=90)return;S.en.push({x,z,big,id:Math.random()*1e9|0,hp:big?10:1,max:big?10:1,r:big?T.bigR:T.foeR,v:(big?T.big:T.foe)*DIFF[diff].spd*(.92+Math.random()*.16),w:Math.random()*6,cd:0})};
 function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,c0:coins||0,gain:0,up:prog.up[i],inc:1+.15*prog.up[i].m,cf:0,otm:1,ph:i*1.7,units:[],en:[],parts:[],pops:[],fx:[],gh:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,t:0,won:false,shake:0,reset:0,tries:0,aimT:0,ax:0,pets:0};
   layout(S);return S}
-function relayout(S){S.bossOn=false;S.units=[];S.en=[];S.gh=[];S.fx=[];S.t=0;S.otm=1;S.charge=0;S.pets=0;layout(S)}
-function setup(seed){fin=null;noPicks();const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0))}
+function relayout(S){S.bossOn=false;S.units=[];S.en=[];S.gh=[];S.fx=[];S.t=0;S.otm=1;S.charge=0;S.rdyE=0;S.pets=0;layout(S)}
+function setup(seed){fin=null;bossLatch=false;noPicks();const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0))}
 let dprCap=2;const DPR=()=>Math.min(dprCap,devicePixelRatio||1);
 const sp={};
 function fit(){
@@ -389,7 +398,7 @@ const ghost=(S,e)=>{if(S.gh.length<16)S.gh.push({x:e.x,z:e.z,big:e.big,r:e.r,gh:
 // lanes nobody is playing (not Claude's) are weaker, like the main game: 65% fire rate and no upgrades
 const ZUP={c:0,b:0,m:0},weak=S=>S.auto&&!S.bot&&!demo,UP=S=>weak(S)?ZUP:S.up;
 const petHp=S=>Math.round(16*(1+.15*UP(S).b)),petDmg=S=>T.petDmg*(1+.15*UP(S).b);
-function champ(S){if(!S||over||S.reset>0||S.won||S.charge<100||(!demo&&!$('over').hidden))return;S.charge=0;S.pets++;const hp=petHp(S);
+function champ(S){if(!S||over||S.reset>0||S.won||S.charge<100||(!demo&&!$('over').hidden))return;S.charge=0;S.rdyE=0;emit('buddy',S,{});S.pets++;const hp=petHp(S);
   S.units.push({x:S.lx,z:16,pz:16,vx:0,m:S.m,r:T.petR,champ:1,hp,max:hp,src:0,cp:0,cd:0,fl:0,id:Math.random()*1e9|0});sfx('bark');pop(S,S.lx,40,fam.pet+'!','#fff');ring(S,S.lx,16,'#fff',40)}
 // push something out of every wall or block it touches; rounded fronts make it slide off to one side. Returns the last one hit.
 function solid(S,o){let hit=null;for(const b of S.obs){let dx,dz,lim;
@@ -412,7 +421,7 @@ function hitFort(S,f,dmg,x,pet){const d=dmg*S.otm;f.hp-=d;f.shake=.15;if(pet||!(
   if(pet){pop(S,f.x+(Math.random()-.5)*30,f.z-20,'-'+Math.round(d),'#ffe9a8');puff(S,x,f.z-10,'#fff',6)}else if(Math.random()<.3)puff(S,x,f.z-10,'#fff',1);
   if(f.hp>0)return;f.hp=0;S.lastF=f;puff(S,f.x,f.z,'#ffc83d',16);ring(S,f.x,f.z,'#ffc83d',70);pop(S,f.x,f.z-30,'Toppled!','#ffe9a8');earn(S,T.cTop);sfx('coin');S.shake=.3;
   if(S.forts.every(q=>q.hp<=0)){if(demo){S.reset=.8}else S.won=true}}
-function lose(S){if(S.reset>0)return;S.tries++;
+function lose(S){if(S.reset>0)return;S.tries++;if(!demo&&!SIM)emit('house-hit',S,{amount:100,home:0});
   if(!demo&&!SIM&&G.length===1){S.units=[];end('🧦','The socks got through!',`Upgrade, then try level ${level} again`,`Restart level ${level}`,()=>start(level));return}
   if(!demo&&!SIM&&G.length>1)return laneOut(S);
   sfx('lose');S.reset=1.6;pop(S,0,120,'Start over!','#ffb3ba')}
@@ -420,22 +429,33 @@ function lose(S){if(S.reset>0)return;S.tries++;
 // picks an upgrade inside their lane (30 s, any key adds time) and goes again on fresh forts; everyone else keeps playing.
 // The first to topple both forts still wins the level for everyone.
 const pickEl=[];let lastP={};
+// Game events for phone controllers (same names and shapes as the main game). Listen with window.hhOnEvent=fn,
+// or addEventListener('hh',e=>e.detail). Every event is {type, player (1-4), ...}: pick-open / pick-update / pick-close,
+// shop-open, level-end, house-hit, buddy, buddy-ready.
+const emit=(type,S,d)=>{const o=Object.assign({type,player:S?S.i+1:0},d||{});try{if(typeof window.hhOnEvent==='function')window.hhOnEvent(o)}catch(e){}try{dispatchEvent(new CustomEvent('hh',{detail:o}))}catch(e){}};
+const viaPhone=[false,false,false,false]; // lanes steered from a phone get their upgrade choice sent down to it
+const pickState=S=>{if(!S)return null;const k=S.pick,shopOn=over&&cur==='shop';if(!k&&!shopOn)return null;const m=F(S.m),e=k?enc(k.p,k.last,S):null;
+  return{player:S.i+1,kind:k?'lane':'shop',name:m.n,color:m.c,face:m.e,coins:S.coins,icon:e?e[0]:'',message:e?e[1]:'',progress:k?Math.round(k.p*100):null,last:k&&k.last!=null?Math.round(k.last*100):null,seconds:k?Math.ceil(k.t):shopT,
+    selected:k?k.sel:shop.sel[S.i],ready:k?false:!!shop.rdy[S.i],
+    tiles:UPS.map((u,j)=>{const L=S.up[u[0]],c=cost(u,L);return{id:u[0],index:j,name:u[1]||fam.pet,icon:u[2],level:L,max:L>=UMAX,cost:c,canBuy:L<UMAX&&c<=S.coins}}),go:k?(canBuy(S)?'Upgrade + go':'Go again'):(canBuy(S)?'Upgrade + Ready':'Ready')}};
 const progOf=S=>{let h=0,m=0;for(const f of S.forts){h+=Math.max(0,f.hp);m+=f.max}return m?clamp(1-h/m,0,1):0};
 const enc=(p,last,S)=>p>=.8?['🔥','So close!']:last!=null&&p>last+.03?['📈','Better than last time!']:canBuy(S)?['⬆️','Upgrade to beat level '+level]:['💪','Go again!'];
 function laneOut(S){S.out=true;S.units=[];S.fire=false;S.bossOn=false;prog.coins[S.i]=S.coins;keepProg();const key=diff+level+'-'+S.i,p=progOf(S),last=lastP[key];lastP[key]=Math.max(p,last||0);
   sfx('lose');if(S.bot)spend(S);if(S.auto){S.outT=3;return}
-  S.pick={sel:first(S),t:30,p,last,sec:0};drawPick(S)}
+  S.pick={sel:first(S),t:30,p,last,sec:0,phone:viaPhone[S.i]};drawPick(S);emit('pick-open',S,{state:pickState(S)})}
 function pickBox(i){let e=pickEl[i];if(!e){e=pickEl[i]=document.createElement('div');e.className='lpick';field.appendChild(e);e.addEventListener('click',ev=>{const q=ev.target.closest('[data-j]'),S=G[i];if(q&&S&&S.pick)pickDo(S,+q.dataset.j)})}return e}
 const pickRows=()=>VH>VW*1.15;
 function drawPick(S){const e=pickBox(S.i),v=views[S.i],k=S.pick,m=F(S.m),[ic,msg]=enc(k.p,k.last,S),rows=pickRows(),z=rows?Math.min(VW/312,VH/455):Math.min(VW/344,VH/296);if(!v)return;
   e.hidden=false;e.style.cssText=`left:${v.x}px;top:${v.y}px;width:${VW}px;height:${VH}px`;k.sec=Math.ceil(k.t);
-  e.innerHTML=`<div class="lp${rows?' rows':''}" style="zoom:${z.toFixed(3)}"><div class="lpm"><span>${ic}</span><b>${esc(msg)}</b></div><div class="lbar"><s style="width:${Math.round(k.p*100)}%"></s>${k.last!=null?`<i style="left:${Math.round(k.last*100)}%"></i>`:''}<em>🏰</em></div><div class="shead">${av(m)}<b>${esc(m.n)}</b>${coin(S.coins)}</div>${tilesH(S,k.sel)}<button class="srow${k.sel===3?' sel':''}" data-j="3"><span>Go again</span><b>${touch?'▶':'OK'} · <span class="lpt">${k.sec}</span></b></button></div>`}
-function pickDo(S,j){const k=S.pick;if(!k)return;if(j>2)return relane(S);k.sel=j;if(buy(S,UPS[j])){k.bought=1;if(!canAfford(S,UPS[j]))k.sel=first(S)}k.t=Math.max(k.t,12);drawPick(S)}
-function pickKey(S,k){const q=S.pick,s=q.sel;if(k==='Enter')return pickDo(S,s);q.t=Math.max(q.t,12);
+  if(k.phone){const first=!k.sent;k.sent=1;const note=`<div class="lp lnote" style="zoom:${z.toFixed(3)}"><div class="lpm"><span>${ic}</span><b>${esc(msg)}</b></div><div class="lph"><span>📱</span><b>Pick on your phone</b><i>⬇</i></div><div class="shead">${av(m)}<b>${esc(m.n)}</b>${coin(S.coins)}<span class="lpt">${k.sec}</span></div></div>`;
+    e.innerHTML=note+(first?`<div class="lp lfly" style="zoom:${z.toFixed(3)}">${tilesH(S,-1)}</div>`:'');return}
+  e.innerHTML=`<div class="lp${rows?' rows':''}" style="zoom:${z.toFixed(3)}"><div class="lpm"><span>${ic}</span><b>${esc(msg)}</b></div><div class="lbar"><s style="width:${Math.round(k.p*100)}%"></s>${k.last!=null?`<i style="left:${Math.round(k.last*100)}%"></i>`:''}<em>🏰</em></div><div class="shead">${av(m)}<b>${esc(m.n)}</b>${coin(S.coins)}</div>${tilesH(S,k.sel)}<button class="srow${k.sel===3?' sel':''}" data-j="3"><span>${canBuy(S)?'Upgrade + go':'Go again'}</span><b>${touch?'▶':'OK'} · <span class="lpt">${k.sec}</span></b></button></div>`}
+function pickDo(S,j){const k=S.pick;if(!k)return;if(j>2){if(canBuy(S)){spend(S);keepProg()}return relane(S)}k.sel=j;if(buy(S,UPS[j])){k.bought=1;if(!canAfford(S,UPS[j]))k.sel=first(S)}k.t=Math.max(k.t,12);drawPick(S);emit('pick-update',S,{state:pickState(S)})}
+function pickKey(S,k){const q=S.pick,s=q.sel;if(q.phone){q.phone=false;q.sent=0;return drawPick(S)}if(k==='Enter')return pickDo(S,s);q.t=Math.max(q.t,12);
   q.sel=pickRows()?clamp(s+(k==='ArrowDown'||k==='ArrowRight'?1:-1),0,3):k==='ArrowDown'?3:k==='ArrowUp'?(s===3?1:s):s===3?(k==='ArrowLeft'?0:2):clamp(s+(k==='ArrowRight'?1:-1),0,2);drawPick(S)}
 // back in: fresh forts and gates (each retry also thins the horde a little), same coins and upgrades
-function relane(S){S.out=false;S.pick=null;S.reset=0;if(pickEl[S.i])pickEl[S.i].hidden=true;relayout(S);sfx('coin')}
-const noPicks=()=>{for(const e of pickEl)if(e)e.hidden=true;for(const S of G)S.pick=null};
+function relane(S){if(S.pick)emit('pick-close',S,{});S.out=false;S.pick=null;S.reset=0;if(pickEl[S.i])pickEl[S.i].hidden=true;relayout(S);sfx('coin')}
+const noPicks=()=>{for(const e of pickEl)if(e)e.hidden=true;for(const S of G){if(S.pick)emit('pick-close',S,{});S.pick=null}};
 function step(S,dt){
   S.t+=dt;if((S.cpT+=dt)>=10){S.cpT=0;if(S.cp.length<30)S.cp.push(S.units.length)}
   for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.g&&(p.vy-=p.g*dt,p.y<0)){p.y=0;p.vy*=-.4}p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
@@ -443,6 +463,7 @@ function step(S,dt){
   for(const p of S.fx)p.life-=dt;S.fx=S.fx.filter(p=>p.life>0);for(const p of S.gh)p.life-=dt;S.gh=S.gh.filter(p=>p.life>0);
   if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt;
   // the final phase: one fort is down (or both are nearly down). Boss music fades in and a banner warns once.
+  if(S.charge>=100&&!S.rdyE&&!demo&&!SIM){S.rdyE=1;emit('buddy-ready',S,{})}
   if(!demo&&!S.won&&!S.out&&S.reset<=0){const up=S.forts.filter(f=>f.hp>0),on=up.length===1||up.every(f=>f.hp<f.max*.35);if(on&&!S.bossOn){S.warn=2.4;S.shake=.5;sfx('warn')}S.bossOn=on}
   if(S.out&&!S.won&&!over&&!demo){const k=S.pick;
     if(k){if((k.t-=dt)<=0){if(!k.bought)spend(S);return relane(S)}if(Math.ceil(k.t)!==k.sec){k.sec=Math.ceil(k.t);const e=pickEl[S.i]&&pickEl[S.i].querySelector('.lpt');if(e)e.textContent=k.sec}}
@@ -630,7 +651,7 @@ function drawLane(S){
   for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;const r=2*K*s*(p.s||1);ctx.fillRect(X(p.x,s)-r,Y(s)-p.y*K*s-r,r*2,r*2)}ctx.globalAlpha=1;
   if(S.ring&&S.ring.t<.7){const q=S.ring,s=sc(q.z),r=(30+q.t*520)*K*s;ctx.globalAlpha=1-q.t/.7;ctx.strokeStyle='#fff';ctx.lineWidth=(10-q.t*10)*K*s+1;ctx.beginPath();ctx.ellipse(X(q.x,s),Y(s)-30*K*s,r,r*.6,0,0,7);ctx.stroke();if(q.t<.45){const z=(160+q.t*900)*K*s;ctx.globalAlpha=1-q.t/.45;ctx.drawImage(emo('💥'),X(q.x,s)-z/2,Y(s)-50*K*s-z/2,z,z)}ctx.globalAlpha=1}
   if(S.warn>0){const q=1+Math.sin(S.t*14)*.07,u=UI(),z=34*u*q;ctx.globalAlpha=Math.min(1,S.warn*2);ctx.fillStyle='#b3202cb0';ctx.fillRect(-20,VH*.36-24*u,VW+40,48*u);ctx.drawImage(emo('🏰'),VW/2-z/2,VH*.36-50*u,z,z);text('Last fort!',VW/2,VH*.36+9*u,26*u*q,'#fff','#170d29');ctx.globalAlpha=1}
-  for(const p of S.pops){const s=sc(p.z),c=textSp(p.txt,p.c),h=Math.max(16,26*K*s),w=c.width/c.height*h;ctx.globalAlpha=Math.min(1,p.life*2);ctx.drawImage(c,X(p.x,s)-w/2,Y(s)-p.y*K*s-h*.75,w,h);ctx.globalAlpha=1}
+  {const top=tv?10+34*UI():10;for(const p of S.pops){const s=sc(p.z),c=textSp(p.txt,p.c),h=Math.max(16,26*K*s),w=c.width/c.height*h;ctx.globalAlpha=Math.min(1,p.life*2);ctx.drawImage(c,clamp(X(p.x,s),w/2+4,VW-w/2-4)-w/2,Math.max(top,Y(s)-p.y*K*s-h*.75),w,h);ctx.globalAlpha=1}}
   // cannon
   const cx=X(S.lx,1),cy=Y(1),k=K*.85,mc=demo&&!tv?fam.members[Math.floor(S.t/3)%4]:m;
   ctx.fillStyle='#00000038';ctx.beginPath();ctx.ellipse(cx,cy+13*k,26*k,7*k,0,0,7);ctx.fill();
@@ -649,7 +670,7 @@ function drawLane(S){
     const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(petSp(),bx-6*u-pz/2+6*u,VH-12*u-pz/2,pz,pz);
     if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.1,bz=74*u*q,gx=40*u,by=VH-50*u,r=21*u*q;ctx.drawImage(emo('💥'),gx-bz/2,by-bz/2,bz,bz);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,by,r,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3*u;ctx.beginPath();ctx.arc(gx,by,r-3*u,0,7);ctx.stroke();
       const kh=KH(S.i),kl=kh?kh[1]:'OK';text(kl,gx,by+(kl.length>2?4:6.5)*u*q,(kl.length>2?11:19)*u*q,'#b3202c');ctx.textAlign='left';text('Send '+fam.pet+'!',gx+34*u,by+6.5*u,19*u,'#fff','#b3202c');ctx.textAlign='center'}
-    else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<8)){const kh=KH(S.i);text(S.auto?(kh?'Press '+kh[0]+' to join':'Press a button to join'):kh?kh[0]+' move · '+kh[1]+': '+fam.pet:'Left and right to steer',VW/2,VH-28*u,(S.auto?15:13)*u,'#fff','#170d29')}
+    else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<8)){const kh=KH(S.i),ht=S.auto?(kh?'Press '+kh[0]+' to join':'Press a button to join'):kh?kh[0]+' move · '+kh[1]+': '+fam.pet:'Left and right to steer';ctx.textAlign='left';text(ht,10,6+52*u,13*u,'#fff','#170d29');ctx.textAlign='center'}
   }
   if(!tv&&kbd&&!touch&&!demo&&!S.out&&S.t<8)text('◀ ▶ or A D move · Space: '+fam.pet,VW/2,VH-16,15,'#fff','#170d29');
   if(S.flash>0){ctx.fillStyle='rgba(255,255,255,'+Math.min(.85,S.flash*2).toFixed(2)+')';ctx.fillRect(-20,-20,VW+40,VH+40)}
@@ -700,7 +721,7 @@ function end(icon,title,sub,btn,fn){noPicks();for(const S of G)S.out=false;const
   record(won?'win':'lose');lastBought=[[],[],[],[]];shop={sel:[3,3,3,3],rdy:[false,false,false,false]};
   for(const S of G)if(S.auto){if(S.bot)spend(S);shop.rdy[S.i]=true}
   for(const S of G){if(!canBuy(S))shop.rdy[S.i]=true;shop.sel[S.i]=S.auto?3:first(S)}
-  keepProg();shopCard();{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}shopClock(G.some(S=>!S.auto&&canBuy(S))?40:6)}
+  keepProg();shopCard();emit('level-end',null,{level,won,team:false});for(const S of G)emit('shop-open',S,{state:pickState(S)});{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}shopClock(G.some(S=>!S.auto&&canBuy(S))?40:6)}
 // Claude's lane spends its own coins: income first while it is behind, then whichever of the others is lower
 const spend=S=>{for(let g=1;g;){g=0;const u=S.up,o=u.m<=Math.min(u.c,u.b)+1?[2,0,1]:u.c<=u.b?[0,1,2]:[1,0,2];for(const j of o)if(buy(S,UPS[j],1)){g=1;break}}};
 const canAfford=(S,u)=>S.up[u[0]]<UMAX&&cost(u,S.up[u[0]])<=S.coins,canBuy=S=>UPS.some(u=>canAfford(S,u)),first=S=>{const j=UPS.findIndex(u=>canAfford(S,u));return j<0?3:j};
@@ -716,11 +737,11 @@ const tilesH=(S,s)=>`<div class="tiles">${UPS.map((u,j)=>{const L=S.up[u[0]],mx=
       return `<button class="tile t${u[0]}${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="ttab"><b>${esc(u[1]||fam.pet)}</b><em>${L}</em></span><span class="tart">${u[0]==='b'?`<img src="${petUrl()}" alt="">`:`<span class="tic">${u[2]}</span>`}<strong>${u[0]==='m'?'×'+(1+L*.15).toFixed(2).replace(/0$/,''):L?'+'+L*u[4]+'%':''}</strong></span><span class="pips">${[0,1,2,3,4].map(q=>`<i${q<L%5||mx?' class="on"':''}></i>`).join('')}</span>${mx?'<span class="tbuy no">MAX</span>':no?`<span class="tbuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="tbuy"><i>🪙</i>${fmt(c)}</span>`}</button>`}).join('')}</div>`;
 function shopCard(){const a=endArgs,multi=G.length>1&&!touch;
   card(`<div class="res"><span>${a[0]}</span><div><h2>${esc(a[1])}</h2><small>${esc(a[2])}</small></div></div><div class="shop n${G.length}">${G.map(S=>{const m=F(S.m),s=shop.sel[S.i],rd=shop.rdy[S.i];
-    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(S.coins)}</div>${!S.auto&&canBuy(S)?'<div class="upb">⬆ Upgrade available!</div>':''}${tilesH(S,s)}${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a card to upgrade':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+'<span id="shopT">'+(shopT>0?' · '+(G.some(S=>S.won)?'next level':'restart')+' in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
+    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(S.coins)}</div>${!S.auto&&canBuy(S)?'<div class="upb">⬆ Upgrade available!</div>':''}${tilesH(S,s)}${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':canBuy(S)?'Upgrade + Ready':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a card to upgrade':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+'<span id="shopT">'+(shopT>0?' · '+(G.some(S=>S.won)?'next level':'restart')+' in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
 const shopWake=S=>{if(S.auto&&!S.bot){S.auto=false;shop.rdy[S.i]=false}};
 function shopPick(S,j){if(!S||S.bot)return;shop.sel[S.i]=j;shopWake(S);
   if(j<3){buy(S,UPS[j]);if(!canAfford(S,UPS[j]))shop.sel[S.i]=first(S);return shopCard()}
-  if(G.length>1&&!touch){shop.rdy[S.i]=!shop.rdy[S.i];if(!G.every(q=>q.auto||shop.rdy[q.i]))return shopCard()}
+  if(G.length>1&&!touch){if(!shop.rdy[S.i]&&canBuy(S)){spend(S);sfx('coin');keepProg()}shop.rdy[S.i]=!shop.rdy[S.i];if(!G.every(q=>q.auto||shop.rdy[q.i]))return shopCard()}
   $('goBtn').click()}
 // left and right move across the cards, down drops to Ready (or Play), OK buys or confirms; any key puts the clock back to 30
 const vert=()=>tv&&!touch&&G.length===3; // three lanes on a TV: the cards are stacked, so up and down move through them
@@ -730,10 +751,11 @@ function shopKey(S,k){if(!S||S.bot)return;if(shopT>0&&shopT<40)shopT=40;const s=
 function hide(){clearInterval(shopI);$('over').hidden=true;$('card').classList.remove('wide');cur=null}
 // start menu: up and down pick a row, left and right change it, OK plays. Changing Style goes back to the main game.
 let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
-function rows(){if(touch&&!full)return prog.lv>1?[{k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv}]:[];const r=[{k:'style',l:'Style',v:'Clone'}];if(tv)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});r.push(drow());if(prog.lv>1)r.push({k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv});return r.concat(vrows())}
+function rows(){if(touch&&!full)return prog.lv>1?[{k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv}]:[];const r=[{k:'style',l:'Style',v:'Clone'}];if(tv)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});r.push(drow());if(prog.lv>1)r.push({k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv});return r.concat(srow())}
 const drow=()=>({k:'diff',l:'Skill',v:DIFF[diff].n});
 const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
-const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
+const srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
+const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${o.h?' half':''}${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
 function change(k,d){if(k==='np')return askPlayers(G.length+d);if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):cur==='pause'?pauseCard(pwho,1):startCard()}
   if(k==='style')return home();
   if(k.startsWith('who')){const i=+k[3];sit(i,(seat[i]+d+4)%4);return pauseCard(pwho,1)}
@@ -749,16 +771,18 @@ function attract(){demo=true;over=false;level=prog.lv;setup();fit();for(const b 
 const PA=[['resume','Resume'],['change','Change game'],['board','🏆 Scores'],['gear','Family'],['restart','Restart']];
 // on the TV the menu belongs to the player who opened it; on a phone it lists every lane
 const prow=()=>{const all=touch||!tv;return(all?G:[G[pwho]]).filter(S=>S&&!S.bot).map(S=>({k:'who'+S.i,l:all&&G.length>1?'Player '+(S.i+1):'Player',v:F(S.m).n})).concat(tv?[{k:'np',l:'Players',v:G.length}]:[],drow(),vrows())};
-function pauseCard(i,again){if(demo||over||cur==='gear'||cur==='board'&&!again)return;for(const S of G)S.fire=false;if(!again){pwho=clamp(i||0,0,G.length-1);mrow=prow().length}const r=prow();
-  card(`<h2>Paused</h2>${menu(r)}<button class="go${mrow===r.length?' sel':''}" id="goBtn">Resume</button><div class="alts">${PA.slice(1).map((a,j)=>`<button class="alt${a[0]==='restart'?' warn':''}${mrow===r.length+1+j?' sel':''}" data-a="${a[0]}">${a[1]}</button>`).join('')}</div>${tv&&!touch?'<div class="hint">▲ ▼ pick · ◀ ▶ change · OK choose</div>':''}`,'pause',hide)}
+function pauseCard(i,again){if(demo||over&&cur!=='shop'&&!again||cur==='gear'||cur==='board'&&!again)return;for(const S of G)S.fire=false;if(!again){pwho=clamp(i||0,0,G.length-1);mrow=prow().length}const r=prow();
+  card(`<h2>Paused</h2>${menu(r)}<button class="go${mrow===r.length?' sel':''}" id="goBtn">Resume</button><div class="alts">${PA.slice(1).map((a,j)=>`<button class="alt${a[0]==='restart'?' warn':''}${mrow===r.length+1+j?' sel':''}" data-a="${a[0]}">${a[1]}</button>`).join('')}</div>${tv&&!touch?'<div class="hint">▲ ▼ pick · ◀ ▶ change · OK choose</div>':''}`,'pause',back)}
 const RST={h:'Restart?',p:'Back to level 1. Clone coins, upgrades and levels reset.',y:'Yes, restart',a:'wipe'};let cq=RST,pn=1;
 function confirmCard(again){if(!again)csel=0;card(`<h2>${cq.h}</h2><p>${cq.p}</p><button class="go${csel?'':' sel'}" id="goBtn">Keep playing</button><div class="alts"><button class="alt warn${csel?' sel':''}" data-a="${cq.a}">${cq.y}</button></div>`,'confirm',hide)}
 // changing the number of players mid-game ends the round and starts the level over; coins and upgrades stay
 function askPlayers(n){n=clamp(Math.round(+n)||0,1,4);if(!tv||n===G.length)return false;pn=n;if(demo){setPlayers();attract();return true}
   cq={h:pn+(pn>1?' players?':' player?'),p:'This game ends and level '+level+' starts over. Coins and upgrades stay.',y:'Yes, '+pn+(pn>1?' players':' player'),a:'np'};for(const S of G)S.fire=false;confirmCard();return true}
 function setPlayers(){players=pn;prog.players=pn;keepProg()}
-function alt(a){if(a==='resume'||a==='keep')hide();else if(a==='change'){full=true;mrow=0;attract()}else if(a==='setup'){full=true;mrow=0;startCard()}else if(a==='board'){cur=null;board()}else if(a==='gear'){cur=null;gear()}else if(a==='restart'){cq=RST;confirmCard()}else if(a==='np'){const hum=G.filter(S=>!S.auto).map(S=>S.i);for(const S of G)prog.coins[S.i]=S.coins;setPlayers();over=false;start(level);for(const S of G)if(!S.bot&&hum.includes(S.i))S.auto=false}else if(a==='wipe'){prog.lv=1;prog.coins=[0,0,0,0];prog.up=noUp();keepProg();fromOne=false;attract()}}
-function resume(){if(demo)startCard();else if(over&&shop)shopCard();else hide()}
+function alt(a){if(a==='resume'||a==='keep')back();else if(a==='change'){full=true;mrow=0;attract()}else if(a==='setup'){full=true;mrow=0;startCard()}else if(a==='board'){cur=null;board()}else if(a==='gear'){cur=null;gear()}else if(a==='restart'){cq=RST;confirmCard()}else if(a==='np'){const hum=G.filter(S=>!S.auto).map(S=>S.i);for(const S of G)prog.coins[S.i]=S.coins;setPlayers();over=false;start(level);for(const S of G)if(!S.bot&&hum.includes(S.i))S.auto=false}else if(a==='wipe'){prog.lv=1;prog.coins=[0,0,0,0];prog.up=noUp();keepProg();fromOne=false;attract()}}
+// leaving the menu goes back to where it was opened: the game, or the upgrade shop with its clock (at least 15 s)
+function back(){if(over&&shop){shopCard();shopClock(Math.max(shopT,15))}else hide()}
+function resume(){if(demo)startCard();else back()}
 // the family editor, the same one as the main game's (names, faces and colors are shared)
 function gear(){if(cur==='gear')return;for(const S of G)S.fire=false;
   card(`<h2>Make it yours</h2><div class="cust">${fam.members.map((m,i)=>`<label><select data-e="${i}" aria-label="Face">${FACES.map(f=>`<option${f===m.e?' selected':''}>${f}</option>`).join('')}</select><input type="color" value="${m.c}" data-c="${i}" aria-label="Color"><input type="text" value="${esc(m.n)}" data-n="${i}" maxlength="10" aria-label="Name"></label>`).join('')}<label>Pet champion <input type="text" id="petIn" value="${esc(fam.pet)}" maxlength="10"></label></div><button class="go" id="goBtn">Save</button>`,'gear',()=>{
@@ -768,7 +792,7 @@ function board(again){if(cur==='board'&&!again)return resume();if(cur==='gear')r
   const rws=(demo?fam.members.map((_,i)=>({m:i})):G).map(S=>({m:F(S.m),k:ko[S.m],w:wins[S.m],c:S.coins})),mx=Math.max(1,...rws.map(r=>r.k));
   card(`<h2>Scoreboard</h2><div class="board">${rws.map(r=>`<div class="brow">${av(r.m)}<span>${esc(r.m.n)} <small>${r.w} ${r.w===1?'win':'wins'}${r.c==null?'':' · '+r.c+' coins'}</small></span><span>${r.k}</span><div class="bar"><b style="width:${r.k/mx*100}%;background:${r.m.c}"></b></div></div>`).join('')}</div><p>Knockouts this session in Clone.</p>${menu(vrows())}<button class="go" id="goBtn">Back to the game</button>`,'board',resume)}
 const laneAt=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let i=views.findIndex(v=>px>=v.x&&px<v.x+VW&&py>=v.y&&py<v.y+VH);if(i<0)i=0;return{S:G[i],x:(px-views[i].x-VW/2)/K,y:py-views[i].y}};
-let drag=null,kbd=!touch&&location.hash!=='#tv',kbFire=false;
+let drag=null,kbd=false,remote=false,kbFire=false;
 // which keys a lane uses, for the hints: [steer, pet]
 const KH=i=>!kbd?null:G.length<2?['◀ ▶ or A D','Space']:i===0?['◀ ▶','Enter']:i===1?['A D','Space']:i===2?['J L','I']:null;
 addEventListener('pointerdown',wake,true);
@@ -779,8 +803,11 @@ const stop=()=>{drag=null;for(const S of G)S.fire=false};field.addEventListener(
 // Same input contract as the main game: the TV app calls window.onRemoteKey(player,key,down), player = 1..4.
 function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,3),h=held[i],S=tv?G[i]:i===0?G[0]:null,open=!$('over').hidden;
   if(k==='ArrowLeft')h.l=down?1:0;if(k==='ArrowRight')h.r=down?1:0;
-  if(k==='ArrowUp'){clearTimeout(h.up);h.up=0}
+  // a held Up may arrive as repeated presses: those must not restart the one-second hold
+  if(k==='ArrowUp'){const n=performance.now(),rp=down&&h.ud&&n-h.ut<700;h.ud=down;h.ut=n;if(rp)return;clearTimeout(h.up);h.up=0}
   if(!down)return;
+  // holding Up opens the menu from the upgrade screens too
+  if(k==='ArrowUp'&&tv&&!demo&&(open?cur==='shop':S&&S.pick))h.up=setTimeout(()=>{h.up=0;if(cur==='shop'||$('over').hidden)pauseCard(i)},1000);
   if(open){
     if(cur==='start'){const r=rows();if(k==='ArrowUp'||k==='ArrowDown'){mrow=(mrow+(k==='ArrowDown'?1:r.length-1))%r.length;startCard()}
       else if(k==='ArrowLeft'||k==='ArrowRight')change(r[mrow].k,k==='ArrowRight'?1:-1);
@@ -798,16 +825,20 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,3),h=held[i],S=tv?
   if(!S||demo||S.bot)return;
   if(k==='ArrowLeft'||k==='ArrowRight')S.auto=false;
   if(k==='Enter'){S.auto=false;champ(S)}}
-window.onRemoteKey=(pl,k,down)=>input(+pl||1,String(k),!!down);
+window.onRemoteKey=(pl,k,down)=>{remote=true;kbd=false;input(+pl||1,String(k),!!down)};
 // Phone controllers: aim a lane's cannon directly (x from -1 to 1), list the lanes, and choose who sits in one.
-window.onRemoteAim=(pl,x)=>{const S=G[clamp((+pl||1)-1,0,3)];if(!S||S.bot||demo||!$('over').hidden||!isFinite(+x))return;S.auto=false;S.lx=clamp(+x,-1,1)*LIM};
+window.onRemoteAim=(pl,x)=>{remote=true;kbd=false;viaPhone[clamp((+pl||1)-1,0,3)]=true;const S=G[clamp((+pl||1)-1,0,3)];if(!S||S.bot||demo||!$('over').hidden||!isFinite(+x))return;S.auto=false;S.lx=clamp(+x,-1,1)*LIM};
 window.hhLanes=()=>G.map(S=>{const m=F(S.m);return{name:m.n,color:m.c,face:m.e,member:S.bot?-1:S.m,bot:!!S.bot,auto:!!S.auto,charge:Math.round(S.charge)}});
 // a phone joins: lanes are added up to that player without restarting the round, and the lane becomes theirs
 window.hhJoin=pl=>{pl=+pl;if(!tv||![1,2,3,4].includes(pl))return false;
   if(pl>G.length){players=prog.players=pl;keepProg();if(demo){attract();return true}if(!over){for(let i=G.length;i<pl;i++)G.push(lane(i,prog.coins[i]));fit()}}
   const S=G[pl-1];if(!S)return true;if(S.bot){S.bot=false;S.m=seat[S.i]}else if(!S.auto)return false;S.auto=false;if(over&&cur==='shop'){shop.rdy[S.i]=false;shop.sel[S.i]=first(S);shopCard()}return true};
-window.hhMenu=pl=>{const i=(+pl||1)-1;if(!G[i]||demo||over||!$('over').hidden)return false;pauseCard(i);return true};
+window.hhMenu=pl=>{const i=(+pl||1)-1;if(!G[i]||demo||(over||!$('over').hidden)&&cur!=='shop')return false;pauseCard(i);return true};
 window.hhPlayers=n=>askPlayers(n);
+window.hhPickState=pl=>pickState(G[(+pl||1)-1]);
+// choice: 0-2 or 'c'/'b'/'m' buys that upgrade, 3 or 'go' confirms (Go again / Ready)
+window.hhPick=(pl,ch)=>{const S=G[(+pl||1)-1];if(!S||S.bot)return null;const j=typeof ch==='string'?(ch==='go'||ch==='ready'?3:UPS.findIndex(u=>u[0]===ch[0].toLowerCase())):+ch;if(!(j>=0&&j<=3))return null;
+  if(S.pick){pickDo(S,j);return pickState(G[S.i])}if(over&&cur==='shop'&&$('over').hidden===false){shopPick(S,j);return pickState(G[S.i])}return null};
 window.hhSit=(l,m)=>{l=+l;m=+m;if(!(l>=0&&l<4&&m>=0&&m<4))return false;sit(l,m);if(cur==='pause')pauseCard(pwho,1);return true};
 // Keyboard. One player: arrows or A/D steer, Space/Enter/W send Buddy. Two or three on one keyboard:
 // player 1 = arrows + Enter, player 2 = A/D + Space (or W), player 3 = J/L + I. Esc opens the menu. Firing is automatic.
@@ -817,9 +848,9 @@ const KP=k=>{const multi=tv&&G.length>1,p=multi?2:1;
   if(k==='ArrowUp'&&!tv)return null;if(k.startsWith('Arrow')||k==='Enter')return[1,k];return null};
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,tag=e.target.tagName,open=!$('over').hidden;
   if(tag==='SELECT'||(tag==='INPUT'&&(open||e.target.type==='text'))||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(k==='Escape'){if(open){if(cur==='board')resume();else if(cur==='pause'||cur==='confirm')hide()}else if(!demo&&!over)pauseCard(0);return}
+  if(k==='Escape'){if(open){if(cur==='board')resume();else if(cur==='pause'||cur==='confirm')back()}else if(!demo&&!over)pauseCard(0);return}
   const m=open&&k==='ArrowUp'?[1,k]:KP(k);if(!m)return;e.preventDefault();if(e.repeat)return;
-  if(!open){kbd=true;if(!tv&&!demo)kbFire=true}
+  if(!remote&&!touch&&location.hash!=='#tv')kbd=true;if(!open&&!tv&&!demo)kbFire=true;
   input(m[0],m[1],true)});
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=KP(k);if(k==='ArrowUp')input(1,k,false);if(m)input(m[0],m[1],false)});
 addEventListener('blur',()=>{for(const h of held){h.l=h.r=0;clearTimeout(h.up);h.up=0}stop()});
