@@ -263,7 +263,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=0,dY=400,views=[];
 const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
 // A lane can be handed to a built-in player called Claude, as in the main game: localStorage 'hh-bot' = lane number (or ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-6';
+const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-7';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};const tries={};let fpsS=[];
 const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
@@ -452,7 +452,7 @@ function step(S,dt){
   if(S.t>T.ot&&!demo){const m=1+(S.t-T.ot)/T.otStep;if(S.otm===1)pop(S,0,PZ-120,'Overtime!','#ffc83d');S.otm=m}
   let fire=S.fire;
   if(demo||S.auto){const t=aim(S)+Math.sin(S.t*2.3+S.ph)*(S.bot?3:6),d=t-S.lx,m=(S.i&&!S.bot?150:180)*dt;S.lx=clamp(S.lx+clamp(d,-m,m),-LIM,LIM);fire=true;if(S.charge>=100&&(!S.bot||botGo(S))){S.fullT=0;champ(S)}}
-  else{const h=held[S.i],k=(h.r?1:0)-(h.l?1:0);if(k)S.lx=clamp(S.lx+k*150*dt,-LIM,LIM);if(tv)fire=true}
+  else{const h=held[S.i],k=(h.r?1:0)-(h.l?1:0);if(k)S.lx=clamp(S.lx+k*150*dt,-LIM,LIM);if(tv||kbFire)fire=true}
   S.cd-=dt;
   if(fire&&S.cd<=0&&!over){S.cd=T.fire*DIFF[diff].fire/(1+.08*UP(S).c)/(weak(S)?.65:1);if(!S.auto)sfx('pop');addUnit(S,S.lx,14,demo&&!tv?(Math.floor(S.t/3)%4):S.m);S.charge=Math.min(100,S.charge+100/T.shots*(1+.08*UP(S).b))}
   // gates slide back and forth across the path
@@ -643,14 +643,15 @@ function drawLane(S){
     ctx.fillStyle='#170d29cc';rr(6,6,W,28*u,14*u);ctx.fill();ball(ctx,20*u,20*u,11*u,m.c);const az=18*u;ctx.drawImage(emo(m.e),20*u-az/2,20*u-az/2,az,az);
     ctx.textAlign='left';text(m.n,36*u,26*u,16*u,'#fff');text(cs,36*u+nw+10*u,26*u,14*u,'#ffc83d');ctx.textAlign='center';
     // a "▲ Menu" pill in the top right of every lane someone is playing
-    const menu=!touch&&!demo&&!S.bot&&!S.auto;if(menu){const t=(G.length>1?'Hold ▲':'▲')+' Menu',mw=tw(t,12*u)+18*u;ctx.fillStyle='#170d29cc';rr(VW-6-mw,6,mw,24*u,12*u);ctx.fill();text(t,VW-6-mw/2,6+16.5*u,12*u,'#fff')}
+    const menu=!touch&&!demo&&!S.bot&&!S.auto;if(menu){const t=(kbd?'Esc':G.length>1?'Hold ▲':'▲')+' Menu',mw=tw(t,12*u)+18*u;ctx.fillStyle='#170d29cc';rr(VW-6-mw,6,mw,24*u,12*u);ctx.fill();text(t,VW-6-mw/2,6+16.5*u,12*u,'#fff')}
     if(S.otm>1&&!demo){ctx.textAlign='right';text('⏱ Overtime ×'+S.otm.toFixed(1),VW-10,(menu?50:24)*u,13*u,'#ffc83d','#170d29');ctx.textAlign='center'}
     const bx=36*u,bw2=VW/3;ctx.fillStyle='#170d29cc';rr(bx-6*u,VH-18*u,bw2+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#ffc83d':'#8fd3ff';rr(bx+8*u,VH-15*u,bw2*S.charge/100,8*u,4*u);ctx.fill();
     const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(petSp(),bx-6*u-pz/2+6*u,VH-12*u-pz/2,pz,pz);
     if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.1,bz=74*u*q,gx=40*u,by=VH-50*u,r=21*u*q;ctx.drawImage(emo('💥'),gx-bz/2,by-bz/2,bz,bz);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,by,r,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3*u;ctx.beginPath();ctx.arc(gx,by,r-3*u,0,7);ctx.stroke();
-      text('OK',gx,by+6.5*u*q,19*u*q,'#b3202c');ctx.textAlign='left';text('Send '+fam.pet+'!',gx+34*u,by+6.5*u,19*u,'#fff','#b3202c');ctx.textAlign='center'}
-    else if(!demo&&!S.bot&&(S.auto||S.t<5))text(S.auto?'Press a button to join':'Left and right to steer',VW/2,VH-28*u,(S.auto?15:13)*u,'#fff','#170d29');
+      const kh=KH(S.i),kl=kh?kh[1]:'OK';text(kl,gx,by+(kl.length>2?4:6.5)*u*q,(kl.length>2?11:19)*u*q,'#b3202c');ctx.textAlign='left';text('Send '+fam.pet+'!',gx+34*u,by+6.5*u,19*u,'#fff','#b3202c');ctx.textAlign='center'}
+    else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<8)){const kh=KH(S.i);text(S.auto?(kh?'Press '+kh[0]+' to join':'Press a button to join'):kh?kh[0]+' move · '+kh[1]+': '+fam.pet:'Left and right to steer',VW/2,VH-28*u,(S.auto?15:13)*u,'#fff','#170d29')}
   }
+  if(!tv&&kbd&&!touch&&!demo&&!S.out&&S.t<8)text('◀ ▶ or A D move · Space: '+fam.pet,VW/2,VH-16,15,'#fff','#170d29');
   if(S.flash>0){ctx.fillStyle='rgba(255,255,255,'+Math.min(.85,S.flash*2).toFixed(2)+')';ctx.fillRect(-20,-20,VW+40,VH+40)}
   if(S.out){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);if(!S.pick){const u=UI();text('The socks got through!',VW/2,VH/2,24*u,'#fff','#170d29');text('Back in '+Math.max(1,Math.ceil(S.outT)),VW/2,VH/2+34*u,20*u,'#ffe9a8','#170d29')}}
   else if(S.reset>0||S.won&&G.length>1&&!fin){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);text(S.won?'Winner!':'Start over!',VW/2,VH/2,24,'#fff','#170d29');if(!S.won)text('The horde reached the line',VW/2,VH/2+24,14,'#cbbfe0')}
@@ -666,7 +667,7 @@ function hud(){
   const S=G[0];if(!S||tv)return;
   set('lvl','Level '+level+(S.otm>1?' · ⏱ ×'+S.otm.toFixed(1):''));set('coins',S.coins);set('home',S.forts.reduce((a,f)=>a+Math.max(0,Math.ceil(f.hp)),0));set('crowd',S.units.length);
   const w=Math.round(S.charge)+'%',ready=S.charge>=100&&!demo;if($('meter').style.width!==w)$('meter').style.width=w;if($('champ').disabled===ready){$('champ').disabled=!ready;$('champ').classList.toggle('ready',ready)}
-  set('champTxt',ready?`Release ${fam.pet}!`:`Charging ${fam.pet}`);
+  set('champTxt',ready?`Release ${fam.pet}!`+(kbd?' (Space)':''):`Charging ${fam.pet}`);
 }
 const av=m=>`<span class="av" style="background:${m.c}">${m.e}</span>`;
 function chips(){$('fam').innerHTML=fam.members.map((m,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===me}">${av(m)}${esc(m.n)}</button>`).join('')}
@@ -767,10 +768,12 @@ function board(again){if(cur==='board'&&!again)return resume();if(cur==='gear')r
   const rws=(demo?fam.members.map((_,i)=>({m:i})):G).map(S=>({m:F(S.m),k:ko[S.m],w:wins[S.m],c:S.coins})),mx=Math.max(1,...rws.map(r=>r.k));
   card(`<h2>Scoreboard</h2><div class="board">${rws.map(r=>`<div class="brow">${av(r.m)}<span>${esc(r.m.n)} <small>${r.w} ${r.w===1?'win':'wins'}${r.c==null?'':' · '+r.c+' coins'}</small></span><span>${r.k}</span><div class="bar"><b style="width:${r.k/mx*100}%;background:${r.m.c}"></b></div></div>`).join('')}</div><p>Knockouts this session in Clone.</p>${menu(vrows())}<button class="go" id="goBtn">Back to the game</button>`,'board',resume)}
 const laneAt=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let i=views.findIndex(v=>px>=v.x&&px<v.x+VW&&py>=v.y&&py<v.y+VH);if(i<0)i=0;return{S:G[i],x:(px-views[i].x-VW/2)/K,y:py-views[i].y}};
-let drag=null;
+let drag=null,kbd=!touch&&location.hash!=='#tv',kbFire=false;
+// which keys a lane uses, for the hints: [steer, pet]
+const KH=i=>!kbd?null:G.length<2?['◀ ▶ or A D','Space']:i===0?['◀ ▶','Enter']:i===1?['A D','Space']:i===2?['J L','I']:null;
 addEventListener('pointerdown',wake,true);
 field.addEventListener('pointerdown',e=>{if(demo||over||!$('over').hidden||e.target!==cv)return;const p=laneAt(e);if(!p.S||p.S.bot)return;field.setPointerCapture(e.pointerId);
-  if(tv&&p.y>VH*.9)return champ(p.S);p.S.auto=false;p.S.lx=clamp(p.x,-LIM,LIM);drag=p.S;if(!tv)p.S.fire=true});
+  if(tv&&p.y>VH*.9)return champ(p.S);kbFire=false;p.S.auto=false;p.S.lx=clamp(p.x,-LIM,LIM);drag=p.S;if(!tv)p.S.fire=true});
 field.addEventListener('pointermove',e=>{if(demo||!$('over').hidden)return;if(drag){const r=cv.getBoundingClientRect();drag.lx=clamp((e.clientX-r.left-views[drag.i].x-VW/2)/K,-LIM,LIM)}else if(!tv&&e.pointerType==='mouse'&&e.target===cv)G[0].lx=clamp(laneAt(e).x,-LIM,LIM)});
 const stop=()=>{drag=null;for(const S of G)S.fire=false};field.addEventListener('pointerup',stop);field.addEventListener('pointercancel',stop);
 // Same input contract as the main game: the TV app calls window.onRemoteKey(player,key,down), player = 1..4.
@@ -806,18 +809,19 @@ window.hhJoin=pl=>{pl=+pl;if(!tv||![1,2,3,4].includes(pl))return false;
 window.hhMenu=pl=>{const i=(+pl||1)-1;if(!G[i]||demo||over||!$('over').hidden)return false;pauseCard(i);return true};
 window.hhPlayers=n=>askPlayers(n);
 window.hhSit=(l,m)=>{l=+l;m=+m;if(!(l>=0&&l<4&&m>=0&&m<4))return false;sit(l,m);if(cur==='pause')pauseCard(pwho,1);return true};
-const P2={a:'ArrowLeft',d:'ArrowRight',w:'Enter'};
-addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,arrow=k.startsWith('Arrow'),act=k==='Enter'||k===' ',tag=e.target.tagName,open=!$('over').hidden;
-  if(tag==='SELECT'||(tag==='INPUT'&&(open||e.target.type==='text')))return;
-  if(arrow||act)e.preventDefault();
-  if(!open&&k==='Escape'&&!tv)return pauseCard(0);
-  if(open){if(k==='Escape'&&(cur==='board'||cur==='pause'))resume();else if(!e.repeat&&(arrow||act))input(1,act?'Enter':k,true);return}
-  if(k===' '){if(!demo&&!tv)G[0].fire=true;return}
-  if(P2[k]&&tv){if(!e.repeat)input(2,P2[k],true)}
-  else if((arrow||k==='Enter')&&!e.repeat)input(1,k,true)});
-addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
-  if(k===' '){if($('over').hidden&&e.target.tagName!=='INPUT')e.preventDefault();stop()}
-  else if(P2[k])input(2,P2[k],false);else input(1,k,false)});
+// Keyboard. One player: arrows or A/D steer, Space/Enter/W send Buddy. Two or three on one keyboard:
+// player 1 = arrows + Enter, player 2 = A/D + Space (or W), player 3 = J/L + I. Esc opens the menu. Firing is automatic.
+const KP=k=>{const multi=tv&&G.length>1,p=multi?2:1;
+  if(k==='a')return[p,'ArrowLeft'];if(k==='d')return[p,'ArrowRight'];if(k==='w'||k==='s'||k===' ')return[p,'Enter'];
+  if(multi&&k==='j')return[3,'ArrowLeft'];if(multi&&k==='l')return[3,'ArrowRight'];if(multi&&(k==='i'||k==='k'))return[3,'Enter'];
+  if(k==='ArrowUp'&&!tv)return null;if(k.startsWith('Arrow')||k==='Enter')return[1,k];return null};
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,tag=e.target.tagName,open=!$('over').hidden;
+  if(tag==='SELECT'||(tag==='INPUT'&&(open||e.target.type==='text'))||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(k==='Escape'){if(open){if(cur==='board')resume();else if(cur==='pause'||cur==='confirm')hide()}else if(!demo&&!over)pauseCard(0);return}
+  const m=open&&k==='ArrowUp'?[1,k]:KP(k);if(!m)return;e.preventDefault();if(e.repeat)return;
+  if(!open){kbd=true;if(!tv&&!demo)kbFire=true}
+  input(m[0],m[1],true)});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=KP(k);if(k==='ArrowUp')input(1,k,false);if(m)input(m[0],m[1],false)});
 addEventListener('blur',()=>{for(const h of held){h.l=h.r=0;clearTimeout(h.up);h.up=0}stop()});
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(music)music.pause();if(actx&&actx.state==='running')actx.suspend()}else wake()}catch(e){}});
 $('bMenu').onclick=()=>pauseCard(0);$('champ').onclick=()=>champ(G[0]);$('gear').onclick=home;$('bBack').onclick=home;$('bBoard').onclick=board;
