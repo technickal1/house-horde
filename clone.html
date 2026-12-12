@@ -183,10 +183,15 @@ function sfx(n){if(demo||!actx||actx.state!=='running'||vol.s<=0)return;const no
 // Tuned by simulation (an aiming bot, 3 runs per level): levels 1-7 take 25-100 s, 8 is hard, 9 and up need good Buddy timing.
 // Pre-checkpoint, runners go straight up the path; past the checkpoint (CP) they head for the nearest fort.
 const RW=100,D=520,ZF=740,CP=345,PZ=520,PR=150,END=-16,LIM=68;
-const T={unit:105,foe:80,big:60,pet:90,fire:.25,shots:27,unitR:6,foeR:7,bigR:12,petR:16,hp:110,hpStep:25,dmg:1,petDmg:8,more:.25,rep:4.5,repAt:12};
+const T={unit:105,foe:80,big:60,pet:90,fire:.25,shots:45,unitR:6,foeR:7,bigR:12,petR:16,hp:200,hpStep:15,dmg:1,petDmg:8,more:.2,rep:4.5,repAt:12,foes:1.05};
 let SIM=false,G=[],me=0,tv=false,players=prog.players,demo=true,over=false,level=1,last=0,cur='start',endArgs=null;
 let FW=390,FH=700,VW=390,VH=700,K=2,yH=0,dY=400,views=[];
-const ko=[0,0,0,0],wins=[0,0,0,0];
+const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
+// A lane can be handed to a built-in player called Claude, as in the main game: localStorage 'hh-bot' = lane number (or ?bot=3).
+let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
+const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-2';
+// what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
+window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};const tries={};let fpsS=[];
 const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
 const rng=seed=>{let a=seed>>>0;return()=>(a=(a*1664525+1013904223)>>>0)/4294967296};
 const U=(x,z)=>[x*5,(z+34)*5];   // repo coordinates to ours
@@ -194,23 +199,43 @@ const capN=()=>[0,220,150,110,100][G.length]||100;
 
 // Two layouts from the repo, then harder mixes of them. Walls are rounded (capsules), blocks are turned 45° (diamonds),
 // so a stream that hits one slides off to the side instead of stopping.
-function layout(S){const L=level,R=rng(L*733+11),kind=(L-1)%2,step=Math.floor((L-1)/2),pass=Math.max(1.8,3-step*.25),sl=[-70,55];
-  S.obs=[];S.gates=[];let id=0;
+// difficulty is shared with the main game: localStorage 'hh-difficulty' = 'easy' | 'normal' | 'hard'
+const DIFF={easy:{n:'Easy',foes:.75,fire:.95,hp:1.1,spd:.92,obs:-1},normal:{n:'Normal',foes:1,fire:1,hp:1,spd:1,obs:0},hard:{n:'Hard',foes:1.12,fire:1.06,hp:1.1,spd:1.04,obs:1}};
+let diff='normal';try{const d=localStorage.getItem('hh-difficulty');if(DIFF[d])diff=d}catch(e){}
+const keepDiff=()=>{try{localStorage.setItem('hh-difficulty',diff)}catch(e){}};
+// where a gate of width w can sit at depth z without touching a wall or block: the free stretch around x
+function freeRange(S,x,z,w){let lo=-RW+w/2+2,hi=RW-w/2-2;
+  for(const b of S.obs){let half=0;
+    if(b.k==='cap'){const dz=z<b.z1?b.z1-z:z>b.z2?z-b.z2:0,rr=b.r+6;if(dz<rr)half=Math.sqrt(rr*rr-dz*dz)}
+    else half=b.h+6-Math.abs(z-b.z);
+    if(half<=0)continue;const gap=half+w/2+3;if(b.x<x)lo=Math.max(lo,b.x+gap);else hi=Math.min(hi,b.x-gap)}
+  return lo<=hi?[lo,hi]:[x,x]}
+// Two layouts from the repo, then harder mixes of them. Walls are rounded (capsules), blocks are turned 45° (diamonds),
+// so a stream that hits one slides off to the side instead of stopping. Early levels and Easy use only some of them.
+function layout(S){const L=level,R=rng(L*733+11),kind=(L-1)%2,step=Math.floor((L-1)/2),dd=DIFF[diff],pass=Math.max(1.8,3-step*.25);
+  S.obs=[];S.gates=[];let id=0;const want=[];
+  const wall=(ux,uz,len,w)=>{const[x,z]=U(ux,uz);want.push({k:'cap',x,z1:z-len*2.5+w*2.5,z2:z+len*2.5-w*2.5,r:w*2.5})};
+  const block=(ux,uz)=>{const[x,z]=U(ux,uz);want.push({k:'dia',x,z,h:22})};
   // the repo's gate positions are their left post; the panel is about 8 units wide, so the centre is 4 to the right
-  const gate=(ux,uz,n,slide)=>{const[x,z]=U(ux+4,uz);S.gates.push({id:++id,x,z,w:40,n,vx:slide?(sl[1]-sl[0])/pass*(slide>0?1:-1):0,fl:0})};
-  const wall=(ux,uz,len,w)=>{const[x,z]=U(ux,uz);S.obs.push({k:'cap',x,z1:z-len*2.5+w*2.5,z2:z+len*2.5-w*2.5,r:w*2.5,c:S.obs.length})};
-  const block=(ux,uz)=>{const[x,z]=U(ux,uz);S.obs.push({k:'dia',x,z,h:22,c:S.obs.length})};
+  const gates=[];const gate=(ux,uz,n,slide)=>{const[x,z]=U(ux+4,uz);gates.push({x,z,n,slide})};
   if(kind===0){wall(1.6,0,50,12);wall(-19.6,0,50,5);wall(20.8,0,50,5);
-    gate(-15.2,-17,2);gate(7.8,-17,step>0&&R()<.5?3:2);gate(8,11.8,4,-1);gate(-13.1,3.1,step>1?3:4,1);
+    // gates in the same row always differ, so it is a real choice
+    const lo=R()<.5;gate(-15.2,-17,lo?2:3);gate(7.8,-17,lo?3:2);gate(8,11.8,4,-1);gate(-13.1,3.1,step>2?3:4,1);
+    S.obs=want; // the cushions channel the horde as well as your runners, so all three stay (fewer made it harder)
     S.forts=[fort(-10.7,67,[[2,8],[5,6],[10,12]]),fort(11.7,67,[[2,3],[5,6],[10,12],[15,14,2],[19,14]])]}
-  else{[[-19.3,-21.1],[0.5,-21.1],[20.4,-21.1],[-9.1,-8.4],[10.7,-8.5],[-0.2,1.4],[-9.3,13.6],[10.5,13.6]].forEach(p=>block(...p));
-    gate(-13.6,-21.1,2);gate(6.4,-21.1,2);gate(-17.4,1.7,3,1);gate(-4.9,13.6,step>0?3:2,1);
+  else{[[0.5,-21.1],[-0.2,1.4],[-9.3,13.6],[10.5,13.6],[-9.1,-8.4],[10.7,-8.5],[-19.3,-21.1],[20.4,-21.1]].forEach(p=>block(...p));
+    const lo=R()<.5;gate(-13.6,-21.1,lo?2:3);gate(6.4,-21.1,lo?3:2);gate(-17.4,1.7,3,1);gate(-4.9,13.6,step>0?3:2,1);
+    S.obs=want.slice(0,clamp(2+step+dd.obs,2,8));
     S.forts=[fort(-9.2,69,[[2,8],[5,6],[10,12]]),fort(10.2,69,[[2,8],[5,6],[10,12]])]}
-  // later levels: more waves, bigger socks, tougher forts
-  for(const f of S.forts){f.hp=f.max=T.hp+step*T.hpStep;f.big=step;f.more=1+step*T.more;f.waves.forEach(w=>{w[1]=Math.round(w[1]*f.more);w[2]=(w[2]||0)+(step>1&&w[0]>=10?1:0)})}}
+  S.obs.forEach((b,i)=>b.c=i);
+  // each gate stays in the free stretch of path around it; sliders ping-pong inside that stretch only
+  for(const g of gates){const w=40,[a,b]=freeRange(S,g.x,g.z,w),x=clamp(g.x,a,b),span=b-a;
+    S.gates.push({id:++id,x,z:g.z,w,n:g.n,lo:a,hi:b,vx:g.slide&&span>8?Math.max(14,span/pass)*(g.slide>0?1:-1):0,fl:0})}
+  // later levels: more waves, bigger socks, tougher forts; difficulty scales the waves and the forts
+  for(const f of S.forts){f.hp=f.max=Math.round((T.hp+step*T.hpStep)*dd.hp*(kind===0?1.5:1));f.big=step;f.more=(1+step*T.more)*dd.foes*T.foes;f.waves.forEach(w=>{w[1]=Math.round(w[1]*f.more);w[2]=(w[2]||0)+(step>1&&w[0]>=10?1:0)+(diff==='hard'&&w[0]>=10?1:0)})}}
 function fort(ux,uz,waves){const[x,z]=U(ux,uz);return{x,z,hp:30,max:30,waves:waves.map(w=>w.slice()),t:0,rep:0,shake:0}}
-const foe=(S,x,z,big)=>{if(S.en.length>=90)return;S.en.push({x,z,big,id:Math.random()*1e9|0,hp:big?10:1,max:big?10:1,r:big?T.bigR:T.foeR,v:(big?T.big:T.foe)*(.92+Math.random()*.16),w:Math.random()*6,cd:0})};
-function lane(i,coins){const S={i,m:(me+i)%4,auto:i>0,ph:i*1.7,units:[],en:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,t:0,won:false,shake:0,reset:0,tries:0,aimT:0,ax:0,pets:0};
+const foe=(S,x,z,big)=>{if(S.en.length>=90)return;S.en.push({x,z,big,id:Math.random()*1e9|0,hp:big?10:1,max:big?10:1,r:big?T.bigR:T.foeR,v:(big?T.big:T.foe)*DIFF[diff].spd*(.92+Math.random()*.16),w:Math.random()*6,cd:0})};
+function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?4:(me+i)%4,auto:bot||i>0,gl:{},cp:[],cpT:0,c0:coins||0,gain:0,ph:i*1.7,units:[],en:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,t:0,won:false,shake:0,reset:0,tries:0,aimT:0,ax:0,pets:0};
   layout(S);return S}
 function relayout(S){S.units=[];S.en=[];S.t=0;S.charge=0;S.pets=0;layout(S)}
 function setup(seed){const n=tv?players:1;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0))}
@@ -234,12 +259,12 @@ function mk(key,size,fn){let c=sp[key];if(!c){c=sp[key]=document.createElement('
 const emo=ch=>mk('e'+ch,80,(x,s)=>{x.font='60px '+EF;x.fillText(ch,s/2,s/2+4)});
 function ball(x,cx,cy,r,col){x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
   let g=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r);g.addColorStop(0,'#ffffffaa');g.addColorStop(.5,'#ffffff00');g.addColorStop(1,'#00000055');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
-const sh=(x,cx,cy,rx)=>{x.fillStyle='#00000038';x.beginPath();x.ellipse(cx,cy,rx,rx*.4,0,0,7);x.fill()};
-const unitSp=m=>{const f=fam.members[m];return mk('u'+m+f.c+f.e,64,(x,s)=>{sh(x,32,56,22);ball(x,32,30,24,f.c);x.font='32px '+EF;x.fillText(f.e,32,31)})};
+const sh=(x,cx,cy,rx)=>{x.save();x.translate(cx+rx*.12,cy);x.scale(1,.4);const g=x.createRadialGradient(0,0,rx*.2,0,0,rx);g.addColorStop(0,'#00000066');g.addColorStop(1,'#00000000');x.fillStyle=g;x.beginPath();x.arc(0,0,rx,0,7);x.fill();x.restore()};
+const unitSp=m=>{const f=F(m);return mk('ub'+m+f.c+f.e,64,(x,s)=>{sh(x,34,56,22);ball(x,32,30,24,f.c);x.globalAlpha=.4;x.font='30px '+EF;x.fillText(f.e,32,32);x.globalAlpha=1})};
 const eye=(x,cx,cy,r)=>{x.fillStyle='#fff';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle='#1b1230';x.beginPath();x.arc(cx,cy+r*.25,r*.55,0,7);x.fill()};
 const brow=(x,a,b,c,d,e,f,g,h,w)=>{x.strokeStyle='#1b1230';x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.moveTo(e,f);x.lineTo(g,h);x.stroke()};
 const bunnySp=()=>mk('bunny',72,x=>{sh(x,36,62,22);x.fillStyle='#8f8aa3';x.beginPath();x.ellipse(26,16,6,14,-.3,0,7);x.ellipse(46,16,6,14,.3,0,7);x.fill();
-  for(let k=0;k<9;k++){const a=k/9*6.28;ball(x,36+Math.cos(a)*14,42+Math.sin(a)*13,11,'#aaa5bd')}ball(x,36,42,20,'#bdb8cf');eye(x,29,40,5);eye(x,43,40,5);brow(x,23,32,33,35,49,32,39,35,2.5)});
+  for(let k=0;k<9;k++){const a=k/9*6.28;ball(x,36+Math.cos(a)*14,42+Math.sin(a)*13,12.5,'#5d5674')}for(let k=0;k<9;k++){const a=k/9*6.28;ball(x,36+Math.cos(a)*14,42+Math.sin(a)*13,11,'#aaa5bd')}ball(x,36,42,20,'#bdb8cf');eye(x,29,40,5);eye(x,43,40,5);brow(x,23,32,33,35,49,32,39,35,2.5)});
 const sockSp=()=>mk('sock',80,x=>{sh(x,40,72,24);x.font='60px '+EF;x.fillText('🧦',40,44);eye(x,31,30,6);eye(x,47,30,6);brow(x,24,21,36,25,54,21,42,25,3)});
 // the two forts: a laundry-basket heap and a sock drawer, both with an angry face
 const fortSp=k=>mk('fort'+k,200,x=>{sh(x,100,182,82);
@@ -269,6 +294,8 @@ function solid(S,o){for(const b of S.obs){let dx,dz,lim;
     let d=Math.hypot(dx,dz);if(Math.abs(dx)<.5){dx=(o.id||1)&1?1:-1;d=Math.hypot(dx,dz)}const k=(lim-d)/d;o.x+=dx*k;o.z+=dz*k;return 1}
   else{dx=o.x-b.x;dz=o.z-b.z;lim=b.h+o.r*1.41;const m=lim-Math.abs(dx)-Math.abs(dz);if(m<=0)continue;
     const sx=Math.abs(dx)<.5?((o.id||1)&1?1:-1):Math.sign(dx),sz=Math.sign(dz)||-1;o.x+=sx*m/2;o.z+=sz*m/2;return 1}}return 0}
+// Claude holds Buddy until it matters: a crowd near the line, a big sock close, or after a few seconds anyway
+function botGo(S){S.fullT=(S.fullT||0)+1;if(S.fullT>300)return true;let near=0;for(const e of S.en){if(e.big&&e.z<260)return true;if(e.z<220)near++}return near>=6}
 function aim(S){
   if((S.aimT-=1/60)>0)return S.ax;S.aimT=.2;let bx=S.lx,bs=-1e9;
   for(let x=-LIM;x<=LIM;x+=8){let s=-Math.abs(x-S.lx)*.01;
@@ -281,21 +308,22 @@ function hitFort(S,f,dmg,x){f.hp-=dmg;f.shake=.15;sfx('fort');S.coins+=1;if(Math
   if(f.hp>0)return;f.hp=0;puff(S,f.x,f.z,'#ffc83d',22);pop(S,f.x,f.z-30,'Toppled!','#ffe9a8');S.coins+=10;sfx('coin');
   if(S.forts.every(q=>q.hp<=0)){if(demo){S.reset=.8}else S.won=true}}
 function lose(S){if(S.reset>0)return;S.tries++;
-  if(!demo&&!SIM&&G.length===1){over=true;S.units=[];endArgs=['The socks got through!','The horde reached your line, so the level starts over. Line up the clone gates and send in '+fam.pet+' sooner.',`Restart level ${level}`,()=>start(level)];show(...endArgs);sfx('lose');return}
+  if(!demo&&!SIM&&G.length===1){over=true;S.units=[];record('lose');endArgs=['The socks got through!','The horde reached your line, so the level starts over. Line up the clone gates and send in '+fam.pet+' sooner.',`Restart level ${level}`,()=>start(level)];show(...endArgs);sfx('lose');return}
   sfx('lose');S.reset=1.6;pop(S,0,120,'Start over!','#ffb3ba')}
 function step(S,dt){
-  S.t+=dt;for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
+  S.t+=dt;if((S.cpT+=dt)>=10){S.cpT=0;if(S.cp.length<30)S.cp.push(S.units.length)}
+  for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
   for(const p of S.pops){p.y+=26*dt;p.life-=dt}S.pops=S.pops.filter(p=>p.life>0);
   if(S.shake>0)S.shake-=dt;
   if(S.won)return;
   if(S.reset>0){S.reset-=dt;if(S.reset<=0){S.reset=0;relayout(S)}return}
   let fire=S.fire;
-  if(demo||S.auto){const t=aim(S)+Math.sin(S.t*2.3+S.ph)*6,d=t-S.lx,m=(S.i?150:180)*dt;S.lx=clamp(S.lx+clamp(d,-m,m),-LIM,LIM);fire=true;if(S.charge>=100)champ(S)}
+  if(demo||S.auto){const t=aim(S)+Math.sin(S.t*2.3+S.ph)*(S.bot?3:6),d=t-S.lx,m=(S.i&&!S.bot?150:180)*dt;S.lx=clamp(S.lx+clamp(d,-m,m),-LIM,LIM);fire=true;if(S.charge>=100&&(!S.bot||botGo(S))){S.fullT=0;champ(S)}}
   else{const h=held[S.i],k=(h.r?1:0)-(h.l?1:0);if(k)S.lx=clamp(S.lx+k*150*dt,-LIM,LIM);if(tv)fire=true}
   S.cd-=dt;
-  if(fire&&S.cd<=0&&!over){S.cd=T.fire;if(!S.auto)sfx('pop');addUnit(S,S.lx,14,demo&&!tv?(Math.floor(S.t/3)%4):S.m);S.charge=Math.min(100,S.charge+100/T.shots)}
+  if(fire&&S.cd<=0&&!over){S.cd=T.fire*DIFF[diff].fire;if(!S.auto)sfx('pop');addUnit(S,S.lx,14,demo&&!tv?(Math.floor(S.t/3)%4):S.m);S.charge=Math.min(100,S.charge+100/T.shots)}
   // gates slide back and forth across the path
-  for(const g of S.gates){g.fl-=dt;if(g.vx){g.x+=g.vx*dt;if(g.x<-70||g.x>55){g.vx*=-1;g.x=clamp(g.x,-70,55)}}}
+  for(const g of S.gates){g.fl-=dt;if(g.vx){g.x+=g.vx*dt;if(g.x<g.lo||g.x>g.hi){g.vx*=-1;g.x=clamp(g.x,g.lo,g.hi)}}}
   // each fort sends its timed waves, then keeps a smaller stream coming
   for(const f of S.forts){if(f.shake>0)f.shake-=dt;if(f.hp<=0)continue;f.t+=dt;
     for(const w of f.waves)if(!w.done&&f.t>=w[0]){w.done=1;for(let i=0;i<w[1];i++)foe(S,f.x+(Math.random()-.5)*50,f.z-24-Math.random()*30,false);for(let i=0;i<(w[2]||0);i++)foe(S,f.x+(Math.random()-.5)*30,f.z-30,true);sfx('wave')}
@@ -308,7 +336,7 @@ function step(S,dt){
       if(f){const d=Math.sqrt(bd)||1;u.x+=(f.x-u.x)/d*spd*dt;u.z+=(f.z-u.z)/d*spd*dt;if(d<30+u.r){u.dead=1;hitFort(S,f,u.champ?T.petDmg:T.dmg,u.x);continue}}else u.z+=spd*dt}
     u.x=clamp(u.x,-RW+u.r,RW-u.r);solid(S,u);
     // a gate copies a runner only if it was not the gate that made it; copies remember the gate too
-    if(!u.cp)for(const g of S.gates){if(u.pz<g.z&&u.z>=g.z&&Math.abs(u.x-g.x)<g.w/2&&u.src!==g.id){u.src=g.id;g.fl=.15;sfx('gate');
+    if(!u.cp)for(const g of S.gates){if(u.pz<g.z&&u.z>=g.z&&Math.abs(u.x-g.x)<g.w/2&&u.src!==g.id){u.src=g.id;S.gl['x'+g.n]=(S.gl['x'+g.n]||0)+1;g.fl=.15;sfx('gate');
       for(let i=1;i<g.n;i++){
         if(u.champ){if(S.pets>=4)break;S.pets++;S.units.push({...u,x:clamp(u.x+(i%2?1:-1)*Math.ceil(i/2)*22,-RW+16,RW-16),z:u.z+4+i*3,pz:u.z+4+i*3,id:Math.random()*1e9|0})}
         else{const n=addUnit(S,clamp(u.x+(Math.random()-.5)*36,-RW+6,RW-6),u.z+2+Math.random()*16,u.m,g.id);if(!n)break;n.pz=n.z;n.vx=(Math.random()-.5)*40}}
@@ -329,7 +357,7 @@ function step(S,dt){
 function tick(dt){
   for(const S of G)step(S,dt);
   if(demo||over)return;
-  const w=G.find(S=>S.won),nm=S=>fam.members[S.m].n;
+  const w=G.find(S=>S.won),nm=S=>F(S.m).n;
   if(w){w.coins+=25*level;wins[w.m]++;
     end(G.length>1?`${nm(w)} wins level ${level}!`:'Both forts toppled!',G.length>1?`First to knock down both forts. +${25*level} coins for ${nm(w)}.`:`Level ${level} cleared. +${25*level} coins for the family jar.`,`Play level ${level+1}`,()=>start(level+1))}
 }
@@ -352,37 +380,41 @@ function bgLayer(){const key='bg'+level;if(!sp[key])for(const k in sp)if(k.start
   const ell=(r,col)=>{ctx.fillStyle=col;ctx.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.283,z=PZ+Math.sin(a)*r,s=sc(z),px=X(Math.cos(a)*r,s),py=Y(s);i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.fill()};
   ell(PR+8,'#f4e3c5');ell(PR,'#c8505a');ell(PR-12,'#e9b36a');ell(PR-24,'#c8505a');ell(PR-34,'#2f7f7a');ell(PR-80,'#3a948e');
   // the runner rug up the middle
-  ctx.fillStyle='#f4e3c5';quad(-RW-5,RW+5,zn,PZ-PR+20);g=ctx.createLinearGradient(0,Y(sc(PZ)),0,VH);g.addColorStop(0,'#2a6d8f');g.addColorStop(1,'#4aa8cf');ctx.fillStyle=g;quad(-RW,RW,zn,PZ-PR+22);
-  ctx.fillStyle='#ffffff22';for(let z=0;z<PZ-PR;z+=60)quad(-RW,RW,z,z+8);
-  // checkpoint stripe, then your dashed line
-  ctx.fillStyle='#ffffff55';quad(-RW,RW,CP-4,CP+4);
-  ctx.fillStyle='#ff5a5f';for(let x=-RW;x<RW;x+=20)quad(x,x+11,END-3,END+3);
+  ctx.fillStyle='#e8e2d6';quad(-RW-5,RW+5,zn,PZ-PR+20);g=ctx.createLinearGradient(0,Y(sc(PZ-PR)),0,VH);g.addColorStop(0,'#7c8394');g.addColorStop(.55,'#a9afbd');g.addColorStop(1,'#c9ced9');ctx.fillStyle=g;quad(-RW,RW,zn,PZ-PR+22);
+  // your dashed line
+  ctx.fillStyle='#ff5a5f';for(let x=-RW;x<RW;x+=20)quad(x,x+11,END-1.5,END+1.5);
   if(G[0])[...G[0].obs].sort((p,q)=>(q.z2||q.z)-(p.z2||p.z)).forEach(drawObs);
   g=ctx.createLinearGradient(0,0,0,VH*.12);g.addColorStop(0,'#1a0f33aa');g.addColorStop(1,'#1a0f3300');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH*.12)},true)}
 const gateLayer=(w,n,hit)=>layer('gate'+w+n+hit,w+12,30,3,()=>{const big=n>2,c1=big?'#c9a2ff':'#7ff0dc',c2=big?'#6a35d6':'#0f9c84';
   ctx.globalAlpha=hit?.9:.5;let g=ctx.createLinearGradient(0,4,0,28);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;rr(6,8,w,20,4);ctx.fill();ctx.globalAlpha=1;
   for(const px of [1,w+1]){ctx.fillStyle=c2;rr(px,0,9,30,4);ctx.fill();ctx.fillStyle='#fff7';rr(px+2,2,3,24,2);ctx.fill()}
   ctx.textBaseline='alphabetic';text('×'+n,6+w/2,25,18,'#fff',c2)});
-const BC=[['#ff6b6b','#c23b3b','#ff9a9a'],['#4aa3ff','#2a6fc0','#8cc6ff'],['#ffc83d','#c9901a','#ffe08a'],['#3ddc84','#1f9a58','#8ff0b8']];
+// plain toy blocks lit from the upper left: a light top, a lit left face, a shaded right face, and a soft shadow
+const BC=[['#ef7a74','#c4514c','#fbb3ab','#8e2f2b'],['#6aaef0','#3f7fc4','#b5d8fb','#24508a'],['#f6c85a','#cf9a2a','#fde3a0','#94660f'],['#6fd39a','#3fa36c','#b4efcc','#1f6e43']];
+function softShadow(pts,dx,dz,blur){ctx.save();ctx.filter=`blur(${Math.max(1,blur*K*.6)}px)`;ctx.fillStyle='#1b1230';ctx.globalAlpha=.32;poly(pts.map(([x,z])=>[x+dx,z+dz,0]));ctx.restore()}
+function face(pts,c1,c2){const p=pts.map(([x,z,y])=>{const s=sc(z);return[X(x,s),Y(s)-(y||0)*K*s]}),ys=p.map(q=>q[1]),g=ctx.createLinearGradient(0,Math.min(...ys),0,Math.max(...ys));
+  g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill()}
 function drawObs(b){const H=b.k==='dia'?17:22,c=BC[b.c%4];
-  if(b.k==='dia'){const{x,z,h}=b,L=[x-h,z],F=[x,z-h],Rr=[x+h,z],B=[x,z+h];
-    ctx.fillStyle=c[1];poly([[...L,0],[...F,0],[...F,H],[...L,H]]);ctx.fillStyle=c[0];poly([[...F,0],[...Rr,0],[...Rr,H],[...F,H]]);
-    ctx.fillStyle=c[2];poly([[...L,H],[...F,H],[...Rr,H],[...B,H]]);const s=sc(z),fs=Math.max(9,20*K*s);text('ABCD'[b.c%4],X(x,s),Y(s)-H*K*s+fs*.35,fs,'#fff',c[1])}
+  if(b.k==='dia'){const{x,z,h}=b,L=[x-h,z],Fr=[x,z-h],Rr=[x+h,z],B=[x,z+h];
+    softShadow([L,Fr,Rr,B],10,8,8);
+    face([[...L,0],[...Fr,0],[...Fr,H],[...L,H]],c[0],c[1]);face([[...Fr,0],[...Rr,0],[...Rr,H],[...Fr,H]],c[1],c[3]);
+    face([[...L,H],[...Fr,H],[...Rr,H],[...B,H]],c[2],c[0]);
+    ctx.strokeStyle='#ffffff66';ctx.lineWidth=1.2;const e=(p,q)=>{const a=sc(p[1]),bb=sc(q[1]);ctx.beginPath();ctx.moveTo(X(p[0],a),Y(a)-H*K*a);ctx.lineTo(X(q[0],bb),Y(bb)-H*K*bb);ctx.stroke()};e(L,Fr);e(Fr,Rr)}
   else{ // a long sofa cushion: its rounded outline stacked up from dark to light gives it height
     const{x,z1,z2,r}=b,H2=16,pts=[];for(let i=0;i<=12;i++){const a=Math.PI+i/12*Math.PI;pts.push([x+Math.cos(a)*r,z1+Math.sin(a)*r])}
     for(let i=0;i<=12;i++){const a=i/12*Math.PI;pts.push([x+Math.cos(a)*r,z2+Math.sin(a)*r])}
-    const lay=(y,col)=>{ctx.fillStyle=col;poly(pts.map(([px,pz])=>[px,pz,y]))};
+    softShadow(pts,9,7,8);const lay=(y,col)=>{ctx.fillStyle=col;poly(pts.map(([px,pz])=>[px,pz,y]))};
     for(let i=0;i<=8;i++)lay(i*H2/8,i<8?'#3d2a6b':'#7d62c4');
     ctx.fillStyle='#9b84dc';poly(pts.map(([px,pz])=>[x+(px-x)*.55,pz+(pz<z1?(z1-pz)*.45:pz>z2?(z2-pz)*.45:0),H2]));
     ctx.strokeStyle='#2a1c4f';ctx.lineWidth=1.5;ctx.beginPath();pts.forEach(([px,pz],i)=>{const s2=sc(pz),qx=X(px,s2),qy=Y(s2)-H2*K*s2;i?ctx.lineTo(qx,qy):ctx.moveTo(qx,qy)});ctx.closePath();ctx.stroke()}}
 const dl=[];
 function drawLane(S){
-  const m=fam.members[S.m];
+  const m=F(S.m);
   ctx.drawImage(bgLayer(),0,0,VW,VH);
   if(S.shake>0&&!calm.matches)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
   dl.length=0;for(const g of S.gates)dl.push(g);for(const f of S.forts)dl.push(f);for(const e of S.en)dl.push(e);for(const u of S.units)dl.push(u);
   dl.sort((p,q)=>q.z-p.z);
-  const us=[0,1,2,3].map(unitSp),bs=bunnySp(),ss=sockSp();
+  const us=[0,1,2,3,4].map(unitSp),bs=bunnySp(),ss=sockSp();
   for(const o of dl){const s=sc(o.z),x=X(o.x,s),y=Y(s),k=K*s;
     if(o.n){const w=(o.w+12)*k,h=30*k;ctx.drawImage(gateLayer(o.w,o.n,o.fl>0?1:0),x-w/2,y-h,w,h)}
     else if(o.waves){const z=66*k,dead=o.hp<=0,jig=o.shake>0&&!calm.matches?(Math.random()-.5)*4*k:0;ctx.globalAlpha=dead?.3:1;ctx.drawImage(fortSp(S.forts.indexOf(o)),x-z/2+jig,y-z*.92,z,z);ctx.globalAlpha=1;
@@ -403,13 +435,13 @@ function drawLane(S){
   ctx.fillStyle=mc.c;rr(cx-23*k,cy-6*k,46*k,20*k,8*k);ctx.fill();ctx.fillStyle='#ffffff55';rr(cx-20*k,cy-4*k,40*k,5*k,2.5*k);ctx.fill();ctx.fillStyle='#00000033';rr(cx-23*k,cy+8*k,46*k,6*k,3*k);ctx.fill();
   const ez=19*k;ctx.drawImage(emo(mc.e),cx-ez/2,cy+4*k-ez/2,ez,ez);
   if(tv){ // per-lane heads-up display, inside the lane so it stays in the TV safe area
-    const ready=S.charge>=100,u=Math.max(.8,Math.min(1.25,VH/420)),bw=VW-80*u;
+    const ready=S.charge>=100,u=Math.max(.8,Math.min(1.25,VH/420));
     ctx.fillStyle='#170d29cc';rr(6,6,150*u,28*u,14*u);ctx.fill();ball(ctx,20*u,20*u,11*u,m.c);const az=18*u;ctx.drawImage(emo(m.e),20*u-az/2,20*u-az/2,az,az);
     ctx.textAlign='left';text(m.n,36*u,26*u,16*u,'#fff');ctx.textAlign='right';text('🪙'+S.coins,148*u,26*u,13*u,'#ffc83d');ctx.textAlign='center';
-    ctx.fillStyle='#170d29cc';rr(30*u,VH-18*u,bw+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#fff':'#8fd3ff';rr(44*u,VH-15*u,bw*S.charge/100,8*u,4*u);ctx.fill();
-    const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(petSp(),30*u-pz/2,VH-12*u-pz/2,pz,pz);
-    if(ready&&!demo&&!S.auto)text('OK: send '+fam.pet+'!',VW/2,VH-28*u,17*u,'#fff','#170d29');
-    else if(!demo&&(S.auto||S.t<5))text(S.auto?'Press a button to join':'Left and right to steer',VW/2,VH-28*u,(S.auto?15:13)*u,'#fff','#170d29');
+    const bx=36*u,bw2=VW/3;ctx.fillStyle='#170d29cc';rr(bx-6*u,VH-18*u,bw2+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#ffc83d':'#8fd3ff';rr(bx+8*u,VH-15*u,bw2*S.charge/100,8*u,4*u);ctx.fill();
+    const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(petSp(),bx-6*u-pz/2+6*u,VH-12*u-pz/2,pz,pz);
+    if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.08,bz=64*u*q;ctx.drawImage(emo('💥'),VW/2-bz/2,VH-52*u-bz/2,bz,bz);text('OK: Send '+fam.pet+'!',VW/2,VH-38*u,21*u*q,'#fff','#b3202c')}
+    else if(!demo&&!S.bot&&(S.auto||S.t<5))text(S.auto?'Press a button to join':'Left and right to steer',VW/2,VH-28*u,(S.auto?15:13)*u,'#fff','#170d29');
   }
   if(S.reset>0||S.won&&G.length>1){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);text(S.won?'Winner!':'Start over!',VW/2,VH/2,24,'#fff','#170d29');if(!S.won)text('The horde reached the line',VW/2,VH/2+24,14,'#cbbfe0')}
 }
@@ -431,34 +463,42 @@ function chips(){$('fam').innerHTML=fam.members.map((m,i)=>`<button class="chip"
 $('fam').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){me=+b.dataset.i;if(G[0])G[0].m=me;chips()}});
 const paused=()=>!demo&&!$('over').hidden;
 let hudT=0;
-function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(!paused())tick(dt);draw();if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
+let fAcc=0,fN=0;
+function pace(raw){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;const fps=fN/fAcc;fAcc=fN=0;if(fpsS.length<300)fpsS.push(fps);hhTelemetry.fps=Math.round(fps)}
+function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){tick(dt);if(!demo)pace(raw)}draw();if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
 const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
 function card(html,k,fn){$('card').innerHTML=html;$('over').hidden=false;cur=k;$('goBtn').onclick=fn;goFocus()}
 function show(h,p,btn,fn,k,extra){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>`,k||'end',fn)}
-function end(...a){sfx('win');over=true;endArgs=a;G.forEach(S=>prog.coins[S.i]=S.coins);prog.lv=level+1;keepProg();show(...a)}
+function record(result){G.forEach(S=>S.gain=S.coins-S.c0);
+  const rec={v:VER,level,style:'clone',difficulty:DIFF[diff].n,players:G.length,secs:Math.round(G[0].t),result,try:tries[diff+level]||1,
+    fps:fpsS.length?{min:Math.round(Math.min(...fpsS)),avg:Math.round(fpsS.reduce((p,q)=>p+q,0)/fpsS.length)}:null,scale:1,
+    lanes:G.map(S=>({name:F(S.m).n,bot:!!S.bot,auto:S.auto,won:S.won,restarts:S.tries,earned:S.gain,coins:S.coins,gates:S.gl,crowd:S.cp,bought:[]}))};
+  hhTelemetry.levels.push(rec);if(hhTelemetry.levels.length>60)hhTelemetry.levels.shift();try{console.log('HHT '+JSON.stringify(rec))}catch(e){}}
+function end(...a){sfx('win');over=true;endArgs=a;G.forEach(S=>prog.coins[S.i]=S.coins);prog.lv=level+1;keepProg();record('win');show(...a)}
 function hide(){$('over').hidden=true;cur=null}
 // start menu: up and down pick a row, left and right change it, OK plays. Changing Style goes back to the main game.
 let mrow=0,fromOne=false;
-function rows(){const r=[{k:'style',l:'Style',v:'Clone'}];if(tv)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if(prog.lv>1)r.push({k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv});return r.concat(vrows())}
+function rows(){const r=[{k:'style',l:'Style',v:'Clone'}];if(tv)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});r.push({k:'diff',l:'Difficulty',v:DIFF[diff].n});if(prog.lv>1)r.push({k:'lv',l:'Start',v:fromOne?'Level 1':'Level '+prog.lv});return r.concat(vrows())}
 const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
 const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
 function change(k,d){if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):startCard()}
   if(k==='style')return home();
+  if(k==='diff'){const K2=Object.keys(DIFF);diff=K2[(K2.indexOf(diff)+d+3)%3];keepDiff();return attract()}
   if(k==='players'){players=clamp(players+d,1,4);prog.players=players;keepProg();attract()}else{fromOne=!fromOne;startCard()}}
 function startCard(){const r=rows();mrow=clamp(mrow,0,r.length-1);const lv=fromOne?1:prog.lv;
   show('Clone',`🏰🏰 Topple both forts. ✖️ Each gate copies a runner once. 🚫 Keep the horde off your dashed line. `+(tv?'◀ ▶ steer · OK '+fam.pet+(players>1?' · hold ▲ scores':' · ▲ scores'):'Drag to steer · hold to fire · tap '+fam.pet+' when full'),'Play level '+lv,()=>{if(fromOne){prog.lv=1;prog.coins=[0,0,0,0];keepProg();fromOne=false}start(prog.lv)},'start',
     menu(r))}
 $('card').addEventListener('click',e=>{const b=e.target.closest('.mrow');if(!b)return;mrow=+b.dataset.r;const r=b.getBoundingClientRect();change(b.dataset.k,e.clientX<r.left+r.width/2?-1:1)});
-function start(l){if(demo){ko.fill(0);wins.fill(0)}demo=false;over=false;level=l;setup(prog.coins);for(const S of G)if(held[S.i].l||held[S.i].r)S.auto=false;fit();hide()}
+function start(l){if(demo){ko.fill(0);wins.fill(0)}demo=false;over=false;level=l;tries[diff+l]=(tries[diff+l]||0)+1;fpsS=[];setup(prog.coins);for(const S of G)if(!S.bot&&(held[S.i].l||held[S.i].r))S.auto=false;fit();hide()}
 function attract(){demo=true;over=false;level=prog.lv;setup();fit();for(const b of document.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',+b.dataset.p===players);startCard()}
 function resume(){if(demo)startCard();else if(over&&endArgs)show(...endArgs);else hide()}
 function board(again){if(cur==='board'&&!again)return resume();if(!again)mrow=0;mrow=clamp(mrow,0,1);
-  const rws=(demo?fam.members.map((_,i)=>({m:i})):G).map(S=>({m:fam.members[S.m],k:ko[S.m],w:wins[S.m],c:S.coins})),mx=Math.max(1,...rws.map(r=>r.k));
+  const rws=(demo?fam.members.map((_,i)=>({m:i})):G).map(S=>({m:F(S.m),k:ko[S.m],w:wins[S.m],c:S.coins})),mx=Math.max(1,...rws.map(r=>r.k));
   card(`<h2>Scoreboard</h2><div class="board">${rws.map(r=>`<div class="brow">${av(r.m)}<span>${esc(r.m.n)} <small>${r.w} ${r.w===1?'win':'wins'}${r.c==null?'':' · '+r.c+' coins'}</small></span><span>${r.k}</span><div class="bar"><b style="width:${r.k/mx*100}%;background:${r.m.c}"></b></div></div>`).join('')}</div><p>Knockouts this session in Clone.</p>${menu(vrows())}<button class="go" id="goBtn">Back to the game</button>`,'board',resume)}
 const laneAt=e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let i=views.findIndex(v=>px>=v.x&&px<v.x+VW&&py>=v.y&&py<v.y+VH);if(i<0)i=0;return{S:G[i],x:(px-views[i].x-VW/2)/K,y:py-views[i].y}};
 let drag=null;
 addEventListener('pointerdown',wake,true);
-field.addEventListener('pointerdown',e=>{if(demo||over||!$('over').hidden||e.target!==cv)return;const p=laneAt(e);if(!p.S)return;field.setPointerCapture(e.pointerId);
+field.addEventListener('pointerdown',e=>{if(demo||over||!$('over').hidden||e.target!==cv)return;const p=laneAt(e);if(!p.S||p.S.bot)return;field.setPointerCapture(e.pointerId);
   if(tv&&p.y>VH*.9)return champ(p.S);p.S.auto=false;p.S.lx=clamp(p.x,-LIM,LIM);drag=p.S;if(!tv)p.S.fire=true});
 field.addEventListener('pointermove',e=>{if(demo||!$('over').hidden)return;if(drag){const r=cv.getBoundingClientRect();drag.lx=clamp((e.clientX-r.left-views[drag.i].x-VW/2)/K,-LIM,LIM)}else if(!tv&&e.pointerType==='mouse'&&e.target===cv)G[0].lx=clamp(laneAt(e).x,-LIM,LIM)});
 const stop=()=>{drag=null;for(const S of G)S.fire=false};field.addEventListener('pointerup',stop);field.addEventListener('pointercancel',stop);
@@ -475,7 +515,7 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,3),h=held[i],S=tv?
     else if(k==='Enter'){const g=$('over').querySelector('.go');if(g)g.click()}
     return}
   if(k==='ArrowUp'&&tv){if(demo||G.length<2)board();else h.up=setTimeout(()=>{h.up=0;if($('over').hidden)board()},1000);return}
-  if(!S||demo)return;
+  if(!S||demo||S.bot)return;
   if(k==='ArrowLeft'||k==='ArrowRight')S.auto=false;
   if(k==='Enter'){S.auto=false;champ(S)}}
 window.onRemoteKey=(pl,k,down)=>input(+pl||1,String(k),!!down);
