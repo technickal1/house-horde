@@ -204,8 +204,9 @@ const FACES=['👨','👩','👧','👦','🧔','👵','👴','👶','🧑','�
 const def={members:[{n:'Dad',c:'#4aa3ff',e:'👨',p:0},{n:'Mom',c:'#ff5a5f',e:'👩',p:1},{n:'Ava',c:'#ffc83d',e:'👧',p:2},{n:'Leo',c:'#3ddc84',e:'👦',p:3},{n:'Gran',c:'#b47cff',e:'👵',p:4},{n:'Max',c:'#ff8a3d',e:'🧑',p:5}],pet:'Buddy'};
 // colour-blind help: every member also has a pattern, so nobody depends on colour alone (6 players max, Teamwork)
 const PATS=['Stripes','Dots','Checks','Zigzag','Grid','Waves'],NP=6;
+const PAL0=['#4aa3ff','#ff5a5f','#ffc83d','#3ddc84','#b47cff','#ff8a3d','#2fd6c8','#ff6fb5','#9aa7b8']; // colour choices; defined here because valid() below needs them while loading the saved family
 const okS=s=>typeof s==='string'&&s.trim()!=='';
-function valid(o){const v=valid0(o),cs=new Set(),ps=new Set();for(const m of v.members){let c=m.c.toLowerCase();if(cs.has(c))m.c=c=(PAL.concat(def.members.map(d=>d.c))).find(q=>!cs.has(q.toLowerCase())&&!v.members.some(z=>z!==m&&z.c.toLowerCase()===q.toLowerCase()))||m.c;cs.add(m.c.toLowerCase());
+function valid(o){const v=valid0(o),cs=new Set(),ps=new Set();for(const m of v.members){let c=m.c.toLowerCase();if(cs.has(c))m.c=c=(PAL0.concat(def.members.map(d=>d.c))).find(q=>!cs.has(q.toLowerCase())&&!v.members.some(z=>z!==m&&z.c.toLowerCase()===q.toLowerCase()))||m.c;cs.add(m.c.toLowerCase());
     if(ps.has(m.p))m.p=[0,1,2,3,4,5].find(q=>!ps.has(q)&&!v.members.some(z=>z!==m&&z.p===q))??m.p;ps.add(m.p)}return v}
 function valid0(o){o=o&&typeof o==='object'?o:{};const ms=Array.isArray(o.members)&&o.members.length>=4?o.members:[];
   return{members:def.members.map((d,i)=>{const m=ms[i]&&typeof ms[i]==='object'?ms[i]:{};return{n:okS(m.n)?m.n.trim().slice(0,10):d.n,c:typeof m.c==='string'&&/^#[0-9a-f]{6}$/i.test(m.c)?m.c:d.c,e:FACES.includes(m.e)?m.e:d.e,p:Number.isInteger(m.p)&&m.p>=0&&m.p<PATS.length?m.p:d.p}}),
@@ -285,7 +286,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1},F=i=>i===BI?BOT:fam.members[i],VER='3.20b';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1},F=i=>i===BI?BOT:fam.members[i],VER='3.20c';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -851,7 +852,7 @@ function board(again){if(cur==='board'&&!again)return resume();if(cur==='gear')r
   const rws=(demo?fam.members.map((_,i)=>({m:i})):G).map(S=>({m:F(S.m),k:ko[S.m],w:wins[S.m],c:S.coins})),mx=Math.max(1,...rws.map(r=>r.k));
   card(`<h2>🏆 Scoreboard</h2><div class="board">${rws.map(r=>`<div class="brow">${av(r.m)}<span>${esc(r.m.n)} <small>${r.w} ${r.w===1?'win':'wins'}</small></span>${r.c==null?'<i></i>':coin(r.c)}<span>${r.k}</span><div class="bar"><b style="width:${r.k/mx*100}%;background:${r.m.c}"></b></div></div>`).join('')}</div>${menu(srow())}<button class="go" id="goBtn">Back</button><div class="hint">Knockouts tonight · top blaster picks dessert</div>`,'board',resume)}
 // TV family editor: the remote moves a cursor, and names are typed on an on-screen keyboard. Changes apply at once.
-const PAL=['#4aa3ff','#ff5a5f','#ffc83d','#3ddc84','#b47cff','#ff8a3d','#2fd6c8','#ff6fb5','#9aa7b8'],KB=['ABCDEFGHIJ','KLMNOPQRST',"UVWXYZ-'.!",'0123456789'],KX=[['sp','Space'],['del','⌫'],['clr','Clear'],['ok','Done ✓']];
+const PAL=PAL0,KB=['ABCDEFGHIJ','KLMNOPQRST',"UVWXYZ-'.!",'0123456789'],KX=[['sp','Space'],['del','⌫'],['clr','Clear'],['ok','Done ✓']];
 let fe=null;
 function famApply(){fam=valid(fam);save();for(const k in sp)if(k[0]==='u')delete sp[k];atlas=null;chips();emit('family',null,{family:window.hhFamily()})}
 const PR=()=>fam.members.length; // row of the pet name in the family editor
