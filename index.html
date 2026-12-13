@@ -158,7 +158,7 @@ body.touch{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:c
 .tv .card.wide:has(.one) .hint{font-size:17px;margin-top:0}.card.wide:has(.one) .res small{display:none}.card.wide:has(.one) .res{margin-bottom:4px}.tv .card.wide:has(.one) h2{font-size:24px}
 .ngw{display:flex;align-items:center;justify-content:center;gap:10px;font-size:24px;margin:2px 0 10px}.ngw .av{width:40px;height:40px;font-size:26px}.ngw b{color:var(--gold)}
 .ngl{display:grid;gap:6px;margin:0 auto 14px;max-width:440px;text-align:left}.ngl div{background:#ffffff12;border-radius:12px;padding:8px 14px 7px;font-size:20px;line-height:1.15}
-.land .card{width:min(100%,700px);padding:12px 16px}.land .card h2{margin:0 0 6px}.land .menu{grid-template-columns:1fr 1fr;margin-bottom:8px}.land .mrow{grid-column:auto;min-height:44px;grid-template-columns:20px auto 1fr 20px;font-size:17px;gap:6px;padding:2px 6px}.land .mrow small{font-size:14px}.land .mrow.half{grid-template-columns:20px 1fr 20px}.land .mrow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.land.ovr .hud,.land.ovr .ctl,.land.ovr .top{display:none}.land.ovr .screen{grid-template-rows:1fr}.land .over{padding:8px}.land .card{width:min(100%,700px);padding:12px 16px}.land .card h2{margin:0 0 6px}.land .menu{grid-template-columns:1fr 1fr;margin-bottom:8px}.land .mrow{grid-column:auto;min-height:44px;grid-template-columns:20px auto 1fr 20px;font-size:17px;gap:6px;padding:2px 6px}.land .mrow small{font-size:14px}.land .mrow.half{grid-template-columns:20px 1fr 20px}.land .mrow b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .land .cust{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}.land .cust label{margin:3px 0;padding-bottom:4px}.land .ngl{grid-template-columns:1fr 1fr;max-width:none}.land .ngl div{font-size:16px}
 .land .alts{margin-top:8px}.land .board{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
 .shop.nx{grid-template-columns:repeat(3,1fr)}.tv .shop.nx{--art:clamp(22px,calc(var(--fh,540px)*.075),80px)}
@@ -318,7 +318,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.25b';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.25c';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -892,8 +892,8 @@ const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventS
 // (a phone, a small window, six players) is scaled down until it does
 const cardZoom=()=>{const c=$('card'),o=$('over');let z=tv&&!touch?Math.max(.6,FH/540):1;const put=()=>{c.style.zoom=z===1?'':z;c.style.setProperty('--fh',$('field').clientHeight/z+'px')};put();
   if(!o.hidden){const cs=getComputedStyle(o),ah=Math.min(tv&&!touch?FH*.9-2:1e9,o.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)),aw=o.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
-    for(let i=0;i<3;i++){const h=c.offsetHeight*z,w=c.offsetWidth*z,f=Math.min(ah/h,aw/w);if(f>=.995)break;z*=f*.99;put()}}};
-function card(html,k,fn){$('card').classList.remove('wide','vert','kbw');$('card').innerHTML=html;$('over').hidden=false;cardZoom();cur=k;$('goBtn').onclick=fn;goFocus()}
+    for(let i=0;i<3;i++){const h=c.offsetHeight*z,w=c.offsetWidth*z,f=Math.min(ah/h,aw/w);if(f>=1)break;z*=f*.98;put()}}};
+function card(html,k,fn){$('card').classList.remove('wide','vert','kbw');$('card').innerHTML=html;$('over').hidden=false;document.body.classList.add('ovr');cardZoom();cur=k;$('goBtn').onclick=fn;goFocus()}
 function show(h,p,btn,fn,k,extra,hint){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>${hint?`<div class="hint">${hint}</div>`:''}`,k||'end',fn)}
 function end(...a){noPicks();sfx(G.some(S=>S.won)?'win':'lose');over=true;endArgs=a;G.forEach(S=>{S.coins+=Math.round((15+5*level)*S.inc);prog.coins[S.i]=S.coins;S.gain=S.coins-S.c0});if(G.some(S=>S.won))prog.lv[mode]=level+1;
   shop={sel:[3,3,3,3,3,3],rdy:[false,false,false,false,false,false]};const rec={v:VER,level,style:MODES[mode].n,difficulty:DIFF[diff].n,players:G.length,secs:Math.round(G[0].t),result:G.some(S=>S.won)?'win':'lose',try:tries[mode+level]||1,fps:fpsS.length?{min:Math.round(Math.min(...fpsS)),avg:Math.round(fpsS.reduce((p,q)=>p+q,0)/fpsS.length)}:null,scale:+rs.toFixed(2),half:slow,
@@ -936,7 +936,7 @@ function shopKey(S,k){if(!S||S.bot)return;const s=shop.sel[S.i];if(k==='Enter')r
   if(vert()){shop.sel[S.i]=clamp(s+(k==='ArrowDown'||k==='ArrowRight'?1:-1),0,3);return shopCard()}
   if(ONE()&&s<3&&(k==='ArrowLeft'||k==='ArrowRight')){shop.sel[S.i]=(s+(k==='ArrowRight'?1:2))%3;return shopCard()}
   shop.sel[S.i]=k==='ArrowDown'?3:k==='ArrowUp'?(s===3?(ONE()?(S.oj!=null?S.oj:firstBuy(S)%3):1):s):s===3?(k==='ArrowLeft'?0:2):clamp(s+(k==='ArrowRight'?1:-1),0,2);shopCard()}
-function hide(){$('over').hidden=true;cur=null;clearInterval(shopI)}
+function hide(){$('over').hidden=true;document.body.classList.remove('ovr');cur=null;clearInterval(shopI)}
 // start menu: up and down pick a row, left and right change it, OK plays
 let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 const SND=()=>vol.m&&vol.s?'Music + effects':vol.s?'Effects only':vol.m?'Music only':'Off',srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
