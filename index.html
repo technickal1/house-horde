@@ -292,7 +292,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1},F=i=>i===BI?BOT:fam.members[i],VER='3.22';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1},F=i=>i===BI?BOT:fam.members[i],VER='3.22b';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -341,6 +341,8 @@ function track(S){S.dur=true;const R=rng(level*977+3),n=3+Math.min(level,3);let 
   S.dur=false;S.len=z+420-720;row(S,R,z,n,.4);S.boss={x:0,z:z+420,boss:true,r:40,t:1,fl:0,hp:BH(1.15)};S.boss.max=S.boss.hp}
 // ---- with two or more players every lane plays its own round: a fallen house ends that player's round, they keep
 // their coins, pick an upgrade in their own lane and go again, while the others keep playing
+// one 15 s countdown covers everything between rounds; picks and edits never restart it
+const PICK_T=15;
 const pickEl=[];let lastP={};
 // Game events for phone controllers. Listen with window.hhOnEvent=fn, or addEventListener('hh',e=>e.detail).
 // Every event is {type, player (1-4), ...}: pick-open / pick-update / pick-close, shop-open, level-end, house-hit, buddy, buddy-ready.
@@ -356,7 +358,7 @@ const progOf=S=>{const b=S.boss;if(mode==='A')return clamp((S.sec+(b&&b.max?1-b.
 const enc=(p,last,S)=>p>=.8?['🔥','So close!']:last!=null&&p>last+.03?['📈','Better than last time!']:canBuy(S)?['⬆️','Upgrade to beat level '+level]:['💪','Go again!'];
 function laneOut(S){S.home=0;S.out=true;S.units=[];S.fire=false;prog.coins[S.i]=S.coins;keepProg();const key=mode+level+'-'+S.i,p=progOf(S),last=lastP[key];lastP[key]=Math.max(p,last||0);S.enc=enc(p,last,S);
   if(G.length<2||demo||teamOn)return;if(S.bot)spend(S);if(S.auto){S.outT=3;return}
-  S.pick={sel:firstBuy(S),t:30,p,last,sec:0,phone:viaPhone[S.i]&&performance.now()-phoneT[S.i]<20000};drawPick(S);sfx('lose');emit('pick-open',S,{state:pickState(S)})}
+  S.pick={sel:firstBuy(S),t:PICK_T,p,last,sec:0,phone:viaPhone[S.i]&&performance.now()-phoneT[S.i]<20000};drawPick(S);sfx('lose');emit('pick-open',S,{state:pickState(S)})}
 function pickBox(i){let e=pickEl[i];if(!e){e=pickEl[i]=document.createElement('div');e.className='lpick';field.appendChild(e);e.addEventListener('click',ev=>{const q=ev.target.closest('[data-j]'),S=G[i];if(q&&S&&S.pick)pickDo(S,+q.dataset.j)})}return e}
 const pickRows=()=>VH>VW*1.15;
 function drawPick(S){const e=pickBox(S.i),v=views[S.i],k=S.pick,m=F(S.m),[ic,msg]=enc(k.p,k.last,S),rows=pickRows(),z=rows?Math.min(VW/312,VH/455):Math.min(VW/344,VH/296);if(!v)return;
@@ -364,8 +366,8 @@ function drawPick(S){const e=pickBox(S.i),v=views[S.i],k=S.pick,m=F(S.m),[ic,msg
   if(k.phone){const first=!k.sent;k.sent=1;const note=`<div class="lp lnote" style="zoom:${z.toFixed(3)}"><div class="lpm"><span>${ic}</span><b>${esc(msg)}</b></div><div class="lph"><span>📱</span><b>Pick on your phone</b><i>⬇</i></div><div class="shead">${av(m)}<b>${esc(m.n)}</b>${coin(fmt(S.coins))}<span class="lpt">${k.sec}</span></div></div>`;
     e.innerHTML=note+(first?`<div class="lp lfly" style="zoom:${z.toFixed(3)}">${tilesH(S,-1)}</div>`:'');return}
   e.innerHTML=`<div class="lp${rows?' rows':''}" style="zoom:${z.toFixed(3)}"><div class="lpm"><span>${ic}</span><b>${esc(msg)}</b></div><div class="lbar"><s style="width:${Math.round(k.p*100)}%"></s>${k.last!=null?`<i style="left:${Math.round(k.last*100)}%"></i>`:''}<em>👑</em></div><div class="shead">${av(m)}<b>${esc(m.n)}</b>${coin(fmt(S.coins))}</div>${tilesH(S,k.sel)}<button class="srow${k.sel===3?' sel':''}" data-j="3"><span>${canBuy(S)?'Upgrade + go':'Go again'}</span><b>${touch?'▶':'OK'} · <span class="lpt">${k.sec}</span></b></button></div>`}
-function pickDo(S,j){const k=S.pick;if(!k)return;if(j>2){if(canBuy(S)){spend(S);keepProg()}return relane(S)}k.sel=j;if(buy(S,UPS[j])){k.bought=1;const u=UPS[j];if(S.up[u[0]]>=UMAX||cost(u,S.up[u[0]])>S.coins)k.sel=firstBuy(S)}k.t=Math.max(k.t,12);drawPick(S);emit('pick-update',S,{state:pickState(S)})}
-function pickKey(S,k){const q=S.pick,s=q.sel;if(q.phone){q.phone=false;q.sent=0;return drawPick(S)}if(k==='Enter')return pickDo(S,s);q.t=Math.max(q.t,12);
+function pickDo(S,j){const k=S.pick;if(!k)return;if(j>2){if(canBuy(S)){spend(S);keepProg()}return relane(S)}k.sel=j;if(buy(S,UPS[j])){k.bought=1;const u=UPS[j];if(S.up[u[0]]>=UMAX||cost(u,S.up[u[0]])>S.coins)k.sel=firstBuy(S)}drawPick(S);emit('pick-update',S,{state:pickState(S)})}
+function pickKey(S,k){const q=S.pick,s=q.sel;if(q.phone){q.phone=false;q.sent=0;return drawPick(S)}if(k==='Enter')return pickDo(S,s);
   q.sel=pickRows()?clamp(s+(k==='ArrowDown'||k==='ArrowRight'?1:-1),0,3):k==='ArrowDown'?3:k==='ArrowUp'?(s===3?1:s):s===3?(k==='ArrowLeft'?0:2):clamp(s+(k==='ArrowRight'?1:-1),0,2);drawPick(S)}
 function relane(S){if(S.pick)emit('pick-close',S,{});const i=S.i,N=lane(i,S.coins);N.bot=S.bot;N.m=S.m;N.auto=S.auto;N.cap=S.cap;N.pw=S.pw;N.lx=S.lx;N.tryN=(S.tryN||1)+1;G[i]=N;for(const [k,v] of drags)if(v===S)drags.set(k,N);if(pickEl[i])pickEl[i].hidden=true;catchUp();sfx('coin')}
 const noPicks=()=>{for(const e of pickEl)if(e)e.hidden=true;for(const S of G){if(S.pick)emit('pick-close',S,{});S.pick=null}};
@@ -549,7 +551,7 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
   for(const p of S.pops){p.y+=26*dt;p.life-=dt}S.pops=S.pops.filter(p=>p.life>0);
   if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt}if(S.boss)S.boss.fl-=dt;
   if(S.out&&!S.won&&!over&&!demo&&G.length>1){const k=S.pick;
-    if(k){if((k.t-=dt)<=0){if(!k.bought)spend(S);return relane(S)}if(k.phone&&!k.used&&k.t<20){k.phone=false;drawPick(S)}if(Math.ceil(k.t)!==k.sec){k.sec=Math.ceil(k.t);const e=pickEl[S.i]&&pickEl[S.i].querySelector('.lpt');if(e)e.textContent=k.sec}}
+    if(k){if((k.t-=dt)<=0){if(!k.bought)spend(S);return relane(S)}if(k.phone&&!k.used&&k.t<PICK_T-7){k.phone=false;drawPick(S)}if(Math.ceil(k.t)!==k.sec){k.sec=Math.ceil(k.t);const e=pickEl[S.i]&&pickEl[S.i].querySelector('.lpt');if(e)e.textContent=k.sec}}
     else if((S.outT-=dt)<=0)return relane(S)}
   if(S.out||S.won)return;
   let fire=S.fire;const lim=RW-14;
@@ -854,7 +856,7 @@ function end(...a){noPicks();sfx(G.some(S=>S.won)?'win':'lose');over=true;endArg
   // lanes nobody is playing spend their own coins: income first while it is behind, then whichever of the others is lower
   for(const S of G)if(S.auto){if(S.bot)spend(S);shop.rdy[S.i]=true}
   for(const S of G){if(!canBuy(S))shop.rdy[S.i]=true;shop.sel[S.i]=S.auto?3:firstBuy(S)}
-  keepProg();shopCard();emit('level-end',null,{level,won:G.some(S=>S.won),team:teamOn});for(const S of G)emit('shop-open',S,{state:pickState(S)});{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}shopClock(G.some(S=>!S.auto&&canBuy(S))?40:6)}
+  keepProg();shopCard();emit('level-end',null,{level,won:G.some(S=>S.won),team:teamOn});for(const S of G)emit('shop-open',S,{state:pickState(S)});{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}shopClock(G.some(S=>!S.auto&&canBuy(S))?PICK_T:6)}
 // the upgrade shop between levels: three big tiles per player, each lane spends its own coins
 const spend=S=>{for(let g=1;g;){g=0;const u=S.up,o=u.m<=Math.min(u.c,u.b)+1?[2,0,1]:u.c<=u.b?[0,1,2]:[1,0,2];for(const j of o)if(buy(S,UPS[j],1)){g=1;break}}};
 function buy(S,u,quiet){const L=S.up[u[0]],c=cost(u,L);if(L>=UMAX||c>S.coins){if(!quiet)sfx('minus');return false}S.coins-=c;S.up[u[0]]++;lastBought[S.i].push(u[0]);prog.coins[S.i]=S.coins;if(!quiet){sfx('coin');keepProg()}return true}
@@ -877,7 +879,7 @@ function shopPick(S,j){if(!S||S.bot)return;shop.sel[S.i]=j;shopWake(S);
   $('goBtn').click()}
 // left and right move across the tiles, down drops to Ready (or Play), OK buys or confirms
 const vert=()=>tv&&!touch&&G.length===3; // three lanes on a TV: the cards are stacked, so up and down move through them
-function shopKey(S,k){if(!S||S.bot)return;if(shopT>0&&shopT<30)shopT=30;const s=shop.sel[S.i];if(k==='Enter')return shopPick(S,s);shopWake(S);
+function shopKey(S,k){if(!S||S.bot)return;const s=shop.sel[S.i];if(k==='Enter')return shopPick(S,s);shopWake(S);
   if(vert()){shop.sel[S.i]=clamp(s+(k==='ArrowDown'||k==='ArrowRight'?1:-1),0,3);return shopCard()}
   shop.sel[S.i]=k==='ArrowDown'?3:k==='ArrowUp'?(s===3?1:s):s===3?(k==='ArrowLeft'?0:2):clamp(s+(k==='ArrowRight'?1:-1),0,2);shopCard()}
 function hide(){$('over').hidden=true;cur=null;clearInterval(shopI)}
@@ -920,7 +922,7 @@ function askPlayers(n){n=clamp(Math.round(+n)||0,1,touch?4:team?NP:4);if(!(tv||t
   cq={h:pn+(pn>1?' players?':' player?'),p:'This game ends and level '+level+' starts over. Coins and upgrades stay.',y:'Yes, '+pn+(pn>1?' players':' player'),a:'np'};for(const S of G)S.fire=false;confirmCard();return true}
 function setPlayers(){players=pn;if(touch){tset.n=pn;keepTouch();setTv(pn>1)}else{prog.players=pn;keepProg()}}
 // leaving the menu goes back to where it was opened: the game, or the upgrade shop with its clock
-function back(){if(over&&endArgs){shopCard();shopClock(Math.max(shopT,15))}else hide()}
+function back(){if(over&&endArgs){shopCard();shopClock(Math.max(shopT,5))}else hide()}
 function alt(a){if(a==='ctl'){location.href='controller.html';return}if(a==='resume'||a==='keep')back();else if(a==='change'){full=true;mrow=0;attract()}else if(a==='setup'){full=true;mrow=0;startCard()}else if(a==='board'){cur=null;board()}else if(a==='gear'){cur=null;gear()}else if(a==='restart'){cq=RST;confirmCard()}else if(a==='np'){const hum=G.filter(S=>!S.auto).map(S=>S.i);setPlayers();over=false;start(level);for(const S of G)if(!S.bot&&hum.includes(S.i))S.auto=false}else if(a==='wipe'){wipe();attract()}}
 function resume(){if(demo)startCard();else back()}
 function board(again){if(cur==='board'&&!again)return resume();if(cur==='gear')return;if(!again)mrow=0;mrow=clamp(mrow,0,1);
