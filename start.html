@@ -6,8 +6,8 @@
 <title>House Horde</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 @font-face{font-family:B;src:url(fonts/baloo2.woff2) format("woff2");font-weight:500 800}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%}
-body{--u:clamp(1px,.27vmin,1.9px);min-height:100dvh;background:#170d29;color:#fff7ee;font:700 calc(24*var(--u))/1.15 B,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:calc(16*var(--u));
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{--u:clamp(1px,.27vmin,1.9px);height:100dvh;background:#170d29;color:#fff7ee;font:700 calc(24*var(--u))/1.15 B,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:calc(16*var(--u));
 padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
 h1{margin:0;text-align:center;font-size:calc(56*var(--u));font-weight:800;line-height:1}
 nav{display:grid;gap:calc(18*var(--u));width:min(100%,calc(380*var(--u)))}
@@ -20,6 +20,8 @@ a:active{filter:brightness(1.2)}a:focus-visible{outline:5px solid #ffc83d}a i{fo
 <nav><a class="play" href="index.html?play"><i>🏠</i><b id="here">Play on this phone</b><span>No TV needed</span></a>
 <a class="pad" href="controller.html"><i>🎮</i><b>Be a controller</b><span id="tv">Play together on the TV</span></a></nav>
 <script>
+// the page fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls
+const B=document.body,fit=()=>{B.style.removeProperty('--u');const b=parseFloat(getComputedStyle(B).fontSize)/24;for(let u=b;u>b*.4&&(B.scrollHeight>B.clientHeight+1||B.scrollWidth>B.clientWidth+1);)B.style.setProperty('--u',(u*=.96)+'px')};addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);setTimeout(fit);
 const pad=/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1||/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent);
 document.getElementById('here').textContent='Play on this '+(/iPad|Macintosh/.test(navigator.userAgent)&&pad?'iPad':pad?'tablet':/iPhone|Android/.test(navigator.userAgent)?'phone':'device');
 try{const tv=JSON.parse(localStorage.getItem('hh-c-tv'));if(tv&&tv.name)document.getElementById('tv').textContent='Connects to '+tv.name}catch(e){}

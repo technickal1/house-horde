@@ -37,15 +37,19 @@ body.me{background:var(--tile) var(--me)}.tile,#car,#who{background:var(--tile) 
 #who span{background:#170d29d9;border-radius:calc(16*var(--u));padding:calc(5*var(--u)) calc(14*var(--u))}#who em{font-style:normal;position:absolute;left:calc(34*var(--u));bottom:0;font-size:calc(22*var(--u));filter:drop-shadow(0 0 3px #170d29)}
 #who{position:relative}#who .face{border:3px solid #fff}@media(orientation:portrait){#menu b{display:none}#menu{padding:4px 20px;font-size:calc(34*var(--u))}}
 body:has(.sheet:not([hidden])) .top{visibility:hidden}
-#mine{z-index:6;justify-content:flex-start;align-items:stretch;gap:calc(12*var(--u));text-align:left}.half{display:grid;gap:calc(12*var(--u));align-content:start;min-width:0}
+#mine{z-index:6;align-items:stretch;gap:calc(12*var(--u));text-align:left}.half{display:grid;gap:calc(12*var(--u));align-content:start;min-width:0}
 #hero{display:flex;align-items:center;gap:14px;border-radius:calc(26*var(--u));padding:calc(12*var(--u));background:var(--tile) var(--me)}#hero i{flex:none;width:calc(92*var(--u));height:calc(92*var(--u));border-radius:50%;border:4px solid #fff;background:#170d29d9;display:grid;place-items:center;font-size:calc(56*var(--u))}
 #mine input{min-width:0;width:100%;height:calc(72*var(--u));border-radius:calc(20*var(--u));border:3px solid #fff;background:#170d29e6;color:inherit;font:800 calc(34*var(--u)) B,system-ui,sans-serif;padding:0 16px;-webkit-user-select:text;user-select:text;touch-action:auto}#mine input:focus{outline:0;border-color:#ffc83d}
 #mine h3{margin:0;font-size:calc(22*var(--u));font-weight:800;color:#cbbfe6}#mine h3 b{color:#fff7ee}
-.chips{display:grid;gap:calc(8*var(--u));grid-template-columns:repeat(5,1fr)}#patterns{grid-template-columns:repeat(6,1fr)}.chips button{position:relative;height:calc(58*var(--u));border-radius:calc(18*var(--u));background-color:#2f2049;font-size:calc(38*var(--u));display:grid;place-items:center;padding:0}
+.chips{display:grid;gap:calc(8*var(--u));grid-template-columns:repeat(5,1fr)}.chips button{position:relative;height:calc(58*var(--u));border-radius:calc(18*var(--u));background-color:#2f2049;font-size:calc(38*var(--u));display:grid;place-items:center;padding:0}
 .chips .sel{box-shadow:0 0 0 3px #170d29,0 0 0 7px #ffc83d}.chips :disabled{opacity:.4;font-size:calc(30*var(--u))}.chips .sel::after{content:'✓';position:absolute;right:-4px;top:-8px;width:calc(26*var(--u));height:calc(26*var(--u));border-radius:50%;background:#ffc83d;color:#170d29;font-size:calc(18*var(--u));font-weight:800;display:grid;place-items:center}
-#dogrow{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;font-size:calc(40*var(--u))}#mine #dog{border-color:#5b3fa0;height:calc(58*var(--u));font-size:calc(26*var(--u))}
+.dds{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(10*var(--u))}.dd{min-width:0;border-radius:calc(22*var(--u));background:#3a2a5a;font-weight:800;padding:calc(8*var(--u)) calc(10*var(--u));display:grid;justify-items:center;gap:calc(4*var(--u))}.dd small{font-size:calc(21*var(--u));color:#cbbfe6}
+.dd>span{display:flex;align-items:center;justify-content:center;gap:calc(8*var(--u));font-size:calc(26*var(--u));min-width:0;max-width:100%}.dd>span::after{content:'▾';font-size:calc(30*var(--u));line-height:1;color:#ffc83d}.dd i{flex:none;width:calc(58*var(--u));height:calc(58*var(--u));border-radius:calc(18*var(--u));display:grid;place-items:center;font-size:calc(46*var(--u));line-height:1}.dd i img{width:100%;height:100%}.dd b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#helprow{display:grid;gap:calc(8*var(--u));background:#2f2049;border-radius:calc(26*var(--u));padding:calc(12*var(--u))}#helprow .dd{background:#5b3fa0;padding:calc(6*var(--u)) calc(16*var(--u))}#helprow .dd>span{width:100%;justify-content:flex-start;gap:calc(14*var(--u));font-size:calc(34*var(--u))}#helprow .dd b{flex:1;text-align:left}#helprow label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:calc(12*var(--u));color:#cbbfe6;font-size:calc(22*var(--u))}#mine #dog{border-color:#5b3fa0;height:calc(58*var(--u));font-size:calc(28*var(--u))}
+#opts{z-index:8;background:#170d29}#opts .chips{width:min(100%,calc(430*var(--u)));grid-template-columns:repeat(var(--n),1fr);gap:calc(12*var(--u))}#opts .chips button{height:calc(80*var(--u));font-size:calc(50*var(--u))}#opts .chips .pre{grid-column:span 2;height:calc(104*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(4*var(--u));font-size:calc(29*var(--u));background:#5b3fa0}#opts .pre img{width:calc(76*var(--u));height:calc(76*var(--u))}#opts .chips p{grid-column:1/-1;justify-self:center}#opts .chips u{position:absolute;bottom:4px;background:#170d29d9;border-radius:9px;padding:0 8px;text-decoration:none;font-size:calc(19*var(--u))}
+@media(orientation:landscape){#opts .chips{width:min(100%,calc(760*var(--u)));grid-template-columns:repeat(var(--w),1fr)}#opts .chips .pre{grid-column:span 4}}
 #mine .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#mine .two button{min-width:0;min-height:calc(68*var(--u));font-size:calc(26*var(--u))}#swap{background:#3a2a5a;border-radius:calc(24*var(--u));font-weight:800}
-@media(orientation:landscape){#mine{flex-direction:row;align-items:flex-start;gap:20px}.half{flex:1}}
+@media(orientation:landscape){#mine{flex-direction:row;align-items:center;gap:20px}.half{flex:1}}
 /* upgrades drop in from the TV, and Buddy leaves for it */
 .fly{pointer-events:none}.fly>*{animation:drop .5s cubic-bezier(.2,1.25,.4,1) backwards}.fly .t{animation:drop .6s cubic-bezier(.2,1.25,.4,1) backwards}.fly .t:nth-child(2){animation-delay:.12s}.fly .t:nth-child(3){animation-delay:.24s}.fly .big{animation-delay:.36s}
 @keyframes drop{from{transform:translateY(-100vh) scale(.35);opacity:0}}
@@ -55,7 +59,7 @@ body:has(.sheet:not([hidden])) .top{visibility:hidden}
 @keyframes go{to{transform:translateY(-110vh) scale(1.8)}}@keyframes ring{to{transform:scale(6);opacity:0}}@keyframes bit{to{transform:rotate(var(--a)) translateX(calc(190*var(--u))) scale(.2);opacity:0}}
 @media(prefers-reduced-motion:reduce){.fly>*,.fly .t,.fx i,.fx b,.fx s{animation-duration:.01s!important;animation-delay:0s!important}}
 /* the TV's menu or shop, as big buttons */
-.list{background:#170d29;border-radius:24px;padding:calc(12*var(--u));flex:1;min-height:0;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;flex-direction:column;gap:calc(9*var(--u));max-width:calc(520*var(--u));width:100%;margin:0 auto}
+.list{background:#170d29;border-radius:24px;padding:calc(12*var(--u));flex:1;min-height:0;overflow:hidden;font-size:calc(20*var(--u));flex-direction:column;justify-content:safe center;gap:calc(9*var(--u));max-width:calc(520*var(--u));width:100%;margin:0 auto}
 .list h2{margin:0;font-size:calc(32*var(--u));line-height:1.05;text-align:center;font-weight:800}.list p{margin:0;text-align:center;font-size:calc(22*var(--u));color:#cbbfe6}
 .big{flex:none;min-height:calc(72*var(--u));border-radius:calc(24*var(--u));background:#ff5a5f;font-size:calc(32*var(--u));font-weight:800;padding:6px 16px}
 .alts{display:grid;grid-template-columns:1fr 1fr;gap:calc(9*var(--u))}.alts button{min-height:calc(60*var(--u));border-radius:calc(20*var(--u));background:#3a2a5a;font-size:calc(22*var(--u));font-weight:800;padding:4px 8px}.alts .warn{color:#ffb3ba}.alts :only-child,.alts :last-child:nth-child(odd){grid-column:1/-1}
@@ -66,7 +70,7 @@ body:has(.sheet:not([hidden])) .top{visibility:hidden}
 .tiles{display:grid;gap:calc(9*var(--u))}.t{display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:center;text-align:left;background:#f4eee6;color:#2a1b45;border-radius:calc(22*var(--u));padding:calc(9*var(--u)) calc(12*var(--u));min-height:calc(88*var(--u))}
 .t i{font-size:calc(46*var(--u));line-height:1}.t b{display:block;font-size:calc(27*var(--u));font-weight:800}.t small{font-size:calc(19*var(--u));color:#5b5470}.t em{font-style:normal;font-weight:800;font-size:calc(26*var(--u));background:#1f9d58;color:#fff;border-radius:calc(16*var(--u));padding:calc(12*var(--u)) calc(14*var(--u));min-width:calc(92*var(--u));text-align:center}
 .t:disabled{opacity:.6}.t:disabled em{background:#8d889b;font-size:calc(19*var(--u))}
-.sheet{position:fixed;inset:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));border-radius:26px;background:#170d29;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;touch-action:pan-y;gap:calc(14*var(--u));padding:20px;text-align:center}
+.sheet{position:fixed;inset:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));border-radius:26px;background:#170d29;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:hidden;font-size:calc(20*var(--u));gap:calc(14*var(--u));padding:20px;text-align:center}
 .sheet h2{margin:0;font-size:calc(34*var(--u));font-weight:800}.sheet p{margin:0;color:#cbbfe6;max-width:22em;font-size:calc(24*var(--u))}.sheet .big{min-width:calc(240*var(--u))}
 .row{display:grid;gap:calc(10*var(--u));width:min(100%,calc(430*var(--u)))}#fam{grid-template-columns:1fr 1fr}
 .row button{border-radius:calc(22*var(--u));background:#2f2049;padding:8px 4px;display:grid;justify-items:center;align-content:center;gap:4px;font-weight:800}
@@ -76,12 +80,12 @@ body:has(.sheet:not([hidden])) .top{visibility:hidden}
 .tiles{grid-template-columns:repeat(3,1fr)}.t{grid-template-columns:auto 1fr}.t em{grid-column:1/-1}}
 @media(orientation:landscape) and (max-height:520px){body{gap:8px;padding-top:calc(6px + env(safe-area-inset-top))}.top button{min-height:calc(50*var(--u))}.face{width:calc(40*var(--u));height:calc(40*var(--u));font-size:calc(24*var(--u))}.list{gap:calc(6*var(--u))}.list h2{font-size:calc(26*var(--u))}.money{font-size:calc(26*var(--u))}.big{min-height:calc(58*var(--u))}#fam{grid-template-columns:repeat(6,1fr)}#pick .row{width:100%}#fam button{min-height:calc(104*var(--u));font-size:calc(22*var(--u))}.sheet{gap:calc(8*var(--u))}}
 #tag{background:#2f2049;border-radius:calc(20*var(--u));padding:calc(3*var(--u)) calc(16*var(--u));display:flex;align-items:center;gap:10px;font-size:calc(24*var(--u));white-space:nowrap}#tag i{font-size:calc(38*var(--u));line-height:1.1}#pick{gap:calc(8*var(--u));padding:12px}#pick .row button{padding:5px 4px}
-#helpers .pre{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:2px;font-size:calc(21*var(--u))}#helpers img{width:calc(46*var(--u));height:calc(46*var(--u))}#dogrow i img{display:block;width:calc(54*var(--u));height:calc(54*var(--u))}.t i img,#buddy b img,.fx i img{width:1.35em;height:1.35em;display:block}#bye{z-index:7}#bye i{font-size:calc(110*var(--u));line-height:1.1}
+.t i img,#buddy b img,.fx i img{width:1.35em;height:1.35em;display:block}#bye{z-index:7}#bye i{font-size:calc(110*var(--u));line-height:1.1}
 #find{gap:calc(16*var(--u))}#code{display:flex;gap:calc(10*var(--u))}#code b{width:calc(74*var(--u));height:calc(96*var(--u));border-radius:calc(16*var(--u));background:#fff;color:#170d29;font-size:calc(84*var(--u));font-weight:800;line-height:calc(106*var(--u))}#code b.at{box-shadow:0 0 0 5px #ffc83d}
 #keys{display:grid;grid-template-columns:repeat(3,calc(104*var(--u)));gap:calc(10*var(--u))}#keys button{height:calc(68*var(--u));border-radius:calc(18*var(--u));background:#2f2049;font-size:calc(40*var(--u));font-weight:800}#keys .back{background:#5b3fa0}
 .plain{background:#2f2049;min-height:calc(60*var(--u));border-radius:calc(22*var(--u));padding:4px 22px;font-size:calc(24*var(--u))}
 #find p.bad{color:#ffc83d;font-weight:800}#find .left,#find .right{display:flex;flex-direction:column;align-items:center;gap:calc(14*var(--u))}
-@media(orientation:landscape){#find:not([hidden]){--u:min(.27vmin,.13vw);flex-direction:row;justify-content:safe center;gap:calc(48*var(--u))}}
+@media(orientation:landscape){#find:not([hidden]){flex-direction:row;justify-content:safe center;gap:calc(48*var(--u))}}
 @media(orientation:landscape) and (max-height:520px){#keys button{height:calc(58*var(--u))}}
 </style></head><body>
 <div class="top"><button id="who"><i class="face"></i><span></span></button><button id="menu" aria-label="Menu">☰<b>Menu</b></button></div>
@@ -90,8 +94,9 @@ body:has(.sheet:not([hidden])) .top{visibility:hidden}
 <label id="tick" aria-hidden="true" style="position:fixed;left:-99px;top:0;opacity:0"><input type="checkbox" switch tabindex="-1"></label>
 <div class="sheet" id="pick" hidden><h2>Who are you?</h2><div id="tag"><i></i><span></span></div><div class="row" id="fam"></div><button id="close" class="big">Play</button></div>
 <div class="sheet" id="mine" hidden><div class="half"><div id="hero"><i></i><input id="myname" maxlength="10" aria-label="Your name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></div>
-<div><h3>Your color</h3><div class="chips" id="colors"></div></div><div><h3>Your pattern: <b id="pat"></b></h3><div class="chips" id="patterns"></div></div></div>
-<div class="half"><div><h3>Your face</h3><div class="chips" id="faces"></div></div><div id="helprow"><h3>Your helper</h3><div class="chips" id="helpers"></div></div><label id="dogrow"><i></i><input id="dog" maxlength="10" aria-label="Your helper's name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label><div class="two"><button id="swap">Switch player</button><button class="big" id="done">Done</button></div><button class="plain" id="leave" hidden>Stop being a controller</button></div></div>
+<div class="dds"><button class="dd" data-o="color"><small>Color</small><span></span></button><button class="dd" data-o="pattern"><small>Pattern</small><span></span></button><button class="dd" data-o="face"><small>Face</small><span></span></button></div></div>
+<div class="half"><div id="helprow"><h3>Your helper</h3><button class="dd" data-o="helper" aria-label="Choose your helper"><span></span></button><label>Name<input id="dog" maxlength="10" aria-label="Your helper's name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label></div><div class="two"><button id="swap">Switch player</button><button class="big" id="done">Done</button></div><button class="plain" id="leave" hidden>Stop being a controller</button></div></div>
+<div class="sheet" id="opts" hidden><h2></h2><div class="chips"></div><button class="plain" id="shut">Back</button></div>
 <div class="sheet" id="lost"><h2>Connecting…</h2><p>Keep House Horde open on the TV, and stay on the same Wi-Fi.</p></div>
 <div class="sheet" id="bye" hidden><i>🏁</i><h2>Game over</h2><p>A new game is starting on the TV.</p><button class="big">Tap to rejoin</button></div>
 <div class="sheet" id="find" hidden><div class="left"><h2 id="fh"></h2><div id="code"></div><p id="fp"></p></div><div class="right"><div id="keys"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="back" aria-label="Back to the start">‹</button><button>0</button><button class="back" aria-label="Delete">⌫</button></div><button class="big" id="again">Try again</button><button class="plain" id="other">Use a new code</button><button class="plain" id="here">Play on this device</button></div></div>
@@ -101,14 +106,20 @@ let id=store('id');if(!id){id=Array.from(crypto.getRandomValues(new Uint8Array(8
 let ws=null,st=null,lane=+store('lane')||0,heard=0,retry=0,x=0,n=0,sent={},asked=false,out=false,drawn='',shopping=false;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),hex=c=>/^#[0-9a-f]{3,8}$/i.test(c)?c:'#777';
 const send=t=>{if(ws&&ws.readyState===1){ws.send(t);return true}};
+// The TV says which page it has. Another one is loaded once, and the player stays as they were.
+const ver='eb8692d5';try{asked=sessionStorage.getItem('hh-kept')==='1';sessionStorage.removeItem('hh-kept')}catch(e){}
+function newer(v){try{if(sessionStorage.getItem('hh-up')===v)return;sessionStorage.setItem('hh-up',v);if(lane)sessionStorage.setItem('hh-kept','1')}catch(e){return}location.reload()}
+// Every screen fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls.
+function fit(el){if(el.hidden)return;el.style.removeProperty('--u');const b=parseFloat(getComputedStyle(document.body).fontSize)/20;for(let u=b;u>b*.4&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1||[...el.querySelectorAll('.dd,.pre>b')].some(d=>d.scrollWidth>d.clientWidth+1));)el.style.setProperty('--u',(u*=.96)+'px')}
+const sheets=[...document.querySelectorAll('.sheet,.list')],fitAll=()=>sheets.forEach(fit);for(const s of sheets)new MutationObserver(()=>fit(s)).observe(s,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});addEventListener('resize',fitAll);if(document.fonts)document.fonts.ready.then(fitAll);
 // After "New game" nothing reconnects by itself, not even after a reload, until someone taps.
 let bye=false;try{bye=sessionStorage.getItem('hh-bye')==='1'}catch(e){}
 function over(on){bye=on;try{on?sessionStorage.setItem('hh-bye','1'):sessionStorage.removeItem('hh-bye')}catch(e){}$('bye').hidden=!on;if(!on)return;clearTimeout(retry);drop();if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close();ws=null}
-  st=null;lane=0;store('lane',0);asked=out=shopping=false;drawn=was='';document.body.classList.remove('me');for(const i of['pick','mine','find','lost'])$(i).hidden=true;buzz([60,60,60])}
+  st=null;lane=0;store('lane',0);asked=out=shopping=false;drawn=was='';document.body.classList.remove('me');for(const i of['pick','mine','opts','find','lost'])$(i).hidden=true;buzz([60,60,60])}
 function connect(){clearTimeout(retry);if(bye)return over(true);if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close()}
   if(app&&!words())return find();const w=ws=app?hhDial(words(),id,saved):new WebSocket('ws://'+location.host+'/ws');if(app)find();heard=Date.now();
-  w.onopen=()=>{heard=Date.now();w.send('J '+id);w.send('D '+device);if(app){tries=0;find()}};
-  w.onmessage=e=>{heard=Date.now();const d=e.data;if(d[0]==='{'){st=JSON.parse(d);show()}else if(d==='G')over(true);else if(d[0]==='B'){try{art=JSON.parse(d.slice(2))}catch(e){}drawn=minis='';if(st)show()}else if(d[0]==='H')ouch(+d.slice(2)||1);else if(d[0]==='Q'&&sent[d]){const s=sent[d];delete sent[d];send('R '+Math.round(performance.now()-s[0])+' '+(s[1]&&finger!==null?1:0))}};
+  w.onopen=()=>{heard=Date.now();w.send('V '+ver);w.send('J '+id);w.send('D '+device);if(app){tries=0;find()}};
+  w.onmessage=e=>{heard=Date.now();const d=e.data;if(d[0]==='{'){st=JSON.parse(d);show()}else if(d==='G')over(true);else if(d[0]==='U')newer(d.slice(2));else if(d[0]==='B'){try{art=JSON.parse(d.slice(2))}catch(e){}drawn=minis='';if(st)show()}else if(d[0]==='H')ouch(+d.slice(2)||1);else if(d[0]==='Q'&&sent[d]){const s=sent[d];delete sent[d];send('R '+Math.round(performance.now()-s[0])+' '+(s[1]&&finger!==null?1:0))}};
   w.onclose=()=>{drop();if(app)return missed();$('lost').hidden=false;retry=setTimeout(connect,700)}}
 // Finding the TV from the installed app: by the four digits on its screen, and after that by what it gave this phone.
 let code='',tries=0,tv=null,quit=false;try{tv=JSON.parse(store('tv'))}catch(e){}
@@ -169,33 +180,38 @@ function show(){if(lane!==st.lane)center();lane=st.lane;store('lane',lane);const
 // what the TV's card offers. The name at the top replaces the menu's Player row, and family names are typed on the TV.
 const soon=c=>c.left?(c.again?'Back in ':'Next in ')+c.left:'';
 function card(c){const key=JSON.stringify({...c,left:0,lane});if($('left'))$('left').textContent=soon(c);if(key===drawn)return;if(c.shop&&!shopping)fly();shopping=!!c.shop;drawn=key;
-  const go=(c.go?`<button class="big" data-c="go x 1">${esc(c.go)}</button>`:''),at=$('card').scrollTop;let h=`<h2>${esc(c.title)}</h2>`;
+  const go=(c.go?`<button class="big" data-c="go x 1">${esc(c.go)}</button>`:'');let h=`<h2>${esc(c.title)}</h2>`;
   if(c.shop){const s=c.shop.find(q=>q.lane===lane);
     if(s)h+=`<div class="money"><span>🪙 ${esc(s.coins)}</span><small>${esc(s.gain||'')}</small></div><div class="tiles">${s.items.map(t=>`<button class="t" data-c="${c.again?'pick':'shop'} ${+t.j} 1"${t.no?' disabled':''}><i>${t.icon?esc(t.icon):pic(helper())}</i><span><b>${esc(t.name)}</b><small>Level ${esc(t.level)}${t.bonus?' · '+esc(t.bonus):''}</small></span><em>${t.no||/^\D/.test(t.price)?'':'🪙 '}${esc(t.price)}</em></button>`).join('')}</div>`+(c.again?`<button class="big" data-c="pick 3 1">${esc(s.row||'Go again')}</button>`:c.go?'':`<button class="big" data-c="shop 3 1" style="background:${s.ready?'#1f9d58':'#ff5a5f'}">${s.ready?'✓ Ready':/\+/.test(s.row)?esc(s.row):"I'm ready"}</button>`);
     h+=go+`<p id="left">${soon(c)}</p>`}
   else{if(c.note)h+=c.note.split('\n').map(l=>`<p>${esc(l)}</p>`).join('');if(c.typing)h+='<p>Change names on the TV.</p>';if(c.names)h+='<button class="names">✏️ Change your player</button>';const rows=c.rows.filter(r=>!r.k.startsWith('who'));
     h+=go+(rows.length?`<div class="rows">${rows.map(r=>`<div class="r"><button data-c="row ${esc(r.k)} -1" aria-label="${esc(r.label)} back">◀</button><span><small>${esc(r.label)}</small><b>${esc(r.value)}</b></span><button data-c="row ${esc(r.k)} 1" aria-label="${esc(r.label)} next">▶</button></div>`).join('')}</div>`:'');
     const alts=c.alts.filter(a=>a.a!=='gear'||st.faces);if(alts.length)h+=`<div class="alts">${alts.map(a=>a.a==='gear'?'<button class="names">✏️ You</button>':`<button class="${a.warn?'warn':''}" data-c="alt ${esc(a.a)} 1">${esc(a.text)}</button>`).join('')}</div>`}
-  $('card').innerHTML=h;$('card').scrollTop=at}
+  $('card').innerHTML=h}
 $('card').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&!b.disabled){wake();send('C '+b.dataset.c)}});
 // your own name, face, color and pattern. The name is never redrawn while someone types.
 const others=()=>st.phones.map(l=>st.lanes[l-1]).filter(l=>l&&!l.bot).map(l=>l.member),my=()=>{const l=st&&st.lanes[lane-1];return l&&!l.bot?l.member:-1};
 let minis='';
-function mine(){const i=my(),m=st.family[i];if(!m||!st.faces){$('mine').hidden=true;return}
+function mine(){const i=my(),m=st.family[i];if(!m||!st.faces){$('mine').hidden=$('opts').hidden=true;return}
   for(const[k,v]of[['myname',m.name],['dog',m.helper?m.helper.name:'']])if(document.activeElement!==$(k))$(k).value=v;
   const key=JSON.stringify([i,m,st.family,others(),st.swaps]);if(key===minis)return;minis=key;$('hero').firstElementChild.textContent=m.face;
-  const gone=others(),owner=(w,v)=>st.family.findIndex((o,n)=>n!==i&&String(o[w]).toLowerCase()===String(v).toLowerCase()),b=(w,v,css,txt,off)=>`<button data-w="${w}" data-v="${esc(v)}" aria-label="${esc(v)}" class="${String(m[w]).toLowerCase()===v.toLowerCase()?'sel':''}" style="${css}"${off?' disabled':''}>${esc(txt)}</button>`;
-  $('faces').innerHTML=st.faces.map(v=>b('face',v,'',v)).join('');
+  const now=(k,h)=>{const d=document.querySelector(`[data-o="${k}"]`);d.hidden=!h;if(h)d.lastElementChild.innerHTML=h};
+  now('color',`<i style="background:${hex(m.color)}"></i>`);now('pattern',(st.patterns||[]).length&&`<i style="background:${tile(m.pattern)} ${hex(m.color)}"></i>`);now('face',`<i>${esc(m.face)}</i>`);
+  $('helprow').hidden=!(m.helper&&st.helpers);if(m.helper)now('helper',`<i>${pic(m.helper)}</i><b>${esc(((st.helpers||[]).find(h=>h.kind===m.helper.kind)||m.helper).name)}</b>`);if(!$('opts').hidden)opts()}
+// one choice at a time, over the whole screen, so nothing needs scrolling
+let choice='';
+function opts(){const i=my(),m=st.family[i];if(!m){$('opts').hidden=true;return}const gone=others(),w=choice,at=w==='helper'?m.helper.kind:String(m[w]).toLowerCase(),owner=v=>st.family.findIndex((o,n)=>n!==i&&String(o[w]).toLowerCase()===v.toLowerCase());
+  const b=(v,css,txt,off,cls)=>`<button data-w="${w}" data-v="${esc(v)}" aria-label="${esc(v)}" class="${cls||''}${at===(w==='helper'?v:v.toLowerCase())?' sel':''}" style="${css}"${off?' disabled':''}>${txt}</button>`;
   // everyone has their own color and pattern. Taking one from someone who isn't playing trades with them, and the others are off.
-  const look=(w,v,css)=>{const o=owner(w,v),on=o<0||st.swaps&&!gone.includes(o);return b(w,v,css,on?'':st.family[o].face,!on)},ps=st.patterns||[];
-  $('colors').innerHTML=st.colors.map(v=>look('color',v,`background:${hex(v)}`)).join('');$('pat').textContent=m.pattern||'';$('pat').parentNode.parentNode.hidden=!ps.length;
-  // a new helper brings its own name along, unless you typed one
-  const hs=m.helper&&st.helpers||[];$('helprow').hidden=$('dogrow').hidden=!hs.length;$('dogrow').firstChild.innerHTML=pic(m.helper);
-  $('helpers').innerHTML=hs.map(h=>`<button data-w="helper" data-v="${esc(h.kind)}" aria-label="${esc(h.name)}" class="${h.preset?'pre':''}${m.helper.kind===h.kind?' sel':''}">${pic(h)}${h.preset?`<b>${esc(h.name)}</b>`:''}</button>`).join('');
-  $('patterns').innerHTML=ps.map(v=>look('pattern',v,`background:${tile(v)} ${hex(m.color)}`)).join('')}
-const name=(i,w,v)=>send('N '+i+' '+w+' '+v),openMine=()=>{if(!st)return;if(my()<0||!st.faces){pick();$('pick').hidden=false;return}drop();minis='';$('mine').hidden=false;$('mine').scrollTop=0;mine()};
+  const look=(v,css,txt)=>{const o=owner(v),on=o<0||st.swaps&&!gone.includes(o);return b(v,css,(on?'':esc(st.family[o].face))+txt,!on)};
+  const [title,n,wide,h]={color:()=>['Your color',3,5,st.colors.map(v=>look(v,`background:${hex(v)}`,''))],pattern:()=>['Your pattern',2,3,st.patterns.map(v=>look(v,`background:${tile(v)} ${hex(m.color)}`,`<u>${esc(v)}</u>`))],face:()=>['Your face',4,7,st.faces.map(v=>b(v,'',esc(v)))],
+    helper:()=>['Your helper',4,8,[...st.helpers.filter(h=>h.preset).map(h=>b(h.kind,'',`${pic(h)}<b>${esc(h.name)}</b>`,false,'pre')),'<p>Or pick an animal and name it</p>',...st.helpers.filter(h=>!h.preset).map(h=>b(h.kind,'',pic(h)))]]}[w]();
+  const c=$('opts').children[1];c.style.setProperty('--n',n);c.style.setProperty('--w',wide);$('opts').firstElementChild.textContent=title;c.innerHTML=h.join('')}
+const name=(i,w,v)=>send('N '+i+' '+w+' '+v),openMine=()=>{if(!st)return;if(my()<0||!st.faces){pick();$('pick').hidden=false;return}drop();minis='';$('mine').hidden=false;mine()};
 document.addEventListener('click',e=>{if(e.target.closest('.names'))openMine()});
-$('mine').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.disabled)return;const i=my();if(i<0)return;name(i,b.dataset.w,b.dataset.v);buzz(20)});
+$('mine').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;if(document.activeElement)document.activeElement.blur();choice=b.dataset.o;opts();$('opts').hidden=false});$('shut').onclick=()=>{$('opts').hidden=true};
+// a ready-made helper always brings its own name. Any other keeps the name you typed.
+$('opts').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.disabled)return;const i=my();if(i<0)return;name(i,b.dataset.w,b.dataset.v);if(b.classList.contains('pre'))name(i,'hname',b.textContent);buzz(20);$('opts').hidden=true});
 $('myname').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&my()>=0)name(my(),'name',v)});$('dog').addEventListener('change',e=>{const v=e.target.value.trim();if(v&&my()>=0)name(my(),'hname',v)});
 for(const k of['myname','dog'])$(k).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 $('done').onclick=()=>{if(document.activeElement)document.activeElement.blur();$('mine').hidden=true};$('swap').onclick=()=>{$('done').onclick();pick();$('pick').hidden=false};
@@ -221,7 +237,7 @@ $('pad').addEventListener('pointermove',e=>{if(e.pointerId!==finger)return;const
   if(dx>14){hold(1);from=e.clientX-14}else if(dx<-14){hold(-1);from=e.clientX+14}x=dir*.6;put()});
 const up=e=>{if(e.pointerId!==finger)return;if(due){clearTimeout(due);aim()}drop();if(!(st&&st.aim)){x=0;put()}};
 for(const t of['pointerup','pointercancel','lostpointercapture'])$('pad').addEventListener(t,up);
-document.addEventListener('touchmove',e=>{if(!e.target.closest('.list,.sheet')||e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!e.target.closest('input')||e.touches.length>1)e.preventDefault()},{passive:false});
 for(const t of['gesturestart','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 connect();
 </script></body></html>
