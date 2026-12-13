@@ -315,7 +315,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.24b';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.24c';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -396,7 +396,7 @@ function relane(S){if(S.pick)emit('pick-close',S,{});const i=S.i,N=lane(i,S.coin
 const noPicks=()=>{for(const e of pickEl)if(e)e.hidden=true;for(const S of G){if(S.pick)emit('pick-close',S,{});S.pick=null}};
 function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?BI:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,ph:i*1.7,units:[],en:[],gates:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,c0:coins||0,gain:0,up:prog.up[i],inc:1+.15*prog.up[i].m,cf:0,spN:0,rt:13,cu:0,pw:1,home:100,out:false,won:false,shake:0,
   t:0,roll:0,shift:0,sec:0,nSec:level>=3?3:2,stop:false,boss:null};
-  if(teamOn){S.lx=(i-(players-1)/2)*RW*.42;S.off=(i-(players-1)/2)*16}if(teamOn&&i>0)share(S);else if(mode==='A')section(S,0);else track(S);return S}
+  if(teamOn){S.lx=viaPhone[i]?0:(i-(players-1)/2)*RW*.42;S.off=(i-(players-1)/2)*16}if(teamOn&&i>0)share(S);else if(mode==='A')section(S,0);else track(S);return S}
 function setup(seed){fin=null;bossLatch=false;bossTrack();for(const k in sp)if(/^bg/.test(k)&&k!=='bg'+WK())delete sp[k];noPicks();const n=tv?(team?players:Math.min(4,players)):1;teamOn=team&&tv&&n>1;RW=teamOn?100+20*(n-1):100;lim=RW-14;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0));
   // fewer, stronger runners when the screen is split, so four lanes cost about what one does
   caps();catchUp()}
@@ -585,7 +585,7 @@ function hitBoss(S,big,x){const b=S.boss;b.hp-=(big?40+12*U(S).b:1+.15*U(S).c)*S
   if(b.boss){if(demo){b.hp=b.max}else{S.won=true;b.hp=0;b.dying=1}return}
   for(const e of S.en)puff(S,e.x,e.z,'#b9b4c7',2);S.en=[];S.boss=null;S.sec++;S.shift=900;section(S,900)}
 function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=S.home;else S.hd=Math.max(S.home,S.hd-Math.max(12,(S.hd-S.home)*6)*dt);if(S.hb>0)S.hb-=dt;if(S.wt>0)S.wt-=dt;
-  S.t+=dt;if((S.cpT+=dt)>=10){S.cpT=0;if(S.cp.length<30)S.cp.push(S.units.length)}
+  if(S.ax!=null&&!S.auto){const d=S.ax-S.lx,m=8*(RW-14)*dt;S.lx+=clamp(d,-m,m);if(Math.abs(d)<=m)S.ax=null}S.t+=dt;if((S.cpT+=dt)>=10){S.cpT=0;if(S.cp.length<30)S.cp.push(S.units.length)}
   if(host){for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.g&&(p.vy-=p.g*dt,p.y<0)){p.y=0;p.vy*=-.4}p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
   for(const p of S.pops){p.y+=26*dt;p.life-=dt}S.pops=S.pops.filter(p=>p.life>0);
   if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt}if(S.boss)S.boss.fl-=dt;
@@ -1057,7 +1057,7 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,5),h=held[i],S=tv?
   if(k==='Enter'){S.auto=false;champ(S)}}
 window.onRemoteKey=(pl,k,down)=>{remote=true;kbd=false;input(+pl||1,String(k),!!down)};
 // Wi-Fi controllers: aim a lane directly (x from -1 to 1), read who is in which lane, and seat a family member
-window.onRemoteAim=(pl,x)=>{remote=true;kbd=false;{const j=clamp((+pl||1)-1,0,5);viaPhone[j]=true;phoneT[j]=performance.now()}const S=G[(+pl||1)-1];x=+x;if(!S||S.bot||demo||over||!$('over').hidden||!(x>=-1&&x<=1))return;S.auto=false;S.lx=x*lim};
+window.onRemoteAim=(pl,x)=>{remote=true;kbd=false;{const j=clamp((+pl||1)-1,0,5);viaPhone[j]=true;phoneT[j]=performance.now()}const S=G[(+pl||1)-1];x=+x;if(!S||S.bot||demo||over||!$('over').hidden||!(x>=-1&&x<=1))return;S.auto=false;S.ax=x*lim};
 window.hhLanes=()=>G.map(S=>{const m=F(S.m);return{player:S.i+1,name:m.n,color:m.c,face:m.e,pattern:m.p>=0?PATS[m.p]:null,member:S.bot?-1:S.m,bot:!!S.bot,auto:!!S.auto,charge:Math.round(S.charge),helper:{name:m.h.n,kind:m.h.k,icon:HIC(m.h.k)}}});
 window.hhJoin=pl=>{pl=+pl;if(!tv||![1,2,3,4,5,6].includes(pl)||pl>4&&!team)return false;
   if(pl>G.length){players=prog.players=pl;keepProg();if(demo){attract();return true}
