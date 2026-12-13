@@ -241,6 +241,7 @@ function setVol(){try{localStorage.setItem('hh-audio',JSON.stringify(vol))}catch
 function mixVol(){const b=vol.m/10*.6;try{if(music)music.volume=volOK?b*(1-bmix):b;if(boss)boss.volume=volOK?b*.8*bmix:b*.8}catch(e){}}
 // The boss track never takes the main music away unless it is really playing: if the file is missing or the
 // device refuses to start it, the main track simply carries on.
+// for checking on the TV: what the boss track is doing right now
 function audioTick(dt){if(!boss||!music)return;if(!demo&&!over&&G.some(S=>S.bossOn))bossLatch=true;if(demo||over)bossLatch=false;
   const on=!bossBad&&bossLatch&&vol.m>0,low=on&&G.some(S=>S.bossOn&&S.boss&&S.boss.hp<S.boss.max*.25);bossWant=on;
   try{if(on&&boss.paused&&!boss.starting){boss.starting=1;boss.muted=false;try{boss.currentTime=0}catch(e){}const p=boss.play();if(p)p.then(()=>{boss.starting=0},()=>{boss.starting=0;boss.fails=(boss.fails||0)+1;if(boss.fails>3)bossBad=true});else boss.starting=0}
@@ -286,7 +287,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1},F=i=>i===BI?BOT:fam.members[i],VER='3.20c';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1},F=i=>i===BI?BOT:fam.members[i],VER='3.20d';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -562,7 +563,6 @@ function tick(dt){
     if(fin.t>=2.2){const w=fin.S;fin=null;for(const T of teamOn?G:[w]){T.coins+=Math.round((15+5*level)*T.inc);wins[T.m]++}end('🏆',G.length>1&&!teamOn?nm(w)+' wins!':'Level '+level+' cleared','👑 Toppled the Sock King',`Play level ${level+1}`,()=>start(level+1))}return}
   fin=null;
   for(const S of G)step(S,dt);
-  if(teamOn&&G.length>1)spaceCars();
   if(demo||over)return;
   const w=G.find(S=>S.won);
   if(w){fin={t:0,S:w};sfx('boss');return}
