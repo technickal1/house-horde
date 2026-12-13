@@ -64,7 +64,7 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .card p{margin:8px 0 14px;color:var(--mute);font-size:15px;line-height:1.3}
 .go{border:0;background:var(--acc);border-radius:999px;padding:10px 28px;min-height:48px;font-weight:800;font-size:18px;cursor:pointer;box-shadow:0 5px 0 #b32b34}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #b32b34}
-.cust label{display:flex;gap:8px;align-items:center;margin:8px 0;text-align:left}
+.cust label{display:grid;grid-template-columns:auto auto 1fr;gap:6px 8px;align-items:center;margin:6px 0;padding-bottom:6px;border-bottom:1px solid #ffffff14;text-align:left}.cust label .hrow{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}.cust label .hrow select{font-size:17px}
 .cust input[type=text]{width:100%;font-size:16px;border-radius:10px;border:0;padding:8px 10px;background:#ffffff1c}
 .cust select{font-size:20px;border-radius:10px;border:0;padding:6px;background:#3a2360;min-height:44px;flex:none}
 .cust input[type=color]{width:44px;height:44px;border:0;padding:0;background:none;border-radius:50%;flex:none}
@@ -315,7 +315,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.24c';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.25';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -418,7 +418,7 @@ function fit(){
   const d=DPR();for(const k in sp)if(/^(bg|gate)/.test(k))delete sp[k];cv.style.width=FW+'px';cv.style.height=FH+'px';cv.width=Math.round(FW*d);cv.height=Math.round(FH*d);
   for(const S of G)if(S.pick)drawPick(S);document.querySelector('.tvbar').style.inset=tv?`${sy+4}px ${sx+4}px auto auto`:'';$('over').style.padding=tv?`${sy}px ${sx}px`:'';
 }
-const ro=new ResizeObserver(fit);ro.observe(field);
+const ro=new ResizeObserver(()=>{fit();if(!$('over').hidden)cardZoom()});ro.observe(field);
 
 // ---- sprites: emoji and drawn characters are rendered once, then stamped
 const EF='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
@@ -885,7 +885,11 @@ function pace(raw,t){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;c
 function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){tick(dt);pace(raw,t)}audioTick(Math.min(.1,raw));if(!slow||(odd^=1)){const t0=performance.now();draw();dms=dms*.9+(performance.now()-t0)*.1}if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
 const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
 // TV cards are laid out for a 540-line screen and scaled up to the real one; a card that would not fit is scaled back until it does
-const cardZoom=()=>{let z=tv&&!touch?Math.max(.6,FH/540):1;const c=$('card'),put=()=>{c.style.zoom=z===1?'':z;c.style.setProperty('--fh',$('field').clientHeight/z+'px')};put();if(z!==1&&!$('over').hidden){const h=c.offsetHeight*z,av=FH*.9-2;if(h>av){z*=av/h;put()}}};
+// every card fits its screen without scrolling: TV cards are scaled up for the couch, and any card that would not fit
+// (a phone, a small window, six players) is scaled down until it does
+const cardZoom=()=>{const c=$('card'),o=$('over');let z=tv&&!touch?Math.max(.6,FH/540):1;const put=()=>{c.style.zoom=z===1?'':z;c.style.setProperty('--fh',$('field').clientHeight/z+'px')};put();
+  if(!o.hidden){const cs=getComputedStyle(o),ah=Math.min(tv&&!touch?FH*.9-2:1e9,o.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)),aw=o.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    for(let i=0;i<3;i++){const h=c.offsetHeight*z,w=c.offsetWidth*z,f=Math.min(ah/h,aw/w);if(f>=.995)break;z*=f*.99;put()}}};
 function card(html,k,fn){$('card').classList.remove('wide','vert','kbw');$('card').innerHTML=html;$('over').hidden=false;cardZoom();cur=k;$('goBtn').onclick=fn;goFocus()}
 function show(h,p,btn,fn,k,extra,hint){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>${hint?`<div class="hint">${hint}</div>`:''}`,k||'end',fn)}
 function end(...a){noPicks();sfx(G.some(S=>S.won)?'win':'lose');over=true;endArgs=a;G.forEach(S=>{S.coins+=Math.round((15+5*level)*S.inc);prog.coins[S.i]=S.coins;S.gain=S.coins-S.c0});if(G.some(S=>S.won))prog.lv[mode]=level+1;
@@ -1012,8 +1016,10 @@ window.hhSetMember=(i,o)=>{o=o||{};if(i==='pet'){if(okS(o.name))fam.pet=o.name}e
     if(o.pattern!=null){const p=typeof o.pattern==='number'?o.pattern:PATS.indexOf(o.pattern);if(p>=0&&p<PATS.length)setLook(m,'p',p)}
     if(o.helper&&typeof o.helper==='object'){const h=o.helper;if(HK.includes(h.kind))setHK(m,h.kind);if(okS(h.name))m.h.n=h.name.trim().slice(0,10)}}famApply();if(fe&&cur==='gear'&&!fe.kb)famCard();return window.hhFamily()};
 function gear(){if(cur==='gear')return;for(const S of G)S.fire=false;if(tv&&!touch){fe={r:0,c:0,kb:null};return famCard()}fe=null;
-  card(`<h2>Make it yours</h2><div class="cust">${fam.members.map((m,i)=>`<label><select data-e="${i}" aria-label="Face">${FACES.map(f=>`<option${f===m.e?' selected':''}>${f}</option>`).join('')}</select><input type="color" value="${m.c}" data-c="${i}" aria-label="Color"><input type="text" value="${esc(m.n)}" data-n="${i}" maxlength="10" aria-label="Name"><select data-hk="${i}" aria-label="Helper">${HK.map(k=>`<option value="${k}"${k===m.h.k?' selected':''}>${HIC(k)}${k==='dog'||k==='cat'?' '+HNAME[k]:''}</option>`).join('')}</select><input type="text" value="${esc(m.h.n)}" data-hn="${i}" maxlength="10" aria-label="Helper name"></label>`).join('')}</div><button class="go" id="goBtn">Save</button>`,'gear',()=>{
-    const q=a=>document.querySelectorAll(`[data-${a}]`);q('c').forEach(x=>fam.members[x.dataset.c].c=x.value);q('e').forEach(x=>fam.members[x.dataset.e].e=x.value);q('n').forEach(x=>fam.members[x.dataset.n].n=x.value.trim()||'Player');q('hn').forEach(x=>{if(x.value.trim())fam.members[x.dataset.hn].h.n=x.value.trim()});q('hk').forEach(x=>{const m=fam.members[x.dataset.hk];if(x.value!==m.h.k){setHK(m,x.value)}});fam=valid(fam);save();for(const k in sp)if(k[0]==='u')delete sp[k];chips();resume()})}
+  card(`<h2>Make it yours</h2><div class="cust">${fam.members.map((m,i)=>`<label><select data-e="${i}" aria-label="Face">${FACES.map(f=>`<option${f===m.e?' selected':''}>${f}</option>`).join('')}</select><input type="color" value="${m.c}" data-c="${i}" aria-label="Color"><input type="text" value="${esc(m.n)}" data-n="${i}" maxlength="10" aria-label="Name"><span class="hrow"><select data-hk="${i}" aria-label="Helper"><optgroup label="Helpers">${HK.slice(0,2).map(k=>`<option value="${k}"${k===m.h.k?' selected':''}>${HIC(k)} ${HNAME[k]}</option>`).join('')}</optgroup><optgroup label="Make your own">${HEMO.map(k=>`<option value="${k}"${k===m.h.k?' selected':''}>${k}</option>`).join('')}</optgroup></select><input type="text" value="${esc(m.h.n)}" data-hn="${i}" maxlength="10" aria-label="Helper name" placeholder="Helper name"></span></label>`).join('')}</div><button class="go" id="goBtn">Save</button>`,'gear',()=>{
+    const q=a=>document.querySelectorAll(`[data-${a}]`);q('c').forEach(x=>fam.members[x.dataset.c].c=x.value);q('e').forEach(x=>fam.members[x.dataset.e].e=x.value);q('n').forEach(x=>fam.members[x.dataset.n].n=x.value.trim()||'Player');q('hn').forEach(x=>{if(x.value.trim())fam.members[x.dataset.hn].h.n=x.value.trim()});q('hk').forEach(x=>{const m=fam.members[x.dataset.hk];if(x.value!==m.h.k){setHK(m,x.value)}});fam=valid(fam);save();for(const k in sp)if(k[0]==='u')delete sp[k];chips();resume()});
+  // picking a helper fills in its name, unless a name of your own is typed there
+  document.querySelectorAll('[data-hk]').forEach(x=>x.onchange=()=>{const n=document.querySelector(`[data-hn="${x.dataset.hk}"]`);if(n&&(!n.value.trim()||Object.values(HNAME).includes(n.value.trim())||n.value.trim()===fam.pet))n.value=HNAME[x.value]})}
 const laneAt=(e,i)=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;if(i==null){i=views.findIndex(v=>px>=v.x&&px<v.x+VW&&py>=v.y&&py<v.y+VH);if(i<0)i=0}
   const v=views[i]||views[0];let lx=px-v.x,ly=py-v.y;if(v.rot){lx=VW-lx;ly=VH-ly}return{S:G[i],x:(lx-VW/2)/K,y:ly,px:lx}};
 const drags=new Map();let lim=RW-14,kbd=false,remote=false,kbFire=false;
