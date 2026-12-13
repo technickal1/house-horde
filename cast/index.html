@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>House Horde</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#170d29}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}</style>
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<script src="../link.js"></script>
+<script src="../cast.js"></script>
+<script src="phones.js"></script>
+</head><body>
+<iframe id="game" allow="autoplay; fullscreen"></iframe>
+<script>
+// House Horde on a TV, cast from a phone (Google Cast receiver, app FB7299FC). Plays the game the way the TV app does:
+// laid out as a 1280x720 page with tv.css and tv.js added, phones seated by phones.js (a copy of the app's Phones.java).
+'use strict';
+const SITE = new URL('../', location.href).href, PAGE_WIDTH = 1280;
+const frame = document.getElementById('game');
+const store = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+// What a phone keeps after the first time, so it finds this TV again without the code.
+let secret = store('hh-cast-secret');
+if (!secret) { secret = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join(''); store('hh-cast-secret', secret); }
+const code = String(1000 + crypto.getRandomValues(new Uint16Array(1))[0] % 9000);
+let extra = null;
+const files = Promise.all(['tv.css', 'tv.js'].map(f => fetch(f).then(r => r.text()))).then(([css, js]) => extra = { css, js });
+
+// The game's page with what the TV app adds. A page the game moves to (clone.html) is loaded the same way.
+async function play(name) {
+  const [html] = await Promise.all([fetch(SITE + name, { cache: 'no-cache' }).then(r => r.text()), files]);
+  const ratio = Math.min(1.5, innerWidth * (devicePixelRatio || 1) / PAGE_WIDTH);
+  frame.srcdoc = html
+    .replace('<head>', `<head><base href="${SITE}"><script>Object.defineProperty(window,'devicePixelRatio',{value:${ratio}});window.hhApp=parent.hhCastApp;window.hhCastPage=${JSON.stringify(name)}<\/script>`)
+    .replace('width=device-width', 'width=' + PAGE_WIDTH)
+    .replace('</head>', '<style>' + extra.css + '</style></head>')
+    .replace('</body>', '<script>' + extra.js.replace(/<\/script/gi, '<\\/script') + '<\/script></body>');
+}
+frame.addEventListener('load', () => {
+  let href = '';
+  try { href = frame.contentWindow.location.href; } catch {}
+  if (href && href !== 'about:srcdoc' && href.startsWith(SITE)) play(new URL(href).pathname.split('/').pop() || 'index.html');
+});
+play('index.html');
+
+const phones = hhCastPhones(() => frame.contentWindow, code, SITE + 'controller.html');
+window.hhCastApp = { hit: (lane, amount) => phones.hit(lane, amount), newGame: () => phones.newGame() };
+let host = null;
+const links = new Map();
+const phone = n => { let p = links.get(n); if (!p) links.set(n, p = { n, id: '', version: '', send: t => host && host.send(n, t), close: () => host && host.drop(n) }); return p; };
+hhHost({
+  code, secret, name: 'House Horde TV', address: () => '',
+  open: n => {}, heard: (n, t) => phones.heard(phone(n), t), gone: n => { const p = links.get(n); links.delete(n); if (p) phones.gone(p); },
+}).then(h => { host = h; }).catch(e => console.log('phones off: ' + e.message));
+
+// The phone that cast this TV learns the secret, and connects as the first controller.
+hhCastReceiver(() => host ? { secret, name: 'House Horde TV' } : null);
+</script>
+</body></html>
