@@ -231,12 +231,14 @@ const HEMO=['🐶','🐱','🐰','🦊','🐼','🐨','🐯','🦁','🐸','🐵
   HIC=k=>k==='dog'?'🐶':k==='cat'?'🐈':k;
 function valid(o){const v=valid0(o),cs=new Set(),ps=new Set();for(const m of v.members){let c=m.c.toLowerCase();if(cs.has(c))m.c=c=(PAL0.concat(def.members.map(d=>d.c))).find(q=>!cs.has(q.toLowerCase())&&!v.members.some(z=>z!==m&&z.c.toLowerCase()===q.toLowerCase()))||m.c;cs.add(m.c.toLowerCase());
     if(ps.has(m.p))m.p=[0,1,2,3,4,5].find(q=>!ps.has(q)&&!v.members.some(z=>z!==m&&z.p===q))??m.p;ps.add(m.p)}return v}
-function vh(h,pet){h=h&&typeof h==='object'?h:{};const k=HK.includes(h.k)?h.k:'dog';return{n:okS(h.n)?h.n.trim().slice(0,10):k==='dog'&&okS(pet)&&pet.trim()!=='Biscuit'?pet.trim().slice(0,10):HNAME[k],k}}
+// older saves (no hv) had one pet name for everyone: a name that matches a preset (Leo) becomes that preset's kind
+function vh(h,pet,old){h=h&&typeof h==='object'?h:{};let k=HK.includes(h.k)?h.k:'dog';const n=okS(h.n)?h.n.trim().slice(0,10):k==='dog'&&okS(pet)&&pet.trim()!=='Biscuit'?pet.trim().slice(0,10):HNAME[k];
+  if(old&&k==='dog'&&n===HNAME.cat)k='cat';return{n,k}}
 function valid0(o){o=o&&typeof o==='object'?o:{};const ms=Array.isArray(o.members)&&o.members.length>=4?o.members:[];
-  return{members:def.members.map((d,i)=>{const m=ms[i]&&typeof ms[i]==='object'?ms[i]:{};return{n:okS(m.n)?m.n.trim().slice(0,10):d.n,c:typeof m.c==='string'&&/^#[0-9a-f]{6}$/i.test(m.c)?m.c:d.c,e:FACES.includes(m.e)?m.e:d.e,p:Number.isInteger(m.p)&&m.p>=0&&m.p<PATS.length?m.p:d.p,h:vh(m.h,o.pet)}}),
-    pet:okS(o.pet)&&o.pet.trim()!=='Biscuit'?o.pet.trim().slice(0,10):def.pet}}
+  return{members:def.members.map((d,i)=>{const m=ms[i]&&typeof ms[i]==='object'?ms[i]:{};return{n:okS(m.n)?m.n.trim().slice(0,10):d.n,c:typeof m.c==='string'&&/^#[0-9a-f]{6}$/i.test(m.c)?m.c:d.c,e:FACES.includes(m.e)?m.e:d.e,p:Number.isInteger(m.p)&&m.p>=0&&m.p<PATS.length?m.p:d.p,h:vh(m.h,o.pet,!o.hv)}}),
+    pet:okS(o.pet)&&o.pet.trim()!=='Biscuit'?o.pet.trim().slice(0,10):def.pet,hv:1}}
 let fam;try{const o=JSON.parse(localStorage.getItem('hh-family'))||{};let x=null;try{x=JSON.parse(localStorage.getItem('hh-family-x'))}catch(e){}if(Array.isArray(o.members)&&o.members.length===4&&x&&Array.isArray(x.members))o.members=o.members.concat(x.members.slice(0,2));fam=valid(o)}catch(e){fam=valid(def)}
-const save=()=>{fam.pet=fam.members[0].h.n;try{localStorage.setItem('hh-family',JSON.stringify({members:fam.members.slice(0,4),pet:fam.pet}));localStorage.setItem('hh-family-x',JSON.stringify({members:fam.members.slice(4)}))}catch(e){}};
+const save=()=>{fam.pet=fam.members[0].h.n;try{localStorage.setItem('hh-family',JSON.stringify({members:fam.members.slice(0,4),pet:fam.pet,hv:1}));localStorage.setItem('hh-family-x',JSON.stringify({members:fam.members.slice(4)}))}catch(e){}};
 // saved progress: a level per play style, coins per lane
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // three upgrades, bought with coins between levels. Income makes every coin worth more, so it pays for the other two.
@@ -313,7 +315,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.24';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.24b';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -849,7 +851,7 @@ function drawHud(S){const m=F(S.m);
     else{const ox=teamOn?VW/2-(33*u+bw/2):0;ctx.save();ctx.translate(ox,0);ctx.fillStyle='#170d29cc';rr(30*u,VH-18*u,bw+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#fff':'#8fd3ff';rr(44*u,VH-15*u,bw*S.charge/100,8*u,4*u);ctx.fill();
       const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(hSp(HL(S).k),30*u-pz/2,VH-12*u-pz/2,pz,pz);
       if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.1,lab='Send '+hn(S)+'!',lw=tsp(lab,'#fff','#b3202c').aw*19*u/TS,gx=teamOn?33*u+bw/2-(lw+34*u)/2+21*u:40*u,by=VH-50*u,bz=74*u*q,r=21*u*q;ctx.drawImage(emo('💥'),gx-bz/2,by-bz/2,bz,bz);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,by,r,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3*u;ctx.beginPath();ctx.arc(gx,by,r-3*u,0,7);ctx.stroke();const kh=KH(S.i),kl=kh?kh[1]:'OK';stext(kl,gx,by,(kl.length>2?11:19)*u*q,'#b3202c','',0,1);stext(lab,gx+34*u,by,19*u,'#fff','#b3202c',1,1)}
-      else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<8)){const kh=KH(S.i);stext(S.auto?(kh?'Press '+kh[0]+' to join':'Press a button to join'):kh?kh[0]+' move · '+kh[1]+': '+hn(S):'Left and right to aim',10-ox,6+48*u,13*u,'#fff','#170d29',1)}ctx.restore()}
+      else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<8)){const kh=KH(S.i);stext(S.auto?(kh?'Press '+kh[0]+' to join':'Press a button to join'):kh?kh[0]+' move · '+kh[1]+': '+hn(S):viaPhone[S.i]?'Drag on your phone':'Left and right to aim',10-ox,6+48*u,13*u,'#fff','#170d29',1)}ctx.restore()}
   }
 }
 function draw(){
@@ -1003,6 +1005,7 @@ function famKey(key){const k=fe.kb;if(k){if(key==='Enter')return kbHit(k.r,k.c);
   if(key==='ArrowUp'||key==='ArrowDown'){fe.r=clamp(fe.r+(key==='ArrowDown'?1:-1),0,PR());if(fe.r>=PR())fe.c=0}else if(fe.r<PR())fe.c=clamp(fe.c+(key==='ArrowRight'?1:-1),0,5);famCard()}
 $('card').addEventListener('click',e=>{if(!fe||cur!=='gear')return;const f=e.target.closest('[data-f]'),q=e.target.closest('[data-q]');if(f){const [r,c]=f.dataset.f.split(',').map(Number);famHit(r,c)}else if(q){const [r,c]=q.dataset.q.split(',').map(Number);kbHit(r,c)}});
 // phone controllers: read the family, or change one member (0-3) or 'pet' with {name, face, color}
+window.hhHelperSprite=k=>hSp(k); // the game's own helper picture (a canvas) for the phone pages
 window.hhFamily=()=>({members:fam.members.map((m,i)=>({member:i,name:m.n,face:m.e,color:m.c,pattern:PATS[m.p],helper:{name:m.h.n,kind:m.h.k,icon:HIC(m.h.k)},lane:G.findIndex(S=>!S.bot&&S.m===i)+1||null})),pet:fam.pet,helpers:HK.map(k=>({kind:k,icon:HIC(k),name:HNAME[k],preset:k==='dog'||k==='cat'})),faces:FACES.slice(),colors:PAL.slice(),patterns:PATS.slice(),
   takenColors:fam.members.map(m=>m.c),takenPatterns:fam.members.map(m=>PATS[m.p]),swaps:true});
 window.hhSetMember=(i,o)=>{o=o||{};if(i==='pet'){if(okS(o.name))fam.pet=o.name}else{const m=fam.members[+i];if(!m)return null;const ot=fam.members.filter(q=>q!==m);if(okS(o.name))m.n=o.name;if(o.face)m.e=o.face;if(o.color&&/^#[0-9a-f]{6}$/i.test(o.color))setLook(m,'c',o.color);
