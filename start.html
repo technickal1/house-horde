@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#22153a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="House Horde">
+<title>House Horde</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:B;src:url(fonts/baloo2.woff2) format("woff2");font-weight:500 800}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%}
+body{--u:clamp(1px,.27vmin,1.9px);min-height:100dvh;background:#170d29;color:#fff7ee;font:700 calc(24*var(--u))/1.15 B,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:calc(16*var(--u));
+padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+h1{margin:0;text-align:center;font-size:calc(56*var(--u));font-weight:800;line-height:1}
+nav{display:grid;gap:calc(18*var(--u));width:min(100%,calc(380*var(--u)))}
+a{color:inherit;text-decoration:none;border-radius:calc(32*var(--u));padding:calc(16*var(--u)) calc(12*var(--u));display:grid;justify-items:center;gap:calc(6*var(--u));text-align:center}
+a:active{filter:brightness(1.2)}a:focus-visible{outline:5px solid #ffc83d}a i{font-style:normal;font-size:calc(66*var(--u));line-height:1.1}a b{font-size:calc(36*var(--u));font-weight:800}
+.play{background:#d93a45}.pad{background:#5b3fa0}
+@media(orientation:landscape){nav{grid-template-columns:1fr 1fr;width:min(100%,calc(760*var(--u)))}}
+</style></head><body>
+<h1>House Horde</h1>
+<nav><a class="play" href="index.html?play"><i>🏠</i><b id="here">Play on this phone</b><span>No TV needed</span></a>
+<a class="pad" href="controller.html"><i>🎮</i><b>Be a controller</b><span id="tv">Play together on the TV</span></a></nav>
+<script>
+const pad=/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1||/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent);
+document.getElementById('here').textContent='Play on this '+(/iPad|Macintosh/.test(navigator.userAgent)&&pad?'iPad':pad?'tablet':/iPhone|Android/.test(navigator.userAgent)?'phone':'device');
+try{const tv=JSON.parse(localStorage.getItem('hh-c-tv'));if(tv&&tv.name)document.getElementById('tv').textContent='Connects to '+tv.name}catch(e){}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
