@@ -151,7 +151,7 @@ function burst(){const r=$('buddy').getBoundingClientRect(),f=document.createEle
 let hurting=0;
 function ouch(n){if($('play').hidden||document.hidden)return;const p=$('pad'),big=n>9;p.classList.remove('ouch','big-hit');void p.offsetWidth;p.classList.add('ouch');if(big)p.classList.add('big-hit');clearTimeout(hurting);hurting=setTimeout(()=>p.classList.remove('ouch','big-hit'),450);buzz(big?[80,40,120]:45)}
 function fly(){$('card').classList.add('fly');clearTimeout(flying);flying=setTimeout(()=>$('card').classList.remove('fly'),1000);buzz([25,90,25,90,25])}
-function show(){lane=st.lane;store('lane',lane);const me=st.lanes[lane-1];
+function show(){if(lane!==st.lane)center();lane=st.lane;store('lane',lane);const me=st.lanes[lane-1];
   if(lane)lostText('Connecting…','Keep House Horde open on the TV, and stay on the same Wi-Fi.');else lostText('All full',st.join?(st.max>4?'Six':'Four')+' people are playing. You can join when someone leaves.':'On the TV, set Players higher, and you are in.');
   $('lost').hidden=!!lane||st.room;$('tag').hidden=!st.badge;if(st.badge&&$('tag').firstChild.textContent!==st.badge+''){$('tag').firstChild.textContent=st.badge}$('tag').lastChild.textContent='On the TV: '+(st.device||'this one');
   // without a lane the picker stays open until Play or a face is tapped: only that adds a player
@@ -160,7 +160,10 @@ function show(){lane=st.lane;store('lane',lane);const me=st.lanes[lane-1];
   const w=face(m)+`<span>${esc(m.name)}</span>`+(lane?'<em>✏️</em>':'');if(w!==was)$('who').innerHTML=was=w;$('car').textContent=m.face;
   if(!$('mine').hidden)mine();
   if(lane&&!asked){asked=true;pick();$('pick').hidden=false}else if(!$('pick').hidden)pick();
-  const ko=!st.menu&&(st.picks||[]).find(p=>p.lane===lane),menu=st.menu&&!!st.card||!!ko;if(menu===$('card').hidden){drop();$('card').hidden=!menu;$('play').hidden=menu}$('menu').hidden=st.menu;if(menu)card(ko?{title:ko.title,left:ko.left,again:1,shop:[ko]}:st.card);else{drawn='';shopping=false}
+  const ko=!st.menu&&(st.picks||[]).find(p=>p.lane===lane),menu=st.menu&&!!st.card||!!ko;if(menu===$('card').hidden){drop();$('card').hidden=!menu;$('play').hidden=menu}$('menu').hidden=st.menu;
+  // the cannon goes back to the middle for a new round, but stays put through a pause or a knockout
+  if(!ko&&menu&&(st.card.shop||/^(Play|Retry|Restart) /.test(st.card.go||'')))center();
+  if(menu)card(ko?{title:ko.title,left:ko.left,again:1,shop:[ko]}:st.card);else{drawn='';shopping=false}
   const c=me&&me.charge>=0?me.charge:null,ready=c!==null&&c>=100&&Date.now()-sentAt>700,b=$('buddy');if(ready&&!b.classList.contains('ready'))buzz(60);
   b.classList.toggle('ready',ready);b.firstElementChild.style.height=(c||0)+'%';const hp=helper(),hi=pic(hp),hn=(ready?'Send ':'')+hp.name+(ready?'!':'');if(b.dataset.p!==hi){b.dataset.p=hi;b.children[1].innerHTML=hi}if(b.lastElementChild.textContent!==hn)b.lastElementChild.textContent=hn}
 // what the TV's card offers. The name at the top replaces the menu's Player row, and family names are typed on the TV.
@@ -209,6 +212,7 @@ let ticks=0;$('buddy').addEventListener('click',()=>{if(!ticks)return;ticks=0;if
 let finger=null,from=0,x0=0,dir=0,lastX=null,due=0;
 const hold=d=>{if(d===dir)return;if(dir)send('K '+(dir<0?'ArrowLeft':'ArrowRight')+' 0');dir=d;if(d)send('K '+(d<0?'ArrowLeft':'ArrowRight')+' 1')};
 const put=()=>{const w=$('rail').clientWidth/2;$('car').style.transform=`translateX(${x*w}px)`};
+const center=()=>{if(!x)return;clearTimeout(due);due=0;drop();x=0;lastX=null;put()};
 function aim(){due=0;if(lastX===x)return;lastX=x;send('A '+x.toFixed(3))}
 function drop(){finger=null;hold(0);$('pad').classList.remove('on')}
 $('pad').addEventListener('pointerdown',e=>{e.preventDefault();if(finger!==null)return;finger=e.pointerId;$('pad').setPointerCapture(finger);$('pad').classList.add('on');from=e.clientX;x0=x;lastX=null;wake()});
