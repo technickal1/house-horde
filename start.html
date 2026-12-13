@@ -11,19 +11,26 @@ body{--u:clamp(1px,.27vmin,1.9px);height:100dvh;background:#170d29;color:#fff7ee
 padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
 h1{margin:0;text-align:center;font-size:calc(56*var(--u));font-weight:800;line-height:1}
 nav{display:grid;gap:calc(18*var(--u));width:min(100%,calc(380*var(--u)))}
-a{color:inherit;text-decoration:none;border-radius:calc(32*var(--u));padding:calc(16*var(--u)) calc(12*var(--u));display:grid;justify-items:center;gap:calc(6*var(--u));text-align:center}
-a:active{filter:brightness(1.2)}a:focus-visible{outline:5px solid #ffc83d}a i{font-style:normal;font-size:calc(66*var(--u));line-height:1.1}a b{font-size:calc(36*var(--u));font-weight:800}
-.play{background:#d93a45}.pad{background:#5b3fa0}
+a,.cast{color:inherit;text-decoration:none;border-radius:calc(32*var(--u));padding:calc(16*var(--u)) calc(12*var(--u));display:grid;justify-items:center;gap:calc(6*var(--u));text-align:center}
+a:active,.cast:active{filter:brightness(1.2)}a:focus-visible,.cast:focus-visible{outline:5px solid #ffc83d}a i,.cast i{font-style:normal;font-size:calc(66*var(--u));line-height:1.1}a b,.cast b{font-size:calc(36*var(--u));font-weight:800}
+.play{background:#d93a45}.pad{background:#5b3fa0}.cast{background:#1f7a8c;border:0;color:inherit;font:inherit;cursor:pointer}.cast[hidden]{display:none}
 @media(orientation:landscape){nav{grid-template-columns:1fr 1fr;width:min(100%,calc(760*var(--u)))}}
+@media(orientation:landscape){nav:has(.cast:not([hidden])){grid-template-columns:1fr 1fr 1fr;width:min(100%,calc(1100*var(--u)))}}
 </style></head><body>
 <h1>House Horde</h1>
 <nav><a class="play" href="index.html?play"><i>🏠</i><b id="here">Play on this phone</b><span>No TV needed</span></a>
-<a class="pad" href="controller.html"><i>🎮</i><b>Be a controller</b><span id="tv">Play together on the TV</span></a></nav>
+<a class="pad" href="controller.html"><i>🎮</i><b>Be a controller</b><span id="tv">Play together on the TV</span></a>
+<button class="cast" id="cast" hidden><i>📺</i><b>Cast to a TV</b><span>Any Google TV or Chromecast</span></button></nav>
+<script src="cast.js"></script>
 <script>
 // the page fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls
 const B=document.body,fit=()=>{B.style.removeProperty('--u');const b=parseFloat(getComputedStyle(B).fontSize)/24;for(let u=b;u>b*.4&&(B.scrollHeight>B.clientHeight+1||B.scrollWidth>B.clientWidth+1);)B.style.setProperty('--u',(u*=.96)+'px')};addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);setTimeout(fit);
 const pad=/iPad|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1||/Android/.test(navigator.userAgent)&&!/Mobile/.test(navigator.userAgent);
 document.getElementById('here').textContent='Play on this '+(/iPad|Macintosh/.test(navigator.userAgent)&&pad?'iPad':pad?'tablet':/iPhone|Android/.test(navigator.userAgent)?'phone':'device');
 try{const tv=JSON.parse(localStorage.getItem('hh-c-tv'));if(tv&&tv.name)document.getElementById('tv').textContent='Connects to '+tv.name}catch(e){}
+// Casting (cast.js): the TV answers with how to find it, kept the way controller.html keeps a TV, then this phone becomes its controller.
+const castBtn=document.getElementById('cast');
+hhCastSender('FB7299FC',castBtn,tv=>{try{localStorage.setItem('hh-c-tv',JSON.stringify({secret:tv.secret,name:String(tv.name||'TV').slice(0,30)}));sessionStorage.removeItem('hh-bye')}catch(e){}location.href='controller.html'});
+new MutationObserver(fit).observe(castBtn,{attributes:true,attributeFilter:['hidden']});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>

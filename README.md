@@ -11,3 +11,11 @@ A family crowd-shooter for the living room. Plain static files, no build step on
 All paths are relative, so the site works from any folder (for example a GitHub Pages project site).
 New pages such as `clone.html`, a Cast receiver or a phone controller can be dropped in next to `index.html`;
 the service worker saves any page from this site the first time it is opened. Bump `VERSION` in `sw.js` on each release.
+
+## Casting to any TV (Google Cast)
+
+- `cast/index.html` is the Cast receiver (Cast console app `FB7299FC`, Custom Receiver, URL `https://technickal1.github.io/house-horde/cast/`). Keep this path: the console points at it.
+- It plays `index.html` the way the TV app does (1280-wide page with `cast/tv.css` and `cast/tv.js`, copies of the TV app's), and seats phones with `cast/phones.js`, a JavaScript copy of the TV app's `Phones.java`. Keep the copies in step.
+- `cast.js` (shared with Clunker Dash) has both sides: the receiver tells the phone that cast it how to reach the room, and `start.html`'s "Cast to a TV" button stores that like a saved TV and opens `controller.html`.
+- Casting works from Chrome on Android or a computer. iPhones and iPads join with the code on the TV.
+- The TV app's `site/start.html` must get the same Cast button, or `site.sh` will copy the old page back over it.
