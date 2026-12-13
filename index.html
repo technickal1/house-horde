@@ -136,6 +136,10 @@ body.touch{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:c
 .stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}.stage:fullscreen .screen{border-radius:0}
 @media(max-width:430px){body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}.top{align-items:center;padding:6px 10px;gap:6px}h1{font-size:24px}.top p,.note{display:none}.seg{padding:3px}.seg button{padding:6px 12px}.wrap{flex:1;min-height:0;padding:0}.stage{border-radius:0;padding:0;width:100%;height:100%;box-shadow:none}.screen{border-radius:0}.hud{padding-top:8px}.ctl{padding-bottom:max(12px,env(safe-area-inset-bottom))}.tv .stage{min-width:0;border-radius:0}.tv .screen{border-radius:0}}
 @media(prefers-reduced-motion:reduce){.champ.ready{animation:none}}
+
+.fed{display:grid;gap:6px;margin:10px 0 12px}.frow{display:flex;gap:6px}.fb{border:3px solid transparent;border-radius:14px;background:#ffffff14;min-height:50px;min-width:64px;font-size:26px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 10px}.fb.fn{flex:1;justify-content:flex-start;font-size:23px}.fb.fn span{font-size:18px;opacity:.8}.fb i{width:34px;height:34px;border-radius:50%;border:2px solid #fff8;display:block}.fb.sel,.kk.sel{border-color:var(--gold);background:#ffffff30}
+.card.kbw,.tv .card.kbw:not(.wide){width:min(100%,620px)}.kbt{background:#ffffff1c;border-radius:14px;min-height:56px;font-size:34px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:8px 0 10px;white-space:pre}.kbt i{width:3px;height:34px;background:var(--gold);margin-left:3px;animation:kbc 1s steps(2) infinite}@keyframes kbc{50%{opacity:0}}
+.kbd{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.kbx{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px}.kk{border:3px solid transparent;border-radius:12px;background:#ffffff14;min-height:50px;font-size:26px;font-weight:800;cursor:pointer;padding:0}.kbx .kk{font-size:21px}
 </style>
 <style>
 /* the hosted copy has no phone frame: the game fills the whole screen */
@@ -276,7 +280,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='3.17';
+const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='3.18';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[]];
 const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
@@ -643,7 +647,7 @@ function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!pau
 const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
 // TV cards are laid out for a 540-line screen and scaled up to the real one; a card that would not fit is scaled back until it does
 const cardZoom=()=>{let z=tv&&!touch?Math.max(.6,FH/540):1;const c=$('card'),put=()=>{c.style.zoom=z===1?'':z;c.style.setProperty('--fh',$('field').clientHeight/z+'px')};put();if(z!==1&&!$('over').hidden){const h=c.getBoundingClientRect().height,av=FH*.9-2;if(h>av){z*=av/h;put()}}};
-function card(html,k,fn){$('card').classList.remove('wide','vert');$('card').innerHTML=html;$('over').hidden=false;cardZoom();cur=k;$('goBtn').onclick=fn;goFocus()}
+function card(html,k,fn){$('card').classList.remove('wide','vert','kbw');$('card').innerHTML=html;$('over').hidden=false;cardZoom();cur=k;$('goBtn').onclick=fn;goFocus()}
 function show(h,p,btn,fn,k,extra,hint){card(`<h2>${esc(h)}</h2><p>${esc(p)}</p>${extra||''}<button class="go" id="goBtn">${esc(btn)}</button>${hint?`<div class="hint">${hint}</div>`:''}`,k||'end',fn)}
 function end(...a){noPicks();sfx(G.some(S=>S.won)?'win':'lose');over=true;endArgs=a;G.forEach(S=>{S.coins+=Math.round((15+5*level)*S.inc);prog.coins[S.i]=S.coins;S.gain=S.coins-S.c0});if(G.some(S=>S.won))prog.lv[mode]=level+1;
   shop={sel:[3,3,3,3],rdy:[false,false,false,false]};const rec={v:VER,level,style:MODES[mode].n,difficulty:DIFF[diff].n,players:G.length,secs:Math.round(G[0].t),result:G.some(S=>S.won)?'win':'lose',try:tries[mode+level]||1,fps:fpsS.length?{min:Math.round(Math.min(...fpsS)),avg:Math.round(fpsS.reduce((p,q)=>p+q,0)/fpsS.length)}:null,scale:+rs.toFixed(2),half:slow,
@@ -722,7 +726,25 @@ function resume(){if(demo)startCard();else back()}
 function board(again){if(cur==='board'&&!again)return resume();if(cur==='gear')return;if(!again)mrow=0;mrow=clamp(mrow,0,1);
   const rws=(demo?fam.members.map((_,i)=>({m:i})):G).map(S=>({m:F(S.m),k:ko[S.m],w:wins[S.m],c:S.coins})),mx=Math.max(1,...rws.map(r=>r.k));
   card(`<h2>🏆 Scoreboard</h2><div class="board">${rws.map(r=>`<div class="brow">${av(r.m)}<span>${esc(r.m.n)} <small>${r.w} ${r.w===1?'win':'wins'}</small></span>${r.c==null?'<i></i>':coin(r.c)}<span>${r.k}</span><div class="bar"><b style="width:${r.k/mx*100}%;background:${r.m.c}"></b></div></div>`).join('')}</div>${menu(vrows())}<button class="go" id="goBtn">Back</button><div class="hint">Knockouts tonight · top blaster picks dessert</div>`,'board',resume)}
-function gear(){if(cur==='gear')return;for(const S of G)S.fire=false;
+// TV family editor: the remote moves a cursor, and names are typed on an on-screen keyboard. Changes apply at once.
+const PAL=['#4aa3ff','#ff5a5f','#ffc83d','#3ddc84','#b47cff','#ff8a3d','#2fd6c8','#ff6fb5','#9aa7b8'],KB=['ABCDEFGHIJ','KLMNOPQRST',"UVWXYZ-'.!",'0123456789'],KX=[['sp','Space'],['del','⌫'],['clr','Clear'],['ok','Done ✓']];
+let fe=null;
+function famApply(){fam=valid(fam);save();for(const k in sp)if(k[0]==='u')delete sp[k];chips();emit('family',null,{family:window.hhFamily()})}
+function famCard(){const k=fe.kb;
+  if(k){card(`<h2>${k.who===4?'Pet name':'Name'}</h2><div class="kbt">${esc(k.t)}<i></i></div><div class="kbd">${KB.map((row,r)=>[...row].map((ch,c)=>`<button class="kk${k.r===r&&k.c===c?' sel':''}" data-q="${r},${c}">${esc(ch)}</button>`).join('')).join('')}</div><div class="kbx">${KX.map((x,c)=>`<button class="kk${k.r===4&&k.c===c?' sel':''}" data-q="4,${c}">${x[1]}</button>`).join('')}</div><div class="hint">▲ ▼ ◀ ▶ move · OK type</div><button class="go" id="goBtn" hidden>Done</button>`,'gear',()=>kbHit(4,3));$('card').classList.add('kbw');return cardZoom()}
+  const b=(r,c,h,x)=>`<button class="fb${x||''}${fe.r===r&&fe.c===c?' sel':''}" data-f="${r},${c}">${h}</button>`;
+  card(`<h2>Make it yours</h2><div class="fed">${fam.members.map((m,i)=>`<div class="frow">${b(i,0,'<span>✏️</span>'+esc(m.n),' fn')}${b(i,1,m.e)}${b(i,2,`<i style="background:${m.c}"></i>`)}</div>`).join('')}<div class="frow">${b(4,0,'<span>🐶</span>'+esc(fam.pet),' fn')}</div></div><button class="go${fe.r===5?' sel':''}" id="goBtn">Done</button><div class="hint">▲ ▼ ◀ ▶ move · OK change</div>`,'gear',()=>{fe=null;resume()});if(fe.r!==5&&document.activeElement)document.activeElement.blur()}
+function famHit(r,c){fe.r=r;fe.c=c;if(c===0)fe.kb={who:r,t:r===4?fam.pet:fam.members[r].n,r:0,c:0};else{const m=fam.members[r];if(c===1)m.e=FACES[(FACES.indexOf(m.e)+1)%FACES.length];else m.c=PAL[(PAL.indexOf(m.c.toLowerCase())+1)%PAL.length];famApply()}famCard()}
+function kbType(ch){const k=fe.kb;if(!k||k.t.length>=10)return;const up=!k.t||/[ \-]$/.test(k.t);if(ch===' '&&(!k.t||k.t.endsWith(' ')))return;k.t+=up?ch.toUpperCase():ch.toLowerCase()}
+function kbHit(r,c){const k=fe.kb;k.r=r;k.c=c;if(r<4)kbType(KB[r][c]);else{const a=KX[c][0];if(a==='sp')kbType(' ');else if(a==='del')k.t=k.t.slice(0,-1);else if(a==='clr')k.t='';else{const t=k.t.trim();if(t){if(k.who===4)fam.pet=t;else fam.members[k.who].n=t;famApply()}fe.kb=null}}famCard()}
+function famKey(key){const k=fe.kb;if(k){if(key==='Enter')return kbHit(k.r,k.c);const d=key==='ArrowDown'?1:key==='ArrowUp'?-1:0,nr=clamp(k.r+d,0,4);if(nr!==k.r){k.c=nr===4?Math.min(3,Math.floor(k.c/2.5)):k.r===4?Math.round(k.c*2.5+1):k.c;k.r=nr}else if(!d){const n=k.r===4?4:10;k.c=(k.c+(key==='ArrowRight'?1:n-1))%n}return famCard()}
+  if(key==='Enter'){if(fe.r===5)return $('goBtn').click();return famHit(fe.r,fe.c)}
+  if(key==='ArrowUp'||key==='ArrowDown'){fe.r=clamp(fe.r+(key==='ArrowDown'?1:-1),0,5);if(fe.r>3)fe.c=0}else if(fe.r<4)fe.c=clamp(fe.c+(key==='ArrowRight'?1:-1),0,2);famCard()}
+$('card').addEventListener('click',e=>{if(!fe||cur!=='gear')return;const f=e.target.closest('[data-f]'),q=e.target.closest('[data-q]');if(f){const [r,c]=f.dataset.f.split(',').map(Number);famHit(r,c)}else if(q){const [r,c]=q.dataset.q.split(',').map(Number);kbHit(r,c)}});
+// phone controllers: read the family, or change one member (0-3) or 'pet' with {name, face, color}
+window.hhFamily=()=>({members:fam.members.map(m=>({name:m.n,face:m.e,color:m.c})),pet:fam.pet,faces:FACES.slice(),colors:PAL.slice()});
+window.hhSetMember=(i,o)=>{o=o||{};if(i==='pet'){if(okS(o.name))fam.pet=o.name}else{const m=fam.members[+i];if(!m)return null;if(okS(o.name))m.n=o.name;if(o.face)m.e=o.face;if(o.color)m.c=o.color}famApply();if(fe&&cur==='gear'&&!fe.kb)famCard();return window.hhFamily()};
+function gear(){if(cur==='gear')return;for(const S of G)S.fire=false;if(tv&&!touch){fe={r:0,c:0,kb:null};return famCard()}fe=null;
   card(`<h2>Make it yours</h2><div class="cust">${fam.members.map((m,i)=>`<label><select data-e="${i}" aria-label="Face">${FACES.map(f=>`<option${f===m.e?' selected':''}>${f}</option>`).join('')}</select><input type="color" value="${m.c}" data-c="${i}" aria-label="Color"><input type="text" value="${esc(m.n)}" data-n="${i}" maxlength="10" aria-label="Name"></label>`).join('')}<label>Pet champion <input type="text" id="petIn" value="${esc(fam.pet)}" maxlength="10"></label></div><button class="go" id="goBtn">Save</button>`,'gear',()=>{
     const q=a=>document.querySelectorAll(`[data-${a}]`);q('c').forEach(x=>fam.members[x.dataset.c].c=x.value);q('e').forEach(x=>fam.members[x.dataset.e].e=x.value);q('n').forEach(x=>fam.members[x.dataset.n].n=x.value.trim()||'Player');
     fam.pet=$('petIn').value.trim()||def.pet;fam=valid(fam);save();for(const k in sp)if(k[0]==='u')delete sp[k];chips();resume()})}
@@ -757,6 +779,7 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,3),h=held[i],S=tv?
     else if(cur==='shop')shopKey(tv?G[i]:G[0],k);
     else if(cur==='pause'){const r=prow(),n=r.length+PA.length;if(k==='ArrowUp'||k==='ArrowDown'){mrow=(mrow+(k==='ArrowDown'?1:n-1))%n;pauseCard(pwho,1)}
       else if(k==='Enter'){if(mrow>=r.length)alt(PA[mrow-r.length][0])}else if(mrow<r.length)change(r[mrow].k,k==='ArrowRight'?1:-1);else{mrow=clamp(mrow+(k==='ArrowRight'?1:-1),r.length,n-1);pauseCard(pwho,1)}}
+    else if(cur==='gear'&&fe)famKey(k);
     else if(cur==='confirm'){if(k==='Enter')alt(csel?cq.a:'keep');else{csel=csel?0:1;confirmCard(1)}}
     else if(k==='Enter'){const g=$('over').querySelector('.go');if(g)g.click()}
     return}
@@ -789,6 +812,7 @@ const KP=k=>{const multi=tv&&G.length>1,p=multi?2:1;
   if(k==='ArrowUp'&&!tv)return null;if(k.startsWith('Arrow')||k==='Enter')return[1,k];return null};
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,tag=e.target.tagName,open=!$('over').hidden;
   if(tag==='SELECT'||(tag==='INPUT'&&(open||e.target.type==='text'))||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(open&&cur==='gear'&&fe&&fe.kb){if(e.key.length===1&&/[\w \-'.!]/.test(e.key)){kbType(e.key);e.preventDefault();return famCard()}if(k==='Backspace'){fe.kb.t=fe.kb.t.slice(0,-1);e.preventDefault();return famCard()}}
   if(k==='Escape'){if(open){if(cur==='board')resume();else if(cur==='pause'||cur==='confirm')back();else if(cur==='shop')pauseCard(0)}else if(!demo&&!over)pauseCard(0);return}
   const m=open&&k==='ArrowUp'?[1,k]:KP(k);if(!m)return;e.preventDefault();if(e.repeat)return;
   if(!remote&&!touch&&location.hash!=='#tv')kbd=true;if(!open&&!tv&&!demo)kbFire=true;
