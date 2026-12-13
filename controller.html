@@ -76,6 +76,7 @@ body:has(.sheet:not([hidden])) .top{visibility:hidden}
 .tiles{grid-template-columns:repeat(3,1fr)}.t{grid-template-columns:auto 1fr}.t em{grid-column:1/-1}}
 @media(orientation:landscape) and (max-height:520px){body{gap:8px;padding-top:calc(6px + env(safe-area-inset-top))}.top button{min-height:calc(50*var(--u))}.face{width:calc(40*var(--u));height:calc(40*var(--u));font-size:calc(24*var(--u))}.list{gap:calc(6*var(--u))}.list h2{font-size:calc(26*var(--u))}.money{font-size:calc(26*var(--u))}.big{min-height:calc(58*var(--u))}#fam{grid-template-columns:repeat(6,1fr)}#pick .row{width:100%}#fam button{min-height:calc(104*var(--u));font-size:calc(22*var(--u))}.sheet{gap:calc(8*var(--u))}}
 #tag{background:#2f2049;border-radius:calc(20*var(--u));padding:calc(3*var(--u)) calc(16*var(--u));display:flex;align-items:center;gap:10px;font-size:calc(24*var(--u));white-space:nowrap}#tag i{font-size:calc(38*var(--u));line-height:1.1}#pick{gap:calc(8*var(--u));padding:12px}#pick .row button{padding:5px 4px}
+#bye{z-index:7}#bye i{font-size:calc(110*var(--u));line-height:1.1}
 #find{gap:calc(16*var(--u))}#code{display:flex;gap:calc(10*var(--u))}#code b{width:calc(74*var(--u));height:calc(96*var(--u));border-radius:calc(16*var(--u));background:#fff;color:#170d29;font-size:calc(84*var(--u));font-weight:800;line-height:calc(106*var(--u))}#code b.at{box-shadow:0 0 0 5px #ffc83d}
 #keys{display:grid;grid-template-columns:repeat(3,calc(104*var(--u)));gap:calc(10*var(--u))}#keys button{height:calc(68*var(--u));border-radius:calc(18*var(--u));background:#2f2049;font-size:calc(40*var(--u));font-weight:800}#keys .back{background:#5b3fa0}
 .plain{background:#2f2049;min-height:calc(60*var(--u));border-radius:calc(22*var(--u));padding:4px 22px;font-size:calc(24*var(--u))}
@@ -92,6 +93,7 @@ body:has(.sheet:not([hidden])) .top{visibility:hidden}
 <div><h3>Your color</h3><div class="chips" id="colors"></div></div><div><h3>Your pattern: <b id="pat"></b></h3><div class="chips" id="patterns"></div></div></div>
 <div class="half"><div><h3>Your face</h3><div class="chips" id="faces"></div></div><label id="dogrow">🐶<input id="dog" maxlength="10" aria-label="Dog's name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label><div class="two"><button id="swap">Switch player</button><button class="big" id="done">Done</button></div><button class="plain" id="leave" hidden>Stop being a controller</button></div></div>
 <div class="sheet" id="lost"><h2>Connecting…</h2><p>Keep House Horde open on the TV, and stay on the same Wi-Fi.</p></div>
+<div class="sheet" id="bye" hidden><i>🏁</i><h2>Game over</h2><p>A new game is starting on the TV.</p><button class="big">Tap to rejoin</button></div>
 <div class="sheet" id="find" hidden><div class="left"><h2 id="fh"></h2><div id="code"></div><p id="fp"></p></div><div class="right"><div id="keys"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="back" aria-label="Back to the start">‹</button><button>0</button><button class="back" aria-label="Delete">⌫</button></div><button class="big" id="again">Try again</button><button class="plain" id="other">Use a new code</button><button class="plain" id="here">Play on this device</button></div></div>
 <script>
 const app=location.protocol==='https:',$=i=>document.getElementById(i),store=(k,v)=>{k=app?'hh-c-'+k:k;try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
@@ -99,10 +101,14 @@ let id=store('id');if(!id){id=Array.from(crypto.getRandomValues(new Uint8Array(8
 let ws=null,st=null,lane=+store('lane')||0,heard=0,retry=0,x=0,n=0,sent={},asked=false,out=false,drawn='',shopping=false;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),hex=c=>/^#[0-9a-f]{3,8}$/i.test(c)?c:'#777';
 const send=t=>{if(ws&&ws.readyState===1){ws.send(t);return true}};
-function connect(){clearTimeout(retry);if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close()}
+// After "New game" nothing reconnects by itself, not even after a reload, until someone taps.
+let bye=false;try{bye=sessionStorage.getItem('hh-bye')==='1'}catch(e){}
+function over(on){bye=on;try{on?sessionStorage.setItem('hh-bye','1'):sessionStorage.removeItem('hh-bye')}catch(e){}$('bye').hidden=!on;if(!on)return;clearTimeout(retry);drop();if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close();ws=null}
+  st=null;lane=0;store('lane',0);asked=out=shopping=false;drawn=was='';document.body.classList.remove('me');for(const i of['pick','mine','find','lost'])$(i).hidden=true;buzz([60,60,60])}
+function connect(){clearTimeout(retry);if(bye)return over(true);if(ws){ws.onclose=ws.onmessage=ws.onopen=null;ws.close()}
   if(app&&!words())return find();const w=ws=app?hhDial(words(),id,saved):new WebSocket('ws://'+location.host+'/ws');if(app)find();heard=Date.now();
   w.onopen=()=>{heard=Date.now();w.send('J '+id);w.send('D '+device);if(app){tries=0;find()}};
-  w.onmessage=e=>{heard=Date.now();const d=e.data;if(d[0]==='{'){st=JSON.parse(d);show()}else if(d[0]==='H')ouch(+d.slice(2)||1);else if(d[0]==='Q'&&sent[d]){const s=sent[d];delete sent[d];send('R '+Math.round(performance.now()-s[0])+' '+(s[1]&&finger!==null?1:0))}};
+  w.onmessage=e=>{heard=Date.now();const d=e.data;if(d[0]==='{'){st=JSON.parse(d);show()}else if(d==='G')over(true);else if(d[0]==='H')ouch(+d.slice(2)||1);else if(d[0]==='Q'&&sent[d]){const s=sent[d];delete sent[d];send('R '+Math.round(performance.now()-s[0])+' '+(s[1]&&finger!==null?1:0))}};
   w.onclose=()=>{drop();if(app)return missed();$('lost').hidden=false;retry=setTimeout(connect,700)}}
 // Finding the TV from the installed app: by the four digits on its screen, and after that by what it gave this phone.
 let code='',tries=0,tv=null,quit=false;try{tv=JSON.parse(store('tv'))}catch(e){}
@@ -117,13 +123,13 @@ let typing=false;
 function digit(d){if(d==='⌫')code=code.slice(0,-1);else if(d==='‹'){if(tv){typing=false;code='';quit=false;tries=0;connect();return}location.href='start.html';return}else if(code.length<4)code+=d;quit=false;find();if(code.length===4){typing=false;tries=0;connect()}}
 $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)digit(b.textContent)});
 document.addEventListener('keydown',e=>{if(!$('find').hidden&&!$('keys').hidden&&(/^\d$/.test(e.key)||e.key==='Backspace'))digit(e.key==='Backspace'?'⌫':e.key)});
-$('again').onclick=()=>{quit=false;tries=0;connect()};$('leave').hidden=!app;$('leave').onclick=()=>{location.href='start.html'};$('here').onclick=()=>{location.href='index.html?play'};
+$('bye').onclick=()=>{over(false);wake();if(!app)$('lost').hidden=false;tries=0;quit=false;connect()};$('again').onclick=()=>{quit=false;tries=0;connect()};$('leave').hidden=!app;$('leave').onclick=()=>{location.href='start.html'};$('here').onclick=()=>{location.href='index.html?play'};
 $('other').onclick=()=>{clearTimeout(retry);if(ws){ws.onclose=null;ws.close();ws=null}typing=true;code='';find()};
 // what the TV calls this phone
 let device=/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'iPad':/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?(/Mobile/.test(navigator.userAgent)?'Android phone':'Android tablet'):'Computer';
 try{navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues(['model']).then(v=>{if(v.model){device=v.model;send('D '+device)}}).catch(()=>{})}catch(e){}
 // a phone that slept can hold a dead connection that still looks open, so ask, and start again without an answer
-setInterval(()=>{if(document.hidden||app&&(!ws||ws.readyState!==1))return;if(Date.now()-heard>4500)return connect();const q='Q '+(n=(n+1)%9999);sent={[q]:[performance.now(),finger!==null]};send(q)},1500);
+setInterval(()=>{if(document.hidden||bye||app&&(!ws||ws.readyState!==1))return;if(Date.now()-heard>4500)return connect();const q='Q '+(n=(n+1)%9999);sent={[q]:[performance.now(),finger!==null]};send(q)},1500);
 // a steady trickle during a round keeps the phone's Wi-Fi from napping, or the first move after a rest arrives late
 setInterval(()=>{if(!document.hidden&&st&&!st.menu)send('P 1')},120);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)drop();else{wake();if(app&&(quit||typing||!words()||ws&&ws.readyState===1&&Date.now()-heard<4000))return;connect()}});addEventListener('pageshow',e=>{if(e.persisted)connect()});
@@ -162,7 +168,7 @@ function card(c){const key=JSON.stringify({...c,left:0,lane});if($('left'))$('le
   if(c.shop){const s=c.shop.find(q=>q.lane===lane);
     if(s)h+=`<div class="money"><span>🪙 ${esc(s.coins)}</span><small>${esc(s.gain||'')}</small></div><div class="tiles">${s.items.map(t=>`<button class="t" data-c="${c.again?'pick':'shop'} ${+t.j} 1"${t.no?' disabled':''}><i>${esc(t.icon||'🐶')}</i><span><b>${esc(t.name)}</b><small>Level ${esc(t.level)}${t.bonus?' · '+esc(t.bonus):''}</small></span><em>${t.no||/^\D/.test(t.price)?'':'🪙 '}${esc(t.price)}</em></button>`).join('')}</div>`+(c.again?`<button class="big" data-c="pick 3 1">${esc(s.row||'Go again')}</button>`:c.go?'':`<button class="big" data-c="shop 3 1" style="background:${s.ready?'#1f9d58':'#ff5a5f'}">${s.ready?'✓ Ready':/\+/.test(s.row)?esc(s.row):"I'm ready"}</button>`);
     h+=go+`<p id="left">${soon(c)}</p>`}
-  else{if(c.note)h+=`<p>${esc(c.note)}</p>`;if(c.typing)h+='<p>Change names on the TV.</p>';if(c.names)h+='<button class="names">✏️ Change your player</button>';const rows=c.rows.filter(r=>!r.k.startsWith('who'));
+  else{if(c.note)h+=c.note.split('\n').map(l=>`<p>${esc(l)}</p>`).join('');if(c.typing)h+='<p>Change names on the TV.</p>';if(c.names)h+='<button class="names">✏️ Change your player</button>';const rows=c.rows.filter(r=>!r.k.startsWith('who'));
     h+=go+(rows.length?`<div class="rows">${rows.map(r=>`<div class="r"><button data-c="row ${esc(r.k)} -1" aria-label="${esc(r.label)} back">◀</button><span><small>${esc(r.label)}</small><b>${esc(r.value)}</b></span><button data-c="row ${esc(r.k)} 1" aria-label="${esc(r.label)} next">▶</button></div>`).join('')}</div>`:'');
     const alts=c.alts.filter(a=>a.a!=='gear'||st.faces);if(alts.length)h+=`<div class="alts">${alts.map(a=>a.a==='gear'?'<button class="names">✏️ You</button>':`<button class="${a.warn?'warn':''}" data-c="alt ${esc(a.a)} 1">${esc(a.text)}</button>`).join('')}</div>`}
   $('card').innerHTML=h;$('card').scrollTop=at}
