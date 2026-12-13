@@ -318,7 +318,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.25c';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.25d';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -615,7 +615,7 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
       a.x=clamp(a.x-push,-e(a),e(a));c.x=clamp(c.x+push,-e(c),e(c));const t=a.vx;a.vx=c.vx;c.vx=t;if((c.x-a.x)*(c.vx-a.vx)<0){a.vx*=-1;c.vx*=-1}}}
   // the base or boss sends out a stream that thickens with the level
   if(host&&b&&b.z<ZF&&!over&&(mode==='A'?!adv:S.stop)){
-    if(b.boss){b.z-=Math.min(14,6+level*.6)*dt;if(b.z<70&&!demo)S.home=0}
+    if(b.boss){b.z-=Math.min(14,6+level*.6)*dt;if(b.z<70){if(demo)dRe=1;else S.home=0}}
     if((b.t-=dt)<=0&&S.en.length<(teamOn?180:150)){b.t=Math.max(.38,.62-level*.02);const n=Math.max(1,Math.round(Math.min(10,3+Math.floor(level*.5)+(b.boss?1:0)+Math.floor(Math.random()*2))*DIFF[diff].en*TE()*(mode==='A'&&S.sec===0?.3+.7*Math.min(1,S.t/12):1)));
       for(let i=0;i<n;i++)foe(S,clamp(b.x+(Math.random()-.5)*1.5*RW,-RW+10,RW-10),b.z-30-Math.random()*20,Math.random()<Math.min(.5,.22+level*.04));
       if(level>1&&++S.spN%Math.max(5,12-level)===0)foe(S,clamp(b.x+(Math.random()<.5?-1:1)*(58+Math.random()*24),-RW+24,RW-24),b.z-70,0,1)}
@@ -662,6 +662,7 @@ const CARW=58;
 function spaceCars(){const L=G.filter(S=>!S.out).sort((a,b)=>a.lx-b.lx||a.i-b.i),n=L.length,lo=-lim,hi=lim;if(n<2)return;const room=(hi-lo)/(n-1),g=Math.min(CARW,room);
   for(let i=1;i<n;i++)if(L[i].lx<L[i-1].lx+g)L[i].lx=L[i-1].lx+g;if(L[n-1].lx>hi){L[n-1].lx=hi;for(let i=n-2;i>=0;i--)if(L[i].lx>L[i+1].lx-g)L[i].lx=L[i+1].lx-g}}
 function tick(dt){
+  if(dRe){dRe=0;if(demo){setup();fit()}return}
   const nm=S=>F(S.m).n;
   if(fin&&!demo){fin.t+=dt;const k=fin.t<.7?.1:1;for(const S of G)step(S,dt*k);if(!fin.boom&&fin.t>=.7){fin.boom=1;boom(fin.S)}
     if(fin.t>=2.2){const w=fin.S;fin=null;for(const T of teamOn?G:[w]){T.coins+=Math.round((15+5*level)*T.inc);wins[T.m]++}end('🏆',G.length>1&&!teamOn?nm(w)+' wins!':'Level '+level+' cleared',WD().be+' Toppled the '+WD().boss,`Play level ${level+1}`,()=>start(level+1))}return}
@@ -678,7 +679,7 @@ function rr(x,y,w,h,r){w=Math.max(0,w);r=Math.max(0,Math.min(r,w/2,h/2));ctx.beg
   if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);
   else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}}
 const text=(t,x,y,size,col,stroke)=>{ctx.font=`800 ${size}px "Baloo 2",sans-serif`;if(stroke){ctx.lineWidth=Math.max(3,size/5);ctx.strokeStyle=stroke;ctx.lineJoin='round';ctx.strokeText(t,x,y)}ctx.fillStyle=col;ctx.fillText(t,x,y)};
-const sc=z=>D/(D+z),X=(x,s)=>VW/2+x*K*s,Y=s=>yH+dY*s;
+const sc=z=>D/(D+Math.max(z,-D*.8)),X=(x,s)=>VW/2+x*K*s,Y=s=>yH+dY*s;
 function layer(key,w,h,res,fn){let c=sp[key];if(!c){c=sp[key]=document.createElement('canvas');c.width=Math.ceil(w*res);c.height=Math.ceil(h*res);const old=ctx;ctx=c.getContext('2d');ctx.scale(res,res);ctx.textAlign='center';fn();ctx=old}return c}
 const quad=(x1,x2,z1,z2)=>{const a=sc(z1),b=sc(z2);ctx.beginPath();ctx.moveTo(X(x1,a),Y(a));ctx.lineTo(X(x2,a),Y(a));ctx.lineTo(X(x2,b),Y(b));ctx.lineTo(X(x1,b),Y(b));ctx.fill()};
 // the hallway itself never changes, so it is painted once per layout
@@ -885,7 +886,10 @@ function pace(raw,t){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;c
   if(fps<(rs>.8?45:40)&&rs>.65){rs-=.12;if(t-raised<8000)rsMax=rs;good=0;fit()}
   else if(fps<34&&rs<=.65){if(++lowN>=2){slow=true;lowN=0;if(t-tried<20000)lockLen*=2;lock=t+lockLen}}
   else if(fps>57&&rs<rsMax&&++good>=5){rs=Math.min(rsMax,rs+.12);raised=t;good=0;fit()}}
-function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){tick(dt);pace(raw,t)}audioTick(Math.min(.1,raw));if(!slow||(odd^=1)){const t0=performance.now();draw();dms=dms*.9+(performance.now()-t0)*.1}if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
+// The next frame is always scheduled first, and each part is guarded, so one bad frame can never stop the game.
+let dRe=0,errN=0;const oops=e=>{if(errN++<5)console.error(e);window.hhTelemetry&&(hhTelemetry.err=(hhTelemetry.err|0)+1)};
+for(const k of['ellipse','arc']){const P=CanvasRenderingContext2D.prototype,f=P[k];P[k]=function(...a){if(!(a[2]>0))a[2]=0;if(k==='ellipse'&&!(a[3]>0))a[3]=0;return f.apply(this,a)}}
+function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){try{tick(dt);pace(raw,t)}catch(e){oops(e)}}try{audioTick(Math.min(.1,raw))}catch(e){oops(e)}if(!slow||(odd^=1)){const t0=performance.now();try{draw()}catch(e){oops(e)}dms=dms*.9+(performance.now()-t0)*.1}if((hudT+=dt)>.12){hudT=0;try{hud()}catch(e){oops(e)}}}
 const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
 // TV cards are laid out for a 540-line screen and scaled up to the real one; a card that would not fit is scaled back until it does
 // every card fits its screen without scrolling: TV cards are scaled up for the couch, and any card that would not fit

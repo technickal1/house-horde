@@ -271,7 +271,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=0,dY=400,views=[];
 const ko=[0,0,0,0,0],wins=[0,0,0,0,0];
 // A lane can be handed to a built-in player called Claude, as in the main game: localStorage 'hh-bot' = lane number (or ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-9';
+const BOT={n:'Claude',c:'#d97757',e:'🤖'},F=i=>i===4?BOT:fam.members[i],VER='clone-10';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};const tries={};let fpsS=[];
 const held=[0,1,2,3].map(()=>({l:0,r:0,up:0}));
@@ -540,7 +540,7 @@ function rr(x,y,w,h,r){w=Math.max(0,w);r=Math.max(0,Math.min(r,w/2,h/2));ctx.beg
 const text=(t,x,y,size,col,stroke)=>{ctx.font=`800 ${size}px "Baloo 2",sans-serif`;if(stroke){ctx.lineWidth=Math.max(3,size/5);ctx.strokeStyle=stroke;ctx.lineJoin='round';ctx.strokeText(t,x,y)}ctx.fillStyle=col;ctx.fillText(t,x,y)};
 // HUD scale: on the TV (about 1280x720 CSS px) sized for the couch, as in the main game
 const UI=()=>tv&&!touch?Math.max(.8,Math.min(VW/250,VH/200,FH/360)):Math.max(.8,Math.min(1.25,VH/420));
-const sc=z=>D/(D+z),X=(x,s)=>VW/2+x*K*s,Y=s=>yH+dY*s;
+const sc=z=>D/(D+Math.max(z,-D*.8)),X=(x,s)=>VW/2+x*K*s,Y=s=>yH+dY*s;
 function layer(key,w,h,res,fn,opaque){let c=sp[key];if(!c){c=sp[key]=document.createElement('canvas');c.width=Math.ceil(w*res);c.height=Math.ceil(h*res);const old=ctx;ctx=c.getContext('2d',opaque?{alpha:false}:undefined);ctx.scale(res,res);ctx.textAlign='center';fn();ctx=old}return c}
 const quad=(x1,x2,z1,z2)=>{const a=sc(z1),b=sc(z2);ctx.beginPath();ctx.moveTo(X(x1,a),Y(a));ctx.lineTo(X(x2,a),Y(a));ctx.lineTo(X(x2,b),Y(b));ctx.lineTo(X(x1,b),Y(b));ctx.fill()};
 const poly=(pts,h)=>{ctx.beginPath();pts.forEach(([x,z,y],i)=>{const s=sc(z),px=X(x,s),py=Y(s)-(y||0)*K*s;i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.closePath();ctx.fill()};
@@ -701,7 +701,10 @@ let hudT=0;
 let fAcc=0,fN=0,low=0,slow=false,odd=0;
 function pace(raw){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;const fps=fN/fAcc;fAcc=fN=0;if(fpsS.length<300)fpsS.push(fps);hhTelemetry.fps=Math.round(fps);hhTelemetry.scale=DPR();hhTelemetry.half=slow;
   if(fps<45&&!slow){if(++low>=2){low=0;if(DPR()>1){dprCap=1;fit()}else slow=true}}else low=0}
-function loop(t){const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){tick(dt);if(!demo)pace(raw)}audioTick(Math.min(.1,raw));if(!slow||(odd^=1))draw();if((hudT+=dt)>.12){hudT=0;hud()}requestAnimationFrame(loop)}
+// The next frame is always scheduled first, and each part is guarded, so one bad frame can never stop the game.
+let errN=0;const oops=e=>{if(errN++<5)console.error(e)};
+for(const k of['ellipse','arc']){const P=CanvasRenderingContext2D.prototype,f=P[k];P[k]=function(...a){if(!(a[2]>0))a[2]=0;if(k==='ellipse'&&!(a[3]>0))a[3]=0;return f.apply(this,a)}}
+function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){try{tick(dt);if(!demo)pace(raw)}catch(e){oops(e)}}try{audioTick(Math.min(.1,raw))}catch(e){oops(e)}if(!slow||(odd^=1)){try{draw()}catch(e){oops(e)}}if((hudT+=dt)>.12){hudT=0;try{hud()}catch(e){oops(e)}}}
 const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
 const cardZoom=()=>{let z=tv&&!touch?Math.max(.6,FH/540):1;const c=$('card'),put=()=>{c.style.zoom=z===1?'':z;c.style.setProperty('--fh',field.clientHeight/z+'px')};put();if(z!==1&&!$('over').hidden){const h=c.getBoundingClientRect().height,av=FH*.9-2;if(h>av){z*=av/h;put()}}};
 function card(html,k,fn){$('card').classList.remove('wide','slide','vert');$('card').innerHTML=html;$('over').hidden=false;cardZoom();cur=k;$('goBtn').onclick=fn;goFocus()}
