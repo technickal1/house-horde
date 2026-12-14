@@ -73,7 +73,7 @@ td.v span{position:relative}
 .sheet canvas{width:100%;height:auto;display:block}
 .note{font-size:14px;color:var(--soft)}
 .bars{display:grid;gap:6px;max-width:900px}
-.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
+.bar{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:10px;align-items:center;font-size:15px}
 .bar div{background:#ffffff14;border-radius:8px;height:30px;position:relative}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--soft);border-radius:8px}
 .bar.hot i{background:var(--acc)}
@@ -127,15 +127,15 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 
 <section class="band perf" id="tv"><div class="wrap">
 <h2>What the Chromecast can handle</h2>
-<p class="verdict">Measured on the family room TV: <em>paper</em> is the fastest live look. About 27 fps with 300 enemies at the TV’s default sharpness, and about 47 fps when the 3D is drawn at 960×540 with menus and text kept sharp on top.</p>
+<p class="verdict">Measured on the family room TV: the <em>paper</em> look with the flat paper hallway holds a steady 60 fps with 500 enemies, a firing cannon car and a charging helper, at both 960×540 and the sharper 1440×810.</p>
 <div class="cards">
 <div class="card pick"><span class="tag">The direction</span><h3>Paper cut-outs</h3><p>Flat drawings with ink outlines and exact colours, no lighting at all, moving as thin cards through the 3D hallway. About 100 triangles each. The hallway is drawn flat too, which is both the look and the speed.</p></div>
 <div class="card"><span class="tag">Safe fallback</span><h3>Baked sprite sheets</h3><p>Held 27 to 29 fps on the TV at every crowd size, because the cost barely grows with the crowd. Useful later for anything that can’t stay a card.</p></div>
 <div class="card"><span class="tag">Dropped</span><h3>Flat and detailed 3D</h3><p>Lit 3D looked washed out on the TV and ran slower: flat 15 to 24 fps, detailed only 6 to 14. Removing textures alone didn’t help at all on the Chromecast.</p></div>
 </div>
-<h3>Chromecast fps with 300 enemies</h3>
+<h3>Chromecast fps with 300 enemies (60 is the cap)</h3>
 <div class="bars" id="mbars"></div>
-<p class="note" style="max-width:none;margin:8px 0 20px">Family room TV (Mali-G31 GPU), soft blob shadows, test scene with no gates or players. The real game draws more, so expect lower. Open this page with #tvpaper at the end of its address for the short paper-only TV test, or #tvtest for every look.</p>
+<p class="note" style="max-width:none;margin:8px 0 20px">Family room TV (Mali-G31 GPU), soft blob shadows. The flat paper hallway is what made the jump: the lit walls and floor were most of the cost. Not tested yet: six cars, gates and full 1920×1080. Open this page with #tvpaper at the end of its address for the short paper-only TV test, or #tvtest for every look.</p>
 <div class="bench">
 <div>
 <h3>Crowd test on this device</h3>
@@ -566,7 +566,7 @@ $('#runb').addEventListener('click',async e=>{if(bench)return;bench=true;const b
   $('#bstat').textContent='Done. Most enemies at 50+ fps here: '+best.map(([n,c])=>`${n.toLowerCase()} ${c?c:'under 100'}`).join(', ')+'.';
   window.hhBench=res;bench=false;btn.disabled=false});
 
-$('#mbars').innerHTML=[['Paper at 960×540',47,1],['Paper at 1440×810',27,1],['Baked sprites',28],['Flat 3D',18],['3D, no texture',8],['Detailed 3D',8]].map(([n,v,h])=>`<div class="bar${h?' hot':''}"><span>${n}</span><div><i style="width:${v/60*100}%"></i><b>${v} fps</b></div></div>`).join('');
+$('#mbars').innerHTML=[['Paper + flat hallway, 1440×810',60,1],['Paper + flat hallway, 960×540',60,1],['Paper, lit hallway, 1440×810',27],['Baked sprites, lit hallway',28],['Flat 3D',18],['3D, no texture',8],['Detailed 3D',8]].map(([n,v,h])=>`<div class="bar${h?' hot':''}"><span>${n}</span><div><i style="width:${v/60*100}%"></i><b>${v} fps</b></div></div>`).join('');
 buildRoom();setBoss();makeCars();applyShadows();gfit();requestAnimationFrame(loop);
 seg('#gplay',d=>{players=+d.p;makeCars()});
 // ---------- TV test: open the page with #tvtest and it runs every look at a few crowd sizes, rooms rotating, logging HHBENCH lines ----------
