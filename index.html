@@ -328,7 +328,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.30';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.31';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -752,19 +752,19 @@ const gateLayer=(w,st,lab)=>layer('gate'+lab+w+st,w+12,44,2,()=>{const bad=lab[0
 const gKind=op=>op[0]==='-'?'bad':op[0]==='/'?'half':op[0]==='+'?'plus':+op.slice(1)>5?'gold':+op.slice(1)>2?'big':'mul',GINK='#1b1230',
   GCOL={bad:['#ff6b76','#c81e33'],half:['#6cc0ff','#1d5fc4'],gold:['#ffd75e','#c77a0a'],big:['#b98cff','#6a35d6'],mul:['#3fe0c0','#0f9c84'],plus:['#3fe0c0','#0f9c84']},// on a tipped mat a division sign looks just like a plus, so halving is written 1/2
   gLab=o=>o.t==='/'?'1/'+o.n:(o.t==='-'?'-'+o.left:o.op).replace('-','\u2212').replace('x','\u00d7');
-// a soap bubble as wide as the gate it stands for, so a wide one is an oval
-const bubH=w=>clamp(w*.8,42,52*clamp(RW/140,1,1.4));
-const bubLayer=(w,kd,hit)=>layer('gateB'+kd+w+(hit?'h':''),w+8,bubH(w)+8,4,()=>{const [c1,c2]=GCOL[kd],h=bubH(w),cx=w/2+4,cy=h/2+4,el=(a,b)=>{ctx.beginPath();ctx.ellipse(cx,cy,a,b,0,0,7)};
+// a soap bubble is always a true circle. A wide gate is a row of them side by side, so what you see is still what you hit
+const bubMax=()=>50*clamp(RW/140,1,1.3);
+const bubLayer=(w,kd,hit)=>layer('gateB'+kd+w+(hit?'h':''),w+8,w+8,4,()=>{const [c1,c2]=GCOL[kd],h=w,cx=w/2+4,cy=h/2+4,el=(a,b)=>{ctx.beginPath();ctx.ellipse(cx,cy,a,b,0,0,7)};
   ctx.save();ctx.translate(cx,cy);ctx.scale(w/h,1);const g=ctx.createRadialGradient(-h*.1,-h*.12,h*.06,0,0,h/2);g.addColorStop(0,hit?'#ffffff99':'#ffffff22');g.addColorStop(.68,c1+(hit?'99':'44'));g.addColorStop(1,c1+'dd');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,h/2,0,7);ctx.fill();ctx.restore();
   ctx.save();el(w/2,h/2);ctx.clip();
   if(kd==='bad'){ctx.fillStyle=c2+'77';for(const [a,b,q] of [[-.33,.2,.07],[.3,-.26,.055],[.2,.32,.08],[-.28,-.28,.045],[.4,.1,.04]]){ctx.beginPath();ctx.arc(cx+a*w,cy+b*h,q*h,0,7);ctx.fill()}}
   if(kd==='half'){ctx.fillStyle=c2+'66';ctx.fillRect(cx,0,w,h+8)}ctx.restore();
   ctx.lineWidth=2.4;ctx.strokeStyle=GINK;el(w/2,h/2);ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle=c1;el(w/2-2.1,h/2-2.1);ctx.stroke();
   ctx.lineCap='round';ctx.lineWidth=3;ctx.strokeStyle='#ffffffe0';ctx.beginPath();ctx.ellipse(cx,cy,w*.38,h*.38,0,3.5,4.4);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx-w*.385,cy-h*.06,1.7,0,7);ctx.fill()});
-function drawBubble(S,o,x,y,k){const w=Math.round(o.w0),q=o.w/o.w0,h=bubH(w)*Math.max(.7,q),on=!calm.matches,ph=S.t*3+w,wb=on?Math.sin(ph)*.03:0,pu=o.fl>0?1+o.fl*.9:1,bw=(o.w+8)*k*pu*(1+wb),bh=(h+8)*k*pu*(1-wb),cy=y-(h/2+3+(on?Math.sin(ph*.55)*1.5:0))*k;
-  ctx.fillStyle='#00000028';ctx.beginPath();ctx.ellipse(x+3*k,y,o.w*.36*k,4.5*k,0,0,7);ctx.fill();
-  ctx.drawImage(bubLayer(w,gKind(o.op),o.fl>0),x-bw/2,cy-bh/2,bw,bh);
-  const lb=gLab(o),f=Math.min(28,o.w*.86/(lb.length*.58));stext(lb,x,cy,f*k*pu,'#fff',GINK,0,1);gateBar(o,x,cy+h*.33*k,o.w*.5*k,k)}
+function drawBubble(S,o,x,y,k){const m=bubMax(),n=Math.max(1,Math.round(o.w0/m)),q=o.w/o.w0,d0=Math.round(Math.min(o.w0/n,m*1.2)),d=d0*q,on=!calm.matches,hit=o.fl>0,pu=hit?1+o.fl*.9:1,im=bubLayer(d0,gKind(o.op),hit),lb=gLab(o),f=Math.min(d*.52,d*.9/(lb.length*.56))*k*pu,z=(d0+8)*q*k*pu;
+  for(let i=0;i<n;i++){const t=S.t*1.7+i*2.1+o.w0,up=on?Math.sin(t)*3:0,cx=x+((i-(n-1)/2)*o.w/n+(on?Math.sin(t*.6+1)*1.2:0))*k,cy=y-(d/2+8+up)*k,sh=1-up*.03;
+    ctx.fillStyle='#00000030';ctx.beginPath();ctx.ellipse(cx+2*k,y,d*.32*sh*k,4*sh*k,0,0,7);ctx.fill();
+    ctx.drawImage(im,cx-z/2,cy-z/2,z,z);stext(lb,cx,cy,f,'#fff',GINK,0,1);gateBar(o,cx,cy+d*.31*k,d*.5*k,k)}}
 // what is left of a gate that wears out, or the time until a switching one flips
 function gateBar(o,x,y,w,k){if(!o.full&&!o.sw)return;const f=o.full?o.left/o.full:Math.max(0,o.swt/(o.si?o.swP*.7:o.swP*1.2));ctx.fillStyle='#1b1230a0';ctx.fillRect(x-w/2-k,y-k,w+2*k,5*k);ctx.fillStyle=o.full?'#fff':o.si?'#b8ffe9':'#ffb3ba';ctx.fillRect(x-w/2,y,w*f,3*k)}
 // a mat lies flat on the floor, MD deep on each side of the line where runners are counted. It is painted in perspective for the middle of
