@@ -568,7 +568,7 @@ const GROWS=[
 let gstyle='gates';let matFringe=false;
 const shade=(h,k)=>{const n=parseInt(h.slice(1),16),f=v=>Math.round(k>0?v+(255-v)*k:v*(1+k)).toString(16).padStart(2,'0');return'#'+f(n>>16)+f(n>>8&255)+f(n&255)};
 const GSTY={
-  mix:{name:'One per room',desc:'Your mix to try in play: soap bubbles in the Laundry Room, rugs and mats in the Kitchen, today\u2019s gates in the Toy Room. Switch rooms to see each.'},
+  mix:{name:'One per room',desc:'Your mix to try in play: soap bubbles in the Laundry Room, rugs and mats in the Kitchen, today\u2019s gates in the Toy Room, and a bunch of bonus balloons drifting through every room. The \u00d7 and + things never wear out; only the balloons get used up (and the \u2212 traps break when they\u2019ve caught enough).'},
   gates:{name:'Today’s gates',desc:'What the game has now: see-through panels between two posts. Kept here to compare.'},
   bubbles:{name:'Soap bubbles',desc:'Giant soap bubbles drift across the lane. A shot that flies through a ×3 bubble comes out as three. The murky purple one pops shots instead (−5). Nothing stands on the floor, and they bob and wobble so the lane feels alive.'},
   rugs:{name:'Rugs and mats',desc:'Rugs lying flat on the floor with the number woven in. Plain edges or a soft fringe, your pick. Anything that crosses a ×3 rug comes out three times over; the red sticky mat holds shots back (−5) and tears when it has caught enough. Reads from the couch because it’s big and flat.'},
@@ -618,7 +618,8 @@ function makeGates(){for(const g of GATES){gsc.remove(g.m);drop(g.m);(g.tx||[]).
         if(it.clk>=per){it.clk-=per;it.k+=it.dir;it.x+=it.dir*S;if(Math.abs(it.x+it.dir*S)>3.2)it.dir*=-1}
         const kk=it.k+(e>0?it.dir*e:0);it.cx=it.x+(e>0?it.dir*S*e:0);m.rotation.z=-kk*PI/2;m.position.y=S/2+Math.abs(Math.sin(e*PI))*S*.2;G.position.set(it.cx,0,z);
         const top=DIEA[(((-Math.round(kk))%4)+4)%4];if(top!==it.n){it.n=top;lab.material.map=lt[top-2];lab.material.needsUpdate=true}lab.position.x=0;const p=1+it.pop*.1;G.scale.setScalar(p)}})}
-  if(st==='balloons')for(const[n,col,z,x0,cnt,sl,ph]of[[3,'#ff5a6e',-6,-1.6,5,1,0],[5,'#ffc23d',-14,1.8,3,1.5,PI]]){const tx=balloonTex('+'+n,col),bunch=[];
+  // balloons are the bonus: the only thing that gets used up. In the per-room mix, one bunch drifts through every room.
+  if(st==='balloons'||gstyle==='mix')for(const[n,col,z,x0,cnt,sl,ph]of(st==='balloons'?[[3,'#ff5a6e',-6,-1.6,5,1,0],[5,'#ffc23d',-14,1.8,3,1.5,PI]]:[[3,'#ff5a6e',-9.2,0,4,2.3,0]])){const tx=balloonTex('+'+n,col),bunch=[];
     for(let b=0;b<cnt;b++){const dx=(b-(cnt-1)/2)*.78,m=card3(tx,.9,1.8,{transparent:false,alphaTest:.5}),hy=1.5+(b%2)*.4;
       const it=thing(m,{z:z+(b%2)*.12,hw:.4,op:'+',n,full:1,tx:b?[]:[tx],dx,hy,bunch,
         upd(t,dt){if(!it.on&&!bunch.some(q=>q.on)){bunch.wait=(bunch.wait||0)+dt;if(bunch.wait>2.5){bunch.wait=0;for(const q of bunch){q.on=true;q.left=1;q.rise=0}}}
