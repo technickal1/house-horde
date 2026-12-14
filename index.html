@@ -82,6 +82,15 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .shop.n4{gap:5px;margin-bottom:5px}.shop.n4 .scol{gap:3px;padding:4px}.shop.n4 .ttab{font-size:12px;padding-top:1px;padding-bottom:1px}.shop.n4 .tile{gap:3px;padding-bottom:3px;border-width:2px}.shop.n4 .pips i{height:5px}.shop.n4 .srow{min-height:22px;font-size:13px}.shop.n4 .tart strong{font-size:12px;bottom:0}.shop.n4 .tm .tart strong{font-size:13px;top:0}
 .tile:not([data-no]) .tbuy{animation:tp 1s ease-in-out infinite}@keyframes tp{50%{transform:scale(1.05);filter:brightness(1.25)}}@media(prefers-reduced-motion:reduce){.tile .tbuy{animation:none!important}}
 .upb{background:linear-gradient(#ffd75e,#ffb62e);color:#2a1b45;font-weight:800;font-size:17px;line-height:1;border-radius:9px;padding:6px 8px 5px;text-align:center;animation:tp 1s ease-in-out infinite}.shop.n3 .upb{font-size:14px}.shop.n4 .upb{font-size:12px;padding:3px 6px 2px}
+.wmap h2{margin:0}.wmap p{margin:2px 0 8px}.wbox{position:relative;width:100%;margin:0 auto 10px}.wmap.tall .wbox{width:min(100%,420px)}
+.wsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font-family:"Baloo 2",system-ui,sans-serif}.wsvg .wn{font-size:26px;font-weight:800;fill:#fff}.wsvg .wb{font-size:17px;font-weight:700;fill:#fff;opacity:.88}
+.wp{fill:none;stroke:#ffffff80;stroke-width:6;stroke-dasharray:1 13;stroke-linecap:round}.wp.wpd{stroke:#ffc23d;stroke-dasharray:none}
+.wt{font-size:26px;font-weight:800;text-anchor:middle;dominant-baseline:central;fill:#1b1230}.wl{font-size:20px;font-weight:800;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#1b1230;stroke-width:5px}
+.wnx circle{animation:wpu 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes wpu{50%{transform:scale(1.2)}}
+.wme{position:absolute;display:flex;transform:translate(-50%,-112%);transition:left 1.1s cubic-bezier(.45,0,.2,1),top 1.1s cubic-bezier(.45,0,.2,1);pointer-events:none;filter:drop-shadow(0 4px 5px #0009)}
+.wme .av{margin:0 -4px;box-shadow:0 0 0 3px #1b1230;animation:whop .5s ease-in-out infinite}.wme .av:nth-child(2n){animation-delay:.25s}@keyframes whop{50%{transform:translateY(-7px)}}
+.mapT{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;margin-left:6px;border-radius:50%;background:#0003;font-size:.85em;vertical-align:middle}.tv .wmap h2{font-size:34px}.tv .wmap p{font-size:20px}.tv .wme .av{width:40px;height:40px;font-size:26px}
+@media(prefers-reduced-motion:reduce){.wnx circle,.wme .av{animation:none}.wme{transition:none}}
 .card.slide{animation:cin .5s cubic-bezier(.2,.9,.3,1.15)}@keyframes cin{from{transform:translateY(70px) scale(.92);opacity:0}}@media(prefers-reduced-motion:reduce){.card.slide{animation:none}}
 .tv .card.wide{width:100%;max-width:none}.tv .card.wide h2{font-size:36px}.tv .res>span{font-size:50px}.tv .res small{font-size:19px}.tv .card.wide .hint{font-size:17px}
 .tv .shop{--art:clamp(70px,calc(var(--fh,540px)*.2),220px);--buy:26px}.tv .shop.n1{--art:clamp(70px,calc(var(--fh,540px)*.175),220px)}.tv .shead{font-size:22px}.tv .shead .gain{font-size:16px}.tv .shead .coin{font-size:22px}.tv .ttab{font-size:20px}.tv .ttab em{font-size:17px;min-width:30px}.tv .upb{font-size:21px}.tv .srow{font-size:19px;min-height:36px}.tv .pips i{height:10px}
@@ -319,7 +328,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.28';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.29';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -907,7 +916,38 @@ function end(...a){noPicks();sfx(G.some(S=>S.won)?'win':'lose');over=true;endArg
   // lanes nobody is playing spend their own coins: income first while it is behind, then whichever of the others is lower
   for(const S of G)if(S.auto){if(S.bot)spend(S);shop.rdy[S.i]=true}
   for(const S of G){if(!canBuy(S))shop.rdy[S.i]=true;shop.sel[S.i]=S.auto?3:firstBuy(S)}
-  keepProg();shopCard();emit('level-end',null,{level,won:G.some(S=>S.won),team:teamOn});for(const S of G)emit('shop-open',S,{state:pickState(S)});{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}shopClock(G.some(S=>!S.auto&&canBuy(S))?PICK_T:6)}
+  keepProg();emit('level-end',null,{level,won:G.some(S=>S.won),team:teamOn});
+  // a won level first shows the world map (the family hops to the next stop), then the shop; a lost level goes straight to the shop
+  const shopGo=()=>{mapGo=null;clearInterval(mapI);shopCard();for(const S of G)emit('shop-open',S,{state:pickState(S)});{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}shopClock(G.some(S=>!S.auto&&canBuy(S))?PICK_T:6)};
+  if(G.some(S=>S.won))worldMap(shopGo);else shopGo()}
+// ---- the world map between levels: three rooms of three stops each, like a world map in a platformer.
+// The family hops from the stop they just cleared to the next one; finishing a room walks them through its door into the next.
+// Wide screens put the rooms side by side; tall ones stack them, and the path snakes back and forth like a board game.
+let mapGo=null,mapI=0;
+const bossUrl=w=>{const c=mk('bm'+w,200,x=>[queenDraw,meatDraw,kingDraw][w](x,0,0));return c.u||(c.u=c.toDataURL())};
+function mapLay(tall){const R=[],N=[];for(let w=0;w<3;w++){const r=tall?{x:8,y:8+w*196,w:344,h:184}:{x:10+w*297,y:10,w:283,h:300};R.push(r);
+  for(let k=0;k<3;k++)N.push(tall?{x:r.x+52+(w===1?2-k:k)*110,y:r.y+116+(k===1?-12:0)}:{x:r.x+52+k*90,y:r.y+(k===1?192:232)})}return{R,N,W:tall?360:900,H:tall?596:320}}
+function mapSvg(L,done,night){const{R,N,W,H}=L,cl=(done-1)%9+1,cr=cl===9?3:Math.floor(cl/3);
+  let o=`<svg viewBox="0 0 ${W} ${H}" class="wsvg" aria-hidden="true"><defs>${WORLDS.map((d,w)=>`<linearGradient id="wg${w}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${d.sky[0]}"/><stop offset="1" stop-color="${d.sky[1]}"/></linearGradient>`).join('')}</defs>`;
+  R.forEach((r,w)=>{const d=WORLDS[w],cur=w===cr,past=w<cr;
+    o+=`<g opacity="${cur||past?1:.5}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="22" fill="url(#wg${w})"${night?' style="filter:brightness(.6)"':''} stroke="${cur?'#ffc23d':'#ffffff30'}" stroke-width="${cur?5:2}"/>`+
+      (L.W>400?`<image href="${bossUrl(w)}" x="${r.x+r.w/2-42}" y="${r.y+78}" width="84" height="84"/>`:`<image href="${bossUrl(w)}" x="${r.x+r.w-78}" y="${r.y+4}" width="72" height="72"/>`)+
+      `<text x="${r.x+16}" y="${r.y+40}" class="wn">${d.e} ${esc(d.n)}</text><text x="${r.x+16}" y="${r.y+68}" class="wb">${night?'🌙 ':''}Boss: ${esc(d.boss)}</text></g>`});
+  const pts=N.map(n=>n.x+','+n.y);o+=`<polyline points="${pts.join(' ')}" class="wp"/><polyline points="${pts.slice(0,cl).join(' ')}" class="wp wpd"/>`;
+  N.forEach((n,k)=>{const dn=k<cl,nx=k===cl,door=k%3===2;
+    o+=`<g class="wnode${nx?' wnx':''}"><circle cx="${n.x}" cy="${n.y}" r="${door?30:24}" fill="${dn?'#ffc23d':nx?'#ffffff':'#ffffff38'}" stroke="#1b1230" stroke-width="4"/>`+
+      `<text x="${n.x}" y="${n.y+1}" class="wt${dn?' wtd':''}">${dn?'✓':door?'🚪':''}</text><text x="${n.x}" y="${n.y+(door?58:50)}" class="wl">${Math.floor(k/3)+1}-${k%3+1}</text></g>`});
+  return o+'</svg>'}
+function worldMap(fn){clearInterval(mapI);let go=false;mapGo=()=>{if(go)return;go=true;fn()};const done=level,lap=done%9===0,nx=done+1,w=Math.floor((nx-1)/3)%3,st=(nx-1)%3,W=WORLDS[w],cw=WORLDS[Math.floor((done-1)/3)%3],room=done%3===0,night=done>9;
+  const sc=$('over').parentElement,tall=sc.clientHeight>sc.clientWidth*1.15,L=mapLay(tall),cl=(done-1)%9+1,N=L.N,a=N[cl-1],b=lap?a:N[cl],pc=(n,v,M)=>(n/M*100).toFixed(2)+'%';
+  const who=G.map(S=>F(S.m)).slice(0,6),h2=lap?(night?'The house is clear again!':'All three rooms cleared!'):room?`${cw.e} ${cw.n} cleared!`:`${cw.e} ${Math.floor((done-1)/3)%3+1}-${(done-1)%3+1} cleared!`,
+    sub=lap?'🌙 Night falls: the rooms come round again, darker and faster.':room?`Through the door to the ${W.n}. ${W.boss} is waiting.`:`Next stop: ${w+1}-${st+1} in the ${W.n}.`,nxt=lap?`${WORLDS[0].e} ${WORLDS[0].n} at night`:`${W.e} ${w+1}-${st+1}`;
+  card(`<div class="wmap${tall?' tall':''}"><h2>${esc(h2)}</h2><p>${esc(sub)}</p><div class="wbox" style="aspect-ratio:${L.W}/${L.H}">${mapSvg(L,done,night)}<div class="wme" id="wme" style="left:${pc(a.x,0,L.W)};top:${pc(a.y,0,L.H)}">${who.map(av).join('')}</div></div></div><button class="go" id="goBtn">Next: ${esc(nxt)} <span class="mapT" id="mapT"></span></button>`,'map',()=>mapGo&&mapGo());
+  $('card').classList.add('wide');cardZoom();{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}
+  setTimeout(()=>{const m=$('wme');if(m&&cur==='map'){m.style.left=pc(b.x,0,L.W);m.style.top=pc(b.y,0,L.H);sfx('coin')}},700);
+  emit('map-open',null,{level:nx,world:w+1,stop:st+1,room:W.n,newRoom:room,night:nx>9});
+  let t=room||lap?7:5;const sh=()=>{const e=$('mapT');if(e)e.textContent=t};sh();
+  mapI=setInterval(()=>{if(cur!=='map')return clearInterval(mapI);if(--t<=0){clearInterval(mapI);mapGo&&mapGo()}else sh()},1000)}
 // the upgrade shop between levels: three big tiles per player, each lane spends its own coins
 const spend=S=>{for(let g=1;g;){g=0;const u=S.up,o=u.m<=Math.min(u.c,u.b)+1?[2,0,1]:u.c<=u.b?[0,1,2]:[1,0,2];for(const j of o)if(buy(S,UPS[j],1)){g=1;break}}};
 function buy(S,u,quiet){const L=S.up[u[0]],c=cost(u,L);if(L>=UMAX||c>S.coins){if(!quiet)sfx('minus');return false}S.coins-=c;S.up[u[0]]++;lastBought[S.i].push(u[0]);prog.coins[S.i]=S.coins;if(!quiet){sfx('coin');keepProg()}return true}
@@ -941,7 +981,7 @@ function shopKey(S,k){if(!S||S.bot)return;const s=shop.sel[S.i];if(k==='Enter')r
   if(vert()){shop.sel[S.i]=clamp(s+(k==='ArrowDown'||k==='ArrowRight'?1:-1),0,3);return shopCard()}
   if(ONE()&&s<3&&(k==='ArrowLeft'||k==='ArrowRight')){shop.sel[S.i]=(s+(k==='ArrowRight'?1:2))%3;return shopCard()}
   shop.sel[S.i]=k==='ArrowDown'?3:k==='ArrowUp'?(s===3?(ONE()?(S.oj!=null?S.oj:firstBuy(S)%3):1):s):s===3?(k==='ArrowLeft'?0:2):clamp(s+(k==='ArrowRight'?1:-1),0,2);shopCard()}
-function hide(){$('over').hidden=true;document.body.classList.remove('ovr');cur=null;clearInterval(shopI)}
+function hide(){$('over').hidden=true;document.body.classList.remove('ovr');cur=null;clearInterval(shopI);clearInterval(mapI)}
 // start menu: up and down pick a row, left and right change it, OK plays
 let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 const SND=()=>vol.m&&vol.s?'Music + effects':vol.s?'Effects only':vol.m?'Music only':'Off',srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
@@ -989,7 +1029,7 @@ function askPlayers(n){n=clamp(Math.round(+n)||0,1,touch?4:team?NP:4);if(!(tv||t
   cq={h:pn+(pn>1?' players?':' player?'),p:'This game ends and level '+level+' starts over. Coins and upgrades stay.',y:'Yes, '+pn+(pn>1?' players':' player'),a:'np'};for(const S of G)S.fire=false;confirmCard();return true}
 function setPlayers(){players=pn;if(touch){tset.n=pn;keepTouch();setTv(pn>1)}else{prog.players=pn;keepProg()}}
 // leaving the menu goes back to where it was opened: the game, or the upgrade shop with its clock
-function back(){if(over&&endArgs){shopCard();shopClock(Math.max(shopT,5))}else hide()}
+function back(){if(over&&endArgs){if(mapGo)return mapGo();shopCard();shopClock(Math.max(shopT,5))}else hide()}
 function alt(a){if(a==='ctl'){location.href='controller.html';return}if(a==='resume'||a==='keep'){if(cur==='confirm'&&cq.a==='wipe')emit('new-game-cancel',G[pwho],{});back()}else if(a==='change'){full=true;mrow=0;attract()}else if(a==='setup'){full=true;mrow=0;startCard()}else if(a==='board'){cur=null;board()}else if(a==='gear'){cur=null;gear()}else if(a==='restart')newAsk(pwho);else if(a==='np'){const hum=G.filter(S=>!S.auto).map(S=>S.i);setPlayers();over=false;start(level);for(const S of G)if(!S.bot&&hum.includes(S.i))S.auto=false}else if(a==='wipe')newGame()}
 function resume(){if(demo)startCard();else back()}
 function board(again){if(cur==='board'&&!again)return resume();if(cur==='gear')return;if(!again)mrow=0;mrow=clamp(mrow,0,1);
@@ -1093,7 +1133,7 @@ const KP=k=>{const multi=tv&&G.length>1,p=multi?2:1;
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,tag=e.target.tagName,open=!$('over').hidden;
   if(tag==='SELECT'||(tag==='INPUT'&&(open||e.target.type==='text'))||e.ctrlKey||e.metaKey||e.altKey)return;
   if(open&&cur==='gear'&&fe&&fe.kb){if(e.key.length===1&&/[\w \-'.!]/.test(e.key)){kbType(e.key);e.preventDefault();return famCard()}if(k==='Backspace'){fe.kb.t=fe.kb.t.slice(0,-1);e.preventDefault();return famCard()}}
-  if(k==='Escape'){if(open){if(cur==='board')resume();else if(cur==='pause'||cur==='confirm')back();else if(cur==='shop')pauseCard(0)}else if(!demo&&!over)pauseCard(0);return}
+  if(k==='Escape'){if(open){if(cur==='board')resume();else if(cur==='pause'||cur==='confirm')back();else if(cur==='shop')pauseCard(0);else if(cur==='map'&&mapGo)mapGo()}else if(!demo&&!over)pauseCard(0);return}
   const m=open&&k==='ArrowUp'?[1,k]:KP(k);if(!m)return;e.preventDefault();if(e.repeat)return;
   if(!remote&&!touch&&location.hash!=='#tv')kbd=true;if(!open&&!tv&&!demo)kbFire=true;
   input(m[0],m[1],true)});
