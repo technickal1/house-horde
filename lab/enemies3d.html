@@ -43,6 +43,8 @@ button[aria-pressed=true]{background:var(--ink);color:#231a3b}
 .game{background:#1b1430}
 .ctl{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:4px 0 14px}
 .ctl .seg{margin:0}
+.gonly #models,.gonly #tv,.gonly header.top,.gonly #glook,.gonly #gshadow,.gonly #grender,.gonly #gwalk{display:none}.gonly #hallway{padding-top:28px}
+.gidea{align-items:center}.glab{font-weight:800;color:var(--soft);margin-right:4px}.gdesc{min-height:3em;max-width:70ch;margin:4px 0 12px;color:var(--soft);font-size:16px}
 .ctl label{font-size:14px;color:var(--soft);display:flex;gap:10px;align-items:center}
 input[type=range]{width:min(260px,60vw);accent-color:var(--acc);height:44px}
 .hall{height:min(76vh,720px);min-height:420px;background:#2b2148}
@@ -111,6 +113,10 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 <section class="band game" id="hallway"><div class="wrap">
 <h2>Coming down the hallway</h2>
 <p class="sub">Game scale, camera behind the shooters: dust blasters spray paper shots up the lane, a helper charges now and then, and the horde keeps coming. Each room has its own wide gates (a pair spans the whole floor) and its own paper things along the sides; switch rooms and players to compare.</p>
+<div class="ctl gidea"><span class="glab">Instead of gates</span>
+<div class="seg" id="ggate"><button data-k="gates" aria-pressed="true">Today’s gates</button><button data-k="bubbles" aria-pressed="false">Soap bubbles</button><button data-k="rugs" aria-pressed="false">Rugs and mats</button><button data-k="dice" aria-pressed="false">Rolling dice</button><button data-k="balloons" aria-pressed="false">Balloon bunches</button></div>
+</div>
+<p class="gdesc" id="gdesc"></p>
 <div class="ctl">
 <div class="seg" id="groom"><button data-r="0" aria-pressed="true">Laundry Room</button><button data-r="1" aria-pressed="false">Kitchen</button><button data-r="2" aria-pressed="false">Toy Room</button></div>
 <div class="seg" id="glook"><button data-l="detail" aria-pressed="false">Detailed</button><button data-l="plain" aria-pressed="false">No texture</button><button data-l="flat" aria-pressed="false">Flat</button><button data-l="paper" aria-pressed="true">Paper</button></div>
@@ -454,7 +460,7 @@ function blaster(i){const pl=PLAYERS[i%PLAYERS.length],r=SHOOT.build('blaster',{
     const c=o.geometry.attributes.color;if(c)for(let j=0;j<c.array.length;j++)c.array[j]=toLin(c.array[j]);tri+=o.geometry.attributes.position.count/3});
   r.group.userData.tri=tri;r.group.userData.sh=r;return r}
 function model(t,U,phase,look){if(t==='car')return blaster(0).group;if(TYPES[t].paper)look='paper';if(look!=='flat'&&look!=='paper')return hero(t,U,phase);const G=new T.Group(),m=crowd(t,U,1,look,phase);m.castShadow=m.receiveShadow=true;G.add(m);G.userData.tri=m.userData.tri;return G}
-const drop=g=>g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
+const drop=g=>g.traverse(o=>{if(o.isMesh){o.geometry.dispose();[].concat(o.material).forEach(m=>m.dispose())}});
 
 function lights(sc,ext,size,soft){sc.add(new T.HemisphereLight(0xfff3e6,0x4d3f70,.55));
   const k=new T.DirectionalLight(0xffffff,1.55);k.position.set(-4,9,6);k.castShadow=true;const c=k.shadow.camera;c.left=c.bottom=-ext;c.right=c.top=ext;c.near=.5;c.far=40;k.shadow.mapSize.set(size,size);k.shadow.bias=-.0006;k.shadow.normalBias=.02;if(soft)k.shadow.radius=4;sc.add(k,k.target);
@@ -524,19 +530,20 @@ function paperRoom(R,P){const B=(map,color)=>new T.MeshBasicMaterial(Object.assi
   const back=new T.Mesh(new T.PlaneGeometry(W+2.4,14),B(null,'#2b2148'));back.position.set(0,7,Z0-LEN);hall.add(back);
   const door=new T.Mesh(new T.PlaneGeometry(2.6,4.2),B(null,'#1a1230'));door.position.set(0,2.1,Z0-LEN+.02);hall.add(door)}
 // players: dust blasters that spray paper shots, and a helper each that charges up the lane
-let players=1;const CARS=[],SHOTS=[],HELP=[],SU={uT:{value:0},uMode:{value:0},uK:{value:new T.Vector4()},uHeel:{value:new T.Vector2()}};
+let players=1;const SHOTCAP=260,CARS=[],SHOTS=[],HELP=[],SU={uT:{value:0},uMode:{value:0},uK:{value:new T.Vector4()},uHeel:{value:new T.Vector2()}};
 function makeCars(){for(const o of[...CARS,...SHOTS,...HELP.map(h=>h.m)]){gsc.remove(o);drop(o)}CARS.length=SHOTS.length=HELP.length=0;
-  for(let i=0;i<players;i++){const c=blaster(i).group;c.scale.setScalar(players>3?.72:players>1?.82:.9);gsc.add(c);CARS.push(c);const b=paperMesh('ball:'+i,SU,80,0);b.userData.list=[];b.userData.cd=i*.05;gsc.add(b);SHOTS.push(b);
+  for(let i=0;i<players;i++){const c=blaster(i).group;c.scale.setScalar(players>3?.72:players>1?.82:.9);gsc.add(c);CARS.push(c);const b=paperMesh('ball:'+i,SU,SHOTCAP,0);b.userData.list=[];b.userData.cd=i*.05;gsc.add(b);SHOTS.push(b);
     const ht=i%2?'leo':'buddy',U=U0(ht);const h=paperMesh(ht,U,1,0);h.visible=false;gsc.add(h);HELP.push({m:h,U,t:ht,z:0,x:0,on:false,cd:3+i*2.5})}}
-function stepPlayers(dt,t){const n=players,b=MM,hitR=.42;stepGates(t);
+function stepPlayers(dt,t){const n=players,b=MM,hitR=.42;stepGates(t,dt);
   for(let i=0;i<n;i++){const span=n===1?2.7:n===2?1.4:n>4?.5:.75,base=n===1?0:(n===2?-1.7:-2.9)+(n===2?3.4:5.8)*i/(n-1),cx=Math.max(-3.4,Math.min(3.4,base+Math.sin(t*.45+i*1.7)*span));CARS[i].position.set(cx,0,1.4);
     const S=SHOTS[i],L=S.userData.list,R=CARS[i].userData.sh,mz=1.4-1.9*CARS[i].scale.z;R.step(dt);S.userData.cd-=dt;
     // the blaster sprays: shots leave the wide mouth and fan out a little, so it covers more of the lane than a barrel
-    while(S.userData.cd<=0){S.userData.cd+=.13;R.hit=1;if(L.length<80)L.push({x:cx+(Math.random()-.5)*.5,z:mz,vx:(Math.random()-.5)*2.2})}
-    let k=0;for(let j=0;j<L.length;j++){const o=L[j];o.z-=11*dt;o.x=Math.max(-3.9,Math.min(3.9,o.x+o.vx*dt));let hit=o.z<FAR;
+    while(S.userData.cd<=0){S.userData.cd+=.13;R.hit=1;if(L.length<SHOTCAP)L.push({x:cx+(Math.random()-.5)*.5,z:mz,vx:(Math.random()-.5)*2.2})}
+    const add=[];let k=0;for(let j=0;j<L.length;j++){const o=L[j],pz=o.z;o.z-=11*dt;o.x=Math.max(-3.9,Math.min(3.9,o.x+o.vx*dt));if(o.g)o.vx*=1-dt*2.5;let hit=o.z<FAR;
+      if(!hit)for(const it of GATES)if(pz>it.z&&o.z<=it.z&&Math.abs(o.x-it.cx)<it.hw&&!crossThing(it,o,add)){hit=true;break}
       if(!hit)for(let q=0;q<count;q++){const e=E[q];if(Math.abs(e.z-o.z)<hitR&&Math.abs(e.x-o.x)<hitR*e.s*1.6){spawn(e,0);hit=true;break}}
       if(!hit){L[k++]=o;P3.set(o.x,.05+Math.abs(Math.sin(o.z*1.3))*.12,o.z);S3.setScalar(1);b.compose(P3,QQ.identity(),S3);S.setMatrixAt(k-1,b)}}
-    L.length=k;S.count=k;S.instanceMatrix.needsUpdate=true;
+    L.length=k;for(const o of add)if(L.length<SHOTCAP)L.push(o);S.count=k;S.instanceMatrix.needsUpdate=true;
     const H=HELP[i];H.U.uMode.value=gmode;H.U.uT.value=t*TAU*2.2;if(!H.on){H.cd-=dt;if(H.cd<=0){H.on=true;H.z=mz;H.x=cx}}
     if(H.on){H.z-=5.5*dt;for(let q=0;q<count;q++){const e=E[q];if(Math.abs(e.z-H.z)<.7&&Math.abs(e.x-H.x)<.9)spawn(e,0)}if(H.z<FAR){H.on=false;H.cd=6}}
     H.m.visible=H.on;H.m.position.set(H.x,0,H.z);H.m.scale.setScalar(1.15)}}
@@ -552,12 +559,69 @@ const GROWS=[
   [['×3','#a46bff',-5,-2,3.9,0],['+2','#3fbf7f',-5,2,3.9,0],['-5','#ff4a5a',-13,0,3.2,2.2],['×2','#4f8dff',-20,0,3.4,1.6]],
   [['×2','#4f8dff',-5,0,4.4,1.6,'switch','-5','#ff4a5a'],['+3','#3fbf7f',-12,-2,3.9,0],['×2','#a46bff',-12,2,3.9,0],['×3','#a46bff',-20,0,5.2,1]],
   [['×4','#a46bff',-5,0,5.6,0,'shrink'],['/2','#2f7bd8',-12,-2,3.9,0],['+5','#3fbf7f',-12,2,3.9,0],['×2','#4f8dff',-20,0,3.4,2.2]]];
-function makeGates(){for(const g of GATES){gsc.remove(g.m);g.m.geometry.dispose();for(const t of g.tx)t.dispose();g.m.material.dispose()}GATES.length=0;
-  for(const[lab,col,z,x0,w,sl,kind,lab2,col2]of GROWS[room]){const tx=[gateTex(lab,col,w)];if(kind==='switch')tx.push(gateTex(lab2,col2,w));
-    const m=new T.Mesh(new T.PlaneGeometry(w,1.4),new T.MeshBasicMaterial({map:tx[0],transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide}));m.position.set(x0,.72,z);gsc.add(m);GATES.push({m,x0,sl,kind,tx,w})}}
-function stepGates(t){for(const g of GATES){g.m.position.x=g.x0+Math.sin(t*.7)*g.sl;
-  if(g.kind==='switch'){const k=(t/2.2|0)%2,mp=g.tx[k];if(g.m.material.map!==mp){g.m.material.map=mp;g.m.material.needsUpdate=true}}
-  if(g.kind==='shrink')g.m.scale.x=.45+.55*(.5+.5*Math.cos(t*.6))}}
+// ---------- gate ideas: today's gates plus four ways to show multiply and add without posts and a panel ----------
+// Every idea is a list of things in the lane. A thing has a centre x (cx), a depth z, a half width (hw), an op ('x','+','-','/')
+// and a number. Any shot that crosses its z within its width is multiplied, added to, or eaten, exactly as a runner would be.
+let gstyle='gates';
+const GSTY={
+  gates:{name:'Today’s gates',desc:'What the game has now: see-through panels between two posts. Kept here to compare.'},
+  bubbles:{name:'Soap bubbles',desc:'Giant soap bubbles drift across the lane. A shot that flies through a ×3 bubble comes out as three. The murky purple one pops shots instead (−5). Nothing stands on the floor, and they bob and wobble so the lane feels alive.'},
+  rugs:{name:'Rugs and mats',desc:'Rugs lying flat on the floor with the number woven in. Anything that crosses a ×3 rug comes out three times over; the red sticky mat holds shots back (−5) and tears when it has caught enough. Reads from the couch because it’s big and flat.'},
+  dice:{name:'Rolling dice',desc:'Giant dice tumble back and forth across the lane. Whatever is on top is what your shots get multiplied by, so you aim for the die while it shows a 5. Built-in gamble, no posts, and the pips work without colour.'},
+  balloons:{name:'Balloon bunches',desc:'Bunches of balloons tied to the floor. Each balloon a shot pops bursts into that many extra shots (+3), then it’s gone, so a bunch is used up and floats back later. Adding, made physical.'}};
+const ctx2=(w,h,f)=>{const c=D.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';f(x,w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t};
+const LBL=(x,txt,cx,cy,px,fill='#fff')=>{x.font=`800 ${px}px "Baloo 2",system-ui,sans-serif`;x.lineWidth=px*.17;x.strokeStyle=INK;x.strokeText(txt,cx,cy+px*.06);x.fillStyle=fill;x.fillText(txt,cx,cy+px*.06)};
+const opOf=l=>l[0]==='×'?'x':l[0]==='÷'?'/':l[0],nOf=l=>+l.slice(1);
+const card3=(tx,w,h,o={})=>new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial(Object.assign({map:tx,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide},o)));
+function thing(m,o){gsc.add(m);const it=Object.assign({m,cx:0,z:0,hw:1,op:'x',n:2,left:1e9,full:1e9,pop:0,on:true,off:0,sc:1,upd(){}},o);it.left=it.full;GATES.push(it);return it}
+function bubbleTex(lab,col,bad){return ctx2(256,256,(x)=>{const g=x.createRadialGradient(100,96,10,128,128,120);g.addColorStop(0,bad?'#cdbfe040':'#ffffff30');g.addColorStop(.75,col+(bad?'88':'55'));g.addColorStop(1,col+'cc');
+  x.fillStyle=g;x.beginPath();x.arc(128,128,116,0,TAU);x.fill();x.lineWidth=9;x.strokeStyle=INK;x.stroke();x.lineWidth=5;x.strokeStyle=col;x.beginPath();x.arc(128,128,108,0,TAU);x.stroke();
+  if(bad){x.fillStyle='#5b4a6e99';for(const[a,b,r]of[[70,170,10],[180,80,7],[160,186,12],[86,70,6]]){x.beginPath();x.arc(a,b,r,0,TAU);x.fill()}}
+  x.strokeStyle='#ffffffdd';x.lineWidth=10;x.lineCap='round';x.beginPath();x.arc(128,128,86,PI*1.12,PI*1.42);x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(66,74,7,0,TAU);x.fill();LBL(x,lab,128,132,92)})}
+function rugTex(lab,col,w,bad){const W2=Math.round(300*w/2);return ctx2(W2,300,(x,W,H)=>{
+  x.strokeStyle=INK;x.lineWidth=6;for(let i=24;i<H-20;i+=16){for(const s of[0,1]){const a=s?W-30:30;x.beginPath();x.moveTo(a,i);x.lineTo(s?W-6:6,i+(s?3:-3));x.stroke()}}
+  x.fillStyle=col;x.beginPath();x.roundRect(26,10,W-52,H-20,26);x.fill();x.lineWidth=10;x.stroke();
+  x.save();x.clip();x.fillStyle='#ffffff40';if(bad){x.fillStyle='#00000030';for(let i=0;i<9;i++){x.beginPath();x.ellipse(60+i*(W-120)/8,H-28,14,30,0,0,TAU);x.fill()}}else for(let i=-H;i<W;i+=44){x.beginPath();x.moveTo(i,H);x.lineTo(i+22,H);x.lineTo(i+22+H,0);x.lineTo(i+H,0);x.fill()}x.restore();
+  x.setLineDash([18,12]);x.lineWidth=7;x.strokeStyle='#fff4e0';x.beginPath();x.roundRect(52,34,W-104,H-68,16);x.stroke();x.setLineDash([]);
+  LBL(x,lab,W/2,H/2,150);if(bad)LBL(x,'sticky',W/2,H-58,34,'#ffd7d7')})}
+function dieTex(v){return ctx2(128,128,(x)=>{x.fillStyle='#fff4e0';x.beginPath();x.roundRect(5,5,118,118,22);x.fill();x.lineWidth=8;x.strokeStyle=INK;x.stroke();x.fillStyle=v==='x'?'#ff5a6e':INK;
+  if(v==='x'){LBL(x,'×',64,60,110,'#ff5a6e');return}const P={2:[[.28,.28],[.72,.72]],3:[[.26,.26],[.5,.5],[.74,.74]],4:[[.28,.28],[.72,.28],[.28,.72],[.72,.72]],5:[[.26,.26],[.74,.26],[.5,.5],[.26,.74],[.74,.74]]}[v];
+  for(const[a,b]of P){x.beginPath();x.arc(a*128,b*128,12,0,TAU);x.fill()}})}
+function balloonTex(lab,col){return ctx2(128,256,(x)=>{x.strokeStyle=INK;x.lineWidth=3;x.beginPath();x.moveTo(64,150);x.bezierCurveTo(52,180,76,210,64,246);x.stroke();
+  x.fillStyle=col;x.beginPath();x.ellipse(64,76,50,62,0,0,TAU);x.fill();x.lineWidth=7;x.stroke();x.beginPath();x.moveTo(56,148);x.lineTo(72,148);x.lineTo(64,136);x.closePath();x.fill();x.lineWidth=4;x.stroke();
+  x.strokeStyle='#ffffffcc';x.lineWidth=7;x.lineCap='round';x.beginPath();x.arc(64,76,38,PI*1.1,PI*1.4);x.stroke();LBL(x,lab,64,82,50);x.fillStyle=INK;x.fillRect(54,240,20,14)})}
+const DIEA=[2,3,5,4];
+function makeGates(){for(const g of GATES){gsc.remove(g.m);drop(g.m);(g.tx||[]).forEach(t=>t.dispose())}GATES.length=0;const st=gstyle;
+  if(st==='gates')for(const[lab,col,z,x0,w,sl,kind,lab2,col2]of GROWS[room]){const tx=[gateTex(lab,col,w)];if(kind==='switch')tx.push(gateTex(lab2,col2,w));
+    const m=card3(tx[0],w,1.4);m.position.set(x0,.72,z);const it=thing(m,{z,hw:w/2,op:opOf(lab),n:nOf(lab),full:opOf(lab)==='-'?40:opOf(lab)==='/'?30:1e9,tx,cx:x0,
+      upd(t){it.cx=x0+Math.sin(t*.7)*sl;m.position.x=it.cx;let sx=1;if(kind==='switch'){const k=(t/2.2|0)%2;if(m.material.map!==tx[k]){m.material.map=tx[k];m.material.needsUpdate=true;it.op=opOf(k?lab2:lab);it.n=nOf(k?lab2:lab)}}
+        if(kind==='shrink')sx=.45+.55*(.5+.5*Math.cos(t*.6));it.hw=w/2*sx;m.scale.set(sx*(1+it.pop*.08),1+it.pop*.08,1)}})}
+  if(st==='bubbles')for(const[lab,col,z,x0,d,sl,ph,bad]of[['×3','#4fb6ff',-6,-1.8,2.4,1.1,0],['×2','#3fbf7f',-6,1.8,2.2,1.1,PI],['-5','#7a5a9a',-13.5,0,2.4,2.3,1,1],['×4','#ff7ab8',-20,0,1.9,2.6,2]]){
+    const tx=[bubbleTex(lab.replace('-','−'),col,bad)],m=card3(tx[0],d,d);m.rotation.x=-.18;const it=thing(m,{z,hw:d*.42,op:opOf(lab),n:nOf(lab),full:bad?40:1e9,tx,
+      upd(t){it.cx=x0+Math.sin(t*.55+ph)*sl;m.position.set(it.cx,d*.5+.35+Math.sin(t*1.7+ph)*.18,z);const w=Math.sin(t*3.1+ph)*.045+it.pop*.12;m.scale.set(1+w,1-w*.7,1)}})}
+  if(st==='rugs')for(const[lab,col,z,x0,w,sl,bad]of[['×3','#7b5cff',-4.5,-2,3.8,0],['+2','#2fae6e',-4.5,2,3.8,0],['-5','#d9394a',-11,0,3.4,2.2,1],['×2','#2f86e8',-18,0,3.8,1.6]]){
+    const tx=[rugTex(lab.replace('-','−'),col,w*.71,bad)],m=card3(tx[0],w,2.8,{transparent:false,alphaTest:.5});m.rotation.x=-PI/2;const it=thing(m,{z,hw:w/2-.25,op:opOf(lab),n:nOf(lab),full:bad?40:1e9,tx,
+      upd(t){it.cx=x0+Math.sin(t*.7)*sl;m.position.set(it.cx,.03,z);const k=1+it.pop*.06;m.scale.set(k,k,1);m.visible=it.on}})}
+  if(st==='dice')for(const[z,x0,dir,ph]of[[-6,-2.4,1,0],[-14,2.4,-1,.7]]){
+    const tx=[...DIEA.map(dieTex),dieTex('x')],S=1.7,mats=[tx[1],tx[3],tx[0],tx[2],tx[4],tx[4]].map(t=>new T.MeshBasicMaterial({map:t,toneMapped:false})),
+      m=new T.Mesh(new T.BoxGeometry(S,S,S),mats),G=new T.Group();G.add(m);const lt=[2,3,4,5].map(v=>ctx2(192,96,x=>LBL(x,'×'+v,96,48,74))),lab=card3(lt[0],1.7,.85);lab.position.y=S+.75;G.add(lab);
+    const it=thing(G,{z,hw:S*.55,op:'x',n:2,tx:[...tx,...lt],k:0,dir,x:x0,clk:ph,
+      upd(t,dt){it.clk+=dt;const per=1.5,f=Math.min(1,Math.max(0,(it.clk%per-(per-.5))/.5)),e=f*f*(3-2*f);
+        if(it.clk>=per){it.clk-=per;it.k+=it.dir;it.x+=it.dir*S;if(Math.abs(it.x+it.dir*S)>3.2)it.dir*=-1}
+        const kk=it.k+(e>0?it.dir*e:0);it.cx=it.x+(e>0?it.dir*S*e:0);m.rotation.z=-kk*PI/2;m.position.y=S/2+Math.abs(Math.sin(e*PI))*S*.2;G.position.set(it.cx,0,z);
+        const top=DIEA[(((-Math.round(kk))%4)+4)%4];if(top!==it.n){it.n=top;lab.material.map=lt[top-2];lab.material.needsUpdate=true}lab.position.x=0;const p=1+it.pop*.1;G.scale.setScalar(p)}})}
+  if(st==='balloons')for(const[n,col,z,x0,cnt,sl,ph]of[[3,'#ff5a6e',-6,-1.6,5,1,0],[5,'#ffc23d',-14,1.8,3,1.5,PI]]){const tx=balloonTex('+'+n,col),bunch=[];
+    for(let b=0;b<cnt;b++){const dx=(b-(cnt-1)/2)*.78,m=card3(tx,.9,1.8,{transparent:false,alphaTest:.5}),hy=1.5+(b%2)*.4;
+      const it=thing(m,{z:z+(b%2)*.12,hw:.4,op:'+',n,full:1,tx:b?[]:[tx],dx,hy,bunch,
+        upd(t,dt){if(!it.on&&!bunch.some(q=>q.on)){bunch.wait=(bunch.wait||0)+dt;if(bunch.wait>2.5){bunch.wait=0;for(const q of bunch){q.on=true;q.left=1;q.rise=0}}}
+          it.rise=Math.min(1,(it.rise==null?1:it.rise)+dt*1.5);it.cx=x0+Math.sin(t*.5+ph)*sl+it.dx;m.visible=it.on;m.position.set(it.cx+Math.sin(t*1.3+b)*.05,(it.hy-.9)*it.rise+.9,it.z)}});bunch.push(it)}}}
+function stepGates(t,dt){for(const g of GATES){g.pop=Math.max(0,g.pop-dt*5);g.upd(t,dt)}}
+// a shot crossing a thing: returns how many shots carry on (0 = eaten). Extra shots go into add.
+function crossThing(it,o,add){if(!it.on||it.left<=0)return 1;it.pop=1;
+  if(it.op==='x'){for(let k=1;k<it.n;k++)add.push({x:o.x,z:o.z-.01,vx:o.vx+(k-(it.n-1)/2)*1.6,g:1});return 1}
+  if(it.op==='+'){for(let k=0;k<it.n;k++)add.push({x:o.x,z:o.z-.01,vx:(k-(it.n-1)/2)*1.8,g:1});if(it.full<1e9&&--it.left<=0)it.on=false;return 1}
+  if(it.op==='-'){if(--it.left<=0){it.on=false;setTimeout(()=>{it.on=true;it.left=it.full},4000)}return 0}
+  if(it.op==='/'){it.flip=!it.flip;if(it.flip&&--it.left<=0){it.on=false;setTimeout(()=>{it.on=true;it.left=it.full},4000)}return it.flip?0:1}return 1}
 // room things: a few big paper stickers along each side of the floor (one draw call per room)
 const PROPS=[['🧺','👕','🧦','🧴'],['🍳','🥫','🧀','🍅'],['🧸','🎲','🚂','⚽']];let propM=null;
 function makeProps(){if(propM){gsc.remove(propM);drop(propM);propM.material.map.dispose()}const E=PROPS[room],c=D.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
@@ -616,6 +680,10 @@ function drawBaked(t){const w=g2.width,h=g2.height;x2.clearRect(0,0,w,h);if(!atl
 
 // ---------- controls ----------
 const rebake=()=>{if(render==='baked'||atlas)bake()};
+// the gate ideas page: same file, published with window.GONLY set, opens straight on the hallway with the first idea
+if(window.GONLY||location.hash==='#gates'){document.body.classList.add('gonly');gstyle='bubbles';count=120;$('#gcount').value=120;$('#gcountv').textContent=120;setTimeout(()=>{setSeg('#ggate','k',gstyle);makeGates();$('#gdesc').textContent=GSTY[gstyle].desc},0);
+  $('#hallway h2').textContent='Ideas instead of gates';$('#hallway .sub').textContent='Four ways to show multiply and add without two posts and a panel, all in the paper style and all from around the house. Shots really multiply when they go through, so watch what comes out the other side. Switch rooms and players to see each idea in context; Today\u2019s gates is there to compare.'}
+seg('#ggate',d=>{gstyle=d.k;makeGates();if(gstyle!=='gates'&&count>150){count=120;$('#gcount').value=120;$('#gcountv').textContent=120}$('#gdesc').textContent=GSTY[gstyle].desc});$('#gdesc').textContent=GSTY[gstyle].desc;
 seg('#groom',d=>{room=+d.r;buildRoom();setBoss();makeGates();makeProps();applyShadows();rebake()});
 seg('#gwalk',d=>{gmode=+d.m;rebake()});
 seg('#gshadow',d=>{shadowMode=d.s;applyShadows()});
@@ -665,7 +733,7 @@ async function tvTest(){D.body.classList.add('tvt');if(TVS){players=6;makeCars()
       const r={name:nm,look:k,w:GR.domElement.width,h:GR.domElement.height,players,count:c,room:ROOMS[room].name,fps:+(1/avg).toFixed(1),worst:+(worst*1000).toFixed(1),cpu:+(cpuS.reduce((a,b)=>a+b,0)/Math.max(1,cpuS.length)).toFixed(2),frames:f.length};out.push(r);console.log('HHBENCH '+JSON.stringify(r));show()}}
   console.log('HHBENCH-DONE '+JSON.stringify({info,out}));window.hhBenchTV={info,out};render='live';look='paper';makeCrowd();setBoss();applyShadows();count=200;bench=false}
 if(TVT)setTimeout(tvTest,2500);
-window.hh3d={frame:t=>{for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}stepCrowd(1/60,t);stepPlayers(1/60,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);{const g=GR.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}if(render==="baked")x2.getImageData(0,0,1,1)},TYPES,select,bake,get atlas(){return atlas},set:(o)=>{if('render'in o){render=o.render;setSeg('#grender','g',render)}if('shadow'in o){shadowMode=o.shadow;setSeg('#gshadow','s',shadowMode)}if('count'in o)count=o.count;if('look'in o){look=o.look;setSeg('#glook','l',look);buildRoom();makeCrowd();setBoss()}if('mode'in o)gmode=o.mode;if('room'in o){room=o.room;buildRoom();setBoss();makeGates();makeProps()}applyShadows()},VR,GR,vcam,oc};
+window.hh3d={frame:t=>{for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}stepCrowd(1/60,t);stepPlayers(1/60,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);{const g=GR.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}if(render==="baked")x2.getImageData(0,0,1,1)},TYPES,select,bake,get atlas(){return atlas},set:(o)=>{if('render'in o){render=o.render;setSeg('#grender','g',render)}if('shadow'in o){shadowMode=o.shadow;setSeg('#gshadow','s',shadowMode)}if('count'in o)count=o.count;if('look'in o){look=o.look;setSeg('#glook','l',look);buildRoom();makeCrowd();setBoss()}if('mode'in o)gmode=o.mode;if('gate'in o){gstyle=o.gate;makeGates();setSeg('#ggate','k',gstyle);$('#gdesc').textContent=GSTY[gstyle].desc}if('room'in o){room=o.room;buildRoom();setBoss();makeGates();makeProps()}applyShadows()},VR,GR,vcam,oc};
 }
 </script>
 </body>
