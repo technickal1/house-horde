@@ -328,7 +328,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.31';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.32';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -776,8 +776,8 @@ const bubLayer=(d,kd,hit)=>layer('gateB'+kd+d+(hit?'h':''),d+8,d+8,4,()=>{const 
   ctx.lineCap='round';ctx.lineWidth=3;ctx.strokeStyle='#ffffffe0';ctx.beginPath();ctx.arc(cx,cy,r*.76,3.5,4.4);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx-r*.77,cy-r*.12,1.7,0,7);ctx.fill()});
 function drawBubble(S,o,x,y,k){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),on=!calm.matches,kd=gKind(o.op),lb=gLab(o),pu=o.fl>0?1+o.fl*.9:1,f=Math.min(26,d*.8/(lb.length*.58));let ly=0;
   ctx.fillStyle='#00000024';for(let i=0;i<n;i++){const bx=x+(i-(n-1)/2)*(o.w/n)*k;ctx.beginPath();ctx.ellipse(bx+2*k,y,d*.34*k,3.6*k,0,0,7);ctx.fill()}
-  for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,wb=on?Math.sin(ph)*.03:0,bx=x+(i-(n-1)/2)*(o.w/n)*k,bw=(d+8)*k*pu*(1+wb),bh=(d+8)*k*pu*(1-wb),cy=y-(d/2+16+(on?Math.sin(ph*.55)*3:0))*k;
-    ctx.drawImage(bubLayer(d,kd,o.fl>0),bx-bw/2,cy-bh/2,bw,bh);stext(lb,bx,cy,f*k*pu,'#fff',GINK,0,1);ly=cy}
+  for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bx=x+(i-(n-1)/2)*(o.w/n)*k,bz=(d+8)*k*pu,cy=y-(d/2+16+(on?Math.sin(ph*.55)*3:0))*k;
+    ctx.drawImage(bubLayer(d,kd,o.fl>0),bx-bz/2,cy-bz/2,bz,bz);stext(lb,bx,cy,f*k*pu,'#fff',GINK,0,1);ly=cy}
   gateBar(o,x,ly+d*.36*k,Math.min(o.w*.5,60)*k,k)}
 // balloons, the bonus: a bunch tied to a little weight on the floor, drifting across the lane. Every balloon a runner pops gives +3.
 const BALC=['#ff8fb1','#ffd75e','#7cc8ff','#7be3b0','#c9a3ff'],BALP=[[-12,64],[12,66],[0,84],[-1,50],[-14,86]],
