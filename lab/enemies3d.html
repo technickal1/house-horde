@@ -33,7 +33,7 @@ button{font:inherit;font-weight:700;color:var(--ink);background:#3c3166;border:2
 button:hover{background:#4a3d7c}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button[aria-pressed=true]{background:var(--ink);color:#231a3b}
-.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.seg[hidden]{display:none}
 .lab{font-size:14px;color:var(--soft);margin-top:6px}
 .desc{color:var(--soft);min-height:4.6em}
 .nums{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -114,7 +114,8 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 <h2>Coming down the hallway</h2>
 <p class="sub">Game scale, camera behind the shooters: dust blasters spray paper shots up the lane, a helper charges now and then, and the horde keeps coming. Each room has its own wide gates (a pair spans the whole floor) and its own paper things along the sides; switch rooms and players to compare.</p>
 <div class="ctl gidea"><span class="glab">Instead of gates</span>
-<div class="seg" id="ggate"><button data-k="gates" aria-pressed="true">Today’s gates</button><button data-k="bubbles" aria-pressed="false">Soap bubbles</button><button data-k="rugs" aria-pressed="false">Rugs and mats</button><button data-k="dice" aria-pressed="false">Rolling dice</button><button data-k="balloons" aria-pressed="false">Balloon bunches</button></div>
+<div class="seg" id="ggate"><button data-k="gates" aria-pressed="true">Today’s gates</button><button data-k="bubbles" aria-pressed="false">Soap bubbles</button><button data-k="rugs" aria-pressed="false">Rugs and mats</button></div>
+<div class="seg" id="gfringe" hidden><button data-f="0" aria-pressed="true">Plain edges</button><button data-f="1" aria-pressed="false">Soft fringe</button></div>
 </div>
 <p class="gdesc" id="gdesc"></p>
 <div class="ctl">
@@ -520,7 +521,7 @@ function buildRoom(){hall.clear();const R=ROOMS[room];if(look==='paper')return p
   const back=new T.Mesh(new T.PlaneGeometry(W+2.4,14),new T.MeshLambertMaterial({color:lin('#2b2148')}));back.position.set(0,7,Z0-LEN);hall.add(back);
   const door=new T.Mesh(new T.PlaneGeometry(2.6,4.2),new T.MeshBasicMaterial({color:lin('#1a1230')}));door.position.set(0,2.1,Z0-LEN+.02);hall.add(door)}
 function paperRoom(R,P){const B=(map,color)=>new T.MeshBasicMaterial(Object.assign({map,toneMapped:false},color?{color:lin(color)}:{}));
-  const ft=ctex(256,(x,n)=>{x.fillStyle=P.floor[0];x.fillRect(0,0,n,n);x.fillStyle=P.floor[1];if(R.pat==='check'){x.fillRect(0,0,n/2,n/2);x.fillRect(n/2,n/2,n/2,n/2)}else if(R.pat==='dots'){for(const[a,b]of[[.25,.25],[.75,.75]]){x.beginPath();x.arc(a*n,b*n,n*.08,0,TAU);x.fill()}}x.strokeStyle=INK;x.globalAlpha=.55;x.lineWidth=4;x.strokeRect(0,0,n,n)});
+  const ft=ctex(256,(x,n)=>{x.fillStyle=P.floor[0];x.fillRect(0,0,n,n);x.fillStyle=P.floor[1];if(R.pat==='check'){x.fillRect(0,0,n/2,n/2);x.fillRect(n/2,n/2,n/2,n/2)}else if(R.pat==='dots'){for(const[a,b]of[[.25,.25],[.75,.75]]){x.beginPath();x.arc(a*n,b*n,n*.08,0,TAU);x.fill()}}x.globalAlpha=1;x.fillStyle=shade(P.floor[0],.22);x.fillRect(0,0,n,3);x.fillRect(0,0,3,n);x.fillStyle=shade(P.floor[0],-.2);x.fillRect(0,n-3,n,3);x.fillRect(n-3,0,3,n)});
   ft.repeat.set(W/2.1,LEN/2.1);const fl=new T.Mesh(new T.PlaneGeometry(W,LEN),B(ft));fl.rotation.x=-PI/2;fl.position.set(0,0,Z0-LEN/2);hall.add(fl);
   const wt=ctex(256,(x,n)=>{const k=P.wall.length,w=n/k;P.wall.forEach((c,i)=>{x.fillStyle=c;x.fillRect(i*w,0,w,n);x.fillStyle=INK;x.fillRect(i*w,0,3,n)})});
   wt.repeat.set(5,1);for(const s of[-1,1]){const w=new T.Mesh(new T.PlaneGeometry(LEN,14),B(wt));w.rotation.y=-s*PI/2;w.position.set(s*(W/2+1.2),7,Z0-LEN/2);hall.add(w);
@@ -562,11 +563,12 @@ const GROWS=[
 // ---------- gate ideas: today's gates plus four ways to show multiply and add without posts and a panel ----------
 // Every idea is a list of things in the lane. A thing has a centre x (cx), a depth z, a half width (hw), an op ('x','+','-','/')
 // and a number. Any shot that crosses its z within its width is multiplied, added to, or eaten, exactly as a runner would be.
-let gstyle='gates';
+let gstyle='gates';let matFringe=false;
+const shade=(h,k)=>{const n=parseInt(h.slice(1),16),f=v=>Math.round(k>0?v+(255-v)*k:v*(1+k)).toString(16).padStart(2,'0');return'#'+f(n>>16)+f(n>>8&255)+f(n&255)};
 const GSTY={
   gates:{name:'Today’s gates',desc:'What the game has now: see-through panels between two posts. Kept here to compare.'},
   bubbles:{name:'Soap bubbles',desc:'Giant soap bubbles drift across the lane. A shot that flies through a ×3 bubble comes out as three. The murky purple one pops shots instead (−5). Nothing stands on the floor, and they bob and wobble so the lane feels alive.'},
-  rugs:{name:'Rugs and mats',desc:'Rugs lying flat on the floor with the number woven in. Anything that crosses a ×3 rug comes out three times over; the red sticky mat holds shots back (−5) and tears when it has caught enough. Reads from the couch because it’s big and flat.'},
+  rugs:{name:'Rugs and mats',desc:'Rugs lying flat on the floor with the number woven in. Plain edges or a soft fringe, your pick. Anything that crosses a ×3 rug comes out three times over; the red sticky mat holds shots back (−5) and tears when it has caught enough. Reads from the couch because it’s big and flat.'},
   dice:{name:'Rolling dice',desc:'Giant dice tumble back and forth across the lane. Whatever is on top is what your shots get multiplied by, so you aim for the die while it shows a 5. Built-in gamble, no posts, and the pips work without colour.'},
   balloons:{name:'Balloon bunches',desc:'Bunches of balloons tied to the floor. Each balloon a shot pops bursts into that many extra shots (+3), then it’s gone, so a bunch is used up and floats back later. Adding, made physical.'}};
 const ctx2=(w,h,f)=>{const c=D.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';f(x,w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t};
@@ -578,8 +580,8 @@ function bubbleTex(lab,col,bad){return ctx2(256,256,(x)=>{const g=x.createRadial
   x.fillStyle=g;x.beginPath();x.arc(128,128,116,0,TAU);x.fill();x.lineWidth=9;x.strokeStyle=INK;x.stroke();x.lineWidth=5;x.strokeStyle=col;x.beginPath();x.arc(128,128,108,0,TAU);x.stroke();
   if(bad){x.fillStyle='#5b4a6e99';for(const[a,b,r]of[[70,170,10],[180,80,7],[160,186,12],[86,70,6]]){x.beginPath();x.arc(a,b,r,0,TAU);x.fill()}}
   x.strokeStyle='#ffffffdd';x.lineWidth=10;x.lineCap='round';x.beginPath();x.arc(128,128,86,PI*1.12,PI*1.42);x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(66,74,7,0,TAU);x.fill();LBL(x,lab,128,132,92)})}
-function rugTex(lab,col,w,bad){const W2=Math.round(300*w/2);return ctx2(W2,300,(x,W,H)=>{
-  x.strokeStyle=INK;x.lineWidth=6;for(let i=24;i<H-20;i+=16){for(const s of[0,1]){const a=s?W-30:30;x.beginPath();x.moveTo(a,i);x.lineTo(s?W-6:6,i+(s?3:-3));x.stroke()}}
+function rugTex(lab,col,w,bad,fringe=matFringe){const W2=Math.round(300*w/2);return ctx2(W2,300,(x,W,H)=>{
+  if(fringe){x.strokeStyle=shade(col,-.25);x.lineWidth=3;x.lineCap='round';for(let i=30;i<H-26;i+=12){for(const s of[0,1]){const a=s?W-30:30;x.beginPath();x.moveTo(a,i);x.lineTo(s?W-16:16,i);x.stroke()}}}
   x.fillStyle=col;x.beginPath();x.roundRect(26,10,W-52,H-20,26);x.fill();x.lineWidth=10;x.stroke();
   x.save();x.clip();x.fillStyle='#ffffff40';if(bad){x.fillStyle='#00000030';for(let i=0;i<9;i++){x.beginPath();x.ellipse(60+i*(W-120)/8,H-28,14,30,0,0,TAU);x.fill()}}else for(let i=-H;i<W;i+=44){x.beginPath();x.moveTo(i,H);x.lineTo(i+22,H);x.lineTo(i+22+H,0);x.lineTo(i+H,0);x.fill()}x.restore();
   x.setLineDash([18,12]);x.lineWidth=7;x.strokeStyle='#fff4e0';x.beginPath();x.roundRect(52,34,W-104,H-68,16);x.stroke();x.setLineDash([]);
@@ -682,8 +684,9 @@ function drawBaked(t){const w=g2.width,h=g2.height;x2.clearRect(0,0,w,h);if(!atl
 const rebake=()=>{if(render==='baked'||atlas)bake()};
 // the gate ideas page: same file, published with window.GONLY set, opens straight on the hallway with the first idea
 if(window.GONLY||location.hash==='#gates'){document.body.classList.add('gonly');gstyle='bubbles';count=120;$('#gcount').value=120;$('#gcountv').textContent=120;setTimeout(()=>{setSeg('#ggate','k',gstyle);makeGates();$('#gdesc').textContent=GSTY[gstyle].desc},0);
-  $('#hallway h2').textContent='Ideas instead of gates';$('#hallway .sub').textContent='Four ways to show multiply and add without two posts and a panel, all in the paper style and all from around the house. Shots really multiply when they go through, so watch what comes out the other side. Switch rooms and players to see each idea in context; Today\u2019s gates is there to compare.'}
-seg('#ggate',d=>{gstyle=d.k;makeGates();if(gstyle!=='gates'&&count>150){count=120;$('#gcount').value=120;$('#gcountv').textContent=120}$('#gdesc').textContent=GSTY[gstyle].desc});$('#gdesc').textContent=GSTY[gstyle].desc;
+  $('#hallway h2').textContent='Ideas instead of gates';$('#hallway .sub').textContent='Two ways to show multiply and add without two posts and a panel, all in the paper style and all from around the house. Shots really multiply when they go through, so watch what comes out the other side. Switch rooms and players to see each idea in context; Today\u2019s gates is there to compare.'}
+seg('#gfringe',d=>{matFringe=d.f==='1';makeGates()});
+seg('#ggate',d=>{gstyle=d.k;makeGates();$('#gfringe').hidden=gstyle!=='rugs';if(gstyle!=='gates'&&count>150){count=120;$('#gcount').value=120;$('#gcountv').textContent=120}$('#gdesc').textContent=GSTY[gstyle].desc});$('#gdesc').textContent=GSTY[gstyle].desc;
 seg('#groom',d=>{room=+d.r;buildRoom();setBoss();makeGates();makeProps();applyShadows();rebake()});
 seg('#gwalk',d=>{gmode=+d.m;rebake()});
 seg('#gshadow',d=>{shadowMode=d.s;applyShadows()});
@@ -733,7 +736,7 @@ async function tvTest(){D.body.classList.add('tvt');if(TVS){players=6;makeCars()
       const r={name:nm,look:k,w:GR.domElement.width,h:GR.domElement.height,players,count:c,room:ROOMS[room].name,fps:+(1/avg).toFixed(1),worst:+(worst*1000).toFixed(1),cpu:+(cpuS.reduce((a,b)=>a+b,0)/Math.max(1,cpuS.length)).toFixed(2),frames:f.length};out.push(r);console.log('HHBENCH '+JSON.stringify(r));show()}}
   console.log('HHBENCH-DONE '+JSON.stringify({info,out}));window.hhBenchTV={info,out};render='live';look='paper';makeCrowd();setBoss();applyShadows();count=200;bench=false}
 if(TVT)setTimeout(tvTest,2500);
-window.hh3d={frame:t=>{for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}stepCrowd(1/60,t);stepPlayers(1/60,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);{const g=GR.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}if(render==="baked")x2.getImageData(0,0,1,1)},TYPES,select,bake,get atlas(){return atlas},set:(o)=>{if('render'in o){render=o.render;setSeg('#grender','g',render)}if('shadow'in o){shadowMode=o.shadow;setSeg('#gshadow','s',shadowMode)}if('count'in o)count=o.count;if('look'in o){look=o.look;setSeg('#glook','l',look);buildRoom();makeCrowd();setBoss()}if('mode'in o)gmode=o.mode;if('gate'in o){gstyle=o.gate;makeGates();setSeg('#ggate','k',gstyle);$('#gdesc').textContent=GSTY[gstyle].desc}if('room'in o){room=o.room;buildRoom();setBoss();makeGates();makeProps()}applyShadows()},VR,GR,vcam,oc};
+window.hh3d={frame:t=>{for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}stepCrowd(1/60,t);stepPlayers(1/60,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);{const g=GR.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}if(render==="baked")x2.getImageData(0,0,1,1)},TYPES,select,bake,get atlas(){return atlas},set:(o)=>{if('render'in o){render=o.render;setSeg('#grender','g',render)}if('shadow'in o){shadowMode=o.shadow;setSeg('#gshadow','s',shadowMode)}if('count'in o)count=o.count;if('look'in o){look=o.look;setSeg('#glook','l',look);buildRoom();makeCrowd();setBoss()}if('mode'in o)gmode=o.mode;if('fringe'in o){matFringe=!!o.fringe;makeGates()}if('gate'in o){gstyle=o.gate;makeGates();$('#gfringe').hidden=gstyle!=='rugs';setSeg('#ggate','k',gstyle);$('#gdesc').textContent=GSTY[gstyle].desc}if('room'in o){room=o.room;buildRoom();setBoss();makeGates();makeProps()}applyShadows()},VR,GR,vcam,oc};
 }
 </script>
 </body>
