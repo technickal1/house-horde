@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>House Horde 3D enemies</title>
-<meta name="claude:search" content="Interactive 3D mockup of the House Horde enemies: dust bunnies, socks and three bosses built in Three.js, in detailed, flat toon and paper cut-out looks, with soft shadows. Drag to rotate each model, switch between a waddle walk and a bounce, and watch a crowd of them march down a hallway lane. Includes a crowd benchmark comparing live 3D instancing with baked sprite sheets.">
+<meta name="claude:search" content="Interactive 3D mockup of the House Horde characters: dust bunnies, socks, three bosses, cannon cars and two helper pets, built in Three.js as paper cut-outs (with flat and detailed 3D versions to compare). Drag to rotate each model, switch between a waddle walk and a bounce, and watch a crowd of them march down a hallway lane. Includes a crowd benchmark comparing live 3D instancing with baked sprite sheets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -102,7 +102,7 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 <div class="lab">How they move</div>
 <div class="seg" id="vwalk"><button data-m="1" aria-pressed="true">Waddle</button><button data-m="2" aria-pressed="false">Bounce</button><button data-m="0" aria-pressed="false">Stand still</button></div>
 <div class="lab">Look</div>
-<div class="seg" id="vlook"><button data-l="detail" aria-pressed="true">Detailed</button><button data-l="flat" aria-pressed="false">Flat</button><button data-l="paper" aria-pressed="false">Paper</button></div>
+<div class="seg" id="vlook"><button data-l="paper" aria-pressed="true">Paper</button><button data-l="flat" aria-pressed="false">Flat</button><button data-l="detail" aria-pressed="false">Detailed</button></div>
 <div class="seg"><button id="vspin" aria-pressed="true">Turntable</button></div>
 <div class="nums"><div><b id="ntri">–</b><span>triangles, close-up model</span></div><div><b id="nlo">–</b><span>triangles, crowd model</span></div></div>
 </div>
@@ -110,10 +110,11 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 
 <section class="band game" id="hallway"><div class="wrap">
 <h2>Coming down the hallway</h2>
-<p class="sub">The same models at game scale with the camera behind the cannon. It opens on the flat look with soft blob shadows; switch looks, rooms and shadows to compare.</p>
+<p class="sub">Game scale, camera behind the cannon: paper cars fire paper shots, a helper charges up the lane now and then, and the horde keeps coming. It opens on the paper look; switch rooms, players and looks to compare.</p>
 <div class="ctl">
 <div class="seg" id="groom"><button data-r="0" aria-pressed="true">Laundry Room</button><button data-r="1" aria-pressed="false">Kitchen</button><button data-r="2" aria-pressed="false">Toy Room</button></div>
-<div class="seg" id="glook"><button data-l="detail" aria-pressed="false">Detailed</button><button data-l="plain" aria-pressed="false">No texture</button><button data-l="flat" aria-pressed="true">Flat</button><button data-l="paper" aria-pressed="false">Paper</button></div>
+<div class="seg" id="glook"><button data-l="detail" aria-pressed="false">Detailed</button><button data-l="plain" aria-pressed="false">No texture</button><button data-l="flat" aria-pressed="false">Flat</button><button data-l="paper" aria-pressed="true">Paper</button></div>
+<div class="seg" id="gplay"><button data-p="1" aria-pressed="true">1 player</button><button data-p="2" aria-pressed="false">2</button><button data-p="4" aria-pressed="false">4</button></div>
 <div class="seg" id="gwalk"><button data-m="1" aria-pressed="true">Waddle</button><button data-m="2" aria-pressed="false">Bounce</button></div>
 </div>
 <div class="ctl">
@@ -125,16 +126,16 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 </div></section>
 
 <section class="band perf" id="tv"><div class="wrap">
-<h2>Can the Chromecast keep up?</h2>
-<p class="verdict">Going <em>flat</em> is the big saving. Removing textures alone cuts the cost of live 3D by about a fifth. The flat look (simple toon shading, no textures, fewer triangles) cuts it roughly in half, so it is the version to try on the TV with soft blob shadows.</p>
+<h2>What the Chromecast can handle</h2>
+<p class="verdict">Measured on the family room TV: <em>paper</em> is the fastest live look. About 27 fps with 300 enemies at the TV’s default sharpness, and about 47 fps when the 3D is drawn at 960×540 with menus and text kept sharp on top.</p>
 <div class="cards">
-<div class="card pick"><span class="tag">Try this on the TV</span><h3>Flat 3D, soft blobs</h3><p>Real 3D characters walking at you, like the genre’s ads: bright flat colours, toon shading, about 500 triangles each, one draw call per enemy type and the walk running on the GPU. Blob shadows are one more cheap call for the whole crowd.</p></div>
-<div class="card"><span class="tag">Safe fallback</span><h3>Baked sprite sheets</h3><p>The 3D models rendered ahead of time into 8 walk frames each. The cost barely changes with crowd size because the game keeps its 2D renderer. Use it if flat 3D can’t hold the frame rate on the Chromecast.</p></div>
-<div class="card"><span class="tag">Too heavy for the TV</span><h3>Detailed 3D</h3><p>Fuzz, knit and gloss need realistic lighting on every pixel and about 800 to 1,000 triangles per walker. Real shadows add another pass on top. Lovely close up, but the most expensive by far.</p></div>
+<div class="card pick"><span class="tag">The direction</span><h3>Paper cut-outs</h3><p>Flat drawings with ink outlines and exact colours, no lighting at all, moving as thin cards through the 3D hallway. About 100 triangles each. The hallway is drawn flat too, which is both the look and the speed.</p></div>
+<div class="card"><span class="tag">Safe fallback</span><h3>Baked sprite sheets</h3><p>Held 27 to 29 fps on the TV at every crowd size, because the cost barely grows with the crowd. Useful later for anything that can’t stay a card.</p></div>
+<div class="card"><span class="tag">Dropped</span><h3>Flat and detailed 3D</h3><p>Lit 3D looked washed out on the TV and ran slower: flat 15 to 24 fps, detailed only 6 to 14. Removing textures alone didn’t help at all on the Chromecast.</p></div>
 </div>
-<h3>Cost per frame with 1,000 enemies</h3>
+<h3>Chromecast fps with 300 enemies</h3>
 <div class="bars" id="mbars"></div>
-<p class="note" style="max-width:none;margin:8px 0 20px">Measured here on a computer with no graphics chip, so only the comparison matters, not the numbers. With 500 enemies: detailed 228 ms, no texture 183 ms, flat 106 ms, baked 46 ms. The paper look, tested against flat in a later run, came out about 10 to 20% cheaper than flat (106 vs 135 ms at 500). Open this page with #tvtest at the end of its address to run the full-screen TV test.</p>
+<p class="note" style="max-width:none;margin:8px 0 20px">Family room TV (Mali-G31 GPU), soft blob shadows, test scene with no gates or players. The real game draws more, so expect lower. Open this page with #tvpaper at the end of its address for the short paper-only TV test, or #tvtest for every look.</p>
 <div class="bench">
 <div>
 <h3>Crowd test on this device</h3>
@@ -267,6 +268,9 @@ function meatball(lo){const L=[],R=.46,cy=.55,A=.07,F=3.2,SD=21,nz=mkNoise(SD),c
   return L}
 
 const TYPES={
+  car:{name:'Cannon car',desc:'Your car, seen from behind as in the game: player colour plus its pattern (stripes, dots, checks or zigzag) for colour-blind players, your face on the plate and the cannon on top.',paper:1,still:1,k:[0,0,0,0],heel:[0,0],rate:1,h:1.6},
+  buddy:{name:'Buddy',desc:'The fluffy white helper dog, drawn as a paper cut-out. It waddles on little paper feet and charges up the lane when you launch it.',paper:1,k:[.08,.15,.035,0],heel:[0,0],rate:1.5,h:1.08},
+  leo:{name:'Leo',desc:'The ginger tabby helper with stripes, green eyes and a curly tail, in the same paper style.',paper:1,k:[.08,.15,.035,0],heel:[0,0],rate:1.5,h:1.03},
   bunny:{name:'Dust bunny',desc:'The everyday grunt. A felted ball of lint with stubby feet and stray fibres, waddling like a wind-up toy.',build:lo=>bunny(lo,0),tex:'fluff',k:[.07,.16,.035,0],heel:[0,0],rough:.95,rate:1.15,h:1.2,side:T.FrontSide},
   sock:{name:'Sock',desc:'Knit cotton with a ribbed cuff and a darned heel. It walks by rocking side to side and curling its toe, like an inchworm.',build:lo=>sock(lo,0),tex:'knit',k:[0,.14,.03,.42],heel:[.24,.06],rough:.9,rate:1.05,h:1.32,side:T.DoubleSide},
   queen:{name:'Dust Bunny Queen',desc:'Laundry Room boss. Extra fluff, pink-lined ears, lashes, blush and a gold tiara.',build:lo=>bunny(lo,1),tex:'fluff',k:[.07,.12,.03,0],heel:[0,0],rough:.95,rate:.75,h:1.5,side:T.FrontSide,boss:1},
@@ -341,6 +345,34 @@ function paperDraw(t){const c=D.createElement('canvas');c.width=256;c.height=320
   else if(t==='king'){const k=2.25;sockArt(k,128-59*k,256-92*k-4,'#ff6b7e','#b3203a','#ffd75e');const oy=256-92*k-4,cx=128-59*k+46*k;
     sh(()=>{x.beginPath();x.moveTo(cx-44,oy+30);x.lineTo(cx-50,oy-14);x.lineTo(cx-24,oy+8);x.lineTo(cx,oy-24);x.lineTo(cx+24,oy+8);x.lineTo(cx+50,oy-14);x.lineTo(cx+44,oy+30);x.closePath()},'#ffcf4a',6);
     for(const[gx,gc]of[[-25,'#4fa3ff'],[0,'#ff4a5a'],[25,'#4fa3ff']]){x.fillStyle=gc;x.beginPath();x.arc(cx+gx,oy+16,6,0,TAU);x.fill()}teeth(cx,oy+52*k,22,11)}
+  else if(t.startsWith('car')||t.startsWith('ball')){const pl=PLAYERS[+t.split(':')[1]||0];
+    const pat=(cx,cy,w,h)=>{x.save();x.beginPath();x.rect(cx,cy,w,h);x.clip();x.fillStyle='rgba(255,255,255,.35)';x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=7;
+      if(pl.p===0)for(let i=-300;i<300;i+=24){x.beginPath();x.moveTo(i,0);x.lineTo(i+260,260);x.stroke()}
+      else if(pl.p===1)for(let a=0;a<256;a+=22)for(let b=0;b<256;b+=22){x.beginPath();x.arc(a+(b/22%2)*11,b,4.5,0,TAU);x.fill()}
+      else if(pl.p===2)for(let a=0;a<256;a+=28)for(let b=0;b<256;b+=28)if((a+b)/28%2===0)x.fillRect(a,b,14,14);
+      else for(let b=0;b<300;b+=22){x.beginPath();for(let a=0;a<=256;a+=16)x.lineTo(a,b+((a/16)%2?8:-8));x.stroke()}x.restore()};
+    const face=(cx,cy,r)=>{sh(ell(cx,cy,r,r),'#ffffff',5);sh(ell(cx,cy+r*.08,r*.7,r*.7),'#f2c39b',4);x.fillStyle='#4a2f1e';x.beginPath();x.ellipse(cx,cy-r*.42,r*.66,r*.34,0,PI,TAU);x.fill();x.fillStyle=INK;for(const s of[-1,1]){x.beginPath();x.arc(cx+s*r*.25,cy+r*.05,r*.09,0,TAU);x.fill()}x.lineWidth=3;x.strokeStyle=INK;x.beginPath();x.arc(cx,cy+r*.2,r*.25,.3,PI-.3);x.stroke()};
+    if(t.startsWith('ball')){sh(ell(128,160,92,92),pl.c,10);pat(36,68,184,184);sh(ell(128,160,92,92),'rgba(0,0,0,0)',10);x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.ellipse(96,120,22,13,-.6,0,TAU);x.fill();face(128,170,40)}
+    else{for(const wx of[44,212]){sh(()=>{x.beginPath();x.roundRect(wx-24,196,48,58,12)},'#2b2148',7)}
+      sh(()=>{x.beginPath();x.roundRect(18,124,220,104,28)},pl.c,8);pat(18,124,220,104);sh(()=>{x.beginPath();x.roundRect(18,124,220,104,28)},'rgba(0,0,0,0)',8);
+      x.fillStyle='rgba(255,255,255,.45)';x.fillRect(40,132,176,8);for(const lx of[44,212]){sh(()=>{x.beginPath();x.roundRect(lx-16,186,32,16,5)},'#ff4a5a',5)}
+      face(128,190,28);
+      sh(ell(128,124,50,22),'#4b3f72',7);sh(()=>{x.beginPath();x.roundRect(104,30,48,96,14)},'#5d4f8f',7);x.fillStyle='rgba(255,255,255,.25)';x.fillRect(112,40,9,80);
+      for(const ry of[62,96]){x.fillStyle=INK;x.fillRect(104,ry,48,5)}sh(ell(128,32,28,12),'#2b2148',6)}}
+  else if(t==='buddy'||t==='leo'){const dog=t==='buddy',fur=dog?'#ffffff':'#ff9b3d',dk=dog?'#dfe3ef':'#d9681a';
+    // tail first, then body, head, ears
+    two(()=>{x.beginPath();x.moveTo(170,214);x.bezierCurveTo(240,214,236,150,204,140);x.bezierCurveTo(224,170,210,196,170,196);x.closePath()},fur,14);
+    two(dog?lumpy(128,206,58,12,12):ell(128,206,52,46),fur);
+    if(!dog){x.fillStyle=dk;for(const yy of[186,206,226]){x.fillRect(84,yy,26,7);x.fillRect(146,yy,26,7)}}
+    for(const s of[-1,1])two(()=>{x.beginPath();x.moveTo(128+s*30,92);x.lineTo(128+s*(dog?50:56),dog?34:40);x.lineTo(128+s*62,104);x.closePath()},fur,14);
+    two(dog?lumpy(128,116,56,14,12):ell(128,118,60,52),fur);
+    for(const s of[-1,1]){x.fillStyle=dog?'#ffb3cf':'#ffb3cf';x.beginPath();x.moveTo(128+s*36,90);x.lineTo(128+s*(dog?49:54),dog?52:56);x.lineTo(128+s*54,98);x.closePath();x.fill()}
+    if(!dog){x.fillStyle=dk;x.fillRect(122,70,12,22);x.fillRect(104,76,8,16);x.fillRect(144,76,8,16)}
+    sh(ell(128,140,dog?30:26,dog?20:17),dog?'#f6f2ea':'#fff3e6',5);
+    for(const s of[-1,1]){sh(ell(128+s*24,112,13,15),dog?'#ffffff':'#c9f07a',5);x.fillStyle=INK;x.beginPath();x.ellipse(128+s*24,114,7,dog?9:10,0,0,TAU);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(128+s*24-3,109,2.6,0,TAU);x.fill()}
+    x.fillStyle=INK;x.beginPath();x.ellipse(128,133,dog?9:6,dog?6:4,0,0,TAU);x.fill();x.lineWidth=3;x.strokeStyle=INK;x.beginPath();x.moveTo(128,137);x.quadraticCurveTo(120,148,112,143);x.moveTo(128,137);x.quadraticCurveTo(136,148,144,143);x.stroke();
+    if(dog){sh(()=>{x.beginPath();x.ellipse(128,152,8,10,0,0,PI)},'#ff7d95',4)}else{x.lineWidth=2;for(const s of[-1,1])for(const dy of[-4,4]){x.beginPath();x.moveTo(128+s*18,138+dy);x.lineTo(128+s*44,134+dy*2);x.stroke()}}
+    foot(dog?'#ffffff':'#ff9b3d')}
   else if(t==='meat'){x.save();x.lineWidth=10;x.strokeStyle=INK;x.beginPath();x.moveTo(214,10);x.lineTo(168,96);x.stroke();x.lineWidth=5;x.strokeStyle='#dfe4ec';x.beginPath();x.moveTo(213,12);x.lineTo(169,94);x.stroke();x.restore();
     two(lumpy(128,156,84,11,22),'#a0522d');x.fillStyle='#7a3518';for(const[a,b,r]of[[90,190,9],[170,200,7],[80,130,6],[180,150,8],[120,226,6],[150,120,5]]){x.beginPath();x.arc(a,b,r,0,TAU);x.fill()}
     sh(()=>{x.beginPath();x.moveTo(58,118);x.bezierCurveTo(70,64,186,64,198,118);for(const[dx,l]of[[172,14],[146,8],[112,16],[84,10]]){x.lineTo(dx+9,118);x.lineTo(dx+9,118+l);x.arc(dx,118+l,9,0,PI);x.lineTo(dx-9,118)}x.lineTo(58,118);x.closePath()},'#e8352a',6);
@@ -350,9 +382,10 @@ function paperDraw(t){const c=D.createElement('canvas');c.width=256;c.height=320
   x.save();x.globalCompositeOperation='source-atop';for(let i=0;i<900;i++){x.fillStyle=rnd()<.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.05)';x.fillRect(rnd()*256,rnd()*320,2,2)}x.restore();
   const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;return tx}
 // one tall card for the body, two little cards for the feet; the sock card bends at the heel
-const PAPER={bunny:{w:1.15,base:.03,feet:1},sock:{w:1.35,base:0,heel:[90/256*0+0,0]},queen:{w:1.45,base:.03,feet:1},meat:{w:1.4,base:.03,feet:1},king:{w:1.8,base:0}};
+const PLAYERS=[{c:'#4f8dff',p:0},{c:'#ff5a6e',p:1},{c:'#3fbf7f',p:2},{c:'#ffc23d',p:3}];
+const PAPER={car:{w:1.6,base:0},ball:{w:.5,base:0},buddy:{w:1.05,base:.03,feet:1},leo:{w:1.0,base:.03,feet:1},bunny:{w:1.15,base:.03,feet:1},sock:{w:1.35,base:0,heel:[90/256*0+0,0]},queen:{w:1.45,base:.03,feet:1},meat:{w:1.4,base:.03,feet:1},king:{w:1.8,base:0}};
 const PTEX={},ptex=t=>PTEX[t]||(PTEX[t]=paperDraw(t));
-function paperParts(t){const P=PAPER[t],w=P.w,L=[],g=new T.PlaneGeometry(w,w,8,10);g.translate(0,w/2+P.base,0);
+function paperParts(t){const P=PAPER[t.split(':')[0]],w=P.w,L=[],g=new T.PlaneGeometry(w,w,8,10);g.translate(0,w/2+P.base,0);
   const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,.2+uv.getY(i)*.8);
   let heel=null;if(t==='sock'||t==='king'){const k=t==='sock'?2.55:2.25,ox=128-59*k,oy=t==='sock'?1:256-92*k-4;heel=[(1-(oy+66*k)/256)*w,((ox+46*k)/256-.5)*w]}
   const pos=g.attributes.position;
@@ -361,12 +394,12 @@ function paperParts(t){const P=PAPER[t],w=P.w,L=[],g=new T.PlaneGeometry(w,w,8,1
     L.push(part(f,{t:[s*w*.19,w*.07,.03],part:s>0?1:2}))}
   return{L,heel}}
 function paperMesh(t,U,cap,phase){const p=paperParts(t),g=merge(p.L),tx=ptex(t);if(p.heel)U.uHeel.value.set(p.heel[0],p.heel[1]);
-  const m=new T.MeshBasicMaterial({map:tx,alphaTest:.5,side:T.DoubleSide});
+  const m=new T.MeshBasicMaterial({map:tx,alphaTest:.5,side:T.DoubleSide,toneMapped:false});
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=HEAD+"\n"+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 nn=vec3(0.,0.,1.);rig(transformed,nn);}')};
   const mm=inst(g,m,cap,U,phase);mm.customDepthMaterial=rigDepth(U,{map:tx,alphaTest:.5});mm.userData.tri=g.index.count/3;return mm}
 // look: detail = textured PBR, plain = same mesh with no texture, flat = toon shading, no texture, fewer triangles
 function crowd(t,U,cap,look='detail',phase){if(look==='paper')return paperMesh(t,U,cap,phase);U.uHeel.value.set(...TYPES[t].heel);const y=TYPES[t],fl=look==='flat',g=merge(parts(t,fl?2:1).map(x=>x.clone()));const m=inst(g,rigMat({map:look==='detail'?TEX[y.tex]:null,roughness:y.rough,side:y.side},U,fl),cap,U,phase);m.userData.tri=g.index.count/3;return m}
-function model(t,U,phase,look){if(look!=='flat'&&look!=='paper')return hero(t,U,phase);const G=new T.Group(),m=crowd(t,U,1,look,phase);m.castShadow=m.receiveShadow=true;G.add(m);G.userData.tri=m.userData.tri;return G}
+function model(t,U,phase,look){if(TYPES[t].paper)look='paper';if(look!=='flat'&&look!=='paper')return hero(t,U,phase);const G=new T.Group(),m=crowd(t,U,1,look,phase);m.castShadow=m.receiveShadow=true;G.add(m);G.userData.tri=m.userData.tri;return G}
 const drop=g=>g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
 
 function lights(sc,ext,size,soft){sc.add(new T.HemisphereLight(0xfff3e6,0x4d3f70,.55));
@@ -375,24 +408,24 @@ function lights(sc,ext,size,soft){sc.add(new T.HemisphereLight(0xfff3e6,0x4d3f70
 function renderer(cv,o={}){const r=new T.WebGLRenderer(Object.assign({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'},o));r.setClearColor(0,0);r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.08;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;return r}
 function envFor(r){if(!T.RoomEnvironment)return null;const pm=new T.PMREMGenerator(r);const t=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose();return t}
 function fit(r,cam,el,ratio){const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;r.setPixelRatio(ratio);r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-const ORDER=['bunny','sock','queen','meat','king'];
+const ORDER=['bunny','sock','queen','meat','king'],FRIENDS=['car','buddy','leo'],ALL=[...ORDER,...FRIENDS];
 
 // ================= close-up viewer =================
 const VS=$('#vstage'),VR=renderer($('#vc')),vsc=new T.Scene(),vcam=new T.PerspectiveCamera(34,1,.05,80);
 vsc.environment=envFor(VR);lights(vsc,6,SMALL?1024:2048,1);
 const vground=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.3}));vground.rotation.x=-PI/2;vground.receiveShadow=true;vsc.add(vground);
-const VU={},VG={},SPOT={bunny:[1.05,0,1.7,1.05,-.25],sock:[-1.15,0,1.7,1.05,.1],queen:[-3.05,0,-.5,2.3,.32],meat:[0,0,-.9,2.5,0],king:[3.05,0,-.5,1.9,-.32]};
-let vlook='detail';function vbuild(){ORDER.forEach((t,i)=>{if(VG[t]){vsc.remove(VG[t]);drop(VG[t])}VU[t]=VU[t]||U0(t);const g=model(t,VU[t],i*1.3,vlook);const[x,y,z,s,ry]=SPOT[t];g.position.set(x,y,z);g.scale.setScalar(s);g.rotation.y=ry;vsc.add(g);VG[t]=g})}vbuild();
+const VU={},VG={},SPOT={bunny:[1.05,0,1.7,1.05,-.25],sock:[-1.15,0,1.7,1.05,.1],queen:[-3.05,0,-.5,2.3,.32],meat:[0,0,-.9,2.5,0],king:[3.05,0,-.5,1.9,-.32],car:[0,0,3.3,1,0],buddy:[-2.25,0,3,1,.15],leo:[2.25,0,3,1,-.15]};
+let vlook='paper';function vbuild(){ALL.forEach((t,i)=>{if(VG[t]){vsc.remove(VG[t]);drop(VG[t])}VU[t]=VU[t]||U0(t);const g=model(t,VU[t],i*1.3,vlook);const[x,y,z,s,ry]=SPOT[t];g.position.set(x,y,z);g.scale.setScalar(s);g.rotation.y=ry;vsc.add(g);VG[t]=g})}vbuild();
 const oc=new T.OrbitControls(vcam,$('#vc'));oc.enableDamping=true;oc.dampingFactor=.08;oc.minDistance=.8;oc.maxDistance=24;oc.maxPolarAngle=1.52;oc.autoRotate=true;oc.autoRotateSpeed=.9;oc.enablePan=false;
 let vsel='all',tw=null;
-const view=t=>{if(t==='all')return{tg:V(0,1.1,0),cp:V(0,3.6,9.6)};const[x0,,z,s]=SPOT[t],x=x0+TYPES[t].heel[1]*2.5*s,h=TYPES[t].h*s;return{tg:V(x,h*.45,z),cp:V(x,h*.6,z).add(V(0,h*.35,h*2.4))}};
+const view=t=>{if(t==='all')return{tg:V(0,1.1,.8),cp:V(0,4.4,12.6)};const[x0,,z,s]=SPOT[t],x=x0+TYPES[t].heel[1]*2.5*s,h=TYPES[t].h*s;return{tg:V(x,h*.45,z),cp:V(x,h*.6,z).add(V(0,h*.35,h*2.4))}};
 function select(t){vsel=t;const v=view(t);tw={t:0,a:oc.target.clone(),b:v.tg,ca:vcam.position.clone(),cb:v.cp};
   D.querySelectorAll('#pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
-  $('#vname').textContent=t==='all'?'The whole horde':TYPES[t].name;$('#vdesc').textContent=t==='all'?'Two walkers up front, the three bosses behind them. Every enemy shares one look: soft materials, glossy eyes, angry brows and a shadow on the floor.':TYPES[t].desc;
+  $('#vname').textContent=t==='all'?'The whole horde':TYPES[t].name;$('#vdesc').textContent=t==='all'?'Your cannon car and the two helpers in front, two walkers behind them and the three bosses at the back. Paper is the new direction; Flat and Detailed are kept to compare.':TYPES[t].desc;
   const tri=t==='all'?ORDER.reduce((a,k)=>a+VG[k].userData.tri,0):VG[t].userData.tri;$('#ntri').textContent=Math.round(tri).toLocaleString();
   $('#nlo').textContent=t==='all'?'~'+Math.round(ORDER.reduce((a,k)=>a+lot(k),0)/5).toLocaleString()+' avg':lot(t).toLocaleString()}
-const LOT={};function lot(t){if(LOT[t]==null){const g=merge(parts(t,1).map(x=>x.clone()));LOT[t]=g.index.count/3;g.dispose()}return LOT[t]}
-$('#pick').innerHTML=[['all','All'],...ORDER.map(t=>[t,TYPES[t].name])].map(([t,n])=>`<button data-t="${t}" aria-pressed="false">${n}</button>`).join('');
+const LOT={};function lot(t){if(TYPES[t].paper)return VG[t].userData.tri;if(LOT[t]==null){const g=merge(parts(t,1).map(x=>x.clone()));LOT[t]=g.index.count/3;g.dispose()}return LOT[t]}
+$('#pick').innerHTML=[['all','All'],...ALL.map(t=>[t,TYPES[t].name])].map(([t,n])=>`<button data-t="${t}" aria-pressed="false">${n}</button>`).join('');
 $('#pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)select(b.dataset.t)});
 const seg=(sel,fn)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(sel).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset)});
 let vmode=1;seg('#vwalk',d=>{vmode=+d.m});seg('#vlook',d=>{vlook=d.l;vbuild();select(vsel)});
@@ -406,6 +439,10 @@ const GS=$('#gstage'),GR=renderer($('#gc')),gsc=new T.Scene(),gcam=new T.Perspec
 GR.shadowMap.type=T.PCFShadowMap;gsc.environment=envFor(GR);
 const gkey=lights(gsc,1,1024,0);gkey.position.set(-6,14,6);gkey.target.position.set(0,0,-10);
 {const c=gkey.shadow.camera;c.left=-9;c.right=9;c.top=24;c.bottom=-22;c.far=60;c.updateProjectionMatrix()}
+const PROOM=[
+  {floor:['#4f6fa8','#43609a'],wall:['#ff8a5b','#ffd166','#5cc4a0','#7b9cff','#c38bff','#ff6f91'],rail:'#fff4e0'},
+  {floor:['#e9d2a8','#d44c3c'],wall:['#ffb000','#3fb984','#ff6b4a','#2f9bd8','#ffd84d','#9a6bff'],rail:'#fff4e0'},
+  {floor:['#3f9a7c','#5cb896'],wall:['#ff5a6e','#4fa3ff','#ffd166','#7bd389','#b77bff','#ff9a3c'],rail:'#fff4e0'}];
 const ROOMS=[
   {name:'Laundry Room',boss:'queen',floor:['#c9ccd9','#b9bccb'],pat:'tile',wall:['#c9b8f0','#a9e0cf','#9fd0f2','#e8c7f2','#bfe8b8','#f2d6a2'],rail:'#f1e8d8'},
   {name:'Kitchen',boss:'meat',floor:['#ead9bd','#c9ad86'],pat:'check',wall:['#ffb36b','#ffe07a','#9edc8a','#ff8f7a','#ffd0a0','#c9e8a0'],rail:'#fff0d8'},
@@ -413,7 +450,7 @@ const ROOMS=[
 let room=0,gmode=1,shadowMode='blob',render='live',count=300;
 const hall=new T.Group();gsc.add(hall);
 const LEN=46,Z0=7,W=8.4;
-function buildRoom(){hall.clear();const R=ROOMS[room];
+function buildRoom(){hall.clear();const R=ROOMS[room];if(look==='paper')return paperRoom(R,PROOM[room]);
   const ft=ctex(256,(x,n)=>{x.fillStyle=R.floor[0];x.fillRect(0,0,n,n);x.fillStyle=R.floor[1];if(R.pat==='check'){x.fillRect(0,0,n/2,n/2);x.fillRect(n/2,n/2,n/2,n/2)}else if(R.pat==='dots'){for(const[a,b]of[[.25,.25],[.75,.75]]){x.beginPath();x.arc(a*n,b*n,n*.07,0,TAU);x.fill()}}else{x.fillRect(0,0,n,3);x.fillRect(0,0,3,n)}});
   ft.repeat.set(W/2.1,LEN/2.1);const fl=new T.Mesh(new T.PlaneGeometry(W,LEN),new T.MeshLambertMaterial({map:ft}));fl.rotation.x=-PI/2;fl.position.set(0,0,Z0-LEN/2);fl.receiveShadow=true;hall.add(fl);
   const wt=ctex(256,(x,n)=>{const k=R.wall.length,w=n/k;R.wall.forEach((c,i)=>{x.fillStyle=c;x.fillRect(i*w,0,w,n);x.fillStyle='#ffffff55';x.fillRect(i*w,0,w*.18,n);x.fillStyle='#00000018';x.fillRect(i*w+w*.85,0,w*.15,n)})});
@@ -422,8 +459,33 @@ function buildRoom(){hall.clear();const R=ROOMS[room];
     const rl=new T.Mesh(new T.BoxGeometry(.32,.36,LEN),new T.MeshStandardMaterial({color:lin(R.rail),roughness:.35}));rl.position.set(s*(W/2+.16),.18,Z0-LEN/2);rl.castShadow=rl.receiveShadow=true;hall.add(rl)}
   const back=new T.Mesh(new T.PlaneGeometry(W+2.4,14),new T.MeshLambertMaterial({color:lin('#2b2148')}));back.position.set(0,7,Z0-LEN);hall.add(back);
   const door=new T.Mesh(new T.PlaneGeometry(2.6,4.2),new T.MeshBasicMaterial({color:lin('#1a1230')}));door.position.set(0,2.1,Z0-LEN+.02);hall.add(door)}
+function paperRoom(R,P){const B=(map,color)=>new T.MeshBasicMaterial(Object.assign({map,toneMapped:false},color?{color:lin(color)}:{}));
+  const ft=ctex(256,(x,n)=>{x.fillStyle=P.floor[0];x.fillRect(0,0,n,n);x.fillStyle=P.floor[1];if(R.pat==='check'){x.fillRect(0,0,n/2,n/2);x.fillRect(n/2,n/2,n/2,n/2)}else if(R.pat==='dots'){for(const[a,b]of[[.25,.25],[.75,.75]]){x.beginPath();x.arc(a*n,b*n,n*.08,0,TAU);x.fill()}}x.strokeStyle=INK;x.globalAlpha=.55;x.lineWidth=4;x.strokeRect(0,0,n,n)});
+  ft.repeat.set(W/2.1,LEN/2.1);const fl=new T.Mesh(new T.PlaneGeometry(W,LEN),B(ft));fl.rotation.x=-PI/2;fl.position.set(0,0,Z0-LEN/2);hall.add(fl);
+  const wt=ctex(256,(x,n)=>{const k=P.wall.length,w=n/k;P.wall.forEach((c,i)=>{x.fillStyle=c;x.fillRect(i*w,0,w,n);x.fillStyle=INK;x.fillRect(i*w,0,3,n)})});
+  wt.repeat.set(5,1);for(const s of[-1,1]){const w=new T.Mesh(new T.PlaneGeometry(LEN,14),B(wt));w.rotation.y=-s*PI/2;w.position.set(s*(W/2+1.2),7,Z0-LEN/2);hall.add(w);
+    const sh=new T.Mesh(new T.PlaneGeometry(1.2,LEN),B(null,'#2b2148'));sh.rotation.x=-PI/2;sh.position.set(s*(W/2+.6),-.01,Z0-LEN/2);hall.add(sh);
+    const rl=new T.Mesh(new T.BoxGeometry(.32,.36,LEN),B(null,P.rail));rl.position.set(s*(W/2+.16),.18,Z0-LEN/2);hall.add(rl);
+    const ed=new T.Mesh(new T.BoxGeometry(.06,.37,LEN),B(null,INK));ed.position.set(s*(W/2+.01),.18,Z0-LEN/2);hall.add(ed)}
+  const back=new T.Mesh(new T.PlaneGeometry(W+2.4,14),B(null,'#2b2148'));back.position.set(0,7,Z0-LEN);hall.add(back);
+  const door=new T.Mesh(new T.PlaneGeometry(2.6,4.2),B(null,'#1a1230'));door.position.set(0,2.1,Z0-LEN+.02);hall.add(door)}
+// players: paper cannon cars that fire paper balls, and a helper each that charges up the lane
+let players=1;const CARS=[],SHOTS=[],HELP=[],SU={uT:{value:0},uMode:{value:0},uK:{value:new T.Vector4()},uHeel:{value:new T.Vector2()}};
+function makeCars(){for(const o of[...CARS,...SHOTS,...HELP.map(h=>h.m)]){gsc.remove(o);drop(o)}CARS.length=SHOTS.length=HELP.length=0;
+  for(let i=0;i<players;i++){const c=paperMesh('car:'+i,SU,1,0);c.scale.setScalar(.95);gsc.add(c);CARS.push(c);const b=paperMesh('ball:'+i,SU,80,0);b.userData.list=[];b.userData.cd=i*.05;gsc.add(b);SHOTS.push(b);
+    const ht=i%2?'leo':'buddy',U=U0(ht);const h=paperMesh(ht,U,1,0);h.visible=false;gsc.add(h);HELP.push({m:h,U,t:ht,z:0,x:0,on:false,cd:3+i*2.5})}}
+function stepPlayers(dt,t){const n=players,b=MM,hitR=.42;
+  for(let i=0;i<n;i++){const span=n===1?2.7:n===2?1.4:.75,base=n===1?0:(n===2?-1.7:-2.7)+(n===2?3.4:5.4)*i/(n-1),cx=Math.max(-3.4,Math.min(3.4,base+Math.sin(t*.45+i*1.7)*span));CARS[i].position.set(cx,0,1.4);
+    const S=SHOTS[i],L=S.userData.list;S.userData.cd-=dt;while(S.userData.cd<=0){S.userData.cd+=.13;if(L.length<80)L.push({x:cx+(Math.random()-.5)*.15,z:.9})}
+    let k=0;for(let j=0;j<L.length;j++){const o=L[j];o.z-=11*dt;let hit=o.z<FAR;
+      if(!hit)for(let q=0;q<count;q++){const e=E[q];if(Math.abs(e.z-o.z)<hitR&&Math.abs(e.x-o.x)<hitR*e.s*1.6){spawn(e,0);hit=true;break}}
+      if(!hit){L[k++]=o;P3.set(o.x,.05+Math.abs(Math.sin(o.z*1.3))*.12,o.z);S3.setScalar(1);b.compose(P3,QQ.identity(),S3);S.setMatrixAt(k-1,b)}}
+    L.length=k;S.count=k;S.instanceMatrix.needsUpdate=true;
+    const H=HELP[i];H.U.uMode.value=gmode;H.U.uT.value=t*TAU*2.2;if(!H.on){H.cd-=dt;if(H.cd<=0){H.on=true;H.z=.9;H.x=cx}}
+    if(H.on){H.z-=5.5*dt;for(let q=0;q<count;q++){const e=E[q];if(Math.abs(e.z-H.z)<.7&&Math.abs(e.x-H.x)<.9)spawn(e,0)}if(H.z<FAR){H.on=false;H.cd=6}}
+    H.m.visible=H.on;H.m.position.set(H.x,0,H.z);H.m.scale.setScalar(1.15)}}
 // crowd: bunnies (with a few giants) and socks
-const CAP=1000,GU={bunny:U0('bunny'),sock:U0('sock')},CM={};let look='flat';
+const CAP=1000,GU={bunny:U0('bunny'),sock:U0('sock')},CM={};let look='paper';
 function makeCrowd(){for(const k in GU){if(CM[k]){gsc.remove(CM[k]);drop(CM[k])}CM[k]=crowd(k,GU[k],CAP,look);gsc.add(CM[k])}}makeCrowd();
 const blobs=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({map:TEX.blob,transparent:true,depthWrite:false}),CAP+1);blobs.frustumCulled=false;gsc.add(blobs);
 let bossT='queen',bossU=null,bossM=null;const BOSSZ=Z0-LEN+5.5,BOSSS=2.7;
@@ -434,15 +496,15 @@ function spawn(e,init){e.z=init?FAR+rnd()*(Z0-FAR):FAR-rnd()*2;const lane=(rnd()
 for(let i=0;i<CAP;i++){const e={};spawn(e,1);E.push(e)}
 const P3=V(0,0,0),Q3=new T.Quaternion(),S3=V(1,1,1),MM=new T.Matrix4(),UP=V(0,1,0);
 function stepCrowd(dt,t){const n={bunny:0,sock:0};let b=0;const bm=shadowMode==='blob';
-  for(let i=0;i<count;i++){const e=E[i];e.z+=e.v*dt;if(e.z>Z0-.6)spawn(e,0);e.x=e.x0+Math.sin(t*.6+e.w)*.35;
+  for(let i=0;i<count;i++){const e=E[i];e.z+=e.v*dt;if(e.z>1.9)spawn(e,0);e.x=e.x0+Math.sin(t*.6+e.w)*.35;
     if(render==='live'){Q3.setFromAxisAngle(UP,Math.cos(t*.6+e.w)*.12);P3.set(e.x,0,e.z);S3.setScalar(e.s);MM.compose(P3,Q3,S3);const m=CM[e.t];m.setMatrixAt(n[e.t],MM);m.geometry.attributes.aPhase.array[n[e.t]]=e.ph;n[e.t]++;
       if(bm){P3.y=.012;S3.set(e.s*.95,1,e.s*.95);MM.compose(P3,QQ.identity(),S3);blobs.setMatrixAt(b++,MM)}}}
   if(render==='live'){for(const k in CM){CM[k].count=n[k];CM[k].instanceMatrix.needsUpdate=true;CM[k].geometry.attributes.aPhase.needsUpdate=true}
     if(bm){P3.set(0,.012,BOSSZ);S3.set(BOSSS*1.3,1,BOSSS*1.3);MM.compose(P3,QQ.identity(),S3);blobs.setMatrixAt(b++,MM)}blobs.count=b;blobs.instanceMatrix.needsUpdate=true}}
 function applyShadows(){const real=shadowMode==='real'&&render==='live';gkey.castShadow=real;for(const k in CM)CM[k].castShadow=real;if(bossM)bossM.traverse(o=>{if(o.isMesh&&o.material.alphaTest===0)o.castShadow=real});
   blobs.visible=shadowMode==='blob'&&render==='live';const live=render==='live';for(const k in CM)CM[k].visible=live;if(bossM)bossM.visible=live;g2.style.display=live?'none':'block'}
-function gcamSet(){const a=GS.clientWidth/Math.max(1,GS.clientHeight);gcam.fov=a<.8?58:a<1.2?50:42;gcam.position.set(0,a<.8?8.2:7,a<.8?11.5:10.5);gcam.lookAt(0,0,a<.8?-9:-10);gcam.updateProjectionMatrix()}
-const gfit=()=>{fit(GR,gcam,GS,Math.min(DPR,1.5));g2.width=GR.domElement.width;g2.height=GR.domElement.height;gcamSet()};new ResizeObserver(gfit).observe(GS);
+function gcamSet(){const a=GS.clientWidth/Math.max(1,GS.clientHeight);gcam.fov=a<.8?58:a<1.2?50:46;gcam.position.set(0,a<.8?7:7,a<.8?8.5:10.5);gcam.lookAt(0,0,a<.8?-9:-10);gcam.updateProjectionMatrix()}
+let TVR=1;const gfit=()=>{fit(GR,gcam,GS,D.body.classList.contains('tvt')?TVR:Math.min(DPR,1.5));g2.width=GR.domElement.width;g2.height=GR.domElement.height;gcamSet()};new ResizeObserver(gfit).observe(GS);
 
 // ---------- baking: render the close-up models into an 8-frame sprite sheet ----------
 const NF=8,sheet=$('#sheet'),sx=sheet.getContext('2d');let atlas=null,baking=null;
@@ -472,7 +534,7 @@ const rebake=()=>{if(render==='baked'||atlas)bake()};
 seg('#groom',d=>{room=+d.r;buildRoom();setBoss();applyShadows();rebake()});
 seg('#gwalk',d=>{gmode=+d.m;rebake()});
 seg('#gshadow',d=>{shadowMode=d.s;applyShadows()});
-seg('#glook',d=>{look=d.l;makeCrowd();setBoss();applyShadows()});
+seg('#glook',d=>{look=d.l;buildRoom();makeCrowd();setBoss();applyShadows()});
 seg('#grender',d=>{render=d.g;applyShadows();if(render==='baked'&&(!atlas||atlas.key!==bossT+gmode))bake()});
 $('#gcount').addEventListener('input',e=>{count=+e.target.value;$('#gcountv').textContent=count});
 const setSeg=(sel,attr,val)=>$(sel).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(val)));
@@ -480,12 +542,12 @@ const setSeg=(sel,attr,val)=>$(sel).querySelectorAll('button').forEach(b=>b.setA
 // ---------- loop: only draw what is on screen ----------
 const vis={v:true,g:false};new IntersectionObserver(es=>{for(const e of es)vis[e.target===VS?'v':'g']=e.isIntersecting},{threshold:.05}).observe(VS);
 {const io=new IntersectionObserver(es=>{for(const e of es)vis.g=e.isIntersecting},{threshold:.05});io.observe(GS)}
-let TVT=location.hash==='#tvtest',last=performance.now(),fpsA=60,cpuA=0,hudT=0,frames=[],cpuS=[];
+let TVP=location.hash==='#tvpaper',TVT=location.hash==='#tvtest'||TVP,last=performance.now(),fpsA=60,cpuA=0,hudT=0,frames=[],cpuS=[];
 function loop(now){requestAnimationFrame(loop);const raw=Math.max(.001,(now-last)/1000),dt=Math.min(.05,raw);last=now;const t=now/1000;
   try{if(vis.v&&!bench&&!TVT){if(tw){tw.t=Math.min(1,tw.t+dt/.7);const k=sm(0,1,tw.t);oc.target.lerpVectors(tw.a,tw.b,k);vcam.position.lerpVectors(tw.ca,tw.cb,k);if(tw.t>=1)tw=null}
-      oc.update();for(const k in VU){VU[k].uMode.value=vmode;VU[k].uT.value=t*TAU*TYPES[k].rate}VR.render(vsc,vcam)}}catch(e){console.error(e)}
+      oc.update();for(const k in VU){VU[k].uMode.value=TYPES[k].still?0:vmode;VU[k].uT.value=t*TAU*TYPES[k].rate}VR.render(vsc,vcam)}}catch(e){console.error(e)}
   try{if(vis.g||bench){const c0=performance.now();for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}if(bossU){bossU.uMode.value=gmode;bossU.uT.value=t*TAU*TYPES[bossT].rate}
-      stepCrowd(dt,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);const c1=performance.now()-c0;
+      stepCrowd(dt,t);stepPlayers(dt,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);const c1=performance.now()-c0;
       fpsA+=(1/raw-fpsA)*.08;cpuA+=(c1-cpuA)*.08;frames.push(raw);cpuS.push(c1);
       if(now-hudT>400){hudT=now;const i=GR.info.render;$('#ghud').innerHTML=`<b>${Math.round(fpsA)}</b> fps · ${cpuA.toFixed(1)} ms CPU<br>${render==='live'?i.calls+' draw calls · '+Math.round(i.triangles/1000)+'k triangles':count+1+' sprite stamps'}`}}}catch(e){console.error(e)}}
 
@@ -495,7 +557,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 $('#runb').addEventListener('click',async e=>{if(bench)return;bench=true;const btn=e.currentTarget;btn.disabled=true;GS.scrollIntoView({behavior:'smooth',block:'center'});
   const keep=[render,shadowMode,count,look],res=MODES.map(()=>[]),tb=$('#btab tbody');
   const draw=()=>{tb.innerHTML=MODES.map((m,i)=>`<tr><td>${m[0]}</td>${COUNTS.map((_,j)=>{const r=res[i][j];return r?`<td class="v"><i style="width:${Math.min(100,r.fps/60*100)}%"></i><span>${Math.round(r.fps)}</span></td>`:'<td>…</td>'}).join('')}</tr>`).join('')};draw();
-  const setLook=l=>{if(l!==look){look=l;makeCrowd();setBoss()}setSeg('#glook','l',look)};
+  const setLook=l=>{if(l!==look){look=l;buildRoom();makeCrowd();setBoss()}setSeg('#glook','l',look)};
   for(let i=0;i<MODES.length;i++){const[,rd,sh,lk]=MODES[i];render=rd;shadowMode=sh;setLook(lk);setSeg('#grender','g',rd);setSeg('#gshadow','s',sh);applyShadows();if(rd==='baked'&&(!atlas||atlas.key!==bossT+gmode))await bake();
     for(let j=0;j<COUNTS.length;j++){count=COUNTS[j];$('#gcount').value=count;$('#gcountv').textContent=count;$('#bstat').textContent=`Testing ${MODES[i][0].toLowerCase()} with ${count} enemies…`;
       await wait(600);frames=[];cpuS=[];await wait(1600);const avg=frames.reduce((a,b)=>a+b,0)/Math.max(1,frames.length);res[i][j]={fps:1/Math.max(avg,.001),cpu:cpuS.reduce((a,b)=>a+b,0)/Math.max(1,cpuS.length)};draw()}}
@@ -504,20 +566,21 @@ $('#runb').addEventListener('click',async e=>{if(bench)return;bench=true;const b
   $('#bstat').textContent='Done. Most enemies at 50+ fps here: '+best.map(([n,c])=>`${n.toLowerCase()} ${c?c:'under 100'}`).join(', ')+'.';
   window.hhBench=res;bench=false;btn.disabled=false});
 
-$('#mbars').innerHTML=[['Detailed, real shadows',468],['Detailed, soft blobs',370],['No texture, soft blobs',284],['Flat, real shadows',230],['Flat, soft blobs',162,1],['Baked sprites',54]].map(([n,v,h])=>`<div class="bar${h?' hot':''}"><span>${n}</span><div><i style="width:${v/468*100}%"></i><b>${v} ms</b></div></div>`).join('');
-buildRoom();setBoss();applyShadows();gfit();requestAnimationFrame(loop);
+$('#mbars').innerHTML=[['Paper at 960×540',47,1],['Paper at 1440×810',27,1],['Baked sprites',28],['Flat 3D',18],['3D, no texture',8],['Detailed 3D',8]].map(([n,v,h])=>`<div class="bar${h?' hot':''}"><span>${n}</span><div><i style="width:${v/60*100}%"></i><b>${v} fps</b></div></div>`).join('');
+buildRoom();setBoss();makeCars();applyShadows();gfit();requestAnimationFrame(loop);
+seg('#gplay',d=>{players=+d.p;makeCars()});
 // ---------- TV test: open the page with #tvtest and it runs every look at a few crowd sizes, rooms rotating, logging HHBENCH lines ----------
 async function tvTest(){D.body.classList.add('tvt');gfit();vis.g=true;bench=true;const box=$('#tvres');box.style.display='block';
   const g=GR.getContext(),dbg=g.getExtension('WEBGL_debug_renderer_info'),info={gpu:dbg?g.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'?',w:GR.domElement.width,h:GR.domElement.height,dpr:devicePixelRatio,ua:navigator.userAgent};
-  console.log('HHBENCH-START '+JSON.stringify(info));const LOOKS=[['paper','Paper'],['flat','Flat'],['plain','No texture'],['detail','Detailed'],['baked','Baked']],CN=[100,200,300,500],out=[];let step=0;
-  const show=()=>{box.innerHTML='<b>Crowd test on this TV</b><br><span style="font-size:15px">'+GR.domElement.width+'×'+GR.domElement.height+' · fps (worst frame ms)</span><table><tr><th>Look</th>'+CN.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+LOOKS.map(([k,n])=>'<tr><td>'+n+'</td>'+CN.map(c=>{const r=out.find(o=>o.look===k&&o.count===c);return'<td>'+(r?Math.round(r.fps)+' <span style="font-size:14px">('+Math.round(r.worst)+')</span>':'…')+'</td>'}).join('')+'</tr>').join('')+'</table>'};show();
-  for(const[k]of LOOKS){shadowMode='blob';if(k==='baked'){render='baked';applyShadows();}else{render='live';if(look!==k){look=k;makeCrowd();setBoss()}applyShadows()}
+  console.log('HHBENCH-START '+JSON.stringify(info));const LOOKS=TVP?[['paper','Paper 1x',1],['paper','Paper 1.5x',1.5]]:[['paper','Paper'],['flat','Flat'],['plain','No texture'],['detail','Detailed'],['baked','Baked']],CN=TVP?[0,100,200,300,500]:[100,200,300,500],out=[];let step=0;
+  const show=()=>{box.innerHTML='<b>Crowd test on this TV</b><br><span style="font-size:15px">'+(TVP?'1x = '+Math.round(GR.domElement.width/TVR)+'×'+Math.round(GR.domElement.height/TVR)+' · ':GR.domElement.width+'×'+GR.domElement.height+' · ')+'fps (worst frame ms)</span><table><tr><th>Look</th>'+CN.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+LOOKS.map(([k,n])=>'<tr><td>'+n+'</td>'+CN.map(c=>{const r=out.find(o=>o.name===n&&o.count===c);return'<td>'+(r?Math.round(r.fps)+' <span style="font-size:14px">('+Math.round(r.worst)+')</span>':'…')+'</td>'}).join('')+'</tr>').join('')+'</table>'};show();
+  for(const[k,nm,rt]of LOOKS){shadowMode='blob';TVR=rt||1;gfit();if(k==='baked'){render='baked';applyShadows();}else{render='live';if(look!==k){look=k;buildRoom();makeCrowd();setBoss()}applyShadows()}
     for(const c of CN){room=step%3;buildRoom();setBoss();applyShadows();step++;if(k==='baked'&&(!atlas||atlas.key!==bossT+gmode))await bake();count=c;
       await wait(1200);frames=[];cpuS=[];await wait(4000);const f=frames.slice().sort((a,b)=>a-b),avg=f.reduce((a,b)=>a+b,0)/Math.max(1,f.length),worst=f[Math.floor(f.length*.95)]||avg;
-      const r={look:k,count:c,room:ROOMS[room].name,fps:+(1/avg).toFixed(1),worst:+(worst*1000).toFixed(1),cpu:+(cpuS.reduce((a,b)=>a+b,0)/Math.max(1,cpuS.length)).toFixed(2),frames:f.length};out.push(r);console.log('HHBENCH '+JSON.stringify(r));show()}}
+      const r={name:nm,look:k,w:GR.domElement.width,h:GR.domElement.height,players,count:c,room:ROOMS[room].name,fps:+(1/avg).toFixed(1),worst:+(worst*1000).toFixed(1),cpu:+(cpuS.reduce((a,b)=>a+b,0)/Math.max(1,cpuS.length)).toFixed(2),frames:f.length};out.push(r);console.log('HHBENCH '+JSON.stringify(r));show()}}
   console.log('HHBENCH-DONE '+JSON.stringify({info,out}));window.hhBenchTV={info,out};render='live';look='paper';makeCrowd();setBoss();applyShadows();count=200;bench=false}
 if(TVT)setTimeout(tvTest,2500);
-window.hh3d={frame:t=>{for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}stepCrowd(1/60,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);{const g=GR.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}if(render==="baked")x2.getImageData(0,0,1,1)},TYPES,select,bake,get atlas(){return atlas},set:(o)=>{if('render'in o){render=o.render;setSeg('#grender','g',render)}if('shadow'in o){shadowMode=o.shadow;setSeg('#gshadow','s',shadowMode)}if('count'in o)count=o.count;if('look'in o){look=o.look;setSeg('#glook','l',look);makeCrowd();setBoss()}if('mode'in o)gmode=o.mode;if('room'in o){room=o.room;buildRoom();setBoss()}applyShadows()},VR,GR,vcam,oc};
+window.hh3d={frame:t=>{for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}stepCrowd(1/60,t);stepPlayers(1/60,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);{const g=GR.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}if(render==="baked")x2.getImageData(0,0,1,1)},TYPES,select,bake,get atlas(){return atlas},set:(o)=>{if('render'in o){render=o.render;setSeg('#grender','g',render)}if('shadow'in o){shadowMode=o.shadow;setSeg('#gshadow','s',shadowMode)}if('count'in o)count=o.count;if('look'in o){look=o.look;setSeg('#glook','l',look);buildRoom();makeCrowd();setBoss()}if('mode'in o)gmode=o.mode;if('room'in o){room=o.room;buildRoom();setBoss()}applyShadows()},VR,GR,vcam,oc};
 }
 </script>
 </body>
