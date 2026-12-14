@@ -218,6 +218,7 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
   </div>
 </div>
 <p class="note">Mockup with sample family names. Open the gear to set your own names, faces and colors; they are remembered on this device. In TV mode each player gets a lane: the remote or first controller is player 1, and on a keyboard player 1 uses the arrow keys and Enter while player 2 uses A, D and W. A lane plays itself until its player presses a button.</p>
+<script>try{if(localStorage.getItem('hh-gfx')==='showcase')document.write('<script src="three.min.js"><\/script><script src="showcase.js"><\/script>')}catch(e){}</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -686,7 +687,10 @@ const quad=(x1,x2,z1,z2)=>{const a=sc(z1),b=sc(z2);ctx.beginPath();ctx.moveTo(X(
 // the hallway itself never changes, so it is painted once per layout
 // a fine grain pattern, made once, used to give flat fills some texture
 let grainP=null;const grain=()=>{if(!grainP){const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),im=x.createImageData(96,96);let r=7;for(let i=0;i<im.data.length;i+=4){r=(r*1103515245+12345)&0x7fffffff;const v=110+(r>>16)%36;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}x.putImageData(im,0,0);grainP=ctx.createPattern(c,'repeat')}return grainP};
-function bgLayer(){const W=WD();return layer('bg'+WK(),VW,VH,DPR(),()=>{const zn=-150,sf=sc(ZF),yf=Y(sf),HW=178*RW/100;
+function bgLayer(){const W=WD();
+  // Showcase graphics (showcase.js): the hallway as a real 3D room, rendered once, stamped like this picture
+  const SR=window.hhShow&&hhShow.room({wi:WI(),night:NIGHT(),VW,VH,K,yH,dY,RW,D,ZF,dpr:DPR(),W});if(SR)return layer('bg'+WK(),VW,VH,DPR(),()=>ctx.drawImage(SR,0,0,VW,VH));
+  return layer('bg'+WK(),VW,VH,DPR(),()=>{const zn=-150,sf=sc(ZF),yf=Y(sf),HW=178*RW/100;
   let g=ctx.createLinearGradient(0,0,0,yf);g.addColorStop(0,W.sky[0]);g.addColorStop(1,W.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
   g=ctx.createLinearGradient(0,yf,0,VH);g.addColorStop(0,W.pat?'#8a5a36':'#5f7088');g.addColorStop(1,W.pat?'#d9a066':'#a9b8cc');ctx.fillStyle=g;quad(-HW,HW,zn,ZF);
   ctx.strokeStyle='#00000022';ctx.lineWidth=1;for(let x=-HW;x<=HW;x+=22){const a=sc(zn);ctx.beginPath();ctx.moveTo(X(x,a),Y(a));ctx.lineTo(X(x,sf),yf);ctx.stroke()}
@@ -945,12 +949,15 @@ function hide(){$('over').hidden=true;document.body.classList.remove('ovr');cur=
 // start menu: up and down pick a row, left and right change it, OK plays
 let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 const SND=()=>vol.m&&vol.s?'Music + effects':vol.s?'Effects only':vol.m?'Music only':'Off',srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
-function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:clone?'Clone':MODES[mode].n}];if(clone)return r.concat(srow());if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),srow())}
+function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:clone?'Clone':MODES[mode].n}];if(clone)return r.concat(srow());if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),grow(),srow())}
+// Graphics: Classic or Showcase (showcase.js, a 3D room rendered with three.js); switching starts the page again
+const GFX=(()=>{try{return localStorage.getItem('hh-gfx')==='showcase'}catch(e){return false}})(),grow=()=>({k:'gfx',l:'Graphics',v:GFX?(window.hhShow?'Showcase':'Showcase (not here)'):'Classic'});
 const drow=()=>({k:'diff',l:'Skill',v:DIFF[diff].n});
 const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
 const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${o.h?' half':''}${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
 let volP={m:5,s:7};
 function change(k,d){if(k==='np')return askPlayers(G.length+d);
+  if(k==='gfx'){try{localStorage.setItem('hh-gfx',GFX?'classic':'showcase')}catch(e){}keepProg();setTimeout(()=>location.reload(),100);return}
   if(k==='team'){team=!team;if(!team&&players>4){players=prog.players=4;keepProg()}try{localStorage.setItem('hh-team',team?'1':'0')}catch(e){}const m=mrow;attract();mrow=m;return startCard()}
   if(k==='snd'){if(vol.m)volP.m=vol.m;if(vol.s)volP.s=vol.s;const st=((vol.m&&vol.s?0:vol.s?1:vol.m?2:3)+(d<0?3:1))%4;vol.m=st===0||st===2?volP.m:0;vol.s=st<2?volP.s:0;setVol();if(music&&!vol.m)music.pause();wake();return startCard()}if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):cur==='pause'?pauseCard(pwho,1):startCard()}
   if(k.startsWith('who')){const i=+k[3];sit(i,(seat[i]+d+NP)%NP);return pauseCard(pwho,1)}
