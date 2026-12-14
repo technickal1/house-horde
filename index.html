@@ -328,7 +328,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.32';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.33';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -367,7 +367,7 @@ function row(S,R,z,i,force){const lv=level,pn=R()<.12?5:lv+i<3?1:lv+i<7?2:3,big=
   else{const w=60+(R()*50|0);gate(S,side*X(w),z,w,R()<.5?'x'+big:plus);gate(S,-side*X(186-w),z,186-w,bad)}}         // one good side, one bad side
 const foe=(S,x,z,sock,giant)=>S.en.push({x,z,hp:giant?Math.round((10+2*LV())*(teamOn?1+.4*(players-1):1)):sock?3:1,sock,giant,r:giant?20:sock?11:8,v:(mode==='A'?(giant?30:50)+Math.min(level,10)*2:22)+Math.random()*(giant?3:10),w:Math.random()*6});
 const RUSH=[20,14,10];
-// difficulty (v3.32, tuned with bot campaigns): boss health, the boss's stream and its pace grow with LV, which slows down at night;
+// difficulty (v3.33, tuned with bot campaigns): boss health, the boss's stream and its pace grow with LV, which slows down at night;
 // upgrades cost x1.5 per step, and every cannon step also makes each shot 5% stronger so upgrades still help once the crowd is full.
 const LV=()=>level<=10?level:10+(level-10)*.5,TE=()=>teamOn?1+.55*(players-1):1;
 const BH=f=>{const l=LV();return Math.round(f*DIFF[diff].hp*(1000+400*l+14*l*l)*(level>9?.94:1)*(teamOn&&players>1?1.05*players:1))};
