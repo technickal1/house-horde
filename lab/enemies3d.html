@@ -521,7 +521,7 @@ function buildRoom(){hall.clear();const R=ROOMS[room];if(look==='paper')return p
   const back=new T.Mesh(new T.PlaneGeometry(W+2.4,14),new T.MeshLambertMaterial({color:lin('#2b2148')}));back.position.set(0,7,Z0-LEN);hall.add(back);
   const door=new T.Mesh(new T.PlaneGeometry(2.6,4.2),new T.MeshBasicMaterial({color:lin('#1a1230')}));door.position.set(0,2.1,Z0-LEN+.02);hall.add(door)}
 function paperRoom(R,P){const B=(map,color)=>new T.MeshBasicMaterial(Object.assign({map,toneMapped:false},color?{color:lin(color)}:{}));
-  const ft=ctex(256,(x,n)=>{x.fillStyle=P.floor[0];x.fillRect(0,0,n,n);x.fillStyle=P.floor[1];if(R.pat==='check'){x.fillRect(0,0,n/2,n/2);x.fillRect(n/2,n/2,n/2,n/2)}else if(R.pat==='dots'){for(const[a,b]of[[.25,.25],[.75,.75]]){x.beginPath();x.arc(a*n,b*n,n*.08,0,TAU);x.fill()}}x.globalAlpha=1;x.fillStyle=shade(P.floor[0],.22);x.fillRect(0,0,n,3);x.fillRect(0,0,3,n);x.fillStyle=shade(P.floor[0],-.2);x.fillRect(0,n-3,n,3);x.fillRect(n-3,0,3,n)});
+  const ft=ctex(256,(x,n)=>{x.fillStyle=P.floor[0];x.fillRect(0,0,n,n);x.fillStyle=P.floor[1];if(R.pat==='check'){x.fillRect(0,0,n/2,n/2);x.fillRect(n/2,n/2,n/2,n/2)}else if(R.pat==='dots'){for(const[a,b]of[[.25,.25],[.75,.75]]){const cx=a*n,cy=b*n,r=n*.07;x.fillStyle=shade(P.floor[0],-.08);x.beginPath();x.arc(cx,cy,r,0,TAU);x.fill();x.lineWidth=3;x.strokeStyle=shade(P.floor[0],-.24);x.beginPath();x.arc(cx,cy,r,PI*1.05,PI*1.95);x.stroke();x.strokeStyle=shade(P.floor[0],.22);x.beginPath();x.arc(cx,cy,r,PI*.05,PI*.95);x.stroke()}}x.globalAlpha=1;x.fillStyle=shade(P.floor[0],.22);x.fillRect(0,0,n,3);x.fillRect(0,0,3,n);x.fillStyle=shade(P.floor[0],-.2);x.fillRect(0,n-3,n,3);x.fillRect(n-3,0,3,n)});
   ft.repeat.set(W/2.1,LEN/2.1);const fl=new T.Mesh(new T.PlaneGeometry(W,LEN),B(ft));fl.rotation.x=-PI/2;fl.position.set(0,0,Z0-LEN/2);hall.add(fl);
   const wt=ctex(256,(x,n)=>{const k=P.wall.length,w=n/k;P.wall.forEach((c,i)=>{x.fillStyle=c;x.fillRect(i*w,0,w,n);x.fillStyle=INK;x.fillRect(i*w,0,3,n)})});
   wt.repeat.set(5,1);for(const s of[-1,1]){const w=new T.Mesh(new T.PlaneGeometry(LEN,14),B(wt));w.rotation.y=-s*PI/2;w.position.set(s*(W/2+1.2),7,Z0-LEN/2);hall.add(w);
@@ -630,8 +630,8 @@ function makeProps(){if(propM){gsc.remove(propM);drop(propM);propM.material.map.
   x.font='170px "Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';
   E.forEach((e,i)=>{const cx=128+i*256,cy=140;x.filter='brightness(0)';for(let a=0;a<16;a++)x.fillText(e,cx+Math.cos(a/16*TAU)*9,cy+Math.sin(a/16*TAU)*9);x.filter='none';x.fillText(e,cx,cy)});
   const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;const gs=[];
-  for(let k=0;k<10;k++){const s=k%2?1:-1,z=1-k*4.3,sz=k%3===0?1.7:1.25,g=new T.PlaneGeometry(sz,sz),u=g.attributes.uv,cell=(k*3+(k>>1))%4;
-    for(let j=0;j<u.count;j++)u.setX(j,(cell+u.getX(j))/4);g.translate(s*(W/2+.62),sz/2-.05,z);gs.push(g)}
+  for(let k=0;k<10;k++){const s=k%2?1:-1,z=-.6-k*4.3,sz=k%3===0?1.7:1.25,g=new T.PlaneGeometry(sz,sz),u=g.attributes.uv,cell=(k*3+(k>>1))%4;
+    for(let j=0;j<u.count;j++)u.setX(j,(cell+u.getX(j))/4);g.translate(s*(W/2+.66),sz/2+.36,z);gs.push(g)}
   const g=T.BufferGeometryUtils?T.BufferGeometryUtils.mergeBufferGeometries(gs):mergeG(gs);propM=new T.Mesh(g,new T.MeshBasicMaterial({map:tx,alphaTest:.4,toneMapped:false}));gsc.add(propM)}
 function mergeG(gs){const P=[],U=[],I=[];let o=0;for(const g of gs){const p=g.attributes.position,u=g.attributes.uv;for(let j=0;j<p.count;j++){P.push(p.getX(j),p.getY(j),p.getZ(j));U.push(u.getX(j),u.getY(j))}for(const v of g.index.array)I.push(v+o);o+=p.count;g.dispose()}
   const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(P,3));m.setAttribute('uv',new T.Float32BufferAttribute(U,2));m.setIndex(I);return m}
@@ -654,7 +654,8 @@ function stepCrowd(dt,t){const n={bunny:0,sock:0};let b=0;const bm=shadowMode===
     if(bm){P3.set(0,.012,BOSSZ);S3.set(BOSSS*1.3,1,BOSSS*1.3);MM.compose(P3,QQ.identity(),S3);blobs.setMatrixAt(b++,MM)}blobs.count=b;blobs.instanceMatrix.needsUpdate=true}}
 function applyShadows(){const real=shadowMode==='real'&&render==='live';gkey.castShadow=real;for(const k in CM)CM[k].castShadow=real;if(bossM)bossM.traverse(o=>{if(o.isMesh&&o.material.alphaTest===0)o.castShadow=real});
   blobs.visible=shadowMode==='blob'&&render==='live';const live=render==='live';for(const k in CM)CM[k].visible=live;if(bossM)bossM.visible=live;g2.style.display=live?'none':'block'}
-function gcamSet(){const a=GS.clientWidth/Math.max(1,GS.clientHeight);gcam.fov=a<.8?58:a<1.2?50:46;gcam.position.set(0,a<.8?7:7,a<.8?8.5:10.5);gcam.lookAt(0,0,a<.8?-9:-10);gcam.updateProjectionMatrix()}
+// the camera always keeps the whole floor width in view at the shooters (the floor plus the room stickers along its sides), so tall phones widen the view instead of cutting the sides off
+function gcamSet(){const a=GS.clientWidth/Math.max(1,GS.clientHeight);gcam.fov=Math.max(46,2*Math.atan(.47/a)*180/PI);gcam.position.set(0,7,10.5);gcam.lookAt(0,0,-10);gcam.updateProjectionMatrix()}
 let TVR=1;const gfit=()=>{fit(GR,gcam,GS,D.body.classList.contains('tvt')?TVR:Math.min(DPR,1.5));g2.width=GR.domElement.width;g2.height=GR.domElement.height;gcamSet()};new ResizeObserver(gfit).observe(GS);
 
 // ---------- baking: render the close-up models into an 8-frame sprite sheet ----------
