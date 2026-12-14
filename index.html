@@ -319,7 +319,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.25d';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.28';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -630,9 +630,9 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
         for(let i=1;i<g.n&&S.pets<6;i++){S.pets++;S.units.push({x:clamp(u.x+(i%2?1:-1)*Math.ceil(i/2)*24,-RW+16,RW-16),z:u.z+4+i*3,pz:u.z+4+i*3,vx:(i%2?1:-1)*30,m:u.m,r:20,champ:1,hp:u.hp})}}}
     else for(const g of S.gates){
       if(u.pz<g.pz&&u.z>=g.z&&Math.abs(u.x-g.x)<g.w/2){S.gl[g.op]=(S.gl[g.op]||0)+1;
-        if(g.t==='-'){if(g.left>0){g.left--;g.cd=2.5;g.fl=.15;u.dead=1;sfx('minus');puff(S,u.x,g.z,'#ff5a5f',4);if(!g.left){g.dead=1;puff(S,g.x,g.z,'#ff6b76',14);pop(S,g.x,g.z,'Smashed!','#ffb3ba')}}}
-        else if(g.t==='/'){g.fl=.15;if((g.dc=(g.dc||0)+1)%2===0){u.dead=1;sfx('minus');puff(S,u.x,g.z,'#4aa3ff',3);if(--g.left<=0){g.dead=1;puff(S,g.x,g.z,'#6cc0ff',14);pop(S,g.x,g.z,'Smashed!','#bfe3ff')}}} // halves the crowd: every second runner through it is lost, until it breaks
-        else{const k=g.t==='x'?g.n-1:g.n;g.fl=.15;sfx('gate');if(g.t==='x'){if(g.shr?(g.w-=g.w0*.005/(teamOn?players:1))<g.w0*.3:--g.left<=0){g.dead=1;puff(S,g.x,g.z,'#3fe0c0',12);pop(S,g.x,g.z,'Used up!','#b8ffe9',58)}}
+        if(g.t==='-'){if(g.left>0){g.left--;g.cd=2.5;g.fl=.15;u.dead=1;puff(S,u.x,g.z,'#ff5a5f',4);if(!g.left){g.dead=1;puff(S,g.x,g.z,'#ff6b76',14);pop(S,g.x,g.z,'Smashed!','#ffb3ba')}}}
+        else if(g.t==='/'){g.fl=.15;if((g.dc=(g.dc||0)+1)%2===0){u.dead=1;puff(S,u.x,g.z,'#4aa3ff',3);if(--g.left<=0){g.dead=1;puff(S,g.x,g.z,'#6cc0ff',14);pop(S,g.x,g.z,'Smashed!','#bfe3ff')}}} // halves the crowd: every second runner through it is lost, until it breaks
+        else{const k=g.t==='x'?g.n-1:g.n;g.fl=.15;if(g.t==='x'){if(g.shr?(g.w-=g.w0*.005/(teamOn?players:1))<g.w0*.3:--g.left<=0){g.dead=1;puff(S,g.x,g.z,'#3fe0c0',12);pop(S,g.x,g.z,'Used up!','#b8ffe9',58)}}
           else{g.pc=(g.pc||0)+k;if(g.cd<=0){pop(S,g.x,g.z,'+'+g.pc,'#b8ffe9',58);g.pc=0;g.cd=.7}} // every runner that passes makes its extras right here
           for(let i=0;i<k;i++){const n=addUnit(S,clamp(u.x+(Math.random()-.5)*22,-RW+6,RW-6),u.z+2+Math.random()*10,u.m,u.k);if(n){n.pz=n.z;n.vx=(Math.random()-.5)*110;n.born=.22}}}
         if(u.dead||g.dead)break}}
@@ -733,8 +733,8 @@ function bgLayer(){const W=WD();return layer('bg'+WK(),VW,VH,DPR(),()=>{const zn
     g=ctx.createRadialGradient(VW/2,Y(a),4,VW/2,Y(a),VH*.8);g.addColorStop(0,'#ffe6b048');g.addColorStop(1,'#ffe6b000');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over';
     }})}
 const gateLayer=(w,st,lab)=>layer('gate'+lab+w+st,w+12,44,2,()=>{const bad=lab[0]==='-',dv=lab[0]==='/',big=lab[0]==='x'&&+lab.slice(1)>2,gold=lab[0]==='x'&&+lab.slice(1)>5,c1=bad?'#ff6b76':dv?'#6cc0ff':gold?'#ffd75e':big?'#b98cff':'#3fe0c0',c2=bad?'#c81e33':dv?'#1d5fc4':gold?'#c77a0a':big?'#6a35d6':'#0f9c84';
-  ctx.globalAlpha=st==='rest'?.35:st==='hit'?1:.82;let g=ctx.createLinearGradient(0,4,0,40);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;rr(6,6,w,34,6);ctx.fill();
-  ctx.fillStyle='#ffffff55';rr(9,8,w-6,8,4);ctx.fill();ctx.globalAlpha=1;if(st==='hit'){ctx.fillStyle='#ffffff66';rr(6,6,w,34,6);ctx.fill()}
+  ctx.globalAlpha=st==='rest'?.22:st==='hit'?.7:.42;let g=ctx.createLinearGradient(0,4,0,40);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;rr(6,6,w,34,6);ctx.fill();
+  ctx.fillStyle='#ffffff40';rr(9,8,w-6,8,4);ctx.fill();ctx.globalAlpha=1;if(st==='hit'){ctx.fillStyle='#ffffff44';rr(6,6,w,34,6);ctx.fill()}
   for(const px of [1,w+1]){ctx.fillStyle=c2;rr(px,0,10,44,5);ctx.fill();ctx.fillStyle='#fff7';rr(px+2,2,3,38,2);ctx.fill()}
   ctx.globalAlpha=st==='rest'?.6:1;ctx.textBaseline='alphabetic';text(lab.replace('-','−').replace('x','×').replace('/','÷'),6+w/2,33,w<70?22:26,'#fff',c2)});
 // Outlined text is slow to draw, so each string is painted once and stamped. Numbers are stamped digit by digit.
@@ -1100,7 +1100,7 @@ addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.ke
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=KP(k);if(k==='ArrowUp')input(1,k,false);if(m)input(m[0],m[1],false)});
 addEventListener('blur',()=>{for(const h of held){h.l=h.r=0;clearTimeout(h.up);h.up=0}stop()});
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(music)music.pause();if(boss)boss.pause();if(actx&&actx.state==='running')actx.suspend()}else wake()}catch(e){}});
-$('bMenu').onclick=()=>pauseCard(0);$('champ').onclick=()=>champ(G[0]);$('gear').onclick=gear;$('bFam').onclick=gear;$('bBoard').onclick=board;
+$('bMenu').onclick=()=>pauseCard(0);let champT=0;$('champ').addEventListener('pointerdown',e=>{e.preventDefault();champT=performance.now();champ(G[0])});$('champ').onclick=()=>{if(performance.now()-champT>700)champ(G[0])};$('gear').onclick=gear;$('bFam').onclick=gear;$('bBoard').onclick=board;
 $('bFull').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen();if(p)p.catch(()=>{})}catch(e){}};
 $('pSeg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){players=+b.dataset.p;prog.players=players;keepProg();attract()}});
 function setTv(v){tv=v;$('app').classList.toggle('tv',tv);document.body.classList.toggle('tvon',tv);$('mTv').setAttribute('aria-pressed',tv);$('mPhone').setAttribute('aria-pressed',!tv);
