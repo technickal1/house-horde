@@ -43,7 +43,12 @@ button[aria-pressed=true]{background:var(--ink);color:#231a3b}
 .game{background:#1b1430}
 .ctl{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:4px 0 14px}
 .ctl .seg{margin:0}
-.gonly #models,.gonly #tv,.gonly header.top,.gonly #glook,.gonly #gshadow,.gonly #grender,.gonly #gwalk{display:none}.gonly #hallway{padding-top:28px}
+.gonly{display:flex;flex-direction:column}.gonly header.top{order:0}.gonly #hallway{order:1}.gonly #ref{order:2;display:block}.gonly #models{order:3}
+.gonly #tv,.gonly .gidea,.gonly #gdesc,.gonly #gfringe,.gonly #glook,.gonly #gshadow,.gonly #grender,.gonly #gwalk,.gonly #vlook,.gonly .vlookl,.gonly .nums{display:none}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:10px 0 26px}.rc{background:var(--panel);border-radius:18px;padding:16px}.rc h3{margin:6px 0 4px;font-size:21px}.rc p{margin:0;color:var(--soft)}.rc b{color:var(--ink)}
+.rc .tag{display:inline-block;font-size:13px;font-weight:800;padding:1px 10px;border-radius:99px;background:#463a6e;color:var(--ink)}.rc.room{border-top:8px solid var(--rt)}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}.sw i{width:40px;height:40px;border-radius:12px;border:3px solid #1b1230;background-size:20px 20px}.rnote{color:var(--soft)}
+.gonly #hallway{padding-top:28px}
 .gidea{align-items:center}.glab{font-weight:800;color:var(--soft);margin-right:4px}.gdesc{min-height:3em;max-width:70ch;margin:4px 0 12px;color:var(--soft);font-size:16px}
 .ctl label{font-size:14px;color:var(--soft);display:flex;gap:10px;align-items:center}
 input[type=range]{width:min(260px,60vw);accent-color:var(--acc);height:44px}
@@ -103,7 +108,7 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 <p class="desc" id="vdesc"></p>
 <div class="lab">How they move</div>
 <div class="seg" id="vwalk"><button data-m="1" aria-pressed="true">Waddle</button><button data-m="2" aria-pressed="false">Bounce</button><button data-m="0" aria-pressed="false">Stand still</button></div>
-<div class="lab">Look</div>
+<div class="lab vlookl">Look</div>
 <div class="seg" id="vlook"><button data-l="paper" aria-pressed="true">Paper</button><button data-l="flat" aria-pressed="false">Flat</button><button data-l="detail" aria-pressed="false">Detailed</button></div>
 <div class="seg"><button id="vspin" aria-pressed="true">Turntable</button></div>
 <div class="nums"><div><b id="ntri">–</b><span>triangles, close-up model</span></div><div><b id="nlo">–</b><span>triangles, crowd model</span></div></div>
@@ -132,6 +137,29 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 <div class="stage hall" id="gstage"><canvas id="gc"></canvas><canvas id="g2"></canvas><div class="hud" id="ghud"><b>–</b> fps</div><div class="busy" id="gbusy">Baking sprites…</div><div id="tvres"></div></div>
 </div></section>
 
+<section class="band" id="ref" hidden><div class="wrap">
+<h2>The rules we've settled</h2>
+<div class="rgrid">
+<div class="rc"><span class="tag">Rule</span><h3>× and + never wear out</h3><p>Every bubble, rug or gate that multiplies or adds works on every shot, all round long. Nothing that helps you fades away.</p></div>
+<div class="rc"><span class="tag">Bonus</span><h3>Balloons are the bonus</h3><p>One bunch drifts through every room. Each balloon a shot pops bursts into <b>+3</b> extra shots. The bonus is the only thing that gets used up; a popped bunch floats back a little later.</p></div>
+<div class="rc"><span class="tag">Traps</span><h3>Traps break</h3><p><b>−5</b> eats shots and <b>÷2</b> eats every second one. Each breaks once it has caught enough, then comes back later.</p></div>
+<div class="rc"><span class="tag">Between levels</span><h3>World map</h3><p>Three rooms of three stops. After each win the family hops to the next stop; the third stop is the door to the next room. After nine, night falls and the rooms come round again, darker and faster. In the game since v3.29.</p></div>
+</div>
+<h2>Rooms</h2>
+<div class="rgrid r3">
+<div class="rc room" style="--rt:#4f6fa8"><span class="tag">Levels 1–3 · night 10–12</span><h3>Laundry Room</h3><p><b>Boss:</b> Dust Bunny Queen<br><b>× and +:</b> soap bubbles that drift and wobble across the lane (×3, ×2, ×4), with a murky −5 bubble as the trap<br><b>Floor:</b> blue tiles with a soft pressed-in edge<br><b>Things:</b> laundry basket, shirt, socks, soap</p></div>
+<div class="rc room" style="--rt:#d44c3c"><span class="tag">Levels 4–6 · night 13–15</span><h3>Kitchen</h3><p><b>Boss:</b> Mega Meatball<br><b>× and +:</b> rugs and mats flat on the floor; a ×3 and +2 pair spans the whole floor, a sliding ×2 rug, and the red sticky −5 mat as the trap<br><b>Floor:</b> checkers, every square with its own soft edge<br><b>Things:</b> frying pan, can, cheese, tomato</p></div>
+<div class="rc room" style="--rt:#3f9a7c"><span class="tag">Levels 7–9 · night 16–18</span><h3>Toy Room</h3><p><b>Boss:</b> Sock King<br><b>× and +:</b> today's see-through gates: a ×4 that shrinks and grows, a ÷2 trap and +5 pair, a sliding ×2<br><b>Floor:</b> green tiles with faint pressed-in dots<br><b>Things:</b> teddy, dice, train, football</p></div>
+</div>
+<h2>Players and look</h2>
+<div class="rgrid">
+<div class="rc"><span class="tag">Shooter</span><h3>Dust blaster</h3><p>A vacuum running backwards that blows the horde out of the house. It sprays shots in a fan from its wide mouth and kicks back with every shot. The helpers, Buddy the dog and Leo the cat, charge up the lane now and then.</p></div>
+<div class="rc"><span class="tag">Colour-blind ready</span><h3>Six colours, six patterns</h3><div class="sw" id="rsw"></div><p>Every player has their own colour and pattern on the blaster and its shots, so nobody depends on colour alone.</p></div>
+<div class="rc"><span class="tag">Style</span><h3>Paper cut-outs</h3><p>Flat colours with a dark ink outline (#1b1230), no lighting, characters as thin cards walking through a 3D hallway. Floors use a thin light and dark edge instead of drawn lines; mats have a clean outline with a faint light and dark border, no fringe.</p></div>
+<div class="rc"><span class="tag">TV budget</span><h3>Measured on the Chromecast</h3><p>The paper look held 60 fps with 500 enemies, a firing shooter and a helper, at 1440×810 (drawn at 1.5×). Not measured yet: six blasters with bubbles, rugs and balloons on screen.</p></div>
+</div>
+<p class="note rnote">The live game still draws in 2D. This page is the target it's being built towards.</p>
+</div></section>
 <section class="band perf" id="tv"><div class="wrap">
 <h2>What the Chromecast can handle</h2>
 <p class="verdict">Measured on the family room TV: the <em>paper</em> look with the flat paper hallway holds a steady 60 fps with 500 enemies, a firing cannon car and a charging helper, at both 960×540 and the sharper 1440×810.</p>
@@ -435,7 +463,7 @@ function paperDraw(t){const c=D.createElement('canvas');c.width=256;c.height=320
   x.save();x.globalCompositeOperation='source-atop';for(let i=0;i<900;i++){x.fillStyle=rnd()<.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.05)';x.fillRect(rnd()*256,rnd()*320,2,2)}x.restore();
   const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;tx.anisotropy=4;return tx}
 // one tall card for the body, two little cards for the feet; the sock card bends at the heel
-const PLAYERS=[{c:'#4f8dff',p:0},{c:'#ff5a6e',p:1},{c:'#3fbf7f',p:2},{c:'#ffc23d',p:3},{c:'#a46bff',p:1},{c:'#ff8a3d',p:2}];
+const PLAYERS=[{c:'#4f8dff',p:0},{c:'#ff5a6e',p:1},{c:'#3fbf7f',p:2},{c:'#ffc23d',p:3},{c:'#a46bff',p:4},{c:'#ff8a3d',p:5}];// six players, six patterns, as in the game
 const PAPER={car:{w:1.6,base:0},ball:{w:.5,base:0},buddy:{w:1.05,base:.03,feet:1},leo:{w:1.0,base:.03,feet:1},bunny:{w:1.15,base:.03,feet:1},sock:{w:1.35,base:0,heel:[90/256*0+0,0]},queen:{w:1.45,base:.03,feet:1},meat:{w:1.4,base:.03,feet:1},king:{w:1.8,base:0}};
 const PTEX={},ptex=t=>PTEX[t]||(PTEX[t]=paperDraw(t));
 function paperParts(t){const P=PAPER[t.split(':')[0]],w=P.w,L=[],g=new T.PlaneGeometry(w,w,8,10);g.translate(0,w/2+P.base,0);
@@ -482,7 +510,7 @@ let vsel='all',tw=null;
 const view=t=>{if(t==='all')return{tg:V(0,1.1,.8),cp:V(0,4.4,12.6)};const[x0,,z,s]=SPOT[t],x=x0+TYPES[t].heel[1]*2.5*s,h=TYPES[t].h*s;return{tg:V(x,h*.45,z),cp:V(x,h*.6,z).add(V(0,h*.35,h*2.4))}};
 function select(t){vsel=t;const v=view(t);tw={t:0,a:oc.target.clone(),b:v.tg,ca:vcam.position.clone(),cb:v.cp};
   D.querySelectorAll('#pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
-  $('#vname').textContent=t==='all'?'The whole horde':TYPES[t].name;$('#vdesc').textContent=t==='all'?'Your dust blaster and the two helpers in front, two walkers behind them and the three bosses at the back. Paper is the new direction; Flat and Detailed are kept to compare.':TYPES[t].desc;
+  $('#vname').textContent=t==='all'?'The whole horde':TYPES[t].name;$('#vdesc').textContent=t==='all'?'Your dust blaster and the two helpers in front, two walkers behind them and the three bosses at the back. '+(window.GONLY?'Drag to spin, tap a name to look closer.':'Paper is the new direction; Flat and Detailed are kept to compare.'):TYPES[t].desc;
   const tri=t==='all'?ORDER.reduce((a,k)=>a+VG[k].userData.tri,0):VG[t].userData.tri;$('#ntri').textContent=Math.round(tri).toLocaleString();
   $('#nlo').textContent=t==='all'?'~'+Math.round(ORDER.reduce((a,k)=>a+lot(k),0)/5).toLocaleString()+' avg':lot(t).toLocaleString()}
 const LOT={};function lot(t){if(TYPES[t].paper)return VG[t].userData.tri;if(LOT[t]==null){const g=merge(parts(t,1).map(x=>x.clone()));LOT[t]=g.index.count/3;g.dispose()}return LOT[t]}
@@ -692,7 +720,9 @@ function drawBaked(t){const w=g2.width,h=g2.height;x2.clearRect(0,0,w,h);if(!atl
 const rebake=()=>{if(render==='baked'||atlas)bake()};
 // the gate ideas page: same file, published with window.GONLY set, opens straight on the hallway with the first idea
 if(window.GONLY||location.hash==='#gates'){document.body.classList.add('gonly');gstyle='mix';count=120;$('#gcount').value=120;$('#gcountv').textContent=120;setTimeout(()=>{setSeg('#ggate','k',gstyle);makeGates();$('#gdesc').textContent=GSTY[gstyle].desc},0);
-  $('#hallway h2').textContent='Ideas instead of gates';$('#hallway .sub').textContent='Soap bubbles and rugs instead of two posts and a panel, all in the paper style and all from around the house. Shots really multiply when they go through, so watch what comes out the other side. Switch rooms and players to see each idea in context; Today\u2019s gates is there to compare.'}
+  $('#hallway h2').textContent='How it plays';$('#hallway .sub').textContent='Live, in the paper style: dust blasters at the bottom, the horde coming down the hall, the room\u2019s own way of multiplying and adding, and a bunch of bonus balloons. Switch rooms and players.';
+  $('header.top h1').textContent='House Horde: design reference';$('header.top .sub').textContent='What the game is being built to look and play like. Only decided things are on this page; the test lab with every option is kept separately.';$('#ref').hidden=false;{const h=D.createElement('h2');h.textContent='Characters';h.style.margin='0 0 14px';$('#models .wrap').before(h);h.style.maxWidth='1240px';h.style.marginInline='auto'}
+  const sw=$('#rsw');PLAYERS.forEach(q=>{const t=SHOOT.pattern(q.p,q.c),i=D.createElement('i');i.style.backgroundImage=`url(${t.image.toDataURL()})`;sw.appendChild(i);t.dispose()})}
 seg('#gfringe',d=>{matFringe=d.f==='1';makeGates()});
 seg('#ggate',d=>{gstyle=d.k;makeGates();if(gstyle!=='gates'&&count>150){count=120;$('#gcount').value=120;$('#gcountv').textContent=120}$('#gdesc').textContent=GSTY[gstyle].desc});$('#gdesc').textContent=GSTY[gstyle].desc;
 seg('#groom',d=>{room=+d.r;buildRoom();setBoss();makeGates();makeProps();applyShadows();rebake()});
