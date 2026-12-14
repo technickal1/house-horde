@@ -635,7 +635,7 @@ function makeProps(){if(propM){gsc.remove(propM);drop(propM);propM.material.map.
   E.forEach((e,i)=>{const cx=128+i*256,cy=140;x.filter='brightness(0)';for(let a=0;a<16;a++)x.fillText(e,cx+Math.cos(a/16*TAU)*9,cy+Math.sin(a/16*TAU)*9);x.filter='none';x.fillText(e,cx,cy)});
   const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;const gs=[];
   for(let k=0;k<10;k++){const s=k%2?1:-1,z=-.6-k*4.3,sz=k%3===0?1.7:1.25,g=new T.PlaneGeometry(sz,sz),u=g.attributes.uv,cell=(k*3+(k>>1))%4;
-    for(let j=0;j<u.count;j++)u.setX(j,(cell+u.getX(j))/4);g.translate(s*(W/2+.66),sz/2+.36,z);gs.push(g)}
+    for(let j=0;j<u.count;j++)u.setX(j,(cell+u.getX(j))/4);g.translate(s*(W/2+1.17-sz*.44),sz/2+.36,z);gs.push(g)}
   const g=T.BufferGeometryUtils?T.BufferGeometryUtils.mergeBufferGeometries(gs):mergeG(gs);propM=new T.Mesh(g,new T.MeshBasicMaterial({map:tx,alphaTest:.4,toneMapped:false}));gsc.add(propM)}
 function mergeG(gs){const P=[],U=[],I=[];let o=0;for(const g of gs){const p=g.attributes.position,u=g.attributes.uv;for(let j=0;j<p.count;j++){P.push(p.getX(j),p.getY(j),p.getZ(j));U.push(u.getX(j),u.getY(j))}for(const v of g.index.array)I.push(v+o);o+=p.count;g.dispose()}
   const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(P,3));m.setAttribute('uv',new T.Float32BufferAttribute(U,2));m.setIndex(I);return m}
