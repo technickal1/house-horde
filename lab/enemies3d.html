@@ -521,7 +521,9 @@ function buildRoom(){hall.clear();const R=ROOMS[room];if(look==='paper')return p
   const back=new T.Mesh(new T.PlaneGeometry(W+2.4,14),new T.MeshLambertMaterial({color:lin('#2b2148')}));back.position.set(0,7,Z0-LEN);hall.add(back);
   const door=new T.Mesh(new T.PlaneGeometry(2.6,4.2),new T.MeshBasicMaterial({color:lin('#1a1230')}));door.position.set(0,2.1,Z0-LEN+.02);hall.add(door)}
 function paperRoom(R,P){const B=(map,color)=>new T.MeshBasicMaterial(Object.assign({map,toneMapped:false},color?{color:lin(color)}:{}));
-  const ft=ctex(256,(x,n)=>{x.fillStyle=P.floor[0];x.fillRect(0,0,n,n);x.fillStyle=P.floor[1];if(R.pat==='check'){x.fillRect(0,0,n/2,n/2);x.fillRect(n/2,n/2,n/2,n/2)}else if(R.pat==='dots'){for(const[a,b]of[[.25,.25],[.75,.75]]){const cx=a*n,cy=b*n,r=n*.07;x.fillStyle=shade(P.floor[0],-.08);x.beginPath();x.arc(cx,cy,r,0,TAU);x.fill();x.lineWidth=3;x.strokeStyle=shade(P.floor[0],-.24);x.beginPath();x.arc(cx,cy,r,PI*1.05,PI*1.95);x.stroke();x.strokeStyle=shade(P.floor[0],.22);x.beginPath();x.arc(cx,cy,r,PI*.05,PI*.95);x.stroke()}}x.globalAlpha=1;x.fillStyle=shade(P.floor[0],.22);x.fillRect(0,0,n,3);x.fillRect(0,0,3,n);x.fillStyle=shade(P.floor[0],-.2);x.fillRect(0,n-3,n,3);x.fillRect(n-3,0,3,n)});
+  const ft=ctex(256,(x,n)=>{x.fillStyle=P.floor[0];x.fillRect(0,0,n,n);x.fillStyle=P.floor[1];if(R.pat==='check'){x.fillRect(0,0,n/2,n/2);x.fillRect(n/2,n/2,n/2,n/2)}else if(R.pat==='dots'){for(const[a,b]of[[.25,.25],[.75,.75]]){const cx=a*n,cy=b*n,r=n*.07;x.fillStyle=shade(P.floor[0],-.08);x.beginPath();x.arc(cx,cy,r,0,TAU);x.fill();x.lineWidth=3;x.strokeStyle=shade(P.floor[0],-.24);x.beginPath();x.arc(cx,cy,r,PI*1.05,PI*1.95);x.stroke();x.strokeStyle=shade(P.floor[0],.22);x.beginPath();x.arc(cx,cy,r,PI*.05,PI*.95);x.stroke()}}x.globalAlpha=1;const bev=(X,Y,S,c)=>{x.fillStyle=shade(c,.22);x.fillRect(X,Y,S,3);x.fillRect(X,Y,3,S);x.fillStyle=shade(c,-.2);x.fillRect(X,Y+S-3,S,3);x.fillRect(X+S-3,Y,3,S)};
+  // checkers get the light and dark edge on every square, in that square's own colour
+  if(R.pat==='check'){const h=n/2;for(let i=0;i<2;i++)for(let j=0;j<2;j++)bev(i*h,j*h,h,P.floor[i===j?1:0])}else bev(0,0,n,P.floor[0])});
   ft.repeat.set(W/2.1,LEN/2.1);const fl=new T.Mesh(new T.PlaneGeometry(W,LEN),B(ft));fl.rotation.x=-PI/2;fl.position.set(0,0,Z0-LEN/2);hall.add(fl);
   const wt=ctex(256,(x,n)=>{const k=P.wall.length,w=n/k;P.wall.forEach((c,i)=>{x.fillStyle=c;x.fillRect(i*w,0,w,n);x.fillStyle=INK;x.fillRect(i*w,0,3,n)})});
   wt.repeat.set(5,1);for(const s of[-1,1]){const w=new T.Mesh(new T.PlaneGeometry(LEN,14),B(wt));w.rotation.y=-s*PI/2;w.position.set(s*(W/2+1.2),7,Z0-LEN/2);hall.add(w);
@@ -582,9 +584,11 @@ function bubbleTex(lab,col,bad){return ctx2(256,256,(x)=>{const g=x.createRadial
   x.strokeStyle='#ffffffdd';x.lineWidth=10;x.lineCap='round';x.beginPath();x.arc(128,128,86,PI*1.12,PI*1.42);x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(66,74,7,0,TAU);x.fill();LBL(x,lab,128,132,92)})}
 function rugTex(lab,col,w,bad,fringe=matFringe){const W2=Math.round(300*w/2);return ctx2(W2,300,(x,W,H)=>{
   if(fringe){x.strokeStyle=shade(col,-.25);x.lineWidth=3;x.lineCap='round';for(let i=30;i<H-26;i+=12){for(const s of[0,1]){const a=s?W-30:30;x.beginPath();x.moveTo(a,i);x.lineTo(s?W-16:16,i);x.stroke()}}}
-  x.fillStyle=col;x.beginPath();x.roundRect(26,10,W-52,H-20,26);x.fill();x.lineWidth=10;x.stroke();
+  const m=fringe?26:8;x.fillStyle=col;x.beginPath();x.roundRect(m,8,W-m*2,H-16,26);x.fill();
   x.save();x.clip();x.fillStyle='#ffffff40';if(bad){x.fillStyle='#00000030';for(let i=0;i<9;i++){x.beginPath();x.ellipse(60+i*(W-120)/8,H-28,14,30,0,0,TAU);x.fill()}}else for(let i=-H;i<W;i+=44){x.beginPath();x.moveTo(i,H);x.lineTo(i+22,H);x.lineTo(i+22+H,0);x.lineTo(i+H,0);x.fill()}x.restore();
-  x.setLineDash([18,12]);x.lineWidth=7;x.strokeStyle='#fff4e0';x.beginPath();x.roundRect(52,34,W-104,H-68,16);x.stroke();x.setLineDash([]);
+  x.strokeStyle=INK;x.lineWidth=8;x.beginPath();x.roundRect(m,8,W-m*2,H-16,26);x.stroke();
+  // a woven border: a light line and a dark line just inside the edge, the same pressed-in look as the floor
+  x.lineWidth=4;for(const[d,c]of[[0,shade(col,.32)],[4,shade(col,-.28)]]){x.strokeStyle=c;x.beginPath();x.roundRect(m+22+d,30+d,W-(m+22+d)*2,H-(30+d)*2,14);x.stroke()}
   LBL(x,lab,W/2,H/2,150);if(bad)LBL(x,'sticky',W/2,H-58,34,'#ffd7d7')})}
 function dieTex(v){return ctx2(128,128,(x)=>{x.fillStyle='#fff4e0';x.beginPath();x.roundRect(5,5,118,118,22);x.fill();x.lineWidth=8;x.strokeStyle=INK;x.stroke();x.fillStyle=v==='x'?'#ff5a6e':INK;
   if(v==='x'){LBL(x,'×',64,60,110,'#ff5a6e');return}const P={2:[[.28,.28],[.72,.72]],3:[[.26,.26],[.5,.5],[.74,.74]],4:[[.28,.28],[.72,.28],[.28,.72],[.72,.72]],5:[[.26,.26],[.74,.26],[.5,.5],[.26,.74],[.74,.74]]}[v];
@@ -602,7 +606,7 @@ function makeGates(){for(const g of GATES){gsc.remove(g.m);drop(g.m);(g.tx||[]).
     const tx=[bubbleTex(lab.replace('-','−'),col,bad)],m=card3(tx[0],d,d);m.rotation.x=-.18;const it=thing(m,{z,hw:d*.42,op:opOf(lab),n:nOf(lab),full:bad?40:1e9,tx,
       upd(t){it.cx=x0+Math.sin(t*.55+ph)*sl;m.position.set(it.cx,d*.5+.35+Math.sin(t*1.7+ph)*.18,z);const w=Math.sin(t*3.1+ph)*.045+it.pop*.12;m.scale.set(1+w,1-w*.7,1)}})}
   if(st==='rugs')for(const[lab,col,z,x0,w,sl,bad]of[['×3','#7b5cff',-4.5,-2,3.8,0],['+2','#2fae6e',-4.5,2,3.8,0],['-5','#d9394a',-11,0,3.4,2.2,1],['×2','#2f86e8',-18,0,3.8,1.6]]){
-    const tx=[rugTex(lab.replace('-','−'),col,w*.71,bad)],m=card3(tx[0],w,2.8,{transparent:false,alphaTest:.5});m.rotation.x=-PI/2;const it=thing(m,{z,hw:w/2-.25,op:opOf(lab),n:nOf(lab),full:bad?40:1e9,tx,
+    const tx=[rugTex(lab.replace('-','−'),col,w*.71,bad)],m=card3(tx[0],w,2.8,{transparent:false,alphaTest:.5});m.rotation.x=-PI/2;const it=thing(m,{z,hw:w/2-(matFringe?.24:.08),op:opOf(lab),n:nOf(lab),full:bad?40:1e9,tx,
       upd(t){it.cx=x0+Math.sin(t*.7)*sl;m.position.set(it.cx,.03,z);const k=1+it.pop*.06;m.scale.set(k,k,1);m.visible=it.on}})}
   if(st==='dice')for(const[z,x0,dir,ph]of[[-6,-2.4,1,0],[-14,2.4,-1,.7]]){
     const tx=[...DIEA.map(dieTex),dieTex('x')],S=1.7,mats=[tx[1],tx[3],tx[0],tx[2],tx[4],tx[4]].map(t=>new T.MeshBasicMaterial({map:t,toneMapped:false})),
