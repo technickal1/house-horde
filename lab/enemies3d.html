@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>House Horde 3D enemies</title>
-<meta name="claude:search" content="Interactive 3D mockup of the House Horde characters: dust bunnies, socks, three bosses, cannon cars and two helper pets, built in Three.js as paper cut-outs (with flat and detailed 3D versions to compare). Drag to rotate each model, switch between a waddle walk and a bounce, and watch a crowd of them march down a hallway lane. Includes a crowd benchmark comparing live 3D instancing with baked sprite sheets.">
+<meta name="claude:search" content="Interactive 3D mockup of the House Horde characters: dust bunnies, socks, three bosses, dust blaster shooters and two helper pets, built in Three.js as paper cut-outs (with flat and detailed 3D versions to compare). Drag to rotate each model, switch between a waddle walk and a bounce, and watch a crowd of them march down a hallway lane. Includes a crowd benchmark comparing live 3D instancing with baked sprite sheets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -110,7 +110,7 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 
 <section class="band game" id="hallway"><div class="wrap">
 <h2>Coming down the hallway</h2>
-<p class="sub">Game scale, camera behind the cannon: paper cars fire paper shots, a helper charges up the lane now and then, and the horde keeps coming. It opens on the paper look; switch rooms, players and looks to compare.</p>
+<p class="sub">Game scale, camera behind the shooters: dust blasters spray paper shots up the lane, a helper charges now and then, and the horde keeps coming. Each room has its own wide gates (a pair spans the whole floor) and its own paper things along the sides; switch rooms and players to compare.</p>
 <div class="ctl">
 <div class="seg" id="groom"><button data-r="0" aria-pressed="true">Laundry Room</button><button data-r="1" aria-pressed="false">Kitchen</button><button data-r="2" aria-pressed="false">Toy Room</button></div>
 <div class="seg" id="glook"><button data-l="detail" aria-pressed="false">Detailed</button><button data-l="plain" aria-pressed="false">No texture</button><button data-l="flat" aria-pressed="false">Flat</button><button data-l="paper" aria-pressed="true">Paper</button></div>
@@ -155,6 +155,52 @@ body.tvt .hud{left:4%;top:4%;font-size:22px;padding:8px 18px}body.tvt .hud b{fon
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+// Four shooter designs for House Horde. Each is a small 3D paper model lying along the lane (forward is -z), unlit, with ink
+// outlines made from a slightly larger back-facing copy. Two or three draw calls each. Needs three.js as T.
+window.Shooters=(T,face)=>{const INK='#1b1230',CREAM='#fff4e0',PI=Math.PI,TAU=PI*2,V=(x,y,z)=>new T.Vector3(x,y,z);
+const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255]};
+const mix=(h,k)=>{const t=k>0?1:0,a=Math.abs(k);return'#'+rgb(h).map(v=>Math.round((v*(1-a)+t*a)*255).toString(16).padStart(2,'0')).join('')};
+// the colour-friendly patterns: one shape per player, so nobody depends on colour alone
+function pattern(p,c){const s=64,e=document.createElement('canvas');e.width=e.height=s;const x=e.getContext('2d'),h=s/2;x.fillStyle=c;x.fillRect(0,0,s,s);x.fillStyle=x.strokeStyle=mix(c,.66);
+  if(p===0){x.lineWidth=13;for(let i=-s;i<=s;i+=h){x.beginPath();x.moveTo(i-4,s+4);x.lineTo(i+s+4,-4);x.stroke()}}
+  else if(p===1){for(const[a,b]of[[16,16],[48,48]]){x.beginPath();x.arc(a,b,10,0,TAU);x.fill()}}
+  else if(p===2){x.fillRect(0,0,h,h);x.fillRect(h,h,h,h)}
+  else if(p===3){x.lineWidth=9;for(const y of[16,48]){x.beginPath();for(let i=-1;i<=5;i++)x.lineTo(i*16,y+(i&1?-8:8));x.stroke()}}
+  else if(p===4){x.lineWidth=8;for(const v of[16,48]){x.beginPath();x.moveTo(v,0);x.lineTo(v,s);x.moveTo(0,v);x.lineTo(s,v);x.stroke()}}
+  else{x.lineWidth=9;for(const y of[16,48]){x.beginPath();for(let i=-4;i<=s+4;i+=4)x.lineTo(i,y+Math.sin(i/s*TAU)*8);x.stroke()}}
+  const t=new T.CanvasTexture(e);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
+// builder: collects parts into a plain mesh (solid colours + ink) and a patterned mesh
+function kit(){const S={p:[],c:[]},P={p:[],c:[],u:[]};const K={
+  add(g,o={}){const m=new T.Matrix4().compose(V(...(o.t||[0,0,0])),new T.Quaternion().setFromEuler(new T.Euler(...(o.r||[0,0,0]))),V(...(o.s||[1,1,1])));g.applyMatrix4(m);if(g.index)g=g.toNonIndexed();
+    const A=g.attributes.position,U=g.attributes.uv,n=A.count,a=V(),b=V(),c=V(),N=V(),sum=new Map(),key=i=>A.getX(i).toFixed(3)+A.getY(i).toFixed(3)+A.getZ(i).toFixed(3),col=rgb(o.c||'#ffffff'),B=o.pat?P:S,us=o.uv||[1,1];
+    for(let i=0;i<n;i+=3){a.fromBufferAttribute(A,i);b.fromBufferAttribute(A,i+1);c.fromBufferAttribute(A,i+2);N.copy(b).sub(a).cross(c.clone().sub(a)).normalize();
+      // paper shading: three flat tones, light from the upper left
+      const l=N.y*.8-N.x*.45+N.z*.1,k=o.flat?1:l>.5?1:l>-.05?.88:.7;
+      for(let j=0;j<3;j++){B.p.push(A.getX(i+j),A.getY(i+j),A.getZ(i+j));B.c.push(...(o.pat?[k,k,k]:col.map(v=>v*k)));if(o.pat)B.u.push(U.getX(i+j)*us[0],U.getY(i+j)*us[1]);const q=key(i+j),s=sum.get(q);s?s.add(N):sum.set(q,N.clone())}}
+    const w=o.ink==null?.045:o.ink;if(w)for(let i=0;i<n;i+=3)for(const j of[0,2,1]){const s=sum.get(key(i+j)).clone().normalize();S.p.push(A.getX(i+j)+s.x*w,A.getY(i+j)+s.y*w,A.getZ(i+j)+s.z*w);S.c.push(...rgb(INK))}
+    return K},
+  mesh(tex,G=new T.Group()){const mk=(B,m)=>{if(!B.p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(B.p,3));g.setAttribute('color',new T.Float32BufferAttribute(B.c,3));if(B.u)g.setAttribute('uv',new T.Float32BufferAttribute(B.u,2));G.add(new T.Mesh(g,m))};
+    mk(S,new T.MeshBasicMaterial({vertexColors:true}));mk(P,new T.MeshBasicMaterial({vertexColors:true,map:tex}));return G}};
+  // a round shape running up the lane: points are [radius, z] from the near end to the far end
+  K.tube=(pts,o={})=>K.add(new T.LatheGeometry(pts.map(([r,z])=>new T.Vector2(r,-z)),o.n||16),Object.assign({},o,{r:[-PI/2,0,0],t:o.at||[0,0,0]}));
+  K.wheel=(x,y,z,r,w,c)=>{K.add(new T.CylinderGeometry(r,r,w,16),{r:[0,0,PI/2],t:[x,y,z],c:'#3a2f57'});for(const s of[-1,1]){K.add(new T.CylinderGeometry(r*.66,r*.66,.03,14),{r:[0,0,PI/2],t:[x+s*w/2,y,z],c:CREAM,ink:0});K.add(new T.CylinderGeometry(r*.25,r*.25,.07,10),{r:[0,0,PI/2],t:[x+s*w/2,y,z],c,ink:.02})}};
+  return K}
+const badgeTex={};
+function badge(m,r,t,tilt){const g=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:badgeTex.f||(badgeTex.f=face()),alphaTest:.5}));g.position.set(...t);g.rotation.x=tilt;return g}
+// every design returns {group, kick (the part that recoils), muzzle [x,y,z], shadow [w,l,z]}
+const D={
+  blaster:{name:'Dust blaster',note:'A vacuum running backwards. It blows the dust bunnies out of the house.',build(p){const tex=pattern(p.p,p.c),G=new T.Group(),a=kit(),b=kit();
+    for(const s of[-1,1])a.wheel(s*.62,.34,.5,.34,.18,p.c);a.add(new T.SphereGeometry(.56,18,12),{s:[1,.84,1],t:[0,.58,.5],pat:1,uv:[6,3],ink:.05});
+    a.add(new T.TorusGeometry(.2,.055,6,12,PI),{t:[0,1.02,.4],r:[0,PI/2,0],c:CREAM,ink:.035});a.mesh(tex,G);G.add(badge(p,.28,[0,.82,1.12],-.6));
+    b.tube([[.27,.05],[.27,-.08],[.2,-.1],[.2,-1.1]],{c:'#a99cd6'});for(const z of[-.24,-.42,-.6,-.78])b.tube([[.18,z+.04],[.235,z+.04],[.235,z-.04],[.18,z-.04]],{c:'#5d4f8f',ink:.02});
+    // wide mouth, opening forward
+    const m=new T.Shape();m.moveTo(-.2,0);m.lineTo(.2,0);m.lineTo(.66,.42);m.lineTo(.66,.74);m.lineTo(-.66,.74);m.lineTo(-.66,.42);m.closePath();
+    b.add(new T.ExtrudeGeometry(m,{depth:.26,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:1}),{r:[-PI/2,0,0],t:[0,-.13,-.98],c:p.c});b.add(new T.BoxGeometry(1.36,.34,.12),{t:[0,0,-1.74],c:CREAM});
+    const k=b.mesh(tex);k.position.y=.5;G.add(k);return{group:G,kick:k,muzzle:[0,.5,-1.9],shadow:[1.8,3.2,-.35]}}}};
+return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.hit=0;
+  r.step=(dt)=>{r.hit=Math.max(0,r.hit-dt*9);const q=r.hit;r.kick.position.z=q*.2;r.kick.scale.set(1+q*.07,1+q*.07,1-q*.1)};return r}}};
+</script>
 <script>
 {
 const D=document,$=s=>D.querySelector(s),T=window.THREE;
@@ -268,7 +314,7 @@ function meatball(lo){const L=[],R=.46,cy=.55,A=.07,F=3.2,SD=21,nz=mkNoise(SD),c
   return L}
 
 const TYPES={
-  car:{name:'Cannon car',desc:'Your car, seen from behind as in the game: player colour plus its pattern (stripes, dots, checks or zigzag) for colour-blind players, your face on the plate and the cannon on top.',paper:1,still:1,k:[0,0,0,0],heel:[0,0],rate:1,h:1.6},
+  car:{name:'Dust blaster',desc:'Your shooter: a vacuum running backwards that blows the horde out of the house. Player colour plus its pattern (stripes, dots, checks or zigzag) for colour-blind players, a face on the back, and a wide mouth that sprays shots up the lane. It kicks back with every shot.',paper:1,still:1,k:[0,0,0,0],heel:[0,0],rate:1,h:1.6},
   buddy:{name:'Buddy',desc:'The fluffy white helper dog, drawn as a paper cut-out. It waddles on little paper feet and charges up the lane when you launch it.',paper:1,k:[.08,.15,.035,0],heel:[0,0],rate:1.5,h:1.08},
   leo:{name:'Leo',desc:'The ginger tabby helper with stripes, green eyes and a curly tail, in the same paper style.',paper:1,k:[.08,.15,.035,0],heel:[0,0],rate:1.5,h:1.03},
   bunny:{name:'Dust bunny',desc:'The everyday grunt. A felted ball of lint with stubby feet and stray fibres, waddling like a wind-up toy.',build:lo=>bunny(lo,0),tex:'fluff',k:[.07,.16,.035,0],heel:[0,0],rough:.95,rate:1.15,h:1.2,side:T.FrontSide},
@@ -399,7 +445,15 @@ function paperMesh(t,U,cap,phase){const p=paperParts(t),g=merge(p.L),tx=ptex(t);
   const mm=inst(g,m,cap,U,phase);mm.customDepthMaterial=rigDepth(U,{map:tx,alphaTest:.5});mm.userData.tri=g.index.count/3;return mm}
 // look: detail = textured PBR, plain = same mesh with no texture, flat = toon shading, no texture, fewer triangles
 function crowd(t,U,cap,look='detail',phase){if(look==='paper')return paperMesh(t,U,cap,phase);U.uHeel.value.set(...TYPES[t].heel);const y=TYPES[t],fl=look==='flat',g=merge(parts(t,fl?2:1).map(x=>x.clone()));const m=inst(g,rigMat({map:look==='detail'?TEX[y.tex]:null,roughness:y.rough,side:y.side},U,fl),cap,U,phase);m.userData.tri=g.index.count/3;return m}
-function model(t,U,phase,look){if(TYPES[t].paper)look='paper';if(look!=='flat'&&look!=='paper')return hero(t,U,phase);const G=new T.Group(),m=crowd(t,U,1,look,phase);m.castShadow=m.receiveShadow=true;G.add(m);G.userData.tri=m.userData.tri;return G}
+// the dust blaster: a vacuum running backwards, built as a small 3D paper model (player colour plus pattern, ink outline)
+const shFace=()=>{const c=D.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.lineWidth=8;x.strokeStyle=INK;x.fillStyle='#fff4e0';x.beginPath();x.arc(64,64,56,0,TAU);x.fill();x.stroke();
+  x.fillStyle=INK;for(const s of[-1,1]){x.beginPath();x.ellipse(64+s*20,56,8,12,0,0,TAU);x.fill()}x.lineWidth=7;x.lineCap='round';x.beginPath();x.arc(64,70,22,.25*PI,.75*PI);x.stroke();return new T.CanvasTexture(c)};
+const SHOOT=Shooters(T,shFace),toLin=v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);
+function blaster(i){const pl=PLAYERS[i%PLAYERS.length],r=SHOOT.build('blaster',{c:pl.c,p:pl.p});let tri=0;
+  r.group.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.toneMapped=false;if(m.map){m.map.encoding=T.sRGBEncoding;m.map.needsUpdate=true}
+    const c=o.geometry.attributes.color;if(c)for(let j=0;j<c.array.length;j++)c.array[j]=toLin(c.array[j]);tri+=o.geometry.attributes.position.count/3});
+  r.group.userData.tri=tri;r.group.userData.sh=r;return r}
+function model(t,U,phase,look){if(t==='car')return blaster(0).group;if(TYPES[t].paper)look='paper';if(look!=='flat'&&look!=='paper')return hero(t,U,phase);const G=new T.Group(),m=crowd(t,U,1,look,phase);m.castShadow=m.receiveShadow=true;G.add(m);G.userData.tri=m.userData.tri;return G}
 const drop=g=>g.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
 
 function lights(sc,ext,size,soft){sc.add(new T.HemisphereLight(0xfff3e6,0x4d3f70,.55));
@@ -414,14 +468,14 @@ const ORDER=['bunny','sock','queen','meat','king'],FRIENDS=['car','buddy','leo']
 const VS=$('#vstage'),VR=renderer($('#vc')),vsc=new T.Scene(),vcam=new T.PerspectiveCamera(34,1,.05,80);
 vsc.environment=envFor(VR);lights(vsc,6,SMALL?1024:2048,1);
 const vground=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.3}));vground.rotation.x=-PI/2;vground.receiveShadow=true;vsc.add(vground);
-const VU={},VG={},SPOT={bunny:[1.05,0,1.7,1.05,-.25],sock:[-1.15,0,1.7,1.05,.1],queen:[-3.05,0,-.5,2.3,.32],meat:[0,0,-.9,2.5,0],king:[3.05,0,-.5,1.9,-.32],car:[0,0,3.3,1,0],buddy:[-2.25,0,3,1,.15],leo:[2.25,0,3,1,-.15]};
+const VU={},VG={},SPOT={bunny:[1.05,0,1.7,1.05,-.25],sock:[-1.15,0,1.7,1.05,.1],queen:[-3.05,0,-.5,2.3,.32],meat:[0,0,-.9,2.5,0],king:[3.05,0,-.5,1.9,-.32],car:[0,0,3.3,.9,.55],buddy:[-2.25,0,3,1,.15],leo:[2.25,0,3,1,-.15]};
 let vlook='paper';function vbuild(){ALL.forEach((t,i)=>{if(VG[t]){vsc.remove(VG[t]);drop(VG[t])}VU[t]=VU[t]||U0(t);const g=model(t,VU[t],i*1.3,vlook);const[x,y,z,s,ry]=SPOT[t];g.position.set(x,y,z);g.scale.setScalar(s);g.rotation.y=ry;vsc.add(g);VG[t]=g})}vbuild();
 const oc=new T.OrbitControls(vcam,$('#vc'));oc.enableDamping=true;oc.dampingFactor=.08;oc.minDistance=.8;oc.maxDistance=24;oc.maxPolarAngle=1.52;oc.autoRotate=true;oc.autoRotateSpeed=.9;oc.enablePan=false;
 let vsel='all',tw=null;
 const view=t=>{if(t==='all')return{tg:V(0,1.1,.8),cp:V(0,4.4,12.6)};const[x0,,z,s]=SPOT[t],x=x0+TYPES[t].heel[1]*2.5*s,h=TYPES[t].h*s;return{tg:V(x,h*.45,z),cp:V(x,h*.6,z).add(V(0,h*.35,h*2.4))}};
 function select(t){vsel=t;const v=view(t);tw={t:0,a:oc.target.clone(),b:v.tg,ca:vcam.position.clone(),cb:v.cp};
   D.querySelectorAll('#pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
-  $('#vname').textContent=t==='all'?'The whole horde':TYPES[t].name;$('#vdesc').textContent=t==='all'?'Your cannon car and the two helpers in front, two walkers behind them and the three bosses at the back. Paper is the new direction; Flat and Detailed are kept to compare.':TYPES[t].desc;
+  $('#vname').textContent=t==='all'?'The whole horde':TYPES[t].name;$('#vdesc').textContent=t==='all'?'Your dust blaster and the two helpers in front, two walkers behind them and the three bosses at the back. Paper is the new direction; Flat and Detailed are kept to compare.':TYPES[t].desc;
   const tri=t==='all'?ORDER.reduce((a,k)=>a+VG[k].userData.tri,0):VG[t].userData.tri;$('#ntri').textContent=Math.round(tri).toLocaleString();
   $('#nlo').textContent=t==='all'?'~'+Math.round(ORDER.reduce((a,k)=>a+lot(k),0)/5).toLocaleString()+' avg':lot(t).toLocaleString()}
 const LOT={};function lot(t){if(TYPES[t].paper)return VG[t].userData.tri;if(LOT[t]==null){const g=merge(parts(t,1).map(x=>x.clone()));LOT[t]=g.index.count/3;g.dispose()}return LOT[t]}
@@ -469,29 +523,52 @@ function paperRoom(R,P){const B=(map,color)=>new T.MeshBasicMaterial(Object.assi
     const ed=new T.Mesh(new T.BoxGeometry(.06,.37,LEN),B(null,INK));ed.position.set(s*(W/2+.01),.18,Z0-LEN/2);hall.add(ed)}
   const back=new T.Mesh(new T.PlaneGeometry(W+2.4,14),B(null,'#2b2148'));back.position.set(0,7,Z0-LEN);hall.add(back);
   const door=new T.Mesh(new T.PlaneGeometry(2.6,4.2),B(null,'#1a1230'));door.position.set(0,2.1,Z0-LEN+.02);hall.add(door)}
-// players: paper cannon cars that fire paper balls, and a helper each that charges up the lane
+// players: dust blasters that spray paper shots, and a helper each that charges up the lane
 let players=1;const CARS=[],SHOTS=[],HELP=[],SU={uT:{value:0},uMode:{value:0},uK:{value:new T.Vector4()},uHeel:{value:new T.Vector2()}};
 function makeCars(){for(const o of[...CARS,...SHOTS,...HELP.map(h=>h.m)]){gsc.remove(o);drop(o)}CARS.length=SHOTS.length=HELP.length=0;
-  for(let i=0;i<players;i++){const c=paperMesh('car:'+i,SU,1,0);c.scale.setScalar(.95);gsc.add(c);CARS.push(c);const b=paperMesh('ball:'+i,SU,80,0);b.userData.list=[];b.userData.cd=i*.05;gsc.add(b);SHOTS.push(b);
+  for(let i=0;i<players;i++){const c=blaster(i).group;c.scale.setScalar(players>3?.72:players>1?.82:.9);gsc.add(c);CARS.push(c);const b=paperMesh('ball:'+i,SU,80,0);b.userData.list=[];b.userData.cd=i*.05;gsc.add(b);SHOTS.push(b);
     const ht=i%2?'leo':'buddy',U=U0(ht);const h=paperMesh(ht,U,1,0);h.visible=false;gsc.add(h);HELP.push({m:h,U,t:ht,z:0,x:0,on:false,cd:3+i*2.5})}}
-function stepPlayers(dt,t){const n=players,b=MM,hitR=.42;for(const g of GATES)g.m.position.x=g.x0+Math.sin(t*.7)*g.sl;
+function stepPlayers(dt,t){const n=players,b=MM,hitR=.42;stepGates(t);
   for(let i=0;i<n;i++){const span=n===1?2.7:n===2?1.4:n>4?.5:.75,base=n===1?0:(n===2?-1.7:-2.9)+(n===2?3.4:5.8)*i/(n-1),cx=Math.max(-3.4,Math.min(3.4,base+Math.sin(t*.45+i*1.7)*span));CARS[i].position.set(cx,0,1.4);
-    const S=SHOTS[i],L=S.userData.list;S.userData.cd-=dt;while(S.userData.cd<=0){S.userData.cd+=.13;if(L.length<80)L.push({x:cx+(Math.random()-.5)*.15,z:.9})}
-    let k=0;for(let j=0;j<L.length;j++){const o=L[j];o.z-=11*dt;let hit=o.z<FAR;
+    const S=SHOTS[i],L=S.userData.list,R=CARS[i].userData.sh,mz=1.4-1.9*CARS[i].scale.z;R.step(dt);S.userData.cd-=dt;
+    // the blaster sprays: shots leave the wide mouth and fan out a little, so it covers more of the lane than a barrel
+    while(S.userData.cd<=0){S.userData.cd+=.13;R.hit=1;if(L.length<80)L.push({x:cx+(Math.random()-.5)*.5,z:mz,vx:(Math.random()-.5)*2.2})}
+    let k=0;for(let j=0;j<L.length;j++){const o=L[j];o.z-=11*dt;o.x=Math.max(-3.9,Math.min(3.9,o.x+o.vx*dt));let hit=o.z<FAR;
       if(!hit)for(let q=0;q<count;q++){const e=E[q];if(Math.abs(e.z-o.z)<hitR&&Math.abs(e.x-o.x)<hitR*e.s*1.6){spawn(e,0);hit=true;break}}
       if(!hit){L[k++]=o;P3.set(o.x,.05+Math.abs(Math.sin(o.z*1.3))*.12,o.z);S3.setScalar(1);b.compose(P3,QQ.identity(),S3);S.setMatrixAt(k-1,b)}}
     L.length=k;S.count=k;S.instanceMatrix.needsUpdate=true;
-    const H=HELP[i];H.U.uMode.value=gmode;H.U.uT.value=t*TAU*2.2;if(!H.on){H.cd-=dt;if(H.cd<=0){H.on=true;H.z=.9;H.x=cx}}
+    const H=HELP[i];H.U.uMode.value=gmode;H.U.uT.value=t*TAU*2.2;if(!H.on){H.cd-=dt;if(H.cd<=0){H.on=true;H.z=mz;H.x=cx}}
     if(H.on){H.z-=5.5*dt;for(let q=0;q<count;q++){const e=E[q];if(Math.abs(e.z-H.z)<.7&&Math.abs(e.x-H.x)<.9)spawn(e,0)}if(H.z<FAR){H.on=false;H.cd=6}}
     H.m.visible=H.on;H.m.position.set(H.x,0,H.z);H.m.scale.setScalar(1.15)}}
 const GATES=[];
-function gateTex(lab,col){const c=D.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle=col+'99';x.beginPath();x.roundRect(6,6,244,116,18);x.fill();x.lineWidth=8;x.strokeStyle=INK;x.stroke();
-  x.fillStyle=col;x.fillRect(6,6,22,116);x.fillRect(228,6,22,116);x.strokeRect(6,6,22,116);x.strokeRect(228,6,22,116);
-  x.font='800 64px "Baloo 2",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle=INK;x.strokeText(lab,128,70);x.fillStyle='#fff';x.fillText(lab,128,70);
+function gateTex(lab,col,w=2.8){const c=D.createElement('canvas');c.width=Math.round(256*w/2.8);c.height=128;const x=c.getContext('2d'),R=c.width;x.fillStyle=col+'99';x.beginPath();x.roundRect(6,6,R-12,116,18);x.fill();x.lineWidth=8;x.strokeStyle=INK;x.stroke();
+  x.fillStyle=col;x.fillRect(6,6,22,116);x.fillRect(R-28,6,22,116);x.strokeRect(6,6,22,116);x.strokeRect(R-28,6,22,116);
+  x.font='800 64px "Baloo 2",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle=INK;x.strokeText(lab,R/2,70);x.fillStyle='#fff';x.fillText(lab,R/2,70);
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
-function makeGates(){for(const g of GATES){gsc.remove(g.m);g.m.geometry.dispose();g.m.material.map.dispose();g.m.material.dispose()}GATES.length=0;
-  for(const[lab,col,z,x0,sl]of[['×3','#a46bff',-5,-1.7,0],['+2','#3fbf7f',-5,1.7,0],['-5','#ff4a5a',-13,0,2.2],['×2','#4f8dff',-20,-1.4,1.2]]){
-    const m=new T.Mesh(new T.PlaneGeometry(2.8,1.4),new T.MeshBasicMaterial({map:gateTex(lab,col),transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide}));m.position.set(x0,.72,z);gsc.add(m);GATES.push({m,x0,sl})}}
+// Each room has its own gate rows, and the gates are wide: a pair of gates spans the whole floor, so every shot goes through one.
+// Laundry Room: multiply or add, a sliding minus, a sliding x2. Kitchen: a switch gate that flips between x2 and -5, a wide sliding x3.
+// Toy Room: an x4 that shrinks and grows, and the blue /2 trap. [label, colour, z, x, width, slide, kind, second label, second colour]
+const GROWS=[
+  [['×3','#a46bff',-5,-2,3.9,0],['+2','#3fbf7f',-5,2,3.9,0],['-5','#ff4a5a',-13,0,3.2,2.2],['×2','#4f8dff',-20,0,3.4,1.6]],
+  [['×2','#4f8dff',-5,0,4.4,1.6,'switch','-5','#ff4a5a'],['+3','#3fbf7f',-12,-2,3.9,0],['×2','#a46bff',-12,2,3.9,0],['×3','#a46bff',-20,0,5.2,1]],
+  [['×4','#a46bff',-5,0,5.6,0,'shrink'],['/2','#2f7bd8',-12,-2,3.9,0],['+5','#3fbf7f',-12,2,3.9,0],['×2','#4f8dff',-20,0,3.4,2.2]]];
+function makeGates(){for(const g of GATES){gsc.remove(g.m);g.m.geometry.dispose();for(const t of g.tx)t.dispose();g.m.material.dispose()}GATES.length=0;
+  for(const[lab,col,z,x0,w,sl,kind,lab2,col2]of GROWS[room]){const tx=[gateTex(lab,col,w)];if(kind==='switch')tx.push(gateTex(lab2,col2,w));
+    const m=new T.Mesh(new T.PlaneGeometry(w,1.4),new T.MeshBasicMaterial({map:tx[0],transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide}));m.position.set(x0,.72,z);gsc.add(m);GATES.push({m,x0,sl,kind,tx,w})}}
+function stepGates(t){for(const g of GATES){g.m.position.x=g.x0+Math.sin(t*.7)*g.sl;
+  if(g.kind==='switch'){const k=(t/2.2|0)%2,mp=g.tx[k];if(g.m.material.map!==mp){g.m.material.map=mp;g.m.material.needsUpdate=true}}
+  if(g.kind==='shrink')g.m.scale.x=.45+.55*(.5+.5*Math.cos(t*.6))}}
+// room things: a few big paper stickers along each side of the floor (one draw call per room)
+const PROPS=[['🧺','👕','🧦','🧴'],['🍳','🥫','🧀','🍅'],['🧸','🎲','🚂','⚽']];let propM=null;
+function makeProps(){if(propM){gsc.remove(propM);drop(propM);propM.material.map.dispose()}const E=PROPS[room],c=D.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
+  x.font='170px "Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';
+  E.forEach((e,i)=>{const cx=128+i*256,cy=140;x.filter='brightness(0)';for(let a=0;a<16;a++)x.fillText(e,cx+Math.cos(a/16*TAU)*9,cy+Math.sin(a/16*TAU)*9);x.filter='none';x.fillText(e,cx,cy)});
+  const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;const gs=[];
+  for(let k=0;k<10;k++){const s=k%2?1:-1,z=1-k*4.3,sz=k%3===0?1.7:1.25,g=new T.PlaneGeometry(sz,sz),u=g.attributes.uv,cell=(k*3+(k>>1))%4;
+    for(let j=0;j<u.count;j++)u.setX(j,(cell+u.getX(j))/4);g.translate(s*(W/2+.62),sz/2-.05,z);gs.push(g)}
+  const g=T.BufferGeometryUtils?T.BufferGeometryUtils.mergeBufferGeometries(gs):mergeG(gs);propM=new T.Mesh(g,new T.MeshBasicMaterial({map:tx,alphaTest:.4,toneMapped:false}));gsc.add(propM)}
+function mergeG(gs){const P=[],U=[],I=[];let o=0;for(const g of gs){const p=g.attributes.position,u=g.attributes.uv;for(let j=0;j<p.count;j++){P.push(p.getX(j),p.getY(j),p.getZ(j));U.push(u.getX(j),u.getY(j))}for(const v of g.index.array)I.push(v+o);o+=p.count;g.dispose()}
+  const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(P,3));m.setAttribute('uv',new T.Float32BufferAttribute(U,2));m.setIndex(I);return m}
 // crowd: bunnies (with a few giants) and socks
 const CAP=1000,GU={bunny:U0('bunny'),sock:U0('sock')},CM={};let look='paper';
 function makeCrowd(){for(const k in GU){if(CM[k]){gsc.remove(CM[k]);drop(CM[k])}CM[k]=crowd(k,GU[k],CAP,look);gsc.add(CM[k])}}makeCrowd();
@@ -539,7 +616,7 @@ function drawBaked(t){const w=g2.width,h=g2.height;x2.clearRect(0,0,w,h);if(!atl
 
 // ---------- controls ----------
 const rebake=()=>{if(render==='baked'||atlas)bake()};
-seg('#groom',d=>{room=+d.r;buildRoom();setBoss();applyShadows();rebake()});
+seg('#groom',d=>{room=+d.r;buildRoom();setBoss();makeGates();makeProps();applyShadows();rebake()});
 seg('#gwalk',d=>{gmode=+d.m;rebake()});
 seg('#gshadow',d=>{shadowMode=d.s;applyShadows()});
 seg('#glook',d=>{look=d.l;buildRoom();makeCrowd();setBoss();applyShadows()});
@@ -553,7 +630,7 @@ const vis={v:true,g:false};new IntersectionObserver(es=>{for(const e of es)vis[e
 let TVS=location.hash==='#tvstress',TVP=location.hash==='#tvpaper'||TVS,TVT=location.hash==='#tvtest'||TVP,last=performance.now(),fpsA=60,cpuA=0,hudT=0,frames=[],cpuS=[];
 function loop(now){requestAnimationFrame(loop);const raw=Math.max(.001,(now-last)/1000),dt=Math.min(.05,raw);last=now;const t=now/1000;
   try{if(vis.v&&!bench&&!TVT){if(tw){tw.t=Math.min(1,tw.t+dt/.7);const k=sm(0,1,tw.t);oc.target.lerpVectors(tw.a,tw.b,k);vcam.position.lerpVectors(tw.ca,tw.cb,k);if(tw.t>=1)tw=null}
-      oc.update();for(const k in VU){VU[k].uMode.value=TYPES[k].still?0:vmode;VU[k].uT.value=t*TAU*TYPES[k].rate}VR.render(vsc,vcam)}}catch(e){console.error(e)}
+      oc.update();{const g=VG.car,r=g&&g.userData.sh;if(r){if((t*4|0)!==r.lastShot){r.lastShot=t*4|0;r.hit=1}r.step(dt)}}for(const k in VU){VU[k].uMode.value=TYPES[k].still?0:vmode;VU[k].uT.value=t*TAU*TYPES[k].rate}VR.render(vsc,vcam)}}catch(e){console.error(e)}
   try{if(vis.g||bench){const c0=performance.now();for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}if(bossU){bossU.uMode.value=gmode;bossU.uT.value=t*TAU*TYPES[bossT].rate}
       stepCrowd(dt,t);stepPlayers(dt,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);const c1=performance.now()-c0;
       fpsA+=(1/raw-fpsA)*.08;cpuA+=(c1-cpuA)*.08;frames.push(raw);cpuS.push(c1);
@@ -575,7 +652,7 @@ $('#runb').addEventListener('click',async e=>{if(bench)return;bench=true;const b
   window.hhBench=res;bench=false;btn.disabled=false});
 
 $('#mbars').innerHTML=[['Paper + flat hallway, 1440×810',60,1],['Paper + flat hallway, 960×540',60,1],['Paper, lit hallway, 1440×810',27],['Baked sprites, lit hallway',28],['Flat 3D',18],['3D, no texture',8],['Detailed 3D',8]].map(([n,v,h])=>`<div class="bar${h?' hot':''}"><span>${n}</span><div><i style="width:${v/60*100}%"></i><b>${v} fps</b></div></div>`).join('');
-buildRoom();setBoss();makeCars();makeGates();applyShadows();gfit();requestAnimationFrame(loop);
+buildRoom();setBoss();makeCars();makeGates();makeProps();applyShadows();gfit();requestAnimationFrame(loop);
 seg('#gplay',d=>{players=+d.p;makeCars()});
 // ---------- TV test: open the page with #tvtest and it runs every look at a few crowd sizes, rooms rotating, logging HHBENCH lines ----------
 async function tvTest(){D.body.classList.add('tvt');if(TVS){players=6;makeCars()}gfit();vis.g=true;bench=true;const box=$('#tvres');box.style.display='block';
@@ -583,12 +660,12 @@ async function tvTest(){D.body.classList.add('tvt');if(TVS){players=6;makeCars()
   console.log('HHBENCH-START '+JSON.stringify(info));const LOOKS=TVS?[['paper','6 cars 1.5x',1.5],['paper','6 cars 2x',2]]:TVP?[['paper','Paper 1x',1],['paper','Paper 1.5x',1.5]]:[['paper','Paper'],['flat','Flat'],['plain','No texture'],['detail','Detailed'],['baked','Baked']],CN=TVS?[100,300,500,800]:TVP?[0,100,200,300,500]:[100,200,300,500],out=[];let step=0;
   const show=()=>{box.innerHTML='<b>Crowd test on this TV</b><br><span style="font-size:15px">'+(TVP?'1x = '+Math.round(GR.domElement.width/TVR)+'×'+Math.round(GR.domElement.height/TVR)+' · ':GR.domElement.width+'×'+GR.domElement.height+' · ')+'fps (worst frame ms)</span><table><tr><th>Look</th>'+CN.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+LOOKS.map(([k,n])=>'<tr><td>'+n+'</td>'+CN.map(c=>{const r=out.find(o=>o.name===n&&o.count===c);return'<td>'+(r?Math.round(r.fps)+' <span style="font-size:14px">('+Math.round(r.worst)+')</span>':'…')+'</td>'}).join('')+'</tr>').join('')+'</table>'};show();
   for(const[k,nm,rt]of LOOKS){shadowMode='blob';TVR=rt||1;gfit();if(k==='baked'){render='baked';applyShadows();}else{render='live';if(look!==k){look=k;buildRoom();makeCrowd();setBoss()}applyShadows()}
-    for(const c of CN){room=step%3;buildRoom();setBoss();applyShadows();step++;if(k==='baked'&&(!atlas||atlas.key!==bossT+gmode))await bake();count=c;
+    for(const c of CN){room=step%3;buildRoom();setBoss();makeGates();makeProps();applyShadows();step++;if(k==='baked'&&(!atlas||atlas.key!==bossT+gmode))await bake();count=c;
       await wait(1200);frames=[];cpuS=[];await wait(4000);const f=frames.slice().sort((a,b)=>a-b),avg=f.reduce((a,b)=>a+b,0)/Math.max(1,f.length),worst=f[Math.floor(f.length*.95)]||avg;
       const r={name:nm,look:k,w:GR.domElement.width,h:GR.domElement.height,players,count:c,room:ROOMS[room].name,fps:+(1/avg).toFixed(1),worst:+(worst*1000).toFixed(1),cpu:+(cpuS.reduce((a,b)=>a+b,0)/Math.max(1,cpuS.length)).toFixed(2),frames:f.length};out.push(r);console.log('HHBENCH '+JSON.stringify(r));show()}}
   console.log('HHBENCH-DONE '+JSON.stringify({info,out}));window.hhBenchTV={info,out};render='live';look='paper';makeCrowd();setBoss();applyShadows();count=200;bench=false}
 if(TVT)setTimeout(tvTest,2500);
-window.hh3d={frame:t=>{for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}stepCrowd(1/60,t);stepPlayers(1/60,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);{const g=GR.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}if(render==="baked")x2.getImageData(0,0,1,1)},TYPES,select,bake,get atlas(){return atlas},set:(o)=>{if('render'in o){render=o.render;setSeg('#grender','g',render)}if('shadow'in o){shadowMode=o.shadow;setSeg('#gshadow','s',shadowMode)}if('count'in o)count=o.count;if('look'in o){look=o.look;setSeg('#glook','l',look);buildRoom();makeCrowd();setBoss()}if('mode'in o)gmode=o.mode;if('room'in o){room=o.room;buildRoom();setBoss()}applyShadows()},VR,GR,vcam,oc};
+window.hh3d={frame:t=>{for(const k in GU){GU[k].uMode.value=gmode;GU[k].uT.value=t*TAU*TYPES[k].rate}stepCrowd(1/60,t);stepPlayers(1/60,t);GR.render(gsc,gcam);if(render==='baked')drawBaked(t);{const g=GR.getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))}if(render==="baked")x2.getImageData(0,0,1,1)},TYPES,select,bake,get atlas(){return atlas},set:(o)=>{if('render'in o){render=o.render;setSeg('#grender','g',render)}if('shadow'in o){shadowMode=o.shadow;setSeg('#gshadow','s',shadowMode)}if('count'in o)count=o.count;if('look'in o){look=o.look;setSeg('#glook','l',look);buildRoom();makeCrowd();setBoss()}if('mode'in o)gmode=o.mode;if('room'in o){room=o.room;buildRoom();setBoss();makeGates();makeProps()}applyShadows()},VR,GR,vcam,oc};
 }
 </script>
 </body>
