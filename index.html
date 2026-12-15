@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.42';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.43';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -380,7 +380,7 @@ function track(S){S.dur=true;const R=rng(level*977+3),n=3+Math.min(level,3);let 
   for(let i=0;i<n;i++,z+=520){row(S,R,z,i,i===1&&level>1?2:null);if(i%2===0)balloons(S,R,z+125);const cnt=Math.round((11+Math.min(level,12)*3+i*3)*DIFF[diff].en*(i?1:.5)*TE()),cols=Math.min(9,5+Math.floor(level/2));
     for(let j=0;j<cnt;j++)foe(S,((j%cols-(cols-1)/2)*18+(R()-.5)*6)*RW/100,z+230+Math.floor(j/cols)*18,R()<Math.min(.5,.22+level*.04));
     if(level>1)for(let j=0,g=1+(i>1)+(level>5);j<g;j++)foe(S,(j-(g-1)/2)*60,z+330,0,1)}
-  S.dur=false;S.len=z+420-720;row(S,R,z,n,.4);S.boss={x:0,z:z+420,boss:true,r:40,t:1,fl:0,hp:BH(.6)};S.boss.max=S.boss.hp}
+  S.dur=false;S.len=z+420-720;row(S,R,z,n,.4);S.boss={x:0,z:z+420,boss:true,r:40,t:1,fl:0,hp:BH(.6*(1-.02*Math.max(0,level-12)))};S.boss.max=S.boss.hp}
 // ---- with two or more players every lane plays its own round: a fallen house ends that player's round, they keep
 // their coins, pick an upgrade in their own lane and go again, while the others keep playing
 // one 15 s countdown covers everything between rounds; picks and edits never restart it
