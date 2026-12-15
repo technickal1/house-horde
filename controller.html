@@ -130,6 +130,17 @@ body{--pp:#fff4e0;--pp2:#f3e6cc;--ik:#1b1230;--ikm:#5a4a72;--pk:#ffc83d;--choice
 #opts .chips u{background:var(--pp);color:var(--ik);border:2px solid var(--ik)}
 /* Focus and Buddy share the side on a short landscape phone: smaller pictures so both labels fit */
 @media(orientation:landscape) and (max-height:520px){#side:has(#focus:not([hidden])) b{font-size:calc(46*var(--u))}#side:has(#focus:not([hidden])) button{gap:2px}}
+/* Accent edges: a button's border and hard shadow are a darker shade of its own colour; sheets keep the ink edge. Bigger words fill the buttons. */
+body{--a-go:#c42b34;--a-ch:#6b4fc4;--a-pk:#b07a00;--a-pp:#b49a6e;--a-hot:#6e0f18}
+.big{border-color:var(--a-go);box-shadow:0 4px 0 var(--a-go)}
+.alts button,#swap,.plain,#keys .back,#opts .chips .pre,.r button,#menu{border-color:var(--a-ch);box-shadow:0 4px 0 var(--a-ch)}
+.row button,#tag,.r,.dd,.names,#keys button,.t,#code b,#buddy,#focus,.top button:not(#menu){border-color:var(--a-pp);box-shadow:0 4px 0 var(--a-pp)}
+.r button:first-child,.r button:last-child{border-color:var(--a-ch)}#helprow{border-color:var(--a-pp)}
+.row .sel,#code b.at{border-color:var(--a-pk);box-shadow:0 7px 0 var(--a-pk)}#buddy.ready{border-color:var(--a-pk);box-shadow:0 4px 0 var(--a-pk)}@keyframes bob{50%{transform:translateY(-3px);box-shadow:0 7px 0 var(--a-pk)}}
+#focus.on{border-color:var(--a-go);box-shadow:0 4px 0 var(--a-go)}#focus.hot{border-color:var(--a-hot);box-shadow:0 4px 0 var(--a-hot)}
+.big:active{box-shadow:0 1px 0 var(--a-go)}.alts button:active,.plain:active,#swap:active{box-shadow:0 1px 0 var(--a-ch)}.row button:active,#keys button:active,#buddy:active,#focus:active{box-shadow:0 1px 0 var(--a-pp)}
+.big{font-size:calc(36*var(--u))}.alts button{font-size:calc(26*var(--u))}.plain{font-size:calc(27*var(--u))}#swap{font-size:calc(29*var(--u))!important}.r b{font-size:calc(30*var(--u))}.t b{font-size:calc(30*var(--u))}
+#buddy,#focus{font-size:calc(36*var(--u))}#fam button{font-size:calc(31*var(--u))}#tag{font-size:calc(27*var(--u))}
 </style></head><body>
 <div class="top"><button id="who"><i class="face"></i><span></span></button><button id="menu" aria-label="Menu">☰<b>Menu</b></button></div>
 <main id="play"><div id="pad"><p>Drag to steer</p><div id="rail"></div><div id="car"></div></div><div id="side"><button id="focus" hidden><i></i><b>🎯</b><span>Focus</span></button><button id="buddy"><i></i><b>🐶</b><span>Buddy</span></button></div></main>
