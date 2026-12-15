@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.38';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.39';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -448,8 +448,13 @@ const BTNC=['#ff9f43','#c4611a','#6b2f0a'],btnDraw=(x,s)=>{const c=s/2,r=s*.46,c
   ci(r);x.fillStyle=BTNC[1];x.fill();ci(r*.8);x.fillStyle=BTNC[0];x.fill();x.lineWidth=s*.035;x.strokeStyle='#ffc58a';ci(r*.58);x.stroke();
   x.fillStyle=BTNC[2];for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ci(s*.062,c+a*s*.12,c+b*s*.12);x.fill()}
   x.strokeStyle='#fff4e0d0';x.lineWidth=s*.05;x.beginPath();x.arc(c,c,r*.68,3.55,4.45);x.stroke()},
-  btnSp=()=>mk('btn',80,x=>btnDraw(x,80)),btnURL=(()=>{let u='';return()=>u||(u=btnSp().toDataURL())})();
-try{document.documentElement.style.setProperty('--btn','url('+btnURL()+')')}catch(e){}
+  // or coins (Settings > Money), drawn the same way: flat gold, a darker rim, a little house pressed into it
+  coinDraw=(x,s)=>{const c=s/2,r=s*.46,ci=q=>{x.beginPath();x.arc(c,c,q,0,7)};ci(r);x.fillStyle='#c77a0a';x.fill();ci(r*.8);x.fillStyle='#ffc83d';x.fill();x.lineWidth=s*.035;x.strokeStyle='#ffe08a';ci(r*.62);x.stroke();
+    x.fillStyle='#a8620a';x.beginPath();x.moveTo(c,c-s*.2);x.lineTo(c+s*.19,c-s*.02);x.lineTo(c+s*.13,c-s*.02);x.lineTo(c+s*.13,c+s*.17);x.lineTo(c-s*.13,c+s*.17);x.lineTo(c-s*.13,c-s*.02);x.lineTo(c-s*.19,c-s*.02);x.closePath();x.fill();
+    x.fillStyle='#ffc83d';x.fillRect(c-s*.04,c+s*.05,s*.08,s*.12);x.strokeStyle='#fff4e0d0';x.lineWidth=s*.05;x.lineCap='round';x.beginPath();x.arc(c,c,r*.7,3.55,4.45);x.stroke()};
+let MON=(()=>{try{return localStorage.getItem('hh-money')==='coins'?'coins':'buttons'}catch(e){return'buttons'}})();
+const MONN=()=>MON==='coins'?'Coins':'Buttons',btnSp=()=>mk('btn'+MON,80,x=>(MON==='coins'?coinDraw:btnDraw)(x,80)),
+  monSet=()=>{try{document.documentElement.style.setProperty('--btn','url('+btnSp().toDataURL()+')')}catch(e){}if(typeof UPS!=='undefined')UPS[2][1]=MONN()};monSet();
 function ball(x,cx,cy,r,col){x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
   let g=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r);g.addColorStop(0,'#ffffffaa');g.addColorStop(.5,'#ffffff00');g.addColorStop(1,'#00000055');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
 const sh=(x,cx,cy,rx)=>{x.save();x.translate(cx+rx*.12,cy);x.scale(1,.4);const g=x.createRadialGradient(0,0,rx*.2,0,0,rx);g.addColorStop(0,'#00000066');g.addColorStop(1,'#00000000');x.fillStyle=g;x.beginPath();x.arc(0,0,rx,0,7);x.fill();x.restore()};
@@ -1091,7 +1096,7 @@ function hide(){$('over').hidden=true;document.body.classList.remove('ovr');cur=
 // start menu: up and down pick a row, left and right change it, OK plays
 let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 const SND=()=>vol.m&&vol.s?'Music + effects':vol.s?'Effects only':vol.m?'Music only':'Off',srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
-function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:clone?'Clone':MODES[mode].n}];if(clone)return r.concat(srow());if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),grow(),srow())}
+function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:clone?'Clone':MODES[mode].n}];if(clone)return r.concat(srow());if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),grow(),{k:'money',l:'Money',v:MONN()},srow())}
 // Graphics: Classic or Showcase (showcase.js, a 3D room rendered with three.js); switching starts the page again
 const GFX=(()=>{try{return localStorage.getItem('hh-gfx')==='showcase'}catch(e){return false}})(),grow=()=>({k:'gfx',l:'Graphics',v:GFX?(window.hhShow?'Showcase':'Showcase (not here)'):'Classic'});
 const drow=()=>({k:'diff',l:'Skill',v:DIFF[diff].n});
@@ -1099,6 +1104,7 @@ const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects'
 const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${o.h?' half':''}${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
 let volP={m:5,s:7};
 function change(k,d){if(k==='np')return askPlayers(G.length+d);
+  if(k==='money'){MON=MON==='coins'?'buttons':'coins';try{localStorage.setItem('hh-money',MON)}catch(e){}monSet();return startCard()}
   if(k==='gfx'){try{localStorage.setItem('hh-gfx',GFX?'classic':'showcase')}catch(e){}keepProg();setTimeout(()=>location.reload(),100);return}
   if(k==='team'){team=!team;if(!team&&players>4){players=prog.players=4;keepProg()}try{localStorage.setItem('hh-team',team?'1':'0')}catch(e){}const m=mrow;attract();mrow=m;return startCard()}
   if(k==='snd'){if(vol.m)volP.m=vol.m;if(vol.s)volP.s=vol.s;const st=((vol.m&&vol.s?0:vol.s?1:vol.m?2:3)+(d<0?3:1))%4;vol.m=st===0||st===2?volP.m:0;vol.s=st<2?volP.s:0;setVol();if(music&&!vol.m)music.pause();wake();return startCard()}if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):cur==='pause'?pauseCard(pwho,1):startCard()}
@@ -1127,7 +1133,7 @@ function pauseCard(i,again){if(demo||over&&cur!=='shop'&&!again||cur==='gear'||c
 // Yes: back to level 1 with coins and upgrades reset, every phone is released (event 'new-game'; phones show "tap to rejoin"
 // and must join again), and the start card opens to pick players and mode.
 function newAsk(i){if(demo)return false;pwho=clamp(i||0,0,G.length-1);const S=G[pwho],m=S?F(S.m):null;for(const T of G)T.fire=false;
-  cq={h:'New game?',html:`${m&&G.length>1?`<div class="ngw">${av(m)}<b>${esc(m.n)}</b> wants to start over</div>`:''}<div class="ngl"><div>📱 Every phone disconnects. Tap to rejoin.</div><div>1️⃣ Back to level 1</div><div><i class="bt"></i> Buttons and upgrades reset</div><div>👥 Pick players and mode again</div></div>`,y:'Yes, new game',a:'wipe'};
+  cq={h:'New game?',html:`${m&&G.length>1?`<div class="ngw">${av(m)}<b>${esc(m.n)}</b> wants to start over</div>`:''}<div class="ngl"><div>📱 Every phone disconnects. Tap to rejoin.</div><div>1️⃣ Back to level 1</div><div><i class="bt"></i> ${MONN()} and upgrades reset</div><div>👥 Pick players and mode again</div></div>`,y:'Yes, new game',a:'wipe'};
   emit('new-game-ask',S,{});confirmCard();return true}
 function newGame(){const by=G[pwho];wipe();viaPhone.fill(false);phoneT.fill(0);emit('new-game',by,{});full=true;mrow=0;attract()}
 window.hhNewGame=pl=>newAsk((+pl||1)-1);
@@ -1135,7 +1141,7 @@ let cq={},pn=1;
 function confirmCard(again){if(!again)csel=0;card(`<h2>${cq.h}</h2>${cq.html||`<p>${cq.p}</p>`}<button class="go${csel?'':' sel'}" id="goBtn">Keep playing</button><div class="alts"><button class="alt warn${csel?' sel':''}" data-a="${cq.a}">${cq.y}</button></div>`,'confirm',()=>alt('keep'))}
 // changing how many people play ends the round in progress, so it always asks first
 function askPlayers(n){n=clamp(Math.round(+n)||0,1,touch?4:team?NP:4);if(!(tv||touch)||n===G.length)return false;pn=n;if(demo){setPlayers();attract();return true}
-  cq={h:pn+(pn>1?' players?':' player?'),p:'This game ends and level '+level+' starts over. Buttons and upgrades stay.',y:'Yes, '+pn+(pn>1?' players':' player'),a:'np'};for(const S of G)S.fire=false;confirmCard();return true}
+  cq={h:pn+(pn>1?' players?':' player?'),p:'This game ends and level '+level+' starts over. '+MONN()+' and upgrades stay.',y:'Yes, '+pn+(pn>1?' players':' player'),a:'np'};for(const S of G)S.fire=false;confirmCard();return true}
 function setPlayers(){players=pn;if(touch){tset.n=pn;keepTouch();setTv(pn>1)}else{prog.players=pn;keepProg()}}
 // leaving the menu goes back to where it was opened: the game, or the upgrade shop with its clock
 function back(){if(over&&endArgs){if(mapGo)return mapGo();shopCard();shopClock(Math.max(shopT,5))}else hide()}
