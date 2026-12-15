@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.40';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.41';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -818,9 +818,18 @@ const bubLayer=(d,kd,hit,lv)=>layer('gateB'+kd+d+(hit?'h':'')+lv,d+8,d+8,4,()=>{
   ctx.lineCap='round';ctx.lineWidth=Math.max(2.5,d*.06);ctx.strokeStyle='#ffffffd8';ctx.beginPath();ctx.arc(cx,cy,r*.66,3.55,4.35);ctx.stroke();
   if(kd==='half')mergeSign(cx,cy+r*.04,d*.62,GDK(kd));else if(kd==='cut')cutSign(cx,cy,d*.62,GDK(kd))});
 function drawBubble(S,o,x,y,k){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),on=!calm.matches,kd=gK(o),lb=gLab(o),lv=gLv(o),pu=o.fl>0?1+o.fl*.9:1,f=Math.min(26,d*.8/(Math.max(1,lb.length)*.58));
-  ctx.fillStyle='#00000024';for(let i=0;i<n;i++){const bx=x+(i-(n-1)/2)*(o.w/n)*k;ctx.beginPath();ctx.ellipse(bx+2*k,y,d*.34*k,3.6*k,0,0,7);ctx.fill()}
+  if(!P3D){ctx.fillStyle='#00000024';for(let i=0;i<n;i++){const bx=x+(i-(n-1)/2)*(o.w/n)*k;ctx.beginPath();ctx.ellipse(bx+2*k,y,d*.34*k,3.6*k,0,0,7);ctx.fill()}}
   for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bx=x+(i-(n-1)/2)*(o.w/n)*k,bz=(d+8)*k*pu,cy=y-(d/2+16+(on?Math.sin(ph*.55)*3:0))*k;
-    ctx.drawImage(bubLayer(d,kd,o.fl>0,lv),bx-bz/2,cy-bz/2,bz,bz);if(lb)stext(lb,bx,cy,f*k*pu,PAPER,GDK(kd),0,1)}}
+    if(!P3D)ctx.drawImage(bubLayer(d,kd,o.fl>0,lv),bx-bz/2,cy-bz/2,bz,bz);if(lb)stext(lb,bx,cy,f*k*pu,PAPER,GDK(kd),0,1)}}
+// for Paper (paper.js): every gate picture as a standing card in world units: x, z, bottom y, width, height
+function gateCards(S,out){out.length=0;const gs=WD().gs;if(gs==='mat')return out;const on=!calm.matches;
+  for(const o of S.gates){if(o.z>=1120||o.t==='b')continue;const kd=gK(o),lv=gLv(o);
+    if(gs==='bubble'){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),pu=o.fl>0?1+o.fl*.9:1,c=bubLayer(d,kd,o.fl>0,lv);
+      for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bz=(d+8)*pu,cy=d/2+16+(on?Math.sin(ph*.55)*3:0);out.push({c,x:o.x+(i-(n-1)/2)*(o.w/n),z:o.z,y:cy-bz/2,w:bz,h:bz,sh:d*.7})}}
+    else{const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w,rest=o.t==='-'&&o.left<=0,pu=o.fl>0?1+o.fl*1.6:1;
+      out.push({c:gateLayer(ow,rest?'rest':o.fl>0?'hit':'on',o.t==='-'&&!rest?'-'+o.left:o.op,lv,kd),x:o.x,z:o.z,y:0,w:ow+12,h:44*pu,sh:ow+6})}}
+  return out}
+const GC=[];
 // balloons, the bonus: a bunch tied to a little weight on the floor, drifting across the lane. Every balloon a runner pops gives +3.
 const BALC=['#ff8fb1','#ffd75e','#7cc8ff','#7be3b0','#c9a3ff'],BALP=[[-12,64],[12,66],[0,84],[-1,50],[-14,86]],
   balLayer=c=>layer('bal'+c,32,44,3,()=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(16,34);ctx.lineTo(12,39);ctx.lineTo(20,39);ctx.closePath();ctx.fill();
@@ -897,13 +906,14 @@ function drawLane(S){
   ctx.fillStyle=S.home>35?'#ffffff30':'#ff5a5f55';quad(-RW,RW,3.6,5);ctx.fillStyle=S.home>35?'#3a405026':'#c81e3355';quad(-RW,RW,5,6.6);
   const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120){if(gs==='mat'&&g.t!=='b'){if(!P3D)drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF)dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
     // the TV is limited by how many images it stamps per frame, so past a budget only every k-th ball beyond the nearest stretch is drawn (all of them still play)
-    const B=teamOn?130:[180,100,60,50][G.length-1]||50,k=tot>B?Math.ceil(tot/B):1;for(const T of L)for(const u of T.units)if(k===1||u.z<160||(u.id|0)%k===0)dl.push(u)}if(b&&b.z<ZF)dl.push(b);
+    const B=teamOn?130:[180,100,60,50][G.length-1]||50,k=tot>B?Math.ceil(tot/B):1;if(P3D){for(const T of L)for(const u of T.units)if(u.champ)dl.push(u)}else for(const T of L)for(const u of T.units)if(k===1||u.z<160||(u.id|0)%k===0)dl.push(u)}if(b&&b.z<ZF)dl.push(b);
   dl.sort((p,q)=>q.z-p.z);
   const bs=bunnySp(),ss=sockSp();
   for(const o of dl){const s=sc(o.z),x=X(o.x,s),y=Y(s),k=K*s;
     if(o.lab)drawMatText(o.lab);
     else if(o.t==='b')drawBal(S,o,x,y,k);
     else if(o.op&&gs==='bubble')drawBubble(S,o,x,y,k);
+    else if(o.op&&P3D){}
     else if(o.op){const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w;ctx.fillStyle='#00000026';quad(o.x-ow/2+3,o.x+ow/2+9,o.z-16,o.z-1);const rest=o.t==='-'&&o.left<=0,pu=o.fl>0?1+o.fl*1.6:1,w=(ow+12)*k,h=44*k*pu;
       ctx.drawImage(gateLayer(ow,rest?'rest':o.fl>0?'hit':'on',o.t==='-'&&!rest?'-'+o.left:o.op,gLv(o),gK(o)),x-w/2,y-h,w,h);}
     else if(o.max){const z=(o.boss?165:140)*k;
@@ -917,7 +927,7 @@ function drawLane(S){
     else if(o.v&&P3D){if(o.giant&&(o.z<820||o.fl>0)){const fz=1+Math.min(.6,o.z/1300);stext(Math.ceil(o.hp),x,y-54*k*fz*.3-30*k*fz,Math.max(12,19*k*fz),'#fff','#b3202c')}}
     else if(o.v){const fz=1+Math.min(.6,o.z/1300),z=(o.giant?54:o.sock?26:21)*k*fz;const hit=o.fl>0,im=o.sock?ss:bs,zw=hit?z*1.14:z,zh=hit?z*.9:z;if(hit){const f=Math.min(1,o.fl/.12),hs=o.hs||0;ctx.save();ctx.translate(x+(hs*zw*.14*f+Math.sin(o.w)*2*k),y);ctx.rotate(hs*.32*f);ctx.drawImage(pick(flashOf(im),z),-zw/2,-zh*.86,zw,zh);ctx.restore();
         if(hs){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-hs*zw*.42,y-zh*.5,(2+zw*.09)*f,0,7);ctx.fill()}}else aDraw(o.sock?'sock':'bunny',x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant&&(o.z<820||o.fl>0))stext(Math.ceil(o.hp),x,y-z*.3,Math.max(12,19*k*fz),'#fff','#b3202c')}
-    else{const z=16*k*(o.born>0?1+o.born*3.5:1)*(o.h>1?.8:1);if(o.h)aDraw(UK[o.k|0][o.m],x-z/4,y-z*.86,z/2,z,1);else aDraw(UK[o.k|0][o.m],x-z/2,y-z*.86,z,z)}}
+    else if(!P3D){const z=16*k*(o.born>0?1+o.born*3.5:1)*(o.h>1?.8:1);if(o.h)aDraw(UK[o.k|0][o.m],x-z/4,y-z*.86,z/2,z,1);else aDraw(UK[o.k|0][o.m],x-z/2,y-z*.86,z,z)}}
   for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1);ctx.fillRect(X(p.x,s)-r,Y(s)-p.y*K*s-r,r*2,r*2)}ctx.globalAlpha=1;
   if(!SK.text){const top=tv?10+34*UI():10;for(const p of S.pops){const s=sc(p.z),fs=Math.max(14,22*K*s*(1+Math.min(.9,p.z/800))),hw=p.txt.length*fs*.3;ctx.globalAlpha=Math.min(1,p.life*2);stext(p.txt,clamp(X(p.x,s),hw+4,VW-hw-4),Math.max(top+fs,Y(s)-p.y*K*s),fs,p.c,'#170d29');ctx.globalAlpha=1}}
   if(S.ring&&S.ring.t<.7){const q=S.ring,s=sc(q.z),r=(30+q.t*520)*K*s;ctx.globalAlpha=1-q.t/.7;ctx.strokeStyle='#fff';ctx.lineWidth=(10-q.t*10)*K*s+1;ctx.beginPath();ctx.ellipse(X(q.x,s),Y(s)-40*K*s,r,r*.6,0,0,7);ctx.stroke();if(q.t<.45){const z=(160+q.t*900)*K*s;ctx.globalAlpha=1-q.t/.45;ctx.drawImage(emo('💥'),X(q.x,s)-z/2,Y(s)-60*K*s-z/2,z,z)}ctx.globalAlpha=1}
@@ -986,7 +996,7 @@ function drawHud(S){const m=F(S.m);
 }
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:d,wi:WI(),night:NIGHT(),calm:calm.matches,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
+  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:d,wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
   if(P3D)ctx.clearRect(0,0,FW,FH);else{ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH)}
   G.forEach((S,i)=>{const v=views[i];if(!v)return;ctx.save();ctx.beginPath();ctx.rect(v.x,v.y,VW,VH);ctx.clip();ctx.translate(v.x,v.y);if(v.rot){ctx.translate(VW,VH);ctx.rotate(Math.PI)}drawLane(S);ctx.restore()});
 }
