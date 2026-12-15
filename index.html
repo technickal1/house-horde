@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.43';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.44';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -348,6 +348,8 @@ const WORLDS=[
     PC:PC0,rows:['mul','shrink','slide','pair','mul','switch','trap']}];
 const WI=()=>Math.floor((Math.max(1,level)-1)/3)%3,WD=()=>WORLDS[WI()],NIGHT=()=>level>9,WK=()=>WI()+(NIGHT()?'n':'');
 const GBRK={bubble:'Popped!',mat:'Torn!',gate:'Smashed!'};
+// a trap (− or ½) breaks once it has caught enough, then comes back 4 seconds later, full again
+const brk=(S,g)=>{g.rs=4;g.left=0;puff(S,g.x,g.z,'#ff6b76',14);pop(S,g.x,g.z,GBRK[WD().gs],'#ffb3ba')};
 // a gate's sign: x multiplies, + adds, - takes runners away and / halves them. Only the traps (- and /) break; x and + never wear out.
 // b is the bonus: a bunch of balloons, +3 for every balloon a runner pops. The bunch is the one thing that gets used up, and it floats back later.
 function gop(g,op,tn){g.op=op;g.t=op[0];g.n=+op.slice(1);g.left=g.t==='-'?g.n*tn:g.full||1e9;g.l0=g.left}
@@ -603,7 +605,7 @@ const pop=(S,x,z,txt,c,y)=>{for(const q of S.pops)if(q.txt===txt&&q.life>.35&&Ma
 const ZUP={c:0,b:0,m:0},weak=S=>S.auto&&!S.bot&&!demo,U=S=>weak(S)?ZUP:S.up;
 function champ(S){if(!S||over||S.out||S.charge<100||(!demo&&!$('over').hidden))return;S.charge=0;S.rdyE=0;emit('buddy',S,{});S.pets=1;S.units.push({x:S.lx,z:20,pz:20,vx:0,m:S.m,r:20,champ:1,hp:30+8*U(S).b});sfx('bark');pop(S,S.lx,40,hn(S)+'!','#fff')}
 // the autopilot weighs each gate by what it adds to the stream: a multiplier is worth more the bigger the crowd behind it
-const worth=(S,g)=>g.t==='b'?(g.bn&&!(g.gone>0)?2.4*Math.max(10,Math.min(40,S.units.length/4)):-1):g.t==='-'?-g.n*3:g.t==='/'?-30:(g.t==='x'?(g.n-1)*(g.w<60?.5:1):g.n)*Math.max(10,Math.min(40,S.units.length/4));
+const worth=(S,g)=>g.rs>0?0:g.t==='b'?(g.bn&&!(g.gone>0)?2.4*Math.max(10,Math.min(40,S.units.length/4)):-1):g.t==='-'?-g.n*3:g.t==='/'?-30:(g.t==='x'?(g.n-1)*(g.w<60?.5:1):g.n)*Math.max(10,Math.min(40,S.units.length/4));
 function aim(S){let best=null,zmin=1e9,th=null;for(const g of S.gates)if(g.z>40&&g.z<zmin)zmin=g.z;
   for(const f of S.en)if(f.z<(f.rush?480:150)&&(!th||f.z<th.z))th=f;
   if(th)best=th.x;else if(zmin<650){let sc=-1e9;for(const g of S.gates)if(g.z<zmin+120&&g.z>40){const v=worth(S,g);if(v>sc){sc=v;best=g.x+(g.vx||0)*.25}}}
@@ -644,7 +646,7 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
   else if(adv){mv=Math.min(S.shift,850*dt);S.shift-=mv}
   else if(mode==='B'&&!S.stop){mv=Math.min(86,58+level*3)*(.45+.55*Math.min(1,S.t/7))*dt;if(b&&b.z-mv<=720)S.stop=true}
   if(mv){S.roll+=mv;if(b)b.z-=mv;for(const e of S.en)e.z-=mv;for(const p of S.parts)p.z-=mv}
-  if(host)for(const g of S.gates){g.pz=g.z;g.z-=mv;g.cd-=dt;g.fl-=dt;if(g.gone>0){g.up+=dt;if((g.gone-=dt)<=0){g.bn=g.bn0;g.up=0;g.back=1}}if(g.back>0)g.back-=dt*1.2;if(g.sw&&(g.swt-=dt)<=0){g.si^=1;g.swt=g.si?g.swP*.7:g.swP*1.2;gop(g,g.sw[g.si],teamOn?players:1);g.fl=.15}const e=RW-g.w/2-2;if(g.vx){g.x+=g.vx*dt;if(g.x<-e||g.x>e){g.vx*=-1;g.x=clamp(g.x,-e,e)}}}
+  if(host)for(const g of S.gates){g.pz=g.z;g.z-=mv;g.cd-=dt;g.fl-=dt;if(g.rs>0&&(g.rs-=dt)<=0){g.left=g.l0;g.dc=0;g.fl=.3}if(g.gone>0){g.up+=dt;if((g.gone-=dt)<=0){g.bn=g.bn0;g.up=0;g.back=1}}if(g.back>0)g.back-=dt*1.2;if(g.sw&&(g.swt-=dt)<=0){g.si^=1;g.swt=g.si?g.swP*.7:g.swP*1.2;gop(g,g.sw[g.si],teamOn?players:1);g.fl=.15}const e=RW-g.w/2-2;if(g.vx){g.x+=g.vx*dt;if(g.x<-e||g.x>e){g.vx*=-1;g.x=clamp(g.x,-e,e)}}}
   // gates in the same row bounce off each other instead of sliding through
   if(host)for(let i=0;i<S.gates.length;i++)for(let j=i+1;j<S.gates.length;j++){const a=S.gates[i],c=S.gates[j],gap=(a.w+c.w)/2+6,d=c.x-a.x;
     if(Math.abs(a.z-c.z)<30&&Math.abs(d)<gap&&(a.vx||c.vx)){const push=(gap-Math.abs(d))/2*(d<0?-1:1),e=q=>RW-q.w/2-2;
@@ -664,15 +666,15 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
     if(u.x<-RW+6||u.x>RW-6){u.vx*=-1;u.x=clamp(u.x,-RW+6,RW-6)}
     if(u.champ){for(const g of S.gates)if(g.t==='x'&&u.pz<g.pz&&u.z>=g.z&&Math.abs(u.x-g.x)<g.w/2+8){g.fl=.2;sfx('bark');pop(S,g.x,g.z,'\u00d7'+g.n+' '+F(u.m).h.n+'!','#fff');
         for(let i=1;i<g.n&&S.pets<6;i++){S.pets++;S.units.push({x:clamp(u.x+(i%2?1:-1)*Math.ceil(i/2)*24,-RW+16,RW-16),z:u.z+4+i*3,pz:u.z+4+i*3,vx:(i%2?1:-1)*30,m:u.m,r:20,champ:1,hp:u.hp})}}}
-    else for(const g of S.gates){
+    else for(const g of S.gates){if(g.rs>0)continue;
       if(u.pz<g.pz&&u.z>=g.z&&Math.abs(u.x-g.x)<g.w/2){S.gl[g.op]=(S.gl[g.op]||0)+1;
         if(g.t==='b'){if(g.bn>0&&!(g.gone>0)){g.bn--;g.fl=.15;g.pp=(g.pp||0)+1;puff(S,g.x+(g.bn-2)*8,g.z,BALC[g.bn%5],6);sfx('pop');pop(S,g.x,g.z,'+3','#ffe9a8',70);
             for(let i=0;i<3;i++){const n=addUnit(S,clamp(u.x+(Math.random()-.5)*22,-RW+6,RW-6),u.z+2+Math.random()*10,u.m,u.k);if(n){n.pz=n.z;if(u.h){n.s=u.s;n.h=u.h}n.vx=(Math.random()-.5)*110;n.born=.22}}
             if(!g.bn){g.gone=6;g.up=0}}}
-        else if(g.t==='-'){if(g.left>0){g.left--;g.cd=2.5;g.fl=.15;u.dead=1;puff(S,u.x,g.z,'#ff5a5f',4);if(!g.left){g.dead=1;puff(S,g.x,g.z,'#ff6b76',14);pop(S,g.x,g.z,GBRK[WD().gs],'#ffb3ba')}}}
+        else if(g.t==='-'){if(g.left>0){g.left--;g.cd=2.5;g.fl=.15;u.dead=1;puff(S,u.x,g.z,'#ff5a5f',4);if(!g.left)brk(S,g)}}
         else if(g.t==='/'){g.fl=.15;const two=(g.dc=(g.dc||0)+1)%2===0; // halves the crowd, until it breaks. Road sign: every second runner through it is lost.
           if(g.cut){u.s*=.5;u.h=(u.h|0)+1;if(two)puff(S,u.x,g.z,'#ff6170',2)}else if(two){u.dead=1;puff(S,u.x,g.z,'#ff6170',3)} // cut: every runner comes out as half a ball and hits half as hard
-          if(two&&--g.left<=0){g.dead=1;puff(S,g.x,g.z,'#ff6b76',14);pop(S,g.x,g.z,GBRK[WD().gs],'#ffb3ba')}}
+          if(two&&--g.left<=0)brk(S,g)}
         else{const k=g.t==='x'?g.n-1:g.n;g.fl=.15;if(g.t==='x'){if(g.shr)g.w=Math.max(g.w0*.4,g.w-g.w0*.005/(teamOn?players:1))}
           else{g.pc=(g.pc||0)+k;if(g.cd<=0){pop(S,g.x,g.z,'+'+g.pc,'#b8ffe9',58);g.pc=0;g.cd=.7}} // every runner that passes makes its extras right here
           for(let i=0;i<k;i++){const n=addUnit(S,clamp(u.x+(Math.random()-.5)*22,-RW+6,RW-6),u.z+2+Math.random()*10,u.m,u.k);if(n){n.pz=n.z;if(u.h){n.s=u.s;n.h=u.h}n.vx=(Math.random()-.5)*110;n.born=.22}}}
@@ -823,7 +825,7 @@ function drawBubble(S,o,x,y,k){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/
     if(!P3D)ctx.drawImage(bubLayer(d,kd,o.fl>0,lv),bx-bz/2,cy-bz/2,bz,bz);if(lb)stext(lb,bx,cy,f*k*pu,PAPER,GDK(kd),0,1)}}
 // for Paper (paper.js): every gate picture as a standing card in world units: x, z, bottom y, width, height
 function gateCards(S,out){out.length=0;const gs=WD().gs;if(gs==='mat')return out;const on=!calm.matches;
-  for(const o of S.gates){if(o.z>=1120||o.t==='b')continue;const kd=gK(o),lv=gLv(o);
+  for(const o of S.gates){if(o.z>=1120||o.t==='b'||o.rs>0)continue;const kd=gK(o),lv=gLv(o);
     if(gs==='bubble'){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),pu=o.fl>0?1+o.fl*.9:1,c=bubLayer(d,kd,o.fl>0,lv);
       for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bz=(d+8)*pu,cy=d/2+16+(on?Math.sin(ph*.55)*3:0);out.push({c,x:o.x+(i-(n-1)/2)*(o.w/n),z:o.z,y:cy-bz/2,w:bz,h:bz,sh:d*.7})}}
     else{const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w,rest=o.t==='-'&&o.left<=0,pu=o.fl>0?1+o.fl*1.6:1;
@@ -904,7 +906,7 @@ function drawLane(S){
   if(S.shake>0&&!calm.matches)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
   // house line
   ctx.fillStyle=S.home>35?'#ffffff30':'#ff5a5f55';quad(-RW,RW,3.6,5);ctx.fillStyle=S.home>35?'#3a405026':'#c81e3355';quad(-RW,RW,5,6.6);
-  const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120){if(gs==='mat'&&g.t!=='b'){if(!P3D)drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF)dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
+  const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120&&!(g.rs>0)){if(gs==='mat'&&g.t!=='b'){if(!P3D)drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF)dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
     // the TV is limited by how many images it stamps per frame, so past a budget only every k-th ball beyond the nearest stretch is drawn (all of them still play)
     const B=teamOn?130:[180,100,60,50][G.length-1]||50,k=tot>B?Math.ceil(tot/B):1;if(P3D){for(const T of L)for(const u of T.units)if(u.champ&&!PET(u.m))dl.push(u)}else for(const T of L)for(const u of T.units)if(k===1||u.z<160||(u.id|0)%k===0)dl.push(u)}if(b&&b.z<ZF)dl.push(b);
   dl.sort((p,q)=>q.z-p.z);
@@ -998,7 +1000,7 @@ function drawHud(S){const m=F(S.m);
 }
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:d,wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
+  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:d,wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),bl:S=>{const c=U(S).c;return c>=10?3:c>=6?2:c>=3?1:0},mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
   if(P3D)ctx.clearRect(0,0,FW,FH);else{ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH)}
   G.forEach((S,i)=>{const v=views[i];if(!v)return;ctx.save();ctx.beginPath();ctx.rect(v.x,v.y,VW,VH);ctx.clip();ctx.translate(v.x,v.y);if(v.rot){ctx.translate(VW,VH);ctx.rotate(Math.PI)}drawLane(S);ctx.restore()});
 }

@@ -4,6 +4,7 @@
 // look: flat cut-out cards with ink outlines, no lighting. Bunnies, socks, bosses and the Buddy and Leo helpers are cards
 // that waddle on little paper feet (the walk runs on the GPU, so a whole crowd is one draw call). Balls, soap bubbles, gates
 // and mats are the game's own pictures placed in the scene, and each player's dust blaster is a small 3D paper model.
+// The blaster grows hoses, dust canisters and a gold turbo trim with the Cannon upgrade (3, 6, 10).
 // Text, HP bars, balloons and sparks are still drawn by the 2D canvas on top. The 3D camera is the game's own camera, so both line up exactly.
 // If WebGL can't start, hhPaper.ok stays false and the game draws Classic.
 'use strict';
@@ -209,7 +210,7 @@ function pattern(p,c){const s=64,e=document.createElement('canvas');e.width=e.he
   const t=new T.CanvasTexture(e);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
 // builder: collects parts into a plain mesh (solid colours + ink) and a patterned mesh
 function kit(){const S={p:[],c:[]},P={p:[],c:[],u:[]};const K={
-  add(g,o={}){const m=new T.Matrix4().compose(V(...(o.t||[0,0,0])),new T.Quaternion().setFromEuler(new T.Euler(...(o.r||[0,0,0]))),V(...(o.s||[1,1,1])));g.applyMatrix4(m);if(g.index)g=g.toNonIndexed();
+  add(g,o={}){const m=new T.Matrix4().compose(V(...(o.t||[0,0,0])),new T.Quaternion().setFromEuler(new T.Euler(...(o.r||[0,0,0]))),V(...(o.s||[1,1,1])));g.applyMatrix4(m);if(o.M)g.applyMatrix4(o.M);if(g.index)g=g.toNonIndexed();
     const A=g.attributes.position,U=g.attributes.uv,n=A.count,a=V(),b=V(),c=V(),N=V(),sum=new Map(),key=i=>A.getX(i).toFixed(3)+A.getY(i).toFixed(3)+A.getZ(i).toFixed(3),col=rgb(o.c||'#ffffff'),B=o.pat?P:S,us=o.uv||[1,1];
     for(let i=0;i<n;i+=3){a.fromBufferAttribute(A,i);b.fromBufferAttribute(A,i+1);c.fromBufferAttribute(A,i+2);N.copy(b).sub(a).cross(c.clone().sub(a)).normalize();
       // paper shading: three flat tones, light from the upper left
@@ -227,22 +228,33 @@ const badgeTex={};
 function badge(m,r,t,tilt){const g=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:m.face||badgeTex.f||(badgeTex.f=face()),alphaTest:.5}));g.position.set(...t);g.rotation.x=tilt;return g}
 // every design returns {group, kick (the part that recoils), muzzle [x,y,z], shadow [w,l,z]}
 const D={
-  blaster:{name:'Dust blaster',note:'A vacuum running backwards. It blows the dust bunnies out of the house.',build(p){const tex=pattern(p.p,p.c),G=new T.Group(),a=kit(),b=kit();
+  // lv: the look for the Cannon upgrade (0 start: one hose; 1 from upgrade 3: two hoses; 2 from 6: three hoses and two dust
+  // canisters; 3 from 10: turbo, with gold trim, jets on the canisters and fins)
+  blaster:{name:'Dust blaster',note:'A vacuum running backwards. It blows the dust bunnies out of the house.',build(p){const lv=p.lv|0,tex=pattern(p.p,p.c),G=new T.Group(),a=kit(),b=kit(),GOLD='#ffc83d',trim=lv>2?GOLD:CREAM,band=lv>2?'#e9a81c':'#5d4f8f';
     for(const s of[-1,1])a.wheel(s*.62,.34,.5,.34,.18,p.c);a.add(new T.SphereGeometry(.56,18,12),{s:[1,.84,1],t:[0,.58,.5],pat:1,uv:[6,3],ink:.05});
-    a.add(new T.TorusGeometry(.2,.055,6,12,PI),{t:[0,1.02,.4],r:[0,PI/2,0],c:CREAM,ink:.035});a.mesh(tex,G);G.add(badge(p,.28,[0,.82,1.12],-.6));
-    b.tube([[.27,.05],[.27,-.08],[.2,-.1],[.2,-1.1]],{c:'#a99cd6'});for(const z of[-.24,-.42,-.6,-.78])b.tube([[.18,z+.04],[.235,z+.04],[.235,z-.04],[.18,z-.04]],{c:'#5d4f8f',ink:.02});
+    a.add(new T.TorusGeometry(.2,.055,6,12,PI),{t:[0,1.02,.4],r:[0,PI/2,0],c:CREAM,ink:.035});
+    if(lv>1)for(const s of[-1,1]){const x=s*.96,y=.62;
+      a.tube([[0,.72],[.2,.72],[.23,.66],[.23,-.42],[.18,-.54],[0,-.54]],{at:[x,y,0],c:'#a99cd6',n:14});
+      a.tube([[.236,.22],[.236,-.02]],{at:[x,y,0],c:p.c,n:14,ink:.02});
+      if(lv>2){a.tube([[.1,.86],[.25,.86],[.25,.64],[.1,.64]],{at:[x,y,0],c:GOLD,n:14,ink:.03});a.add(new T.CircleGeometry(.12,14),{t:[x,y,.87],c:'#1b1230',ink:0});
+        const f=new T.Shape();f.moveTo(0,0);f.lineTo(.5,0);f.lineTo(.12,.34);f.lineTo(0,.34);f.closePath();
+        a.add(new T.ExtrudeGeometry(f,{depth:.05,bevelEnabled:false}),{r:[0,-PI/2,0],t:[x-.025,y+.2,.62],c:GOLD,ink:.03})}}
+    a.mesh(tex,G);G.add(badge(p,.28,[0,.82,1.12],-.6));
+    const H=lv>1?[[-.44,.42,.66],[0,0,.66],[.44,-.42,.66]]:lv>0?[[-.3,.3,.8],[.3,-.3,.8]]:[[0,0,1]];
     // wide mouth, opening forward
     const m=new T.Shape();m.moveTo(-.2,0);m.lineTo(.2,0);m.lineTo(.66,.42);m.lineTo(.66,.74);m.lineTo(-.66,.74);m.lineTo(-.66,.42);m.closePath();
-    b.add(new T.ExtrudeGeometry(m,{depth:.26,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:1}),{r:[-PI/2,0,0],t:[0,-.13,-.98],c:p.c});b.add(new T.BoxGeometry(1.36,.34,.12),{t:[0,0,-1.74],c:CREAM});
+    for(const[x,yaw,w]of H){const q=new T.Quaternion().setFromEuler(new T.Euler(0,yaw,0)),M=new T.Matrix4().compose(V(x,0,0),q,V(1,1,1)),Mw=new T.Matrix4().compose(V(x,0,0),q,V(w,1,1));
+      b.tube([[.27,.05],[.27,-.08],[.2,-.1],[.2,-1.1]],{c:'#a99cd6',M});for(const z of[-.24,-.42,-.6,-.78])b.tube([[.18,z+.04],[.235,z+.04],[.235,z-.04],[.18,z-.04]],{c:band,ink:.02,M});
+      b.add(new T.ExtrudeGeometry(m,{depth:.26,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:1}),{r:[-PI/2,0,0],t:[0,-.13,-.98],c:p.c,M:Mw});b.add(new T.BoxGeometry(1.36,.34,.12),{t:[0,0,-1.74],c:trim,M:Mw})}
     const k=b.mesh(tex);k.position.y=.5;G.add(k);return{group:G,kick:k,muzzle:[0,.5,-1.9],shadow:[1.8,3.2,-.35]}}}};
 return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.hit=0;
   r.step=(dt)=>{r.hit=Math.max(0,r.hit-dt*9);const q=r.hit;r.kick.position.z=q*.2;r.kick.scale.set(1+q*.07,1+q*.07,1-q*.1)};return r}}};
   const SHOOT = Shooters(T, () => tex(can(8, 8, () => {}))), toLin = v => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
   const carCache = new Map(), cars = new T.Group(), BSC = 30, BZ = -14;
-  function blaster(m, av) {
-    const key = m.c + '|' + m.p + '|' + m.e; let r = carCache.get(key); if (r) return r;
-    if (carCache.size > 12) { for (const v of carCache.values()) { cars.remove(v.group); v.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } }); } carCache.clear(); }
-    r = SHOOT.build('blaster', { c: m.c, p: m.p, face: av ? tex(av) : null });
+  function blaster(m, av, lv) {
+    const key = m.c + '|' + m.p + '|' + m.e + '|' + lv; let r = carCache.get(key); if (r) return r;
+    if (carCache.size > 30) { for (const v of carCache.values()) { cars.remove(v.group); v.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } }); } carCache.clear(); }
+    r = SHOOT.build('blaster', { c: m.c, p: m.p, lv, face: av ? tex(av) : null });
     r.group.traverse(o => { if (!o.isMesh) return; const mt = o.material; mt.toneMapped = false; if (mt.map) { mt.map.colorSpace = T.SRGBColorSpace; mt.map.needsUpdate = true; }
       const c = o.geometry.attributes.color; if (c) for (let j = 0; j < c.array.length; j++) c.array[j] = toLin(c.array[j]); });
     r.group.scale.setScalar(BSC); r.group.rotation.y = PI; cars.add(r.group); carCache.set(key, r); return r;
@@ -251,9 +263,9 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
     const L = p.team ? p.G : [S], on = new Set();
     for (const T_ of L) {
       if (T_.out && !p.team) continue; const m = p.mem(T_); if (!m) continue;
-      const r = blaster(m, p.av(m)), q = T_.mf > 0 ? Math.min(1, T_.mf / .07) : 0;
+      const lv = p.bl(T_), r = blaster(m, p.av(m), lv), q = T_.mf > 0 ? Math.min(1, T_.mf / .07) : 0;
       r.kick.position.z = q * .2; r.kick.scale.set(1 + q * .07, 1 + q * .07, 1 - q * .1);
-      r.group.position.set(-T_.lx, 0, BZ); r.group.scale.setScalar(BSC * (L.length > 3 ? .78 : L.length > 1 ? .88 : 1)); on.add(r.group); blob(T_.lx, BZ - 4, 44, 70);
+      r.group.position.set(-T_.lx, 0, BZ); r.group.scale.setScalar(BSC * (L.length > 3 ? .78 : L.length > 1 ? .88 : 1)); on.add(r.group); blob(T_.lx, BZ - 4, lv > 1 ? 62 : 44, 70);
     }
     for (const g of cars.children) g.visible = on.has(g);
     // helpers
@@ -339,7 +351,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
   function lay(S, p) {
     let n = 0;
     if (p.mat) for (const g of S.gates) {
-      if (g.t === 'b' || g.z >= 1120 || g.z < -p.MD) continue;
+      if (g.t === 'b' || g.rs > 0 || g.z >= 1120 || g.z < -p.MD) continue;
       let m = matPool[n]; if (!m) { m = matPool[n] = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, toneMapped: false })); m.scale.x = -1; mats.add(m); }
       const c = p.mat(g), t = matTex(c); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
       m.position.set(-g.x, .4, g.z); m.scale.set(-g.w, 1, p.MD * 2); m.material.opacity = Math.min(1, g.z / 60); m.visible = true; n++;
