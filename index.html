@@ -227,7 +227,7 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
   </div>
 </div>
 <p class="note">Mockup with sample family names. Open the gear to set your own names, faces and colors; they are remembered on this device. In TV mode each player gets a lane: the remote or first controller is player 1, and on a keyboard player 1 uses the arrow keys and Enter while player 2 uses A, D and W. A lane plays itself until its player presses a button.</p>
-<script>try{if(localStorage.getItem('hh-gfx')==='showcase')document.write('<script src="three.min.js"><\/script><script src="showcase.js"><\/script>')}catch(e){}</script>
+<script>try{const g=localStorage.getItem('hh-gfx');if(g==='showcase')document.write('<script src="three.min.js"><\/script><script src="showcase.js"><\/script>');else if(g!=='classic')document.write('<script src="three.min.js"><\/script><script src="paper.js"><\/script>')}catch(e){}</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.39';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.40';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -448,10 +448,10 @@ const BTNC=['#ff9f43','#c4611a','#6b2f0a'],btnDraw=(x,s)=>{const c=s/2,r=s*.46,c
   ci(r);x.fillStyle=BTNC[1];x.fill();ci(r*.8);x.fillStyle=BTNC[0];x.fill();x.lineWidth=s*.035;x.strokeStyle='#ffc58a';ci(r*.58);x.stroke();
   x.fillStyle=BTNC[2];for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ci(s*.062,c+a*s*.12,c+b*s*.12);x.fill()}
   x.strokeStyle='#fff4e0d0';x.lineWidth=s*.05;x.beginPath();x.arc(c,c,r*.68,3.55,4.45);x.stroke()},
-  // or coins (Settings > Money), drawn the same way: flat gold, a darker rim, a little house pressed into it
-  coinDraw=(x,s)=>{const c=s/2,r=s*.46,ci=q=>{x.beginPath();x.arc(c,c,q,0,7)};ci(r);x.fillStyle='#c77a0a';x.fill();ci(r*.8);x.fillStyle='#ffc83d';x.fill();x.lineWidth=s*.035;x.strokeStyle='#ffe08a';ci(r*.62);x.stroke();
-    x.fillStyle='#a8620a';x.beginPath();x.moveTo(c,c-s*.2);x.lineTo(c+s*.19,c-s*.02);x.lineTo(c+s*.13,c-s*.02);x.lineTo(c+s*.13,c+s*.17);x.lineTo(c-s*.13,c+s*.17);x.lineTo(c-s*.13,c-s*.02);x.lineTo(c-s*.19,c-s*.02);x.closePath();x.fill();
-    x.fillStyle='#ffc83d';x.fillRect(c-s*.04,c+s*.05,s*.08,s*.12);x.strokeStyle='#fff4e0d0';x.lineWidth=s*.05;x.lineCap='round';x.beginPath();x.arc(c,c,r*.7,3.55,4.45);x.stroke()};
+  // or coins (Settings > Money), drawn the same way: flat gold, a darker rim, a star punched in the middle (tells it from the button's holes without color)
+  coinDraw=(x,s)=>{const c=s/2,r=s*.46,ci=q=>{x.beginPath();x.arc(c,c,q,0,7)};ci(r);x.fillStyle='#b27a00';x.fill();ci(r*.8);x.fillStyle='#ffc83d';x.fill();x.lineWidth=s*.035;x.strokeStyle='#ffe08a';ci(r*.62);x.stroke();
+    x.fillStyle='#7a4f00';x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?s*.085:s*.2;x.lineTo(c+Math.cos(a)*q,c+s*.01+Math.sin(a)*q)}x.closePath();x.fill();
+    x.strokeStyle='#fff4e0d0';x.lineWidth=s*.05;x.lineCap='round';x.beginPath();x.arc(c,c,r*.7,3.55,4.45);x.stroke()};
 let MON=(()=>{try{return localStorage.getItem('hh-money')==='coins'?'coins':'buttons'}catch(e){return'buttons'}})();
 const MONN=()=>MON==='coins'?'Coins':'Buttons',btnSp=()=>mk('btn'+MON,80,x=>(MON==='coins'?coinDraw:btnDraw)(x,80)),
   monSet=()=>{try{document.documentElement.style.setProperty('--btn','url('+btnSp().toDataURL()+')')}catch(e){}if(typeof UPS!=='undefined')UPS[2][1]=MONN()};monSet();
@@ -850,6 +850,10 @@ const matLayer=(w,kd,zb,hit,lv)=>{const a=sc(zb-MD),b=sc(zb+MD),W=w*K*a+8,H=Y(a)
   if(hit){ctx.fillStyle='#ffffff66';all()}ctx.restore()})};
 // everything inside fn is slanted the way the floor is at o's place across the lane
 function onFloor(o,fn){const q=o.x*K/dY;ctx.save();ctx.transform(1,0,q,1,VW/2-q*yH,0);fn();ctx.restore()}
+// the same mat seen from above, for Paper (paper.js lays it on its 3D floor): x across the lane, y along it, 2 px per unit
+const matTop=(w,kd,lv,hit)=>layer('gateT'+kd+w+'_'+lv+(hit?'h':''),w,MD*2,2,()=>{const [c1]=GCOL[kd],u=6,bw=7,h=MD*2;
+  ctx.save();rr(0,0,w,h,11);ctx.clip();brd(kd,0,0,w,h,u);rr(bw,bw,w-bw*2,h-bw*2,6);ctx.clip();ctx.fillStyle=pale(c1);ctx.fillRect(0,0,w,h);fillUp(kd,0,0,w,h,lv,u,1);
+  if(kd==='cut')tear(w/2,0,h,10,GDK(kd));if(hit){ctx.fillStyle='#ffffff66';ctx.fillRect(0,0,w,h)}ctx.restore()});
 function drawMat(o){const zb=matZ(o.z),a=sc(o.z-MD),b=sc(o.z+MD),w=Math.round(o.w0),c=matLayer(w,gK(o),zb,o.fl>0,gLv(o)),ya=Y(a),yb=Y(b),ha=Y(sc(zb-MD))-Y(sc(zb+MD)),sy=(ya-yb)/ha,sx=a/sc(zb-MD)*o.w/o.w0,W=(w*K*sc(zb-MD)+8)*sx,H=(ha+8)*sy;
   ctx.globalAlpha=Math.min(1,o.z/60);onFloor(o,()=>ctx.drawImage(c,-W/2,yb-4*sy,W,H));ctx.globalAlpha=1}
 // the number is tipped up a little and drawn over the runners on the mat, so it can still be read from the couch
@@ -887,11 +891,11 @@ const UI=()=>tv&&!touch?Math.max(.8,Math.min(VW/(teamOn?215:250),VH/200,FH/360))
 const UK=[0,1,2,3].map(kd=>{const a=[];for(const m of [0,1,2,3,4,5,9])a[m]='u'+kd+'_'+m;return a});
 function drawLane(S){
   const m=F(S.m),b=S.boss;
-  const SK=window.hhSkip||{};if(SK.bg){ctx.fillStyle='#777';ctx.fillRect(0,0,VW,VH)}else ctx.drawImage(bgLayer(),0,0,VW,VH);
+  const SK=window.hhSkip||{};if(SK.bg){ctx.fillStyle='#777';ctx.fillRect(0,0,VW,VH)}else if(!P3D)ctx.drawImage(bgLayer(),0,0,VW,VH);
   if(S.shake>0&&!calm.matches)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
   // house line
   ctx.fillStyle=S.home>35?'#ffffff30':'#ff5a5f55';quad(-RW,RW,3.6,5);ctx.fillStyle=S.home>35?'#3a405026':'#c81e3355';quad(-RW,RW,5,6.6);
-  const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120){if(gs==='mat'&&g.t!=='b'){drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF)dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
+  const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120){if(gs==='mat'&&g.t!=='b'){if(!P3D)drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF)dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
     // the TV is limited by how many images it stamps per frame, so past a budget only every k-th ball beyond the nearest stretch is drawn (all of them still play)
     const B=teamOn?130:[180,100,60,50][G.length-1]||50,k=tot>B?Math.ceil(tot/B):1;for(const T of L)for(const u of T.units)if(k===1||u.z<160||(u.id|0)%k===0)dl.push(u)}if(b&&b.z<ZF)dl.push(b);
   dl.sort((p,q)=>q.z-p.z);
@@ -903,13 +907,14 @@ function drawLane(S){
     else if(o.op){const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w;ctx.fillStyle='#00000026';quad(o.x-ow/2+3,o.x+ow/2+9,o.z-16,o.z-1);const rest=o.t==='-'&&o.left<=0,pu=o.fl>0?1+o.fl*1.6:1,w=(ow+12)*k,h=44*k*pu;
       ctx.drawImage(gateLayer(ow,rest?'rest':o.fl>0?'hit':'on',o.t==='-'&&!rest?'-'+o.left:o.op,gLv(o),gK(o)),x-w/2,y-h,w,h);}
     else if(o.max){const z=(o.boss?165:140)*k;
-      if(o.boss){const t=S.t,w=Math.sin(t*7),sq=1+w*.05,dy=o.dying?performance.now():0,img=bossSp([0,1,2,1][(t*5|0)%4],t%3.3<.13?1:0,dy?(dy/70|0)&1:o.fl>0?1:0);
+      if(o.boss&&P3D){}else if(o.boss){const t=S.t,w=Math.sin(t*7),sq=1+w*.05,dy=o.dying?performance.now():0,img=bossSp([0,1,2,1][(t*5|0)%4],t%3.3<.13?1:0,dy?(dy/70|0)&1:o.fl>0?1:0);
         ctx.fillStyle='#00000050';ctx.beginPath();ctx.ellipse(x+6*k,y-3*k,(56-w*4)*k,13*k,0,0,7);ctx.fill();
         const lv=o.lv||0;ctx.save();ctx.translate(x+(dy?Math.sin(dy/18)*5*k:0)+lv*9*k,y);ctx.rotate(Math.sin(t*3.5)*.06+lv*.11);ctx.scale(2-sq,sq);ctx.drawImage(pick(img,z),-z*.48,-z*.935-Math.abs(w)*6*k,z,z);ctx.restore()}
       else ctx.drawImage(pick(baseSp(),z),x-z/2+(o.lv||0)*6*k,y-z*.9,z,z);
       const bw=110*k,by=Math.max(tv&&!touch?10+30*UI():34+26*k,y-z*.9-16*k);ctx.fillStyle='#170d29';rr(x-bw/2,by,bw,13*k,4*k);ctx.fill();ctx.fillStyle='#f0525c';rr(x-bw/2+2*k,by+2*k,(bw-4*k)*Math.max(0,o.hp/o.max),9*k,3*k);ctx.fill();
       stext(Math.ceil(o.hp),x,by-3*k,Math.max(12,26*k),'#fff','#b3202c')}
     else if(o.champ){const z=44*k;ctx.drawImage(pick(hSp(F(o.m).h.k),z),x-z/2,y-z*.88-Math.abs(Math.sin(S.t*9+o.x))*9*k,z,z)}
+    else if(o.v&&P3D){if(o.giant&&(o.z<820||o.fl>0)){const fz=1+Math.min(.6,o.z/1300);stext(Math.ceil(o.hp),x,y-54*k*fz*.3-30*k*fz,Math.max(12,19*k*fz),'#fff','#b3202c')}}
     else if(o.v){const fz=1+Math.min(.6,o.z/1300),z=(o.giant?54:o.sock?26:21)*k*fz;const hit=o.fl>0,im=o.sock?ss:bs,zw=hit?z*1.14:z,zh=hit?z*.9:z;if(hit){const f=Math.min(1,o.fl/.12),hs=o.hs||0;ctx.save();ctx.translate(x+(hs*zw*.14*f+Math.sin(o.w)*2*k),y);ctx.rotate(hs*.32*f);ctx.drawImage(pick(flashOf(im),z),-zw/2,-zh*.86,zw,zh);ctx.restore();
         if(hs){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-hs*zw*.42,y-zh*.5,(2+zw*.09)*f,0,7);ctx.fill()}}else aDraw(o.sock?'sock':'bunny',x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant&&(o.z<820||o.fl>0))stext(Math.ceil(o.hp),x,y-z*.3,Math.max(12,19*k*fz),'#fff','#b3202c')}
     else{const z=16*k*(o.born>0?1+o.born*3.5:1)*(o.h>1?.8:1);if(o.h)aDraw(UK[o.k|0][o.m],x-z/4,y-z*.86,z/2,z,1);else aDraw(UK[o.k|0][o.m],x-z/2,y-z*.86,z,z)}}
@@ -980,7 +985,9 @@ function drawHud(S){const m=F(S.m);
   }
 }
 function draw(){
-  const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH);
+  const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:d,wi:WI(),night:NIGHT(),calm:calm.matches,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
+  if(P3D)ctx.clearRect(0,0,FW,FH);else{ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH)}
   G.forEach((S,i)=>{const v=views[i];if(!v)return;ctx.save();ctx.beginPath();ctx.rect(v.x,v.y,VW,VH);ctx.clip();ctx.translate(v.x,v.y);if(v.rot){ctx.translate(VW,VH);ctx.rotate(Math.PI)}drawLane(S);ctx.restore()});
 }
 
@@ -1098,14 +1105,17 @@ let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 const SND=()=>vol.m&&vol.s?'Music + effects':vol.s?'Effects only':vol.m?'Music only':'Off',srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
 function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:clone?'Clone':MODES[mode].n}];if(clone)return r.concat(srow());if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),grow(),{k:'money',l:'Money',v:MONN()},srow())}
 // Graphics: Classic or Showcase (showcase.js, a 3D room rendered with three.js); switching starts the page again
-const GFX=(()=>{try{return localStorage.getItem('hh-gfx')==='showcase'}catch(e){return false}})(),grow=()=>({k:'gfx',l:'Graphics',v:GFX?(window.hhShow?'Showcase':'Showcase (not here)'):'Classic'});
+let P3D=false;const GFXS=['paper','classic','showcase'],GFX=(()=>{try{const g=localStorage.getItem('hh-gfx');return GFXS.includes(g)?g:'paper'}catch(e){return'paper'}})(),
+  // Paper (paper.js): the hallway and the enemies are drawn in WebGL on a canvas behind this one; the rest stays 2D on top
+  grow=()=>({k:'gfx',l:'Graphics',v:GFX==='paper'?(P3D?'Paper':'Paper (not here)'):GFX==='showcase'?(window.hhShow?'Showcase':'Showcase (not here)'):'Classic'});
+P3D=GFX==='paper'&&!!(window.hhPaper&&hhPaper.ok);hhTelemetry.gfx=P3D?'paper':GFX==='showcase'&&window.hhShow?'showcase':'classic';
 const drow=()=>({k:'diff',l:'Skill',v:DIFF[diff].n});
 const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
 const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${o.h?' half':''}${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
 let volP={m:5,s:7};
 function change(k,d){if(k==='np')return askPlayers(G.length+d);
   if(k==='money'){MON=MON==='coins'?'buttons':'coins';try{localStorage.setItem('hh-money',MON)}catch(e){}monSet();return startCard()}
-  if(k==='gfx'){try{localStorage.setItem('hh-gfx',GFX?'classic':'showcase')}catch(e){}keepProg();setTimeout(()=>location.reload(),100);return}
+  if(k==='gfx'){try{localStorage.setItem('hh-gfx',GFXS[(GFXS.indexOf(GFX)+(d<0?2:1))%3])}catch(e){}keepProg();setTimeout(()=>location.reload(),100);return}
   if(k==='team'){team=!team;if(!team&&players>4){players=prog.players=4;keepProg()}try{localStorage.setItem('hh-team',team?'1':'0')}catch(e){}const m=mrow;attract();mrow=m;return startCard()}
   if(k==='snd'){if(vol.m)volP.m=vol.m;if(vol.s)volP.s=vol.s;const st=((vol.m&&vol.s?0:vol.s?1:vol.m?2:3)+(d<0?3:1))%4;vol.m=st===0||st===2?volP.m:0;vol.s=st<2?volP.s:0;setVol();if(music&&!vol.m)music.pause();wake();return startCard()}if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):cur==='pause'?pauseCard(pwho,1):startCard()}
   if(k.startsWith('who')){const i=+k[3];sit(i,(seat[i]+d+NP)%NP);return pauseCard(pwho,1)}

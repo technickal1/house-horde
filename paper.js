@@ -1,0 +1,244 @@
+// Paper graphics for House Horde (Settings > Graphics > Paper, the default). Loaded with three.min.js.
+//
+// The hallway and the enemies are drawn in WebGL on a canvas behind the game's own 2D canvas, in the PaRappa-style paper
+// look: flat cut-out cards with ink outlines, no lighting. Bunnies, socks and the bosses are cards that waddle on little
+// paper feet (the walk runs on the GPU, so a whole crowd is one draw call). Everything else (balls, gates, cars, text)
+// is still drawn by the 2D canvas on top. The 3D camera is the game's own camera, so both line up exactly.
+// If WebGL can't start, hhPaper.ok stays false and the game draws Classic.
+'use strict';
+(() => {
+  const T = window.THREE, field = document.getElementById('field'), cv = document.getElementById('cv');
+  if (!T || !field || !cv) return;
+  const PI = Math.PI, TAU = PI * 2, INK = '#1b1230', D_ = document;
+  const cv3 = D_.createElement('canvas'); cv3.id = 'cv3'; cv3.style.pointerEvents = 'none';
+  let R;
+  try { R = new T.WebGLRenderer({ canvas: cv3, antialias: true, powerPreference: 'high-performance' }); } catch (e) { console.log('Paper: no WebGL: ' + e.message); return; }
+  field.insertBefore(cv3, cv);
+  R.outputColorSpace = T.SRGBColorSpace; R.autoClear = false;
+  let sd = 7; const rnd = () => ((sd = sd * 16807 % 2147483647) - 1) / 2147483646;
+  const tex = (c, rep) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+  const can = (w, h, f) => { const c = D_.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); f(x, w, h); return c; };
+  const shade = (h, k) => { const n = parseInt(h.slice(1), 16), t = k > 0 ? 255 : 0, a = Math.abs(k); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * (1 - a) + t * a).toString(16).padStart(2, '0')).join(''); };
+  const B = (map, color) => new T.MeshBasicMaterial(Object.assign({ map, toneMapped: false }, color ? { color: new T.Color(color) } : {}));
+
+  // ---------- the rooms: the decided paper look (floor colours, wall stripes with ink lines, cream rails) ----------
+  const PROOM = [
+    { floor: ['#4f6fa8', '#43609a'], pat: 'tile', wall: ['#ff8a5b', '#ffd166', '#5cc4a0', '#7b9cff', '#c38bff', '#ff6f91'], rail: '#fff4e0', props: ['🧺', '👕', '🧦', '🧴'] },
+    { floor: ['#e9d2a8', '#d44c3c'], pat: 'check', wall: ['#ffb000', '#3fb984', '#ff6b4a', '#2f9bd8', '#ffd84d', '#9a6bff'], rail: '#fff4e0', props: ['🍳', '🥫', '🧀', '🍅'] },
+    { floor: ['#3f9a7c', '#5cb896'], pat: 'dots', wall: ['#ff5a6e', '#4fa3ff', '#ffd166', '#7bd389', '#b77bff', '#ff9a3c'], rail: '#fff4e0', props: ['🧸', '🎲', '🚂', '⚽'] }];
+  const U = 23.8; // game units per unit of the design page
+  function floorTex(P) {
+    return tex(can(256, 256, (x, n) => {
+      x.fillStyle = P.floor[0]; x.fillRect(0, 0, n, n); x.fillStyle = P.floor[1];
+      const bev = (X, Y, S, c) => { x.fillStyle = shade(c, .22); x.fillRect(X, Y, S, 3); x.fillRect(X, Y, 3, S); x.fillStyle = shade(c, -.2); x.fillRect(X, Y + S - 3, S, 3); x.fillRect(X + S - 3, Y, 3, S); };
+      if (P.pat === 'check') { const h = n / 2; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = P.floor[i === j ? 1 : 0]; x.fillRect(i * h, j * h, h, h); bev(i * h, j * h, h, P.floor[i === j ? 1 : 0]); } return; }
+      if (P.pat === 'dots') for (const [a, b] of [[.25, .25], [.75, .75]]) { const cx = a * n, cy = b * n, r = n * .07; x.fillStyle = shade(P.floor[0], -.08); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); x.lineWidth = 3; x.strokeStyle = shade(P.floor[0], -.24); x.beginPath(); x.arc(cx, cy, r, PI * 1.05, PI * 1.95); x.stroke(); x.strokeStyle = shade(P.floor[0], .22); x.beginPath(); x.arc(cx, cy, r, PI * .05, PI * .95); x.stroke(); }
+      bev(0, 0, n, P.floor[0]);
+    }), 1);
+  }
+  const wallTex = P => tex(can(256, 256, (x, n) => { const k = P.wall.length, w = n / k; P.wall.forEach((c, i) => { x.fillStyle = c; x.fillRect(i * w, 0, w, n); x.fillStyle = INK; x.fillRect(i * w, 0, 3, n); }); }), 1);
+  // the room's stickers (emoji with a black outline) stand along the floor by the walls
+  const propTex = P => tex(can(1024, 256, x => {
+    x.font = '170px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    P.props.forEach((e, i) => { const cx = 128 + i * 256, cy = 140; x.filter = 'brightness(0)'; for (let a = 0; a < 16; a++) x.fillText(e, cx + Math.cos(a / 16 * TAU) * 9, cy + Math.sin(a / 16 * TAU) * 9); x.filter = 'none'; x.fillText(e, cx, cy); });
+  }));
+  function mergeG(gs) {
+    const P = [], UV = [], I = []; let o = 0;
+    for (const g of gs) { const p = g.attributes.position, u = g.attributes.uv; for (let j = 0; j < p.count; j++) { P.push(p.getX(j), p.getY(j), p.getZ(j)); UV.push(u.getX(j), u.getY(j)); } for (const v of g.index.array) I.push(v + o); o += p.count; g.dispose(); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); return g;
+  }
+  // one room per world and width; rebuilt only when the lane width (Teamwork) or the world changes
+  const rooms = new Map();
+  function room(wi, RW, ZF, night) {
+    const key = wi + ':' + RW + ':' + night; let r = rooms.get(key); if (r) return r;
+    if (rooms.size > 4) { for (const v of rooms.values()) v.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); rooms.clear(); }
+    const P = PROOM[wi], g = new T.Group(), Z0 = -120, ZE = ZF + 60, L = ZE - Z0, zc = (Z0 + ZE) / 2, SW = 29, HW = RW + SW, WH = 340;
+    const add = (geo, mat, x, y, z, rx, ry) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; g.add(m); return m; };
+    const ft = floorTex(P); ft.repeat.set(2 * RW / 50, L / 50);
+    add(new T.PlaneGeometry(2 * RW, L), B(ft), 0, 0, zc, -PI / 2);
+    const wt = wallTex(P); wt.repeat.set(L / 600, 1);
+    for (const s of [-1, 1]) {
+      add(new T.PlaneGeometry(L, WH), B(wt), s * HW, WH / 2, zc, 0, -s * PI / 2);
+      add(new T.PlaneGeometry(SW, L), B(null, '#2b2148'), s * (RW + SW / 2), -.2, zc, -PI / 2);
+      add(new T.BoxGeometry(7.6, 8.6, L), B(null, P.rail), s * (RW + 3.8), 4.3, zc);
+      add(new T.BoxGeometry(1.4, 8.8, L), B(null, INK), s * (RW + .2), 4.3, zc);
+    }
+    add(new T.PlaneGeometry(2 * HW + 2, WH), B(null, '#2b2148'), 0, WH / 2, ZE, 0, PI);
+    add(new T.PlaneGeometry(62, 100), B(null, '#1a1230'), 0, 50, ZE - .5, 0, PI);
+    const gs = [];
+    for (let k = 0; k < 14; k++) {
+      const s = k % 2 ? 1 : -1, z = 14 + k * 102, sz = (k % 3 === 0 ? 1.7 : 1.25) * U, q = new T.PlaneGeometry(sz, sz), u = q.attributes.uv, cell = (k * 3 + (k >> 1)) % 4;
+      for (let j = 0; j < u.count; j++) u.setX(j, (cell + u.getX(j)) / 4);
+      q.rotateY(PI); q.translate(s * (RW + SW - sz * .44), sz / 2 + 8.6, z); gs.push(q);
+    }
+    const pm = new T.Mesh(mergeG(gs), new T.MeshBasicMaterial({ map: propTex(P), alphaTest: .4, toneMapped: false })); g.add(pm);
+    // night: the same room, darker
+    if (night) g.traverse(o => { if (o.material) o.material.color.multiplyScalar(.62); });
+    g.userData.bg = new T.Color(night ? '#120c22' : '#2b2148');
+    rooms.set(key, r = g); return r;
+  }
+
+  // ---------- the characters: flat drawings with thin ink outlines, as cards ----------
+  function paperDraw(t) {
+    const c = D_.createElement('canvas'); c.width = 256; c.height = 320; const x = c.getContext('2d'); x.lineJoin = x.lineCap = 'round';
+    const two = (path, fill, w = 14) => { x.save(); path(); x.lineWidth = w; x.strokeStyle = INK; x.stroke(); x.restore(); x.save(); path(); x.fillStyle = fill; x.fill(); x.restore(); };
+    const sh = (path, fill, w = 7) => { path(); x.fillStyle = fill; x.fill(); x.lineWidth = w; x.strokeStyle = INK; x.stroke(); };
+    const ell = (cx, cy, rx, ry, r = 0) => () => { x.beginPath(); x.ellipse(cx, cy, rx, ry, r, 0, TAU); };
+    const lumpy = (cx, cy, r, n, b) => () => { x.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * TAU, a2 = (i + .5) / n * TAU; const p = [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; if (!i) x.moveTo(...p); else x.quadraticCurveTo(cx + Math.cos(a2 - TAU / n) * (r + b), cy + Math.sin(a2 - TAU / n) * (r + b), ...p); } x.closePath(); };
+    const eyes = (l, r, y, rad, lash) => {
+      for (const [ex, s] of [[l, -1], [r, 1]]) {
+        sh(ell(ex, y, rad, rad * 1.1), '#ffffff', 6); x.fillStyle = INK; x.beginPath(); x.arc(ex - s * rad * .22, y + rad * .25, rad * .48, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(ex - s * rad * .22 - rad * .18, y + rad * .08, rad * .14, 0, TAU); x.fill();
+        x.lineWidth = rad * .42; x.strokeStyle = INK; x.beginPath(); x.moveTo(ex + s * rad * 1.1, y - rad * 1.45); x.lineTo(ex - s * rad * .75, y - rad * 1.0); x.stroke();
+        if (lash) { x.lineWidth = 4; for (let j = 0; j < 3; j++) { const a = -PI / 2 + s * (.7 + j * .35); x.beginPath(); x.moveTo(ex + Math.cos(a) * rad * 1.1, y + Math.sin(a) * rad * 1.2); x.lineTo(ex + Math.cos(a) * rad * 1.6, y + Math.sin(a) * rad * 1.7); x.stroke(); } }
+      }
+    };
+    const teeth = (cx, cy, w, h) => { sh(ell(cx, cy, w, h), '#3a1030', 6); x.save(); ell(cx, cy, w, h)(); x.clip(); x.fillStyle = '#fff'; for (let i = 0; i < 5; i++) x.fillRect(cx - w + w * .2 + i * w * .34, cy - h, w * .26, h * .62); x.fillStyle = '#ff7d95'; x.beginPath(); x.ellipse(cx, cy + h * .75, w * .5, h * .45, 0, 0, TAU); x.fill(); x.restore(); };
+    const foot = col => sh(ell(64, 288, 40, 20), col, 7);
+    const sockPath = (k, ox, oy) => () => { x.beginPath(); x.moveTo(ox + 30 * k, oy + 14 * k); x.lineTo(ox + 62 * k, oy + 10 * k); x.lineTo(ox + 64 * k, oy + 50 * k); x.bezierCurveTo(ox + 66 * k, oy + 58 * k, ox + 92 * k, oy + 60 * k, ox + 90 * k, oy + 76 * k); x.bezierCurveTo(ox + 88 * k, oy + 92 * k, ox + 60 * k, oy + 92 * k, ox + 44 * k, oy + 90 * k); x.bezierCurveTo(ox + 28 * k, oy + 88 * k, ox + 26 * k, oy + 74 * k, ox + 28 * k, oy + 60 * k); x.closePath(); };
+    const sockArt = (k, ox, oy, c1, c2, cuff) => {
+      const p = sockPath(k, ox, oy); x.save(); p(); x.lineWidth = 14; x.strokeStyle = INK; x.stroke(); x.restore(); x.save(); p(); x.fillStyle = c1; x.fill(); x.clip();
+      x.fillStyle = cuff; x.fillRect(ox + 20 * k, oy, 60 * k, oy + 22 * k); x.fillStyle = c2; x.fillRect(ox + 20 * k, oy + 24 * k, 60 * k, 4 * k); x.beginPath(); x.arc(ox + 88 * k, oy + 80 * k, 16 * k, 0, TAU); x.fill(); x.beginPath(); x.arc(ox + 28 * k, oy + 70 * k, 12 * k, 0, TAU); x.fill();
+      x.strokeStyle = INK; x.lineWidth = 3; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(ox + (34 + i * 5) * k, oy + 12 * k); x.lineTo(ox + (34 + i * 5) * k, oy + 22 * k); x.stroke(); } x.restore(); p(); x.lineWidth = 7; x.strokeStyle = INK; x.stroke();
+      eyes(ox + 38 * k, ox + 53 * k, oy + 36 * k, 8.5 * k);
+    };
+    if (t === 'bunny' || t === 'queen') {
+      const q = t === 'queen', col = q ? '#c3bde0' : '#a39dc8', ear = q ? '#9d97c4' : '#8a84b3';
+      for (const s of [-1, 1]) two(ell(128 + s * 42, q ? 78 : 84, q ? 22 : 20, q ? 64 : 52, s * .25), ear);
+      if (q) for (const s of [-1, 1]) { x.fillStyle = '#ffb3cf'; ell(128 + s * 42, 84, 9, 42, s * .25)(); x.fill(); }
+      two(lumpy(128, q ? 168 : 172, q ? 78 : 74, 13, q ? 20 : 16), col);
+      eyes(102, 154, q ? 160 : 164, q ? 19 : 20, q);
+      if (q) {
+        teeth(128, 206, 26, 13); x.fillStyle = '#ff9ec0'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(128 + s * 58, 192, 13, 8, 0, 0, TAU); x.fill(); }
+        sh(() => { x.beginPath(); x.moveTo(92, 112); x.lineTo(96, 84); x.lineTo(110, 100); x.lineTo(128, 72); x.lineTo(146, 100); x.lineTo(160, 84); x.lineTo(164, 112); x.closePath(); }, '#ffcf4a', 6); x.fillStyle = '#ff5fa2'; x.beginPath(); x.arc(128, 100, 7, 0, TAU); x.fill();
+      } else { x.fillStyle = INK; x.beginPath(); x.ellipse(128, 200, 9, 4, 0, 0, TAU); x.fill(); }
+      foot('#5d5874');
+    } else if (t === 'sock') sockArt(2.55, 128 - 59 * 2.55, 1, '#ffb347', '#f0622d', '#fff6e8');
+    else if (t === 'king') {
+      const k = 2.25; sockArt(k, 128 - 59 * k, 256 - 92 * k - 4, '#ff6b7e', '#b3203a', '#ffd75e'); const oy = 256 - 92 * k - 4, cx = 128 - 59 * k + 46 * k;
+      sh(() => { x.beginPath(); x.moveTo(cx - 44, oy + 30); x.lineTo(cx - 50, oy - 14); x.lineTo(cx - 24, oy + 8); x.lineTo(cx, oy - 24); x.lineTo(cx + 24, oy + 8); x.lineTo(cx + 50, oy - 14); x.lineTo(cx + 44, oy + 30); x.closePath(); }, '#ffcf4a', 6);
+      for (const [gx, gc] of [[-25, '#4fa3ff'], [0, '#ff4a5a'], [25, '#4fa3ff']]) { x.fillStyle = gc; x.beginPath(); x.arc(cx + gx, oy + 16, 6, 0, TAU); x.fill(); } teeth(cx, oy + 52 * k, 22, 11);
+    } else if (t === 'meat') {
+      x.save(); x.lineWidth = 10; x.strokeStyle = INK; x.beginPath(); x.moveTo(214, 10); x.lineTo(168, 96); x.stroke(); x.lineWidth = 5; x.strokeStyle = '#dfe4ec'; x.beginPath(); x.moveTo(213, 12); x.lineTo(169, 94); x.stroke(); x.restore();
+      two(lumpy(128, 156, 84, 11, 22), '#a0522d'); x.fillStyle = '#7a3518'; for (const [a, b, r] of [[90, 190, 9], [170, 200, 7], [80, 130, 6], [180, 150, 8], [120, 226, 6], [150, 120, 5]]) { x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); }
+      sh(() => { x.beginPath(); x.moveTo(58, 118); x.bezierCurveTo(70, 64, 186, 64, 198, 118); for (const [dx, l] of [[172, 14], [146, 8], [112, 16], [84, 10]]) { x.lineTo(dx + 9, 118); x.lineTo(dx + 9, 118 + l); x.arc(dx, 118 + l, 9, 0, PI); x.lineTo(dx - 9, 118); } x.lineTo(58, 118); x.closePath(); }, '#e8352a', 6);
+      x.fillStyle = '#3fae4a'; for (const [a, b, r] of [[100, 92, .5], [134, 86, -.4], [160, 98, .9]]) { x.beginPath(); x.ellipse(a, b, 9, 4.5, r, 0, TAU); x.fill(); }
+      eyes(102, 156, 160, 20); teeth(128, 206, 30, 14); foot('#7a3a1c');
+    }
+    // a little paper grain inside the shapes
+    x.save(); x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 900; i++) { x.fillStyle = rnd() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)'; x.fillRect(rnd() * 256, rnd() * 320, 2, 2); } x.restore();
+    return tex(c);
+  }
+  // w: card width in design units, base: lift, feet: separate foot cards, k: walk (step, roll, hop, toe curl), rate: steps per second, size: height in game units
+  const PAPER = {
+    bunny: { w: 1.15, base: .03, feet: 1, k: [.07, .16, .035, 0], rate: 1.15, size: 24 },
+    sock: { w: 1.35, base: 0, k: [0, .14, .03, .42], rate: 1.05, size: 28 },
+    queen: { w: 1.45, base: .03, feet: 1, k: [.07, .12, .03, 0], rate: .75, size: 140 },
+    meat: { w: 1.4, base: .03, feet: 1, k: [.07, .13, .03, 0], rate: .75, size: 135 },
+    king: { w: 1.8, base: 0, k: [0, .1, .03, .38], rate: .7, size: 155 } };
+  // the walk, on the GPU: waddle = roll, yaw and lean of the body; the feet step; a sock curls its toe at the heel
+  const HEAD = `attribute vec4 aRig;attribute float aPhase;uniform float uT;uniform float uMode;uniform vec4 uK;uniform vec2 uHeel;
+mat3 rX(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}
+mat3 rY(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}
+mat3 rZ(float a){float c=cos(a),s=sin(a);return mat3(c,s,0.,-s,c,0.,0.,0.,1.);}
+void rig(inout vec3 p){if(uMode<.5)return;
+ float ph=uT+aPhase,s=sin(ph),c=cos(ph),part=aRig.x,bw=aRig.y;
+ if(bw>0.){float a=bw*uK.w*max(0.,s);vec3 pv=vec3(uHeel.y,uHeel.x,0.);p=rZ(a)*(p-pv)+pv;}
+ float yaw=.17*s;
+ if(part>.5){float sd=part<1.5?1.:-1.;float lift=max(0.,sd*c);p.z+=uK.x*2.6*sd*s;p.y+=uK.x*1.4*lift;p=rY(yaw*.5)*rX(-.6*lift)*p;}
+ else{p=rY(yaw)*rZ(uK.y*c)*rX(.05+uK.w*.22*s)*p;p.y+=uK.z*abs(c);}
+}`;
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function cardGeo(t) {
+    const P = PAPER[t], w = P.w, parts = [];
+    let heel = null; if (t === 'sock' || t === 'king') { const k = t === 'sock' ? 2.55 : 2.25, ox = 128 - 59 * k, oy = t === 'sock' ? 1 : 256 - 92 * k - 4; heel = [(1 - (oy + 66 * k) / 256) * w, ((ox + 46 * k) / 256 - .5) * w]; }
+    const body = new T.PlaneGeometry(w, w, 8, 10); body.translate(0, w / 2 + P.base, 0); const uv = body.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, .2 + uv.getY(i) * .8);
+    const pos = body.attributes.position; parts.push([body, 0, i => heel ? sm(heel[1], heel[1] + w * .35, pos.getX(i)) * (1 - sm(heel[0] - .02, heel[0] + .12, pos.getY(i))) : 0]);
+    if (P.feet) for (const s of [-1, 1]) { const f = new T.PlaneGeometry(w * .28, w * .14), fu = f.attributes.uv; for (let i = 0; i < fu.count; i++) fu.setXY(i, (24 + fu.getX(i) * 80) / 256, 1 - (308 - fu.getY(i) * 40) / 320); f.translate(s * w * .19, w * .07, .03); parts.push([f, s > 0 ? 1 : 2, () => 0]); }
+    const Pp = [], UV = [], RG = [], I = []; let o = 0;
+    for (const [g, part, bend] of parts) { const p = g.attributes.position, u = g.attributes.uv; for (let j = 0; j < p.count; j++) { Pp.push(p.getX(j), p.getY(j), p.getZ(j)); UV.push(u.getX(j), u.getY(j)); RG.push(part, bend(j), 0, 0); } for (const v of g.index.array) I.push(v + o); o += p.count; g.dispose(); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(Pp, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setAttribute('aRig', new T.Float32BufferAttribute(RG, 4)); g.setIndex(I);
+    return { g, heel };
+  }
+  function cards(t, cap) {
+    const P = PAPER[t], { g, heel } = cardGeo(t), U0 = { uT: { value: 0 }, uMode: { value: 1 }, uK: { value: new T.Vector4(...P.k) }, uHeel: { value: new T.Vector2(...(heel || [0, 0])) } };
+    g.setAttribute('aPhase', new T.InstancedBufferAttribute(new Float32Array(cap), 1));
+    const m = new T.MeshBasicMaterial({ map: paperDraw(t), alphaTest: .5, side: T.DoubleSide, toneMapped: false });
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, U0); s.vertexShader = HEAD + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nrig(transformed);'); };
+    const mesh = new T.InstancedMesh(g, m, cap); mesh.frustumCulled = false; mesh.userData = { U: U0, t, P }; mesh.count = 0; return mesh;
+  }
+  const blobT = tex(can(128, 128, (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(20,12,40,.5)'); g.addColorStop(.55, 'rgba(20,12,40,.28)'); g.addColorStop(1, 'rgba(20,12,40,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); }));
+  const CAP = 260, crowd = { bunny: cards('bunny', CAP), sock: cards('sock', CAP) }, bosses = { queen: cards('queen', 1), meat: cards('meat', 1), king: cards('king', 1) };
+  const blobs = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false, toneMapped: false }), CAP + 2); blobs.frustumCulled = false; blobs.renderOrder = -1;
+  const scene = new T.Scene(), actors = new T.Group(); actors.add(crowd.bunny, crowd.sock, bosses.queen, bosses.meat, bosses.king, blobs);
+  const BOSS = ['queen', 'meat', 'king'];
+
+  // ---------- the game's camera: at z = -D, h high, looking down the hall, horizon at yH ----------
+  const cam = new T.PerspectiveCamera(), FLIP = new T.Matrix4().makeScale(-1, -1, 1);
+  function camSet(p, rot) {
+    const f = p.K * p.D, h = p.dY / p.K, n = 2;
+    cam.position.set(0, h, -p.D); cam.up.set(0, 1, 0); cam.lookAt(0, h, 0); cam.updateMatrixWorld();
+    // the game's x runs to the screen's right; looking down +z, three.js has -x on the right, so x is mirrored when placing things
+    cam.projectionMatrix.makePerspective(-(p.VW / 2) / f * n, (p.VW / 2) / f * n, p.yH / f * n, -(p.VH - p.yH) / f * n, n, 6000);
+    if (rot) cam.projectionMatrix.premultiply(FLIP);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  }
+  const M = new T.Matrix4(), Q = new T.Quaternion(), E3 = new T.Euler(), V = new T.Vector3(), S3 = new T.Vector3(), Y180 = PI;
+  function place(mesh, i, x, z, size, roll, ph) {
+    const P = mesh.userData.P, s = size / P.w; E3.set(0, Y180, roll || 0); Q.setFromEuler(E3); V.set(-x, 0, z); S3.set(s, s, s); M.compose(V, Q, S3); mesh.setMatrixAt(i, M); mesh.geometry.attributes.aPhase.array[i] = ph;
+  }
+  let nb = 0; const blob = (x, z, r) => { if (nb >= CAP + 2) return; E3.set(0, 0, 0); Q.setFromEuler(E3); V.set(-x, .6, z); S3.set(r, 1, r); M.compose(V, Q, S3); blobs.setMatrixAt(nb++, M); };
+  function lane(S, p, t) {
+    const n = { bunny: 0, sock: 0 }; nb = 0;
+    for (const e of S.en) {
+      if (e.z > p.ZF) continue; const kind = e.sock ? 'sock' : 'bunny', m = crowd[kind]; if (n[kind] >= CAP) continue;
+      if (e.ph == null) e.ph = Math.random() * TAU;
+      const fz = 1 + Math.min(.6, e.z / 1300), size = (e.giant ? 60 : m.userData.P.size) * fz, f = e.fl > 0 ? Math.min(1, e.fl / .12) : 0, hs = e.hs || 0;
+      place(m, n[kind]++, e.x + hs * size * .14 * f + Math.sin(e.w) * 2, e.z, size, -hs * .32 * f, e.ph);
+      blob(e.x, e.z, size * .8);
+    }
+    for (const k in crowd) { crowd[k].count = n[k]; crowd[k].instanceMatrix.needsUpdate = true; crowd[k].geometry.attributes.aPhase.needsUpdate = true; crowd[k].userData.U.uT.value = t * TAU * crowd[k].userData.P.rate; crowd[k].userData.U.uMode.value = p.calm ? 0 : 1; }
+    const b = S.boss, bk = BOSS[p.wi];
+    for (const k of BOSS) bosses[k].count = 0;
+    if (b && b.boss && b.z < p.ZF) {
+      const m = bosses[bk], dy = b.dying ? performance.now() : 0, lv = b.lv || 0, sq = 1 + Math.sin(S.t * 7) * .05;
+      place(m, 0, b.x + (dy ? Math.sin(dy / 18) * 5 : 0) + lv * 9, b.z, m.userData.P.size, -(Math.sin(S.t * 3.5) * .06 + lv * .11), 0);
+      m.count = 1; m.instanceMatrix.needsUpdate = true; m.userData.U.uT.value = t * TAU * m.userData.P.rate; m.userData.U.uMode.value = p.calm ? 0 : 1;
+      blob(b.x, b.z, 130 * sq);
+    }
+    blobs.count = nb; blobs.instanceMatrix.needsUpdate = true;
+  }
+  // Kitchen mats lie on the 3D floor (so the enemies walk over them); the game paints each one from above
+  const mats = new T.Group(), matTx = new Map(), matPool = [];
+  const matTex = c => { let t = matTx.get(c); if (!t) { if (matTx.size > 80) { for (const v of matTx.values()) v.dispose(); matTx.clear(); } t = tex(c); matTx.set(c, t); } return t; };
+  function lay(S, p) {
+    let n = 0;
+    if (p.mat) for (const g of S.gates) {
+      if (g.t === 'b' || g.z >= 1120 || g.z < -p.MD) continue;
+      let m = matPool[n]; if (!m) { m = matPool[n] = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, toneMapped: false })); m.scale.x = -1; mats.add(m); }
+      const c = p.mat(g), t = matTex(c); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
+      m.position.set(-g.x, .4, g.z); m.scale.set(-g.w, 1, p.MD * 2); m.material.opacity = Math.min(1, g.z / 60); m.visible = true; n++;
+    }
+    for (let i = n; i < matPool.length; i++) matPool[i].visible = false;
+  }
+  let curRoom = null;
+  window.hhPaper = {
+    ok: true,
+    // p: { G, views, VW, VH, FW, FH, K, yH, dY, D, RW, ZF, dpr, wi, night, calm }
+    frame(p) {
+      const t = performance.now() / 1000, d = p.dpr, w = Math.round(p.FW * d), h = Math.round(p.FH * d);
+      if (cv3.width !== w || cv3.height !== h || R.getPixelRatio() !== d) { R.setPixelRatio(d); R.setSize(p.FW, p.FH, true); }
+      R.setScissorTest(false); R.setClearColor('#170d29', 1); R.clear();
+      const rm = room(p.wi, p.RW, p.ZF, p.night);
+      if (curRoom !== rm) { if (curRoom) scene.remove(curRoom); scene.add(rm); curRoom = rm; scene.background = rm.userData.bg; }
+      if (actors.parent !== scene) scene.add(actors, mats);
+      R.setScissorTest(true);
+      p.G.forEach((S, i) => {
+        const v = p.views[i]; if (!v) return;
+        const y = p.FH - v.y - p.VH; R.setViewport(v.x, y, p.VW, p.VH); R.setScissor(v.x, y, p.VW, p.VH);
+        camSet(p, v.rot); lane(S, p, t); lay(S, p); R.clear(); R.render(scene, cam);
+      });
+      R.setScissorTest(false);
+    },
+    calls() { return R.info.render.calls; },
+  };
+})();
