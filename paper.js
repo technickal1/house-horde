@@ -289,10 +289,17 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
   const M = new T.Matrix4(), Q = new T.Quaternion(), E3 = new T.Euler(), V = new T.Vector3(), S3 = new T.Vector3(), Y180 = PI;
-  function place(mesh, i, x, z, size, roll, ph) {
-    const P = mesh.userData.P, s = size / P.w; E3.set(0, Y180, roll || 0); Q.setFromEuler(E3); V.set(-x, 0, z); S3.set(s, s, s); M.compose(V, Q, S3); mesh.setMatrixAt(i, M); mesh.geometry.attributes.aPhase.array[i] = ph;
+  // instance matrices are written straight into the buffer (turned to face the camera, a little roll, then scaled):
+  // the same numbers Matrix4.compose gives, without the quaternion work, which adds up over a thousand cards on the TV
+  function put(a, i, x, y, z, sx, sy, sz, roll) {
+    const c = roll ? Math.cos(roll) : 1, s = roll ? Math.sin(roll) : 0, o = i * 16;
+    a[o] = -c * sx; a[o + 1] = s * sx; a[o + 2] = 0; a[o + 3] = 0; a[o + 4] = s * sy; a[o + 5] = c * sy; a[o + 6] = 0; a[o + 7] = 0;
+    a[o + 8] = 0; a[o + 9] = 0; a[o + 10] = -sz; a[o + 11] = 0; a[o + 12] = -x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1;
   }
-  let nb = 0; const blob = (x, z, r, d) => { if (nb >= CAP + 80) return; E3.set(0, 0, 0); Q.setFromEuler(E3); V.set(-x, .6, z); S3.set(r, 1, d || r); M.compose(V, Q, S3); blobs.setMatrixAt(nb++, M); };
+  function place(mesh, i, x, z, size, roll, ph) {
+    const s = size / mesh.userData.P.w; put(mesh.instanceMatrix.array, i, x, 0, z, s, s, s, roll || 0); mesh.geometry.attributes.aPhase.array[i] = ph;
+  }
+  let nb = 0; const blob = (x, z, r, d) => { if (nb >= CAP + 80) return; const a = blobs.instanceMatrix.array, o = nb++ * 16; a.fill(0, o, o + 16); a[o] = r; a[o + 5] = 1; a[o + 10] = d || r; a[o + 12] = -x; a[o + 13] = .6; a[o + 14] = z; a[o + 15] = 1; };
   function lane(S, p, t) {
     const n = { bunny: 0, sock: 0 }; nb = 0;
     for (const e of S.en) {
@@ -325,12 +332,12 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
     const W = A.c.width, H = A.c.height, L = p.team ? p.G : [S]; let n = 0, tot = 0;
     for (const T_ of L) tot += T_.units.length;
     // a big crowd draws every k-th ball past the front rows (as Classic does), so the per-frame work stays flat
-    const k = tot > 600 ? Math.ceil(tot / 600) : 1;
+    const k = tot > 360 ? Math.ceil(tot / 360) : 1;
     for (const T_ of L) for (const u of T_.units) {
       if (u.champ || n >= BCAP || k > 1 && u.z > 160 && (u.id | 0) % k) continue; const e = A.map[p.UK[u.k | 0][u.m]]; if (!e) continue; const r = e[0];
       const z = 16 * (u.born > 0 ? 1 + u.born * 3.5 : 1) * (u.h > 1 ? .8 : 1), half = u.h ? .5 : 1;
       aUv.setXYZW(n, r[0] / W, 1 - (r[1] + r[3]) / H, r[2] / W * half, r[3] / H);
-      E3.set(0, Y180, 0); Q.setFromEuler(E3); V.set(-u.x, -z * .14, u.z); S3.set(z * half, z, 1); M.compose(V, Q, S3); balls.setMatrixAt(n++, M);
+      put(balls.instanceMatrix.array, n++, u.x, -z * .14, u.z, z * half, z, 1, 0);
     }
     balls.count = n; balls.instanceMatrix.needsUpdate = true; aUv.needsUpdate = true;
   }
@@ -339,21 +346,27 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
   // new pictures cost a texture upload, which is slow on the TV: at most 3 a frame (a card keeps its old picture meanwhile),
   // and when the cache is full only the oldest quarter is dropped
   let ups = 0; const trim = (mp, cap) => { if (mp.size <= cap) return; let n = mp.size >> 2; for (const [k, v] of mp) { v.dispose(); mp.delete(k); if (--n <= 0) break; } };
-  const gTex = (c, old) => { let t = gTx.get(c); if (t) { gTx.delete(c); gTx.set(c, t); return t; } if (old && ups >= 3) return old; ups++; trim(gTx, 160); t = tex(c); gTx.set(c, t); return t; };
+  const gTex = (c, old) => { let t = gTx.get(c); if (t) { gTx.delete(c); gTx.set(c, t); return t; } if (old && ups >= 2) return old; ups++; trim(gTx, 160); t = tex(c); gTx.set(c, t); return t; };
+  // standing cards are batched by picture: a row of identical soap bubbles is one draw call
+  const SB = 24, sGeo = new T.PlaneGeometry(1, 1).translate(0, .5, 0), sPool = [], sBy = new Map();
   function stand(S, p) {
-    const L = p.gates(S); let n = 0;
+    const L = p.gates(S); let n = 0; sBy.clear();
     for (const q of L) {
-      let m = gPool[n]; if (!m) { m = gPool[n] = new T.Mesh(new T.PlaneGeometry(1, 1).translate(0, .5, 0), new T.MeshBasicMaterial({ transparent: true, alphaTest: .08, side: T.DoubleSide, toneMapped: false })); m.rotation.y = Y180; gGroup.add(m); }
-      const t = gTex(q.c, m.material.map); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
-      m.position.set(-q.x, q.y, q.z); m.scale.set(q.w, q.h, 1); m.visible = true; n++;
+      let b = sBy.get(q.c);
+      if (!b || b.count >= SB) {
+        let m = sPool[n]; if (!m) { m = sPool[n] = new T.InstancedMesh(sGeo, new T.MeshBasicMaterial({ transparent: true, alphaTest: .08, side: T.DoubleSide, toneMapped: false }), SB); m.frustumCulled = false; gGroup.add(m); }
+        const t = gTex(q.c, m.material.map); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
+        m.count = 0; m.visible = true; b = m; sBy.set(q.c, m); n++;
+      }
+      put(b.instanceMatrix.array, b.count++, q.x, q.y, q.z, q.w, q.h, 1, 0); b.instanceMatrix.needsUpdate = true;
       blob(q.x, q.z, q.sh, 14);
     }
-    for (let i = n; i < gPool.length; i++) gPool[i].visible = false;
+    for (let i = n; i < sPool.length; i++) sPool[i].visible = false;
   }
   function finish(bx) { blobs.count = bx.nbl ? 0 : nb; blobs.instanceMatrix.needsUpdate = true; if (bx.ne) { for (const k in crowd) crowd[k].count = 0; for (const k in bosses) bosses[k].count = 0; } }
   // Kitchen mats lie on the 3D floor (so the enemies walk over them); the game paints each one from above
   const mats = new T.Group(), matTx = new Map(), matPool = [];
-  const matTex = (c, old) => { let t = matTx.get(c); if (t) { matTx.delete(c); matTx.set(c, t); return t; } if (old && ups >= 3) return old; ups++; trim(matTx, 80); t = tex(c); matTx.set(c, t); return t; };
+  const matTex = (c, old) => { let t = matTx.get(c); if (t) { matTx.delete(c); matTx.set(c, t); return t; } if (old && ups >= 2) return old; ups++; trim(matTx, 80); t = tex(c); matTx.set(c, t); return t; };
   function lay(S, p) {
     let n = 0;
     if (p.mat) for (const g of S.gates) {
@@ -369,7 +382,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
     ok: true,
     // p: { G, views, VW, VH, FW, FH, K, yH, dY, D, RW, ZF, dpr, wi, night, calm }
     frame(p) {
-      ups = 0; const t = performance.now() / 1000, d = p.dpr, bx = p.bx || {}, w = Math.round(p.FW * d), h = Math.round(p.FH * d);
+      ups = 0; const t = performance.now() / 1000, d = p.dpr, bx = p.bx || {}, w = Math.floor(p.FW * d), h = Math.floor(p.FH * d);
       if (cv3.width !== w || cv3.height !== h || R.getPixelRatio() !== d) { R.setPixelRatio(d); R.setSize(p.FW, p.FH, true); }
       R.setScissorTest(false); R.setClearColor('#170d29', 1); R.clear();
       const rm = room(p.wi, p.RW, p.ZF, p.night);
@@ -379,7 +392,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
       p.G.forEach((S, i) => {
         const v = p.views[i]; if (!v) return;
         const y = p.FH - v.y - p.VH; R.setViewport(v.x, y, p.VW, p.VH); R.setScissor(v.x, y, p.VW, p.VH);
-        camSet(p, v.rot); lane(S, p, t); if (bx.ng) { for (const m of matPool) m.visible = false; for (const m of gPool) m.visible = false; } else { lay(S, p); stand(S, p); } if (bx.nb) balls.count = 0; else shoot(S, p); drive(S, p); finish(bx); R.clear(); R.render(scene, cam);
+        camSet(p, v.rot); lane(S, p, t); if (bx.ng) { for (const m of matPool) m.visible = false; for (const m of sPool) m.visible = false; } else { lay(S, p); stand(S, p); } if (bx.nb) balls.count = 0; else shoot(S, p); drive(S, p); finish(bx); R.clear(); R.render(scene, cam);
       });
       R.setScissorTest(false);
     },

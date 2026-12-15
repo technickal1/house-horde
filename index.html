@@ -331,7 +331,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.47';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.48';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -984,12 +984,18 @@ const flashSp=()=>mk('mflash',64,x=>{const g=x.createRadialGradient(32,32,2,32,3
 const hbo=S=>S.hb>0?Math.abs(Math.sin((.6-S.hb)*16))*5*(S.hb/.6):0;
 const secDots=(S,u,dy)=>{for(let i=0;i<S.nSec;i++){ctx.fillStyle=i<S.sec?'#1fc7a9':i===S.sec?'#fff':'#ffffff44';ctx.beginPath();ctx.arc(VW-14*u-(S.nSec-1-i)*16*u,dy,(i===S.nSec-1?6:4.5)*u,0,7);ctx.fill()}};
 let hudU=0;
+const PLATE=new Map();
 function drawHud(S){const m=F(S.m);
   if(tv){ // per-lane heads-up display, inside the lane so it stays in the TV safe area
     const ready=S.charge>=100,u=hudU||UI(),bw=VW/3;
     const cy=6+14*u,ax=6+14*u,nx=6+31*u,cs=String(S.coins),nw=tsp(m.n,'#fff','').aw*16*u/TS,cx0=nx+nw+10*u,hs=S.home<100&&!demo&&!teamOn?String(Math.max(0,Math.round(S.hd??S.home))):'',hx=cx0+21*u+numW(cs,14*u)+9*u,W=(hs?hx+21*u+numW(hs,14*u):hx-9*u)-6+12*u;
-    ctx.fillStyle='#170d29cc';rr(6,6,W,28*u,14*u);ctx.fill();{const az=25*u;ctx.drawImage(avSp(m),ax-az/2,cy-az/2,az,az)}
-    stext(m.n,nx,cy,16*u,'#fff','',1,1);ctx.drawImage(btnSp(),cx0,cy-10*u,19*u,19*u);stext(cs,cx0+21*u,cy,14*u,'#ffc83d','',1,1);if(hs){const bo=hbo(S)*u;ctx.drawImage(grpSp(),hx-2*u,cy-12*u+bo,23*u,23*u);stext(hs,hx+21*u,cy+bo*.5,14*u,S.home>35&&!(S.hb>0)?'#fff':'#ff9aa0','',1,1)}
+    // the name plate is drawn once into its own little canvas and stamped each frame (six plates in Teamwork add up on the TV)
+    const plate=()=>{ctx.fillStyle='#170d29cc';rr(6,6,W,28*u,14*u);ctx.fill();{const az=25*u;ctx.drawImage(avSp(m),ax-az/2,cy-az/2,az,az)}
+      stext(m.n,nx,cy,16*u,'#fff','',1,1);ctx.drawImage(btnSp(),cx0,cy-10*u,19*u,19*u);stext(cs,cx0+21*u,cy,14*u,'#ffc83d','',1,1)};
+    if(hs)plate();else{const d=DPR(),key=m.n+m.e+m.p+m.c+cs+MON+'|'+u.toFixed(3)+'|'+d;let c=PLATE.get(key);
+      if(!c){if(PLATE.size>40)PLATE.clear();c=document.createElement('canvas');c.width=Math.ceil((W+8)*d);c.height=Math.ceil((28*u+8)*d);const c0=ctx;ctx=c.getContext('2d');ctx.scale(d,d);ctx.translate(-2,-2);try{plate()}finally{ctx=c0}PLATE.set(key,c)}
+      ctx.drawImage(c,2,2,c.width/d,c.height/d)}
+    if(hs){const bo=hbo(S)*u;ctx.drawImage(grpSp(),hx-2*u,cy-12*u+bo,23*u,23*u);stext(hs,hx+21*u,cy+bo*.5,14*u,S.home>35&&!(S.hb>0)?'#fff':'#ff9aa0','',1,1)}
     const menu=!touch&&!demo&&!S.bot&&!S.auto&&!teamOn;if(menu){const t=(kbd?'Esc':G.length>1?'Hold ▲':'▲')+' Menu',mw=tsp(t,'#fff','').aw*10*u/TS+14*u;ctx.globalAlpha=.75;ctx.fillStyle='#170d2999';rr(VW-6-mw,8,mw,20*u,10*u);ctx.fill();stext(t,VW-6-mw/2,8+10*u,10*u,'#fff','',0,1);ctx.globalAlpha=1}
     if(mode==='A'&&!teamOn)secDots(S,u,menu?8+32*u:6+14*u);
     if(touch){const bx=VW-38*u,by=VH-40*u,pz=(ready?46+Math.sin(S.t*8)*5:38)*u;ctx.fillStyle=ready?'#fff':'#170d29cc';ctx.beginPath();ctx.arc(bx,by,27*u,0,7);ctx.fill();
@@ -1300,7 +1306,7 @@ chips();setTv(location.hash==='#tv'||touch&&players>1);wake();requestAnimationFr
 // Prints one HHBENCH line per run and HHBENCH-DONE at the end, and shows the table on screen.
 if(BENCH)setTimeout(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),out=[],had=P3D,c3=document.getElementById('cv3');
   setTv(true);team=true;players=6;mode='B';
-  const runs=[['paper',{}],['3D at 1x',{s3:.67}],['3D at .75x',{s3:.5}],['no 3D balls',{nb:1}],['no 3D gates',{ng:1}],['no shadows',{nbl:1}],['no 3D enemies',{ne:1}],['no 2D layer',{n2:1}],['classic',{cl:1}]];
+  const runs=[['warm-up',{}],['paper',{}],['3D at 1x',{s3:.67}],['3D at .75x',{s3:.5}],['no 3D balls',{nb:1}],['no 3D gates',{ng:1}],['no shadows',{nbl:1}],['no 3D enemies',{ne:1}],['no 2D layer',{n2:1}],['classic',{cl:1}],['paper again',{}]];
   for(const[name,bx]of runs){if(bx.cl&&!had)continue;BX=bx;P3D=had&&!bx.cl;if(c3)c3.style.display=P3D?'':'none';rs=1;start(8);fit();
     for(const S of G){S.auto=true;S.up={c:6,b:6,m:6}}await W(3000);bF=bD=0;bT=bDr=0;const p1=pmsSum();const t0=performance.now();await W(10000);const s=(performance.now()-t0)/1000;
     const r={run:name,fps:+(bF/s).toFixed(1),drawn:+(bD/s).toFixed(1),tick:+(bT/Math.max(1,bF)).toFixed(1),draw:+(bDr/Math.max(1,bD)).toFixed(1),p3d:+((pmsSum()-p1)/Math.max(1,bD)).toFixed(1),units:G.reduce((a,S)=>a+S.units.length,0),en:G.reduce((a,S)=>a+S.en.length,0),size:cv.width+'x'+cv.height};
