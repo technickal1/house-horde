@@ -7,19 +7,19 @@ html, body { height: 100%; overflow: hidden; background: #170d29; }
 #app.tv .screen { height: 100%; border-radius: 0; }
 /* How to join with a phone: a code beside the menus, and one line under the lanes while a lane is waiting.
    Read from the couch, so nothing is smaller than 28px (42 on the TV's 1080 lines). */
-#hhScan { position: fixed; right: 44px; top: 50%; transform: translateY(-50%); z-index: 9; width: 386px; padding: 18px; border-radius: 28px; background: #22153af2; color: #fff; text-align: center; font: 700 28px/1.1 "Baloo 2", sans-serif; display: grid; gap: 8px; justify-items: center; }
+#hhScan { position: fixed; right: 44px; top: 50%; transform: translateY(-50%); z-index: 9; width: 386px; padding: 18px; border-radius: 28px; background: #22153af2; color: #fff; text-align: center; font: 700 28px/1.1 "HH Round", sans-serif; display: grid; gap: 8px; justify-items: center; }
 #hhScan[hidden], #hhLine[hidden], #hhJoining[hidden], #hhScan [hidden] { display: none; }
 #hhScan > b { font-size: 44px; font-weight: 800; line-height: 1; }
 #hhScan svg { width: 300px; height: 300px; background: #fff; border-radius: 14px; }
 #hhScan i { font-style: normal; font-weight: 800; font-size: 32px; color: #ffc83d; }
 #hhCode { display: flex; gap: 8px; }
-#hhCode b { width: 80px; height: 112px; border-radius: 16px; background: #fff; color: #170d29; font: 800 104px/122px "Baloo 2", sans-serif; }
+#hhCode b { width: 80px; height: 112px; border-radius: 16px; background: #fff; color: #170d29; font: 800 104px/122px "HH Round", sans-serif; }
 /* The phones joining right now: badge and device, then the player it became. Above the menu's first row, or under the
    names during a round, so they never cover the code, Play or the cannons. */
 #hhJoining { position: fixed; left: 0; right: 0; top: 112px; z-index: 12; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; pointer-events: none; }
 #hhJoining.menu { top: 14px; }
 body.hh-scan #hhJoining { right: 440px; }
-#hhJoining div { --c: #22153a; display: flex; align-items: center; gap: 12px; padding: 8px 22px 8px 12px; border-radius: 26px; border: 5px solid #fff; background: var(--c); color: #fff; font: 800 34px/1 "Baloo 2", sans-serif; box-shadow: 0 8px 0 #0006; animation: hhPop .35s ease-out; }
+#hhJoining div { --c: #22153a; display: flex; align-items: center; gap: 12px; padding: 8px 22px 8px 12px; border-radius: 26px; border: 5px solid #fff; background: var(--c); color: #fff; font: 800 34px/1 "HH Round", sans-serif; box-shadow: 0 8px 0 #0006; animation: hhPop .35s ease-out; }
 #hhJoining i { font: 62px/1.1 sans-serif; }
 #hhJoining small { display: block; font-size: 28px; font-weight: 700; }
 #hhJoining span { background: #170d29d9; border-radius: 16px; padding: 8px 14px 4px; }
@@ -31,7 +31,7 @@ body.hh-scan #hhJoining { right: 440px; }
 #hhJoining .pWaves { background: radial-gradient(circle at 50% 100%, #0000 8px, #ffffffb8 8px 12px, #0000 12px) 0 0/26px 18px var(--c); }
 @keyframes hhPop { from { transform: scale(.6); opacity: 0; } }
 body.hh-scan .over { padding-right: 440px !important; }
-#hhLine { position: fixed; left: 0; right: 0; bottom: 2px; z-index: 1; text-align: center; color: #fff; font: 800 28px/32px "Baloo 2", sans-serif; }
+#hhLine { position: fixed; left: 0; right: 0; bottom: 2px; z-index: 1; text-align: center; color: #fff; font: 800 28px/32px "HH Round", sans-serif; }
 /* House Horde Paper (the design system): flat fills, an ink outline, a hard ink shadow straight down. No blur, no inset, no glass. */
 #hhScan { background: #fff4e0; color: #1b1230; border: 4px solid #1b1230; box-shadow: 0 6px 0 #1b1230; }
 #hhScan svg { border: 3px solid #1b1230; }
