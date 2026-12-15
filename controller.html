@@ -161,7 +161,7 @@ let ws=null,st=null,lane=+store('lane')||0,heard=0,retry=0,x=0,n=0,sent={},asked
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),hex=c=>/^#[0-9a-f]{3,8}$/i.test(c)?c:'#777';
 const send=t=>{if(ws&&ws.readyState===1){ws.send(t);return true}};
 // The TV says which page it has. Another one is loaded once, and the player stays as they were.
-const ver='8230e65a';try{asked=sessionStorage.getItem('hh-kept')==='1';sessionStorage.removeItem('hh-kept')}catch(e){}
+const ver='05619317';try{asked=sessionStorage.getItem('hh-kept')==='1';sessionStorage.removeItem('hh-kept')}catch(e){}
 function newer(v){try{if(sessionStorage.getItem('hh-up')===v)return;sessionStorage.setItem('hh-up',v);if(lane)sessionStorage.setItem('hh-kept','1')}catch(e){return}location.reload()}
 // Every screen fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls.
 function fit(el){if(el.hidden)return;el.style.removeProperty('--u');const b=parseFloat(getComputedStyle(document.body).fontSize)/20;for(let u=b;u>b*.4&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1||[...el.querySelectorAll('.dd,.pre>b')].some(d=>d.scrollWidth>d.clientWidth+1));)el.style.setProperty('--u',(u*=.96)+'px')}
