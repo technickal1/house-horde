@@ -21,10 +21,15 @@ main{flex:1;min-height:0;display:flex;gap:12px}
 #rail{position:absolute;left:14%;right:14%;top:62%;height:calc(12*var(--u));border-radius:9px;background:#ffffff1f}
 #car{position:absolute;top:62%;left:50%;width:calc(110*var(--u));height:calc(110*var(--u));margin:calc(-49*var(--u)) 0 0 calc(-55*var(--u));border-radius:50%;background:var(--me);border:calc(6*var(--u)) solid #fff;display:grid;place-items:center;font-size:calc(58*var(--u));pointer-events:none;will-change:transform}
 #pad.on #rail{background:#ffffff40}
-#buddy{flex:0 0 34%;border-radius:28px;background:#2f2049;font-size:calc(32*var(--u));font-weight:800;position:relative;overflow:hidden;display:grid;place-content:center;gap:6px;justify-items:center;touch-action:none}
+#side{flex:0 0 34%;display:flex;flex-direction:column;gap:12px}#side>button{flex:1;min-height:0}
+#buddy{border-radius:28px;background:#2f2049;font-size:calc(32*var(--u));font-weight:800;position:relative;overflow:hidden;display:grid;place-content:center;gap:6px;justify-items:center;touch-action:none}
 #buddy b{font-size:calc(76*var(--u));line-height:1}#buddy i{position:absolute;left:0;right:0;bottom:0;height:0;background:#4aa3ff55;transition:height .25s}
 #buddy span,#buddy b{position:relative}#buddy.ready{background:#ff5a5f;animation:p .8s infinite alternate}#buddy.ready i{height:0!important}@keyframes p{to{box-shadow:0 0 0 8px #ff5a5f55}}
-@media(orientation:portrait){#play{flex-direction:column}#buddy{flex:0 0 28%}}
+@media(orientation:portrait){#play{flex-direction:column}#side{flex:0 0 28%;flex-direction:row}}
+/* Stew's Style: Focus narrows the stream; a tap turns it on or off, and the bar is the heat */
+#focus{border-radius:28px;background:#2f2049;font-size:calc(32*var(--u));font-weight:800;position:relative;overflow:hidden;display:grid;place-content:center;gap:6px;justify-items:center;touch-action:none}
+#focus b{font-size:calc(60*var(--u));line-height:1}#focus span,#focus b{position:relative}#focus i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#3fe0c055,#ffc83d66,#ff5a5f88);transition:width .25s}
+#focus.on{background:#b3202c;box-shadow:inset 0 0 0 4px #ff8f98}#focus.hot{background:#3a2a3f;color:#ff8f98}#focus.hot b{opacity:.5}
 /* your house was hit: your player flinches. These use translate, rotate and scale because steering owns transform. */
 #pad::after{content:'';position:absolute;inset:0;border-radius:28px;opacity:0;pointer-events:none;background:radial-gradient(#ff3b4a22 30%,#ff3b4acc)}#pad.ouch::after{animation:flash .42s ease-out}
 #car::after{content:'💥';position:absolute;right:calc(-22*var(--u));top:calc(-26*var(--u));font-size:calc(56*var(--u));opacity:0}#pad.ouch #car::after{animation:flash .42s ease-out}
@@ -92,7 +97,7 @@ body:has(.sheet:not([hidden])) .top{visibility:hidden}
 @media(orientation:landscape) and (max-height:520px){#keys button{height:calc(58*var(--u))}}
 </style></head><body>
 <div class="top"><button id="who"><i class="face"></i><span></span></button><button id="menu" aria-label="Menu">☰<b>Menu</b></button></div>
-<main id="play"><div id="pad"><p>Drag to steer</p><div id="rail"></div><div id="car"></div></div><button id="buddy"><i></i><b>🐶</b><span>Buddy</span></button></main>
+<main id="play"><div id="pad"><p>Drag to steer</p><div id="rail"></div><div id="car"></div></div><div id="side"><button id="focus" hidden><i></i><b>🎯</b><span>Focus</span></button><button id="buddy"><i></i><b>🐶</b><span>Buddy</span></button></div></main>
 <main id="card" class="list" hidden></main>
 <label id="tick" aria-hidden="true" style="position:fixed;left:-99px;top:0;opacity:0"><input type="checkbox" switch tabindex="-1"></label>
 <div class="sheet" id="pick" hidden><h2>Who are you?</h2><div id="tag"><i></i><span></span></div><div class="row" id="fam"></div><button id="close" class="big">Play</button></div>
@@ -110,7 +115,7 @@ let ws=null,st=null,lane=+store('lane')||0,heard=0,retry=0,x=0,n=0,sent={},asked
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),hex=c=>/^#[0-9a-f]{3,8}$/i.test(c)?c:'#777';
 const send=t=>{if(ws&&ws.readyState===1){ws.send(t);return true}};
 // The TV says which page it has. Another one is loaded once, and the player stays as they were.
-const ver='c39c56e4';try{asked=sessionStorage.getItem('hh-kept')==='1';sessionStorage.removeItem('hh-kept')}catch(e){}
+const ver='3d70e966';try{asked=sessionStorage.getItem('hh-kept')==='1';sessionStorage.removeItem('hh-kept')}catch(e){}
 function newer(v){try{if(sessionStorage.getItem('hh-up')===v)return;sessionStorage.setItem('hh-up',v);if(lane)sessionStorage.setItem('hh-kept','1')}catch(e){return}location.reload()}
 // Every screen fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls.
 function fit(el){if(el.hidden)return;el.style.removeProperty('--u');const b=parseFloat(getComputedStyle(document.body).fontSize)/20;for(let u=b;u>b*.4&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1||[...el.querySelectorAll('.dd,.pre>b')].some(d=>d.scrollWidth>d.clientWidth+1));)el.style.setProperty('--u',(u*=.96)+'px')}
@@ -162,7 +167,7 @@ const face=m=>`<i class="face" style="background:${tile(m.pattern)} ${hex(m.colo
 const lostText=(h,p)=>{$('lost').innerHTML=`<h2>${h}</h2><p>${p}</p>`};
 let was='',sentAt=0,flying=0;
 // Android phones buzz. iPhones and iPads can't from a web page, so every buzz also has something to see.
-const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
+let foAt=0;const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 function burst(){const r=$('buddy').getBoundingClientRect(),f=document.createElement('div');f.className='fx';f.style.setProperty('--x',r.left+r.width/2+'px');f.style.setProperty('--y',r.top+r.height/2+'px');
   f.innerHTML='<s></s>'+Array.from({length:12},(_,i)=>`<b style="--a:${i*30}deg"></b>`).join('')+`<i>${pic(helper())}</i>`;document.body.append(f);setTimeout(()=>f.remove(),900);buzz([40,40,160])}
 let hurting=0;
@@ -181,6 +186,8 @@ function show(){if(lane!==st.lane)center();lane=st.lane;store('lane',lane);const
   // the cannon goes back to the middle for a new round, but stays put through a pause or a knockout
   if(!ko&&menu&&(st.card.shop||/^(Play|Retry|Restart) /.test(st.card.go||'')))center();
   if(menu)card(ko?{title:ko.title,left:ko.left,again:1,mk:ko.mk,shop:[ko]}:st.card);else{drawn='';shopping=false}
+  // Stew's Style: the TV says whether Focus is on and how hot it is; Overheated waits until it cools
+  const fo=$('focus'),fs=!!(st.style&&st.style.focus&&lane&&me);fo.hidden=!fs;if(fs){const h=Math.max(0,Math.min(100,+me.heat||0)),s=me.hot?'hot':me.focus?'on':'';if(fo.dataset.h!=h){fo.dataset.h=h;fo.firstElementChild.style.width=h+'%'}if(Date.now()-foAt>600&&fo.dataset.s!==s){fo.dataset.s=s;fo.className=s;fo.lastElementChild.textContent=s==='hot'?'Too hot':s==='on'?'Focus on':'Focus'}}
   const c=me&&me.charge>=0?me.charge:null,ready=c!==null&&c>=100&&Date.now()-sentAt>700,b=$('buddy');if(ready&&!b.classList.contains('ready'))buzz(60);
   b.classList.toggle('ready',ready);b.firstElementChild.style.height=(c||0)+'%';const hp=helper(),hi=pic(hp),hn=(ready?'Send ':'')+hp.name+(ready?'!':'');if(b.dataset.p!==hi){b.dataset.p=hi;b.children[1].innerHTML=hi}if(b.lastElementChild.textContent!==hn)b.lastElementChild.textContent=hn}
 // what the TV's card offers. The name at the top replaces the menu's Player row, and family names are typed on the TV.
@@ -227,6 +234,7 @@ function pick(){const me=st.lanes[lane-1],gone=others();$('fam').className='row'
 $('pick').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||b.disabled)return;wake();send('F '+b.dataset.f);if(lane)$('pick').hidden=true});
 $('who').onclick=openMine;$('close').onclick=()=>{wake();send('I');if(lane)$('pick').hidden=true};
 const tap=(el,f)=>el.addEventListener('pointerdown',e=>{e.preventDefault();wake();el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),120);f()});
+tap($('focus'),()=>{const f=$('focus');if(f.classList.contains('hot')){buzz(30);return}if(send('T ArrowDown')){foAt=Date.now();const s=f.classList.contains('on')?'':'on';f.dataset.s=s;f.className=s;f.lastElementChild.textContent=s?'Focus on':'Focus'}});
 $('menu').onclick=()=>send('M');tap($('buddy'),()=>{if(send('T Enter')&&$('buddy').classList.contains('ready')){sentAt=Date.now();$('buddy').classList.remove('ready');burst();ticks=1}});
 // iPhones on iOS 18 and later give one light tick when a switch is flipped by a real tap, and nothing else a page can reach
 let ticks=0;$('buddy').addEventListener('click',()=>{if(!ticks)return;ticks=0;if(!navigator.vibrate)$('tick').click()});

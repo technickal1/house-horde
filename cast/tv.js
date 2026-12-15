@@ -160,7 +160,7 @@ document.getElementById('mTv')?.click();
     joining(devices, lanes);
     // saved the moment it changes, while the lanes wait for the next round
     const players = +localStorage.getItem('hh-players') || read(clone ? 'hh-clone' : 'hh-progress')?.players;
-    return JSON.stringify({ menu, players, card: menu ? shown(card) : null, picks: choices(lanes), aim: !!window.onRemoteAim, sit: !!window.hhSit, join: !!window.hhJoin, family: family().map(m => ({ name: m.n, color: m.c, face: m.e, pattern: PATTERNS[m.p], helper: m.h })), ...(window.hhSetMember && (f => ({ pet: f.pet, faces: f.faces, colors: f.colors, patterns: f.patterns, helpers: f.helpers, swaps: f.swaps }))(hhFamily())),
+    return JSON.stringify({ menu, players, style: window.hhStyle ? hhStyle() : null, card: menu ? shown(card) : null, picks: choices(lanes), aim: !!window.onRemoteAim, sit: !!window.hhSit, join: !!window.hhJoin, family: family().map(m => ({ name: m.n, color: m.c, face: m.e, pattern: PATTERNS[m.p], helper: m.h })), ...(window.hhSetMember && (f => ({ pet: f.pet, faces: f.faces, colors: f.colors, patterns: f.patterns, helpers: f.helpers, swaps: f.swaps }))(hhFamily())),
       max: !clone && window.hhFamily && hhFamily().patterns && localStorage.getItem('hh-team') === '1' ? 6 : 4,
       lanes: lanes.map(l => ({ helper: { name: read('hh-family')?.pet || 'Buddy', kind: 'dog', icon: '🐶' }, ...l, pattern: l.pattern || PATTERNS[family()[l.member]?.p], charge: l.charge == null ? -1 : Math.floor(l.charge / 5) * 5 })) });
   };
