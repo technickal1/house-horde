@@ -384,7 +384,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.54';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.55';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -702,6 +702,8 @@ function hitBoss(S,big,x,f=1){const b=S.boss;if(mode==='S'&&b.boss){const wk=Mat
 // it only chases what is in front of that gate.
 function seek(S,u,dt){if((u.rt=(u.rt??Math.random()*.12)-dt)<=0){u.rt=.12;u.tg=null;let best=1e9,gz=1e9;for(const g of S.gates)if(g.z>u.z&&g.z<gz&&Math.abs(g.x-u.x)<g.w/2+16)gz=g.z;u.gz=gz;
     for(let q=clamp((u.z+8)>>6,0,27),q1=clamp((Math.min(gz,u.z+210))>>6,0,27);q<=q1;q++)for(const e of EBN[q]){const dz=e.z-u.z;if(dz<8||dz>210||e.z>=gz||e.hp<=0)continue;const dx=Math.abs(e.x-u.x);if(dx>26+dz*.42)continue;const c=dx*2.2+dz;if(c<best){best=c;u.tg=e}}}
+  // a gate still ahead in this shot's line: fly straight until through it, so aiming at a gate always works (Nick, Dec 15)
+  if(u.gz<1e9&&u.gz>u.z){u.tg=null;return}
   let tx=null;const e=u.tg,b=S.boss;if(e){if(e.hp>0&&e.z>u.z)tx=e.x;else u.tg=null}
   if(u.fo&&b&&b.boss&&u.gz>b.z&&u.z>b.z-300)tx=wkX(b);else if(tx==null&&b&&u.gz>b.z&&u.z>b.z-260){const h=b.boss?36:30;tx=clamp(u.x,b.x-h,b.x+h)}
   if(tx!=null){const cv=u.fo&&tx!==(e&&e.x)?260:u.fo?70:230,want=clamp((tx-u.x)*5,-cv,cv);u.vx+=(want-u.vx)*Math.min(1,dt*10)}}
