@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.36';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.37';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -768,14 +768,15 @@ function bgLayer(){const W=WD();
 // A trap's color drains out as it is used up (the meter is the shape itself); x and + never wear out, so they are always full.
 const gateLayer=(w,st,lab,lv,kd)=>layer('gate'+kd+lab+w+st+lv,w+12,44,2,()=>{const [c1,c2]=GCOL[kd],u=3.4,bw=3.6;
   ctx.lineJoin='round';const panel=()=>rr(6,7,w,32,7),inner=()=>rr(6+bw,7+bw,w-bw*2,32-bw*2,4);
-  ctx.save();panel();ctx.clip();brd(kd,6,7,w,32,u);inner();ctx.clip();ctx.fillStyle=pale(c1);ctx.fillRect(0,0,w+12,44);fillUp(kd,6,7,w,32,lv,u);if(kd==='cut')tear(6+w/2,7,39,4);if(st==='hit'){ctx.fillStyle='#ffffff55';ctx.fillRect(0,0,w+12,44)}ctx.restore();
+  ctx.save();panel();ctx.clip();brd(kd,6,7,w,32,u);inner();ctx.clip();ctx.fillStyle=pale(c1);ctx.fillRect(0,0,w+12,44);fillUp(kd,6,7,w,32,lv,u);if(kd==='cut')tear(6+w/2,7,39,4,GDK(kd));if(st==='hit'){ctx.fillStyle='#ffffff55';ctx.fillRect(0,0,w+12,44)}ctx.restore();
   for(const px of [1,w+1]){rr(px,0,10,44,5);ctx.fillStyle=c1;ctx.fill();ctx.lineWidth=2.4;ctx.strokeStyle=c2;ctx.stroke();ctx.fillStyle='#fff8';rr(px+2.5,3,2.6,36,1.3);ctx.fill()}
-  if(kd==='half')mergeSign(6+w/2,23,25);else if(kd==='cut')cutSign(6+w/2,23,25);else{ctx.textBaseline='alphabetic';text(lab.replace('-','−').replace('x','×'),6+w/2,33,w<70?22:26,PAPER,GINK)}});
+  if(kd==='half')mergeSign(6+w/2,23,25,GDK(kd));else if(kd==='cut')cutSign(6+w/2,23,25,GDK(kd));else{ctx.textBaseline='alphabetic';text(lab.replace('-','−').replace('x','×'),6+w/2,33,w<70?22:26,PAPER,GDK(kd))}});
 // Every room has its own kind of gate: soap bubbles, mats on the floor, or the gates above. Only the picture differs, the rules are the same.
 // Colors mean the same in all of them, and each kind also has its own pattern: slanted stripes multiply, flat stripes add, dots take away,
 // and the halving trap shows a road-merge sign (two lanes become one).
 const gK=o=>o.cut?'cut':gKind(o.op),gKind=op=>op[0]==='-'?'bad':op[0]==='/'?'half':op[0]==='+'?'plus':+op.slice(1)>5?'gold':+op.slice(1)>2?'big':'mul',GINK='#1b1230',
   GCOL={bad:['#ff6170','#c81e33'],half:['#ff6170','#c81e33'],cut:['#ff6170','#c81e33'],gold:['#ffc83d','#c77a0a'],big:['#a678f5','#6a35d6'],mul:['#3fd1b8','#0f9c84'],plus:['#5fd068','#23893f']},PAPER='#fff7ea',// on a tipped mat a division sign looks just like a plus, so halving is written 1/2
+  GDK=kd=>{const n=parseInt(GCOL[kd][1].slice(1),16),m=v=>Math.round(v*.42).toString(16).padStart(2,'0');return'#'+m(n>>16)+m(n>>8&255)+m(n&255)},
   gLab=o=>o.t==='/'?'':(o.t==='-'?'-'+o.left:o.op).replace('-','\u2212').replace('x','\u00d7');
 // how much of a gate's color is left (traps and flip gates drain; x and + stay full), in twelfths so the pictures can be cached
 const gLv=o=>{const v=o.sw?o.swt/(o.si?o.swP*.7:o.swP*1.2):o.t==='-'?o.left/(o.l0||1):o.t==='/'?o.left/(o.full||1):1;return Math.max(0,Math.min(12,Math.ceil(v*12)))},
@@ -791,23 +792,23 @@ const gLv=o=>{const v=o.sw?o.swt/(o.si?o.swP*.7:o.swP*1.2):o.t==='-'?o.left/(o.l
   // the border: the same pattern in the darker shade, always full, so a drained trap still shows what it is
   brd=(kd,x0,y0,w,h,u)=>{const [c1,c2]=GCOL[kd];fillUp(kd,x0,y0,w,h,12,u,0,c2,c1+'66')},
   // a paper tear down the shape (the cut-in-half trap)
-  tear=(x,y0,y1,a)=>{ctx.beginPath();for(let y=y0-2,i=0;y<=y1+a;y+=a,i++)ctx.lineTo(x+(i%2?a*.6:-a*.6),y);ctx.lineJoin='miter';ctx.strokeStyle=GINK;ctx.lineWidth=a*.9;ctx.stroke();ctx.strokeStyle=PAPER;ctx.lineWidth=a*.4;ctx.stroke();ctx.lineJoin='round'},
+  tear=(x,y0,y1,a,ik=GINK)=>{ctx.beginPath();for(let y=y0-2,i=0;y<=y1+a;y+=a,i++)ctx.lineTo(x+(i%2?a*.6:-a*.6),y);ctx.lineJoin='miter';ctx.strokeStyle=ik;ctx.lineWidth=a*.9;ctx.stroke();ctx.strokeStyle=PAPER;ctx.lineWidth=a*.4;ctx.stroke();ctx.lineJoin='round'},
   // a ball torn in two: every shot through comes out as half a ball and hits half as hard
-  cutSign=(cx,cy,s)=>{ctx.lineJoin='round';ctx.lineWidth=.09*s;ctx.strokeStyle=GINK;ctx.fillStyle=PAPER;const r=.27*s;
+  cutSign=(cx,cy,s,ik=GINK)=>{ctx.lineJoin='round';ctx.lineWidth=.09*s;ctx.strokeStyle=ik;ctx.fillStyle=PAPER;const r=.27*s;
     for(const [d,a] of [[-1,Math.PI*.5],[1,-Math.PI*.5]]){ctx.beginPath();ctx.arc(cx+d*.19*s,cy+d*.04*s,r,a,a+Math.PI);ctx.closePath();ctx.fill();ctx.stroke()}},
   // two lanes joining into one, like the road sign: every second shot through it is lost
-  mergeSign=(cx,cy,s)=>{ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(cx-.36*s,cy+.42*s);ctx.quadraticCurveTo(cx-.36*s,cy+.06*s,cx,cy-.06*s);ctx.moveTo(cx+.36*s,cy+.42*s);ctx.quadraticCurveTo(cx+.36*s,cy+.06*s,cx,cy-.06*s);ctx.lineTo(cx,cy-.38*s);
-    ctx.moveTo(cx-.22*s,cy-.2*s);ctx.lineTo(cx,cy-.44*s);ctx.lineTo(cx+.22*s,cy-.2*s);ctx.strokeStyle=GINK;ctx.lineWidth=.26*s;ctx.stroke();ctx.strokeStyle=PAPER;ctx.lineWidth=.13*s;ctx.stroke()};
+  mergeSign=(cx,cy,s,ik=GINK)=>{ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(cx-.36*s,cy+.42*s);ctx.quadraticCurveTo(cx-.36*s,cy+.06*s,cx,cy-.06*s);ctx.moveTo(cx+.36*s,cy+.42*s);ctx.quadraticCurveTo(cx+.36*s,cy+.06*s,cx,cy-.06*s);ctx.lineTo(cx,cy-.38*s);
+    ctx.moveTo(cx-.22*s,cy-.2*s);ctx.lineTo(cx,cy-.44*s);ctx.lineTo(cx+.22*s,cy-.2*s);ctx.strokeStyle=ik;ctx.lineWidth=.26*s;ctx.stroke();ctx.strokeStyle=PAPER;ctx.lineWidth=.13*s;ctx.stroke()};
 // soap bubbles are always round and always float: a wide gate is a row of round bubbles side by side, each one doing what the label says
 const bubN=w=>Math.max(1,Math.round(w/46));
 const bubLayer=(d,kd,hit,lv)=>layer('gateB'+kd+d+(hit?'h':'')+lv,d+8,d+8,4,()=>{const [c1]=GCOL[kd],r=d/2,cx=r+4,cy=r+4,bw=Math.max(3,d*.09),u=d/11,ci=q=>{ctx.beginPath();ctx.arc(cx,cy,q,0,7)};
-  ctx.save();ci(r);ctx.clip();brd(kd,4,4,d,d,u);ci(r-bw);ctx.clip();ctx.fillStyle=pale(c1);ctx.fillRect(0,0,d+8,d+8);fillUp(kd,4,4,d,d,lv,u);if(kd==='cut')tear(cx,4,d+4,Math.max(3,d*.08));if(hit){ctx.fillStyle='#ffffff55';ctx.fillRect(0,0,d+8,d+8)}ctx.restore();
+  ctx.save();ci(r);ctx.clip();brd(kd,4,4,d,d,u);ci(r-bw);ctx.clip();ctx.fillStyle=pale(c1);ctx.fillRect(0,0,d+8,d+8);fillUp(kd,4,4,d,d,lv,u);if(kd==='cut')tear(cx,4,d+4,Math.max(3,d*.08),GDK(kd));if(hit){ctx.fillStyle='#ffffff55';ctx.fillRect(0,0,d+8,d+8)}ctx.restore();
   ctx.lineCap='round';ctx.lineWidth=Math.max(2.5,d*.06);ctx.strokeStyle='#ffffffd8';ctx.beginPath();ctx.arc(cx,cy,r*.66,3.55,4.35);ctx.stroke();
-  if(kd==='half')mergeSign(cx,cy+r*.04,d*.62);else if(kd==='cut')cutSign(cx,cy,d*.62)});
+  if(kd==='half')mergeSign(cx,cy+r*.04,d*.62,GDK(kd));else if(kd==='cut')cutSign(cx,cy,d*.62,GDK(kd))});
 function drawBubble(S,o,x,y,k){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),on=!calm.matches,kd=gK(o),lb=gLab(o),lv=gLv(o),pu=o.fl>0?1+o.fl*.9:1,f=Math.min(26,d*.8/(Math.max(1,lb.length)*.58));
   ctx.fillStyle='#00000024';for(let i=0;i<n;i++){const bx=x+(i-(n-1)/2)*(o.w/n)*k;ctx.beginPath();ctx.ellipse(bx+2*k,y,d*.34*k,3.6*k,0,0,7);ctx.fill()}
   for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bx=x+(i-(n-1)/2)*(o.w/n)*k,bz=(d+8)*k*pu,cy=y-(d/2+16+(on?Math.sin(ph*.55)*3:0))*k;
-    ctx.drawImage(bubLayer(d,kd,o.fl>0,lv),bx-bz/2,cy-bz/2,bz,bz);if(lb)stext(lb,bx,cy,f*k*pu,PAPER,GINK,0,1)}}
+    ctx.drawImage(bubLayer(d,kd,o.fl>0,lv),bx-bz/2,cy-bz/2,bz,bz);if(lb)stext(lb,bx,cy,f*k*pu,PAPER,GDK(kd),0,1)}}
 // balloons, the bonus: a bunch tied to a little weight on the floor, drifting across the lane. Every balloon a runner pops gives +3.
 const BALC=['#ff8fb1','#ffd75e','#7cc8ff','#7be3b0','#c9a3ff'],BALP=[[-12,64],[12,66],[0,84],[-1,50],[-14,86]],
   balLayer=c=>layer('bal'+c,32,44,3,()=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(16,34);ctx.lineTo(12,39);ctx.lineTo(20,39);ctx.closePath();ctx.fill();
@@ -833,7 +834,7 @@ const matLayer=(w,kd,zb,hit,lv)=>{const a=sc(zb-MD),b=sc(zb+MD),W=w*K*a+8,H=Y(a)
     else if(kd!=='half'&&kd!=='cut'){for(let u=-w/2-104;u<w/2;u+=22)strip(u,u+10,-MD,MD,60)}},all=()=>ctx.fillRect(VW/2-W,Y(b)-9,W*2,H+18),bw=7;
   ctx.save();rim(0);ctx.clip();ctx.fillStyle=c2;all();ctx.fillStyle=c1+'66';pat();rim(bw);ctx.clip();ctx.fillStyle=pale(c1);all();
   if(lv){ctx.save();ctx.beginPath();const e=-w/2+w*lv/12;ctx.moveTo(...P(-w/2-2,-MD-2));ctx.lineTo(...P(e,-MD-2));ctx.lineTo(...P(e,MD+2));ctx.lineTo(...P(-w/2-2,MD+2));ctx.clip();ctx.fillStyle=c1;all();ctx.fillStyle=c2+'48';pat();ctx.restore()}
-  if(kd==='cut'){ctx.beginPath();for(let v=-MD-6,i=0;v<=MD+6;v+=10,i++)ctx.lineTo(...P(i%2?5:-5,v));ctx.lineJoin='miter';const lw=K*sc(zb);ctx.strokeStyle=GINK;ctx.lineWidth=7*lw;ctx.stroke();ctx.strokeStyle=PAPER;ctx.lineWidth=3*lw;ctx.stroke()}
+  if(kd==='cut'){ctx.beginPath();for(let v=-MD-6,i=0;v<=MD+6;v+=10,i++)ctx.lineTo(...P(i%2?5:-5,v));ctx.lineJoin='miter';const lw=K*sc(zb);ctx.strokeStyle=GDK(kd);ctx.lineWidth=7*lw;ctx.stroke();ctx.strokeStyle=PAPER;ctx.lineWidth=3*lw;ctx.stroke()}
   if(hit){ctx.fillStyle='#ffffff66';all()}ctx.restore()})};
 // everything inside fn is slanted the way the floor is at o's place across the lane
 function onFloor(o,fn){const q=o.x*K/dY;ctx.save();ctx.transform(1,0,q,1,VW/2-q*yH,0);fn();ctx.restore()}
@@ -841,7 +842,7 @@ function drawMat(o){const zb=matZ(o.z),a=sc(o.z-MD),b=sc(o.z+MD),w=Math.round(o.
   ctx.globalAlpha=Math.min(1,o.z/60);onFloor(o,()=>ctx.drawImage(c,-W/2,yb-4*sy,W,H));ctx.globalAlpha=1}
 // the number is tipped up a little and drawn over the runners on the mat, so it can still be read from the couch
 function drawMatText(o){const s=sc(o.z),k=K*s,ya=Y(sc(o.z-MD)),yb=Y(sc(o.z+MD)),lb=gLab(o),f=Math.min(38,o.w*.8/(Math.max(1,lb.length)*.56))*k*(o.fl>0?1+o.fl*.8:1),sq=clamp((ya-yb)*.8/(f*.86),.56,.85),y=(ya+yb)/2;
-  ctx.globalAlpha=Math.min(1,o.z/60);onFloor(o,()=>{ctx.translate(0,y);ctx.scale(1,sq);if(o.t==='/')(o.cut?cutSign:mergeSign)(0,0,Math.min(46,o.w*.5)*k);else stext(lb,0,0,f,PAPER,GINK,0,1)});ctx.globalAlpha=1}
+  ctx.globalAlpha=Math.min(1,o.z/60);onFloor(o,()=>{ctx.translate(0,y);ctx.scale(1,sq);if(o.t==='/')(o.cut?cutSign:mergeSign)(0,0,Math.min(46,o.w*.5)*k,GDK(gK(o)));else stext(lb,0,0,f,PAPER,GDK(gK(o)),0,1)});ctx.globalAlpha=1}
 // Outlined text is slow to draw, so each string is painted once and stamped. Numbers are stamped digit by digit.
 const TS=36,tctx=document.createElement('canvas').getContext('2d');
 function tsp(t,col,stroke){const key='T'+col+stroke+t;let c=sp[key];if(!c){tctx.font=`800 ${TS}px "Baloo 2",sans-serif`;const aw=tctx.measureText(t).width;c=sp[key]=document.createElement('canvas');c.width=Math.ceil(aw+20);c.height=54;c.aw=aw;
