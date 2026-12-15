@@ -62,14 +62,14 @@ document.getElementById('mTv')?.click();
 
   // What the card on the TV says, so a phone can show the same choices as big buttons.
   const text = (el, q) => (q ? el.querySelector(q) : el)?.textContent.trim() || '';
-  const tiles = c => [...c.querySelectorAll('.tile')].map(t => ({ j: t.dataset.j, name: text(t, '.ttab b'), level: text(t, '.ttab em'), icon: text(t, '.tic'), bonus: text(t, '.tart strong'), price: text(t, '.tbuy').replace('🪙', ''), no: t.hasAttribute('data-no') }));
+  const tiles = c => [...c.querySelectorAll('.tile')].map(t => ({ j: t.dataset.j, name: text(t, '.ttab b'), level: text(t, '.ttab em'), icon: t.querySelector('.tic .bt') ? '🔘' : text(t, '.tic'), bonus: text(t, '.tart strong'), price: text(t, '.tbuy').replace('🪙', '').trim(), no: t.hasAttribute('data-no') }));
   // The shop a knocked-out player gets inside their own lane while the others play on. It shows a name, not a lane.
   const picks = lanes => [...document.querySelectorAll('.lpick')].filter(p => !p.hidden).map(p => ({ el: p, lane: lanes.findIndex(l => l.name === text(p, '.shead b')) + 1 }));
   // With many players the TV shows one tile each, so a phone gets all three from the game instead.
   const offers = p => p.tiles.map(t => ({ j: t.index, name: t.name, level: String(t.level), icon: t.id !== 'b' && /^\p{Extended_Pictographic}/u.test(t.icon) ? t.icon : '', bonus: '', price: t.max ? 'MAX' : String(t.cost), no: !t.canBuy }));
   // The game says what is on offer from v3.17 on. Older ones only draw it.
-  const choices = lanes => window.hhPickState ? lanes.map((l, i) => l.bot ? null : hhPickState(i + 1)).filter(p => p && p.kind === 'lane').map(p => ({ lane: p.player, title: p.message, left: p.seconds, coins: String(p.coins), row: p.go, items: offers(p) }))
-    : picks(lanes).map(({ el, lane }) => ({ lane, title: text(el, '.lpm b'), left: +text(el, '.lpt') || 0, coins: text(el, '.shead .coin').replace('🪙', ''), row: text(el, '.srow span'), items: tiles(el) }));
+  const choices = lanes => window.hhPickState ? lanes.map((l, i) => l.bot ? null : hhPickState(i + 1)).filter(p => p && p.kind === 'lane').map(p => ({ lane: p.player, title: p.message, left: p.seconds, coins: String(p.coins), row: p.go, mk: mk(), items: offers(p) }))
+    : picks(lanes).map(({ el, lane }) => ({ lane, title: text(el, '.lpm b'), left: +text(el, '.lpt') || 0, coins: text(el, '.shead .coin').replace('🪙', '').trim(), row: text(el, '.srow span'), mk: mk(), items: tiles(el) }));
   // Hits go to the phones as they happen, at most eight times a second for each lane.
   const hurt = {};
   addEventListener('hh', e => {
@@ -83,8 +83,8 @@ document.getElementById('mTv')?.click();
   });
   const shown = card => {
     const go = card.querySelector('#goBtn'), shop = card.querySelector('.shop');
-    if (shop) return { title: text(card, 'h2'), left: parseInt(text(card, '#shopT').replace(/\D+/g, '')) || 0, go: go && !go.hidden ? text(go) : '',
-      shop: [...shop.querySelectorAll('.scol')].map(c => ({ lane: +c.dataset.l + 1, coins: text(c, '.shead .coin').replace('🪙', ''), gain: text(c, '.gain'), ready: c.classList.contains('rdy'),
+    if (shop) return { mk: mk(), title: text(card, 'h2'), left: parseInt(text(card, '#shopT').replace(/\D+/g, '')) || 0, go: go && !go.hidden ? text(go) : '',
+      shop: [...shop.querySelectorAll('.scol')].map(c => ({ lane: +c.dataset.l + 1, coins: text(c, '.shead .coin').replace('🪙', '').trim(), gain: text(c, '.gain'), ready: c.classList.contains('rdy'),
         row: text(c, '.srow span'), items: c.querySelector('.otile') && window.hhPickState?.(+c.dataset.l + 1)?.tiles ? offers(hhPickState(+c.dataset.l + 1)) : tiles(c) })) };
     return { title: text(card, 'h2'), note: card.querySelector('.alt.warn') && !card.querySelector('.menu') ? text(card, 'p') || [...card.querySelectorAll('.ngw, .ngl div')].map(e => text(e)).join('\n') : '', go: go && !go.hidden ? text(go) : '', typing: !!card.querySelector('input'), names: !!card.querySelector('.fed, .kbd'),
       rows: [...card.querySelectorAll('.mrow')].map(r => ({ k: r.dataset.k, label: text(r, 'small'), value: text(r, 'b') })),
@@ -114,7 +114,15 @@ document.getElementById('mTv')?.click();
       c.width = c.height = 112;
       c.getContext('2d').drawImage(hhHelperSprite(k), 0, 0, 112, 112);
       return [k, c.toDataURL('image/webp', .85)];
-    })));
+    }).concat(money())));
+  };
+  // The money the game draws (buttons or coins, its Money setting), and which one it is. Every shop says which, too.
+  // The game puts its money picture in the page's --btn and keeps the choice in localStorage (from v3.39; v3.38 has buttons only).
+  const btn = () => (getComputedStyle(document.documentElement).getPropertyValue('--btn').match(/url\("?(data:image\/png;base64,[\w+/=]+)"?\)/) || [])[1];
+  const mk = () => { if (!btn()) return ''; try { return localStorage.getItem('hh-money') === 'coins' ? 'coins' : 'buttons'; } catch { return 'buttons'; } };
+  const money = () => {
+    const u = btn();
+    return u && u.length < 30_000 ? [['money', u], ['mk', mk()]] : [];
   };
 
   // A phone changed a name, a face, a color or its helper. Only what the game itself offers gets through.
