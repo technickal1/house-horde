@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.44';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.45';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -1000,7 +1000,7 @@ function drawHud(S){const m=F(S.m);
 }
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:d,wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),bl:S=>{const c=U(S).c;return c>=10?3:c>=6?2:c>=3?1:0},mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
+  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:tv?Math.min(d,1.5):d,wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),bl:S=>{const c=U(S).c;return c>=10?3:c>=6?2:c>=3?1:0},mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
   if(P3D)ctx.clearRect(0,0,FW,FH);else{ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH)}
   G.forEach((S,i)=>{const v=views[i];if(!v)return;ctx.save();ctx.beginPath();ctx.rect(v.x,v.y,VW,VH);ctx.clip();ctx.translate(v.x,v.y);if(v.rot){ctx.translate(VW,VH);ctx.rotate(Math.PI)}drawLane(S);ctx.restore()});
 }
