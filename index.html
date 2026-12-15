@@ -17,7 +17,7 @@ if(app&&!q&&!window.hhApp&&!sessionStorage.getItem(k)){location.replace('start.h
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 
 <title>House Horde</title>
-<meta name="claude:search" content="A playable mockup of House Horde, a family crowd-shooter game with a tilted view down a hallway. Fire a stream of emoji family members through multiplier gates (rows, ladders, sliders, x2 to x5, +5, -5) into dust bunnies and sock monsters, charge up Buddy the white dog, and beat the Sock King boss at the end of the hall. Two play styles, Advance and Runner, are picked on the start card. Coins buy upgrades between levels (cannon, pet and income), giant dust bunnies soak up hits, and a narrow gold gate offers a risky big multiplier. Phone mode shows one portrait lane; TV mode is a full-screen split screen for 1 to 4 players with remote and controller input and a scoreboard.">
+<meta name="claude:search" content="A playable mockup of House Horde, a family crowd-shooter game with a tilted view down a hallway. Fire a stream of emoji family members through multiplier gates (rows, ladders, sliders, x2 to x5, +5, -5) into dust bunnies and sock monsters, charge up Buddy the white dog, and beat the Sock King boss at the end of the hall. Two play styles, Advance and Runner, are picked on the start card. Buttons buy upgrades between levels (cannon, pet and income), giant dust bunnies soak up hits, and a narrow gold gate offers a risky big multiplier. Phone mode shows one portrait lane; TV mode is a full-screen split screen for 1 to 4 players with remote and controller input and a scoreboard.">
 <style>
 :root{color-scheme:dark;--bg:#22153a;--deep:#170d29;--ink:#fff7ee;--mute:#cbbfe0;--acc:#ff5a5f;--gold:#ffc83d;--teal:#1fc7a9}
 *{box-sizing:border-box;min-width:0}
@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .screen{position:relative;display:grid;grid-template-rows:auto 1fr auto;border-radius:38px;overflow:hidden;background:#6b3f1f;height:100%}
 .hud{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:30px 16px 10px;background:#170d29;font-weight:700}
 .pill{display:inline-flex;align-items:center;gap:7px;background:#ffffff18;border-radius:999px;padding:7px 14px 6px;font-size:15px;line-height:1;white-space:nowrap}.pill i,.coin i,.tile em i{font-style:normal;line-height:1;display:block;margin-top:-2px}
-.coin{display:inline-flex;align-items:center;gap:5px;color:var(--gold);font-weight:800;line-height:1;white-space:nowrap}
+.bt{display:inline-block;width:1em;height:1em;background:var(--btn) center/contain no-repeat;vertical-align:-.14em}.coin{display:inline-flex;align-items:center;gap:5px;color:var(--gold);font-weight:800;line-height:1;white-space:nowrap}
 .hint{margin-top:10px;color:var(--mute);font-size:13px;line-height:1.2}.champ:disabled{color:var(--ink)}
 .res{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 10px;text-align:left}.res>span{font-size:38px;line-height:1}.res small{display:block;color:var(--mute);font-size:14px;line-height:1.3}
 .field{position:relative;overflow:hidden;touch-action:none;background:#c98a4f}
@@ -202,7 +202,7 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
     <div class="screen">
       <header class="hud">
         <span class="pill" id="lvl">Level 1</span>
-        <span class="pill"><i>🪙</i><span id="coins">0</span></span>
+        <span class="pill"><i class="bt"></i><span id="coins">0</span></span>
         <span class="pill"><i>🏠</i><span id="home">100</span></span>
         <span class="pill" title="Crowd on the floor"><i>👪</i><span id="crowd">0</span></span>
       </header>
@@ -256,7 +256,7 @@ const save=()=>{fam.pet=fam.members[0].h.n;try{localStorage.setItem('hh-family',
 // saved progress: a level per play style, coins per lane
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // three upgrades, bought with coins between levels. Income makes every coin worth more, so it pays for the other two.
-const UPS=[['c','Cannon','💥',60,8],['b','','🐶',60,15],['m','Money','💰',50,15]],UMAX=15,GROW=1.5,cost=(u,l)=>Math.round(u[3]*Math.pow(GROW,l)/5)*5;
+const UPS=[['c','Cannon','💥',60,8],['b','','🐶',60,15],['m','Buttons','🔘',50,15]],UMAX=15,GROW=1.5,cost=(u,l)=>Math.round(u[3]*Math.pow(GROW,l)/5)*5;
 const PV=2; // save version: older saves used a different economy and start fresh
 const noUp=()=>[0,1,2,3,4,5].map(()=>({c:0,b:0,m:0}));
 const CLONE_READY=true; // set true once clone.html sits next to this page
@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.37';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.38';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -443,6 +443,13 @@ const ro=new ResizeObserver(()=>{fit();if(!$('over').hidden)cardZoom()});ro.obse
 const EF='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 function mk(key,size,fn){let c=sp[key];if(!c){c=sp[key]=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';fn(x,size)}return c}
 const emo=ch=>mk('e'+ch,80,(x,s)=>{x.font='60px '+EF;x.fillText(ch,s/2,s/2+4)});
+// the money is buttons (lost from the laundry and the couch), drawn in the paper style: flat color, a border in its own darker shade, four holes
+const BTNC=['#ff9f43','#c4611a','#6b2f0a'],btnDraw=(x,s)=>{const c=s/2,r=s*.46,ci=(q,cx=c,cy=c)=>{x.beginPath();x.arc(cx,cy,q,0,7)};x.lineCap='round';
+  ci(r);x.fillStyle=BTNC[1];x.fill();ci(r*.8);x.fillStyle=BTNC[0];x.fill();x.lineWidth=s*.035;x.strokeStyle='#ffc58a';ci(r*.58);x.stroke();
+  x.fillStyle=BTNC[2];for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ci(s*.062,c+a*s*.12,c+b*s*.12);x.fill()}
+  x.strokeStyle='#fff4e0d0';x.lineWidth=s*.05;x.beginPath();x.arc(c,c,r*.68,3.55,4.45);x.stroke()},
+  btnSp=()=>mk('btn',80,x=>btnDraw(x,80)),btnURL=(()=>{let u='';return()=>u||(u=btnSp().toDataURL())})();
+try{document.documentElement.style.setProperty('--btn','url('+btnURL()+')')}catch(e){}
 function ball(x,cx,cy,r,col){x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
   let g=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r);g.addColorStop(0,'#ffffffaa');g.addColorStop(.5,'#ffffff00');g.addColorStop(1,'#00000055');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
 const sh=(x,cx,cy,rx)=>{x.save();x.translate(cx+rx*.12,cy);x.scale(1,.4);const g=x.createRadialGradient(0,0,rx*.2,0,0,rx);g.addColorStop(0,'#00000066');g.addColorStop(1,'#00000000');x.fillStyle=g;x.beginPath();x.arc(0,0,rx,0,7);x.fill();x.restore()};
@@ -955,7 +962,7 @@ function drawHud(S){const m=F(S.m);
     const ready=S.charge>=100,u=hudU||UI(),bw=VW/3;
     const cy=6+14*u,ax=6+14*u,nx=6+31*u,cs=String(S.coins),nw=tsp(m.n,'#fff','').aw*16*u/TS,cx0=nx+nw+10*u,hs=S.home<100&&!demo&&!teamOn?String(Math.max(0,Math.round(S.hd??S.home))):'',hx=cx0+21*u+numW(cs,14*u)+9*u,W=(hs?hx+21*u+numW(hs,14*u):hx-9*u)-6+12*u;
     ctx.fillStyle='#170d29cc';rr(6,6,W,28*u,14*u);ctx.fill();{const az=25*u;ctx.drawImage(avSp(m),ax-az/2,cy-az/2,az,az)}
-    stext(m.n,nx,cy,16*u,'#fff','',1,1);ctx.drawImage(emo('🪙'),cx0,cy-10*u,19*u,19*u);stext(cs,cx0+21*u,cy,14*u,'#ffc83d','',1,1);if(hs){const bo=hbo(S)*u;ctx.drawImage(grpSp(),hx-2*u,cy-12*u+bo,23*u,23*u);stext(hs,hx+21*u,cy+bo*.5,14*u,S.home>35&&!(S.hb>0)?'#fff':'#ff9aa0','',1,1)}
+    stext(m.n,nx,cy,16*u,'#fff','',1,1);ctx.drawImage(btnSp(),cx0,cy-10*u,19*u,19*u);stext(cs,cx0+21*u,cy,14*u,'#ffc83d','',1,1);if(hs){const bo=hbo(S)*u;ctx.drawImage(grpSp(),hx-2*u,cy-12*u+bo,23*u,23*u);stext(hs,hx+21*u,cy+bo*.5,14*u,S.home>35&&!(S.hb>0)?'#fff':'#ff9aa0','',1,1)}
     const menu=!touch&&!demo&&!S.bot&&!S.auto&&!teamOn;if(menu){const t=(kbd?'Esc':G.length>1?'Hold ▲':'▲')+' Menu',mw=tsp(t,'#fff','').aw*10*u/TS+14*u;ctx.globalAlpha=.75;ctx.fillStyle='#170d2999';rr(VW-6-mw,8,mw,20*u,10*u);ctx.fill();stext(t,VW-6-mw/2,8+10*u,10*u,'#fff','',0,1);ctx.globalAlpha=1}
     if(mode==='A'&&!teamOn)secDots(S,u,menu?8+32*u:6+14*u);
     if(touch){const bx=VW-38*u,by=VH-40*u,pz=(ready?46+Math.sin(S.t*8)*5:38)*u;ctx.fillStyle=ready?'#fff':'#170d29cc';ctx.beginPath();ctx.arc(bx,by,27*u,0,7);ctx.fill();
@@ -980,7 +987,7 @@ function hud(){
   const w=Math.round(S.charge)+'%',ready=S.charge>=100&&!demo;if($('meter').style.width!==w)$('meter').style.width=w;if($('champ').disabled===ready){$('champ').disabled=!ready;$('champ').classList.toggle('ready',ready)}
   set('champTxt',ready?`Release ${hn(S)}!`+(kbd?' (Space)':''):`Charging ${hn(S)}`);
 }
-const coin=n=>`<span class="coin"><i>🪙</i>${n}</span>`;
+const coin=n=>`<span class="coin"><i class="bt"></i>${n}</span>`;
 const av=m=>`<span class="av" style="${patCss(m.p,m.c)}">${m.e}</span>`;
 function chips(){$('fam').innerHTML=fam.members.map((m,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===me}">${av(m)}${esc(m.n)}</button>`).join('')}
 function sit(i,m){const j=seat.indexOf(m),old=seat[i];if(j>=0&&j!==i)seat[j]=old;seat[i]=m;me=seat[0];for(const S of G)if(!S.bot)S.m=seat[S.i];try{localStorage.setItem('hh-seats',JSON.stringify(seat))}catch(e){}chips()}
@@ -1058,13 +1065,13 @@ let shopT=0,shopI=0;
 function shopClock(n){clearInterval(shopI);shopT=n;if(touch||!tv)return;const show=()=>{const e=$('shopT');if(e)e.textContent=' · next level in '+shopT};show();
   shopI=setInterval(()=>{if(cur!=='shop')return clearInterval(shopI);if(--shopT<=0){clearInterval(shopI);for(const S of G)if(!S.auto&&!lastBought[S.i].length)spend(S);keepProg();$('goBtn').click()}else show()},1000)}
 const tilesH=(S,s)=>`<div class="tiles">${UPS.map((u,j)=>{const L=S.up[u[0]],mx=L>=UMAX,c=cost(u,L),no=!mx&&c>S.coins;
-      return `<button class="tile t${u[0]}${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="ttab"><b>${esc(u[1]||hn(S))}</b><em>${L}</em></span><span class="tart">${u[0]==='b'?`<img src="${hUrl(HL(S).k)}" alt="">`:`<span class="tic">${u[2]}</span>`}<strong>${u[0]==='m'?'×'+(1+L*.15).toFixed(2).replace(/0$/,''):L?'+'+L*u[4]+'%':''}</strong></span><span class="pips">${[0,1,2,3,4].map(q=>`<i${q<L%5||mx?' class="on"':''}></i>`).join('')}</span>${mx?'<span class="tbuy no">MAX</span>':no?`<span class="tbuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="tbuy"><i>🪙</i>${fmt(c)}</span>`}</button>`}).join('')}</div>`;
+      return `<button class="tile t${u[0]}${s===j?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="ttab"><b>${esc(u[1]||hn(S))}</b><em>${L}</em></span><span class="tart">${u[0]==='b'?`<img src="${hUrl(HL(S).k)}" alt="">`:`<span class="tic">${u[0]==='m'?'<i class="bt"></i>':u[2]}</span>`}<strong>${u[0]==='m'?'×'+(1+L*.15).toFixed(2).replace(/0$/,''):L?'+'+L*u[4]+'%':''}</strong></span><span class="pips">${[0,1,2,3,4].map(q=>`<i${q<L%5||mx?' class="on"':''}></i>`).join('')}</span>${mx?'<span class="tbuy no">MAX</span>':no?`<span class="tbuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="tbuy"><i class="bt"></i>${fmt(c)}</span>`}</button>`}).join('')}</div>`;
 // With 4-6 players on the TV each player sees one big tile at a time: the next upgrade, its price, and three little
 // buttons to flip between Cannon, Buddy and Money, kept large for the couch.
 const ONE=()=>tv&&!touch&&G.length>=4;
 const oneH=(S,s)=>{const j=s<3?(S.oj=s):S.oj!=null?S.oj:firstBuy(S)%3,u=UPS[j],L=S.up[u[0]],mx=L>=UMAX,c=cost(u,L),no=!mx&&c>S.coins;
-  return `<button class="otile t${u[0]}${s<3?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="oic">${u[0]==='b'?`<img src="${hUrl(HL(S).k)}" alt="">`:u[2]}</span><b>${esc(u[1]||hn(S))}</b><em>${mx?'Level '+L:'Level '+L+' → '+(L+1)}</em>`+
-    `${mx?'<span class="obuy no">MAX</span>':no?`<span class="obuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="obuy"><i>🪙</i>${fmt(c)}</span>`}</button>`+
+  return `<button class="otile t${u[0]}${s<3?' sel':''}" data-j="${j}"${mx||no?' data-no':''}><span class="oic">${u[0]==='b'?`<img src="${hUrl(HL(S).k)}" alt="">`:u[0]==='m'?'<i class="bt"></i>':u[2]}</span><b>${esc(u[1]||hn(S))}</b><em>${mx?'Level '+L:'Level '+L+' → '+(L+1)}</em>`+
+    `${mx?'<span class="obuy no">MAX</span>':no?`<span class="obuy no"><s style="width:${S.coins/c*100}%"></s><u>${fmt(S.coins)} / ${fmt(c)}</u></span>`:`<span class="obuy"><i class="bt"></i>${fmt(c)}</span>`}</button>`+
     `<div class="odots"><span>◀</span>${UPS.map((q,k)=>{const l=S.up[q[0]],ok=l<UMAX&&cost(q,l)<=S.coins;return `<button class="odot${k===j?' on':''}${ok?' can':''}" data-j="${k}">${q[0]==='b'?`<img src="${hUrl(HL(S).k)}" alt="">`:q[2]}</button>`}).join('')}<span>▶</span></div>`};
 function shopCard(){const a=endArgs,multi=G.length>1&&!touch,one=ONE();
   card(`<div class="res"><span>${a[0]}</span><div><h2>${esc(a[1])}</h2><small>${esc(a[2])}</small></div></div><div class="shop ${one?'one o'+(G.length>4?3:2):'n'+Math.min(4,G.length)+(G.length>4?' nx':'')}">${G.map(S=>{const m=F(S.m),s=shop.sel[S.i],rd=shop.rdy[S.i];
@@ -1120,7 +1127,7 @@ function pauseCard(i,again){if(demo||over&&cur!=='shop'&&!again||cur==='gear'||c
 // Yes: back to level 1 with coins and upgrades reset, every phone is released (event 'new-game'; phones show "tap to rejoin"
 // and must join again), and the start card opens to pick players and mode.
 function newAsk(i){if(demo)return false;pwho=clamp(i||0,0,G.length-1);const S=G[pwho],m=S?F(S.m):null;for(const T of G)T.fire=false;
-  cq={h:'New game?',html:`${m&&G.length>1?`<div class="ngw">${av(m)}<b>${esc(m.n)}</b> wants to start over</div>`:''}<div class="ngl"><div>📱 Every phone disconnects. Tap to rejoin.</div><div>1️⃣ Back to level 1</div><div>🪙 Coins and upgrades reset</div><div>👥 Pick players and mode again</div></div>`,y:'Yes, new game',a:'wipe'};
+  cq={h:'New game?',html:`${m&&G.length>1?`<div class="ngw">${av(m)}<b>${esc(m.n)}</b> wants to start over</div>`:''}<div class="ngl"><div>📱 Every phone disconnects. Tap to rejoin.</div><div>1️⃣ Back to level 1</div><div><i class="bt"></i> Buttons and upgrades reset</div><div>👥 Pick players and mode again</div></div>`,y:'Yes, new game',a:'wipe'};
   emit('new-game-ask',S,{});confirmCard();return true}
 function newGame(){const by=G[pwho];wipe();viaPhone.fill(false);phoneT.fill(0);emit('new-game',by,{});full=true;mrow=0;attract()}
 window.hhNewGame=pl=>newAsk((+pl||1)-1);
@@ -1128,7 +1135,7 @@ let cq={},pn=1;
 function confirmCard(again){if(!again)csel=0;card(`<h2>${cq.h}</h2>${cq.html||`<p>${cq.p}</p>`}<button class="go${csel?'':' sel'}" id="goBtn">Keep playing</button><div class="alts"><button class="alt warn${csel?' sel':''}" data-a="${cq.a}">${cq.y}</button></div>`,'confirm',()=>alt('keep'))}
 // changing how many people play ends the round in progress, so it always asks first
 function askPlayers(n){n=clamp(Math.round(+n)||0,1,touch?4:team?NP:4);if(!(tv||touch)||n===G.length)return false;pn=n;if(demo){setPlayers();attract();return true}
-  cq={h:pn+(pn>1?' players?':' player?'),p:'This game ends and level '+level+' starts over. Coins and upgrades stay.',y:'Yes, '+pn+(pn>1?' players':' player'),a:'np'};for(const S of G)S.fire=false;confirmCard();return true}
+  cq={h:pn+(pn>1?' players?':' player?'),p:'This game ends and level '+level+' starts over. Buttons and upgrades stay.',y:'Yes, '+pn+(pn>1?' players':' player'),a:'np'};for(const S of G)S.fire=false;confirmCard();return true}
 function setPlayers(){players=pn;if(touch){tset.n=pn;keepTouch();setTv(pn>1)}else{prog.players=pn;keepProg()}}
 // leaving the menu goes back to where it was opened: the game, or the upgrade shop with its clock
 function back(){if(over&&endArgs){if(mapGo)return mapGo();shopCard();shopClock(Math.max(shopT,5))}else hide()}
