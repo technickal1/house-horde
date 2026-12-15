@@ -126,6 +126,8 @@ body{--pp:#fff4e0;--pp2:#f3e6cc;--ik:#1b1230;--ikm:#5a4a72;--pk:#ffc83d;--choice
 .money{color:#7a4f00}.money small{color:#0b6b59}.t{background:var(--pp);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik);color:var(--ik)}.t small{color:var(--ikm)}.t em{border:2px solid var(--ik)}.t:disabled{opacity:1;background:var(--pp2);box-shadow:none;color:var(--ikm)}
 #code b{background:var(--pp);color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}#code b.at{background:var(--pk);transform:translateY(-3px);box-shadow:0 7px 0 var(--ik)}#find p.bad{color:#8c0f1e}
 #opts .chips u{background:var(--pp);color:var(--ik);border:2px solid var(--ik)}
+/* Focus and Buddy share the side on a short landscape phone: smaller pictures so both labels fit */
+@media(orientation:landscape) and (max-height:520px){#side:has(#focus:not([hidden])) b{font-size:calc(46*var(--u))}#side:has(#focus:not([hidden])) button{gap:2px}}
 </style></head><body>
 <div class="top"><button id="who"><i class="face"></i><span></span></button><button id="menu" aria-label="Menu">☰<b>Menu</b></button></div>
 <main id="play"><div id="pad"><p>Drag to steer</p><div id="rail"></div><div id="car"></div></div><div id="side"><button id="focus" hidden><i></i><b>🎯</b><span>Focus</span></button><button id="buddy"><i></i><b>🐶</b><span>Buddy</span></button></div></main>
@@ -146,7 +148,7 @@ let ws=null,st=null,lane=+store('lane')||0,heard=0,retry=0,x=0,n=0,sent={},asked
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),hex=c=>/^#[0-9a-f]{3,8}$/i.test(c)?c:'#777';
 const send=t=>{if(ws&&ws.readyState===1){ws.send(t);return true}};
 // The TV says which page it has. Another one is loaded once, and the player stays as they were.
-const ver='3d70e966';try{asked=sessionStorage.getItem('hh-kept')==='1';sessionStorage.removeItem('hh-kept')}catch(e){}
+const ver='8230e65a';try{asked=sessionStorage.getItem('hh-kept')==='1';sessionStorage.removeItem('hh-kept')}catch(e){}
 function newer(v){try{if(sessionStorage.getItem('hh-up')===v)return;sessionStorage.setItem('hh-up',v);if(lane)sessionStorage.setItem('hh-kept','1')}catch(e){return}location.reload()}
 // Every screen fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls.
 function fit(el){if(el.hidden)return;el.style.removeProperty('--u');const b=parseFloat(getComputedStyle(document.body).fontSize)/20;for(let u=b;u>b*.4&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1||[...el.querySelectorAll('.dd,.pre>b')].some(d=>d.scrollWidth>d.clientWidth+1));)el.style.setProperty('--u',(u*=.96)+'px')}
