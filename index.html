@@ -267,7 +267,7 @@ try{const o=JSON.parse(localStorage.getItem('hh-progress'));if(o&&typeof o==='ob
 const DIFF=[{n:'Easy',en:.9,fire:1.1,hp:.8},{n:'Normal',en:1.35,fire:1,hp:1},{n:'Hard',en:1.9,fire:.85,hp:1.25}];
 const DK=['easy','normal','hard'];let diff=1;try{const d=DK.indexOf(localStorage.getItem('hh-difficulty'));if(d>=0)diff=d}catch(e){} // shared with the Clone page
 try{const n=+localStorage.getItem('hh-players');if([1,2,3,4,5,6].includes(n))prog.players=n}catch(e){}
-const keepProg=()=>{prog.v=PV;try{localStorage.setItem('hh-progress',JSON.stringify(prog));localStorage.setItem('hh-players',prog.players)}catch(e){}};
+const keepProg=()=>{if(BENCH)return;prog.v=PV;try{localStorage.setItem('hh-progress',JSON.stringify(prog));localStorage.setItem('hh-players',prog.players)}catch(e){}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const MODES={A:{n:'Advance',d:'Clear each pile, then push on to the boss.'},B:{n:'Runner',d:'Hold your ground as the horde rolls in.'}};
@@ -328,8 +328,10 @@ let G=[],me=seat[0],tv=false,players=touch?tset.n:prog.players,demo=true,over=fa
 let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
+// #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
+const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.46';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.47';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -424,7 +426,8 @@ function setup(seed){fin=null;bossLatch=false;bossTrack();for(const k in sp)if(/
 function caps(){const n=G.length,cap=teamOn?Math.round(260/n):n>2?80:n===2?130:200;for(const S of G){S.cap=cap;S.pw=CAP/cap}}
 function catchUp(){const tot=S=>S.up.c+S.up.b+S.up.m,top=Math.max(0,...G.filter(S=>!weak(S)).map(tot));for(const S of G)S.cu=Math.min(.24,.04*Math.max(0,top-tot(S)))}
 let rs=1,rsMax=1; // render scale: drops when the frame rate does, and comes back when there is room
-const DPR=()=>Math.min(2,devicePixelRatio||1)*rs;
+// with Paper the render scale shrinks the 3D layer (the costly part) and the 2D layer of text and numbers stays sharp
+const DPR=()=>Math.min(2,devicePixelRatio||1)*(P3D?1:rs),DPR3=()=>Math.min(2,devicePixelRatio||1)*(tv?.75:1)*rs*(BX.s3||1);
 const sp={};
 function fit(){
   const r=field.getBoundingClientRect();if(r.width<10||r.height<10)return;
@@ -1000,8 +1003,11 @@ function drawHud(S){const m=F(S.m);
 }
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:tv?Math.min(d,1.5):d,wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),bl:S=>{const c=U(S).c;return c>=10?3:c>=6?2:c>=3?1:0},mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
+  const p0=performance.now();
+  if(P3D)try{hhPaper.frame({bx:BX,G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:DPR3(),wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),bl:S=>{const c=U(S).c;return c>=10?3:c>=6?2:c>=3?1:0},mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
+  {const q=performance.now()-p0;pms=pms*.9+q*.1;pSum+=q}
   if(P3D)ctx.clearRect(0,0,FW,FH);else{ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH)}
+  if(BX.n2)return;
   G.forEach((S,i)=>{const v=views[i];if(!v)return;ctx.save();ctx.beginPath();ctx.rect(v.x,v.y,VW,VH);ctx.clip();ctx.translate(v.x,v.y);if(v.rot){ctx.translate(VW,VH);ctx.rotate(Math.PI)}drawLane(S);ctx.restore()});
 }
 
@@ -1020,10 +1026,11 @@ function sit(i,m){const j=seat.indexOf(m),old=seat[i];if(j>=0&&j!==i)seat[j]=old
 $('fam').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)sit(0,+b.dataset.i)});
 const paused=()=>!demo&&!$('over').hidden;
 let hudT=0;
+let pSum=0;const pmsSum=()=>pSum;let tms=0,pms=0,bF=0,bD=0,bT=0,bDr=0;
 let fAcc=0,fN=0,good=0,raised=0,slow=false,odd=0,dms=0,lowN=0,lock=0,lockLen=20000,tried=-1e9; // slow: draw every other frame while the game logic keeps full speed
 // Shrink the picture first (1, .88, .76, .64). Half-rate drawing is the last resort, and it is dropped again as soon as drawing is quick enough.
-function pace(raw,t){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;const fps=fN/fAcc;fAcc=fN=0;if(fpsS.length<300)fpsS.push(fps);hhTelemetry.fps=Math.round(fps);hhTelemetry.scale=rs;hhTelemetry.half=slow;hhTelemetry.draw=+dms.toFixed(1);
-  if(slow){if(dms<9&&t>lock){slow=false;tried=t;lowN=0}return}
+function pace(raw,t){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;const fps=fN/fAcc;fAcc=fN=0;if(fpsS.length<300)fpsS.push(fps);hhTelemetry.fps=Math.round(fps);hhTelemetry.scale=rs;hhTelemetry.half=slow;hhTelemetry.draw=+dms.toFixed(1);hhTelemetry.ms={tick:+tms.toFixed(1),p3d:+pms.toFixed(1),d2:+(dms-pms).toFixed(1)};if(BENCH)return;
+  if(slow){if(t>lock&&(dms<9||P3D)){slow=false;tried=t;lowN=0}return}
   if(fps>=34)lowN=0;
   if(fps<(rs>.8?45:40)&&rs>.65){rs-=.12;if(t-raised<8000)rsMax=rs;good=0;fit()}
   else if(fps<34&&rs<=.65){if(++lowN>=2){slow=true;lowN=0;if(t-tried<20000)lockLen*=2;lock=t+lockLen}}
@@ -1031,7 +1038,7 @@ function pace(raw,t){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;c
 // The next frame is always scheduled first, and each part is guarded, so one bad frame can never stop the game.
 let dRe=0,errN=0;const oops=e=>{if(errN++<5)console.error(e);window.hhTelemetry&&(hhTelemetry.err=(hhTelemetry.err|0)+1)};
 for(const k of['ellipse','arc']){const P=CanvasRenderingContext2D.prototype,f=P[k];P[k]=function(...a){if(!(a[2]>0))a[2]=0;if(k==='ellipse'&&!(a[3]>0))a[3]=0;return f.apply(this,a)}}
-function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;if(!paused()){try{tick(dt);pace(raw,t)}catch(e){oops(e)}}try{audioTick(Math.min(.1,raw))}catch(e){oops(e)}if(!slow||(odd^=1)){const t0=performance.now();try{draw()}catch(e){oops(e)}dms=dms*.9+(performance.now()-t0)*.1}if((hudT+=dt)>.12){hudT=0;try{hud()}catch(e){oops(e)}}}
+function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0,dt=Math.min(.033,raw);last=t;bF++;if(!paused()){const t1=performance.now();try{tick(dt);pace(raw,t)}catch(e){oops(e)}tms=tms*.9+(performance.now()-t1)*.1;bT+=performance.now()-t1}try{audioTick(Math.min(.1,raw))}catch(e){oops(e)}if(!slow||(odd^=1)){const t0=performance.now();try{draw()}catch(e){oops(e)}const dd=performance.now()-t0;dms=dms*.9+dd*.1;bD++;bDr+=dd}if((hudT+=dt)>.12){hudT=0;try{hud()}catch(e){oops(e)}}}
 const goFocus=()=>{const g=$('over').querySelector('.go');if(g)g.focus({preventScroll:true})};
 // TV cards are laid out for a 540-line screen and scaled up to the real one; a card that would not fit is scaled back until it does
 // every card fits its screen without scrolling: TV cards are scaled up for the couch, and any card that would not fit
@@ -1119,7 +1126,7 @@ let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 const SND=()=>vol.m&&vol.s?'Music + effects':vol.s?'Effects only':vol.m?'Music only':'Off',srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
 function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:clone?'Clone':MODES[mode].n}];if(clone)return r.concat(srow());if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),grow(),{k:'money',l:'Money',v:MONN()},srow())}
 // Graphics: Classic or Showcase (showcase.js, a 3D room rendered with three.js); switching starts the page again
-let P3D=false;const GFXS=['paper','classic','showcase'],GFX=(()=>{try{const g=localStorage.getItem('hh-gfx');return GFXS.includes(g)?g:'paper'}catch(e){return'paper'}})(),
+const GFXS=['paper','classic','showcase'],GFX=(()=>{try{const g=localStorage.getItem('hh-gfx');return GFXS.includes(g)?g:'paper'}catch(e){return'paper'}})(),
   // Paper (paper.js): the hallway and the enemies are drawn in WebGL on a canvas behind this one; the rest stays 2D on top
   grow=()=>({k:'gfx',l:'Graphics',v:GFX==='paper'?(P3D?'Paper':'Paper (not here)'):GFX==='showcase'?(window.hhShow?'Showcase':'Showcase (not here)'):'Classic'});
 P3D=GFX==='paper'&&!!(window.hhPaper&&hhPaper.ok);hhTelemetry.gfx=P3D?'paper':GFX==='showcase'&&window.hhShow?'showcase':'classic';
@@ -1288,6 +1295,19 @@ function setTv(v){tv=v;$('app').classList.toggle('tv',tv);document.body.classLis
   mrow=0;attract();requestAnimationFrame(fit)}
 $('mTv').onclick=()=>setTv(true);$('mPhone').onclick=()=>setTv(false);
 chips();setTv(location.hash==='#tv'||touch&&players>1);wake();requestAnimationFrame(loop);
+// The bench: Teamwork Runner, six bot players, level 8, Cannon 6, then each switch for 13 seconds (3 to settle, 10 measured):
+// the 3D layer at 1x and .75x instead of 1.5x, no 3D balls, gates, shadows or enemies, no 2D layer on top, and Classic.
+// Prints one HHBENCH line per run and HHBENCH-DONE at the end, and shows the table on screen.
+if(BENCH)setTimeout(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),out=[],had=P3D,c3=document.getElementById('cv3');
+  setTv(true);team=true;players=6;mode='B';
+  const runs=[['paper',{}],['3D at 1x',{s3:.67}],['3D at .75x',{s3:.5}],['no 3D balls',{nb:1}],['no 3D gates',{ng:1}],['no shadows',{nbl:1}],['no 3D enemies',{ne:1}],['no 2D layer',{n2:1}],['classic',{cl:1}]];
+  for(const[name,bx]of runs){if(bx.cl&&!had)continue;BX=bx;P3D=had&&!bx.cl;if(c3)c3.style.display=P3D?'':'none';rs=1;start(8);fit();
+    for(const S of G){S.auto=true;S.up={c:6,b:6,m:6}}await W(3000);bF=bD=0;bT=bDr=0;const p1=pmsSum();const t0=performance.now();await W(10000);const s=(performance.now()-t0)/1000;
+    const r={run:name,fps:+(bF/s).toFixed(1),drawn:+(bD/s).toFixed(1),tick:+(bT/Math.max(1,bF)).toFixed(1),draw:+(bDr/Math.max(1,bD)).toFixed(1),p3d:+((pmsSum()-p1)/Math.max(1,bD)).toFixed(1),units:G.reduce((a,S)=>a+S.units.length,0),en:G.reduce((a,S)=>a+S.en.length,0),size:cv.width+'x'+cv.height};
+    out.push(r);console.log('HHBENCH '+JSON.stringify(r))}
+  BX={};P3D=had;if(c3)c3.style.display='';rs=1;demo=true;console.log('HHBENCH-DONE '+JSON.stringify(out));
+  const b=document.createElement('pre');b.style.cssText='position:fixed;inset:5% 5% auto 5%;z-index:99;background:#170d29ee;color:#fff;font:14px/1.4 monospace;padding:12px;border-radius:12px';
+  b.textContent='HHBENCH-DONE (v'+VER+')\nrun              fps  drawn  tick  draw  3D cpu  units  enemies\n'+out.map(r=>r.run.padEnd(16)+String(r.fps).padStart(5)+String(r.drawn).padStart(7)+String(r.tick).padStart(6)+String(r.draw).padStart(6)+String(r.p3d).padStart(8)+String(r.units).padStart(7)+String(r.en).padStart(9)).join('\n');document.body.appendChild(b)},1500);
 
 }
 </script>
