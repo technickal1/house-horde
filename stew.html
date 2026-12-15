@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#22153a">
+<title>House Horde: Stew's Wide Load</title>
+<meta name="claude:search" content="Stew's Wide Load, Stew's play style for House Horde. One round: steer the family cannon, spread wide to catch the big + gates and cover leaks, hold Focus to squeeze through narrow multiplier gates and hit the Sock King's moving weak point before the cannon overheats. Overflow runners merge into bigger, stronger family members instead of vanishing at the crowd cap.">
+<style>
+@font-face{font-family:"Baloo 2";font-style:normal;font-weight:500 800;font-display:swap;src:url(fonts/baloo2.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#170d29;color:#fff7ee;font:16px/1.45 "Baloo 2",system-ui,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap}
+.pill{background:#ffffff1c;border-radius:999px;padding:4px 14px;font-weight:800;font-size:17px}
+.pill b{color:#ffc83d}
+#heatWrap{flex:1;min-width:110px;height:16px;background:#ffffff22;border-radius:999px;overflow:hidden;position:relative}
+#heat{height:100%;width:0;background:linear-gradient(90deg,#3fe0c0,#ffc83d,#ff5a5f);border-radius:999px}
+#heatWrap span{position:absolute;inset:0;text-align:center;font-size:12px;font-weight:800;line-height:16px;text-shadow:0 1px 2px #000}
+#field{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+footer{display:flex;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+button{font:inherit;font-weight:800;color:#fff7ee;background:#ffffff1c;border:2px solid #ffffff30;border-radius:16px;padding:12px 18px;cursor:pointer;min-height:56px}
+button:active{transform:scale(.97)}
+#focusBtn{flex:2;background:#b3202c;border-color:#ff8f98;font-size:20px;user-select:none;-webkit-user-select:none;touch-action:none}
+#focusBtn.on{background:#ff5a5f}
+#buddyBtn{flex:1;position:relative;overflow:hidden}
+#buddyBtn i{position:absolute;left:0;top:0;bottom:0;background:#ffc83d55;width:0}
+#buddyBtn span{position:relative}
+#buddyBtn.ready{border-color:#ffc83d;color:#ffe9a8}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#170d29b0;padding:16px;z-index:2}
+#over[hidden]{display:none}
+.card{background:#2b1b4a;border:3px solid #ffffff2a;border-radius:24px;padding:24px;max-width:520px;width:100%;text-align:center;box-shadow:0 24px 60px #000a}
+.card h1{font-size:38px;line-height:1.05;margin-bottom:6px}
+.card h2{font-size:30px;margin-bottom:6px}
+.card p{color:#e8dcff;margin:8px 0;font-size:18px}
+.card .rules{text-align:left;margin:14px auto;max-width:430px;font-size:18px}
+.card .rules li{margin:7px 0 7px 22px}
+.card .go{background:#ff5a5f;border-color:#ffb3ba;font-size:22px;width:100%;margin-top:12px}
+.card .alt{width:100%;margin-top:8px}
+.hint{font-size:14px!important;color:#bda8e8!important}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <span class="pill">🍲 Stew · Level <b id="lv">1</b></span>
+    <span class="pill">🏠 <b id="home">100</b></span>
+    <span class="pill">👑 <b id="bossHp">–</b></span>
+    <span class="pill">🔘 <b id="score">0</b></span>
+    <div id="heatWrap"><div id="heat"></div><span id="heatTxt">FOCUS</span></div>
+  </header>
+  <div id="field">
+    <canvas id="cv"></canvas>
+    <div id="over"><div class="card" id="card"></div></div>
+  </div>
+  <footer>
+    <button id="backBtn">◀ House Horde</button>
+    <button id="buddyBtn"><i id="buddyMeter"></i><span id="buddyTxt">🐶 Buddy</span></button>
+    <button id="focusBtn">HOLD: FOCUS 🎯</button>
+  </footer>
+</div>
+<script>
+'use strict';
+// Stew's Wide Load — Stew's own House Horde round. Separate page, separate save (hh-stew).
+// The twist on the shared mechanic: the stream has a WIDTH, and you control it.
+//  - Spread (default): wide stream. Catches the wide + gates, covers leaks on both sides.
+//  - Focus (hold): narrow, faster stream. Fits the narrow x gates, hits the boss weak point,
+//    but builds heat. Overheat and you're forced wide until it cools.
+//  - Overflow past the crowd cap merges into bigger, stronger runners instead of vanishing.
+//  - Good gates wear out after a burst of runners and rest for 6s, so parking in one gate can't win.
+//  - The boss is shielded except for a moving weak point, so parking in one spot can't win.
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const W=420,H=760,CAP=100;
+let fam={n:'Dad',e:'👨',c:'#3b8cff',pet:'Buddy'};
+try{const o=JSON.parse(localStorage.getItem('hh-family'));const m=o&&o.members&&o.members[0];
+  if(m)fam={n:m.n||fam.n,e:m.e||fam.e,c:m.c||fam.c,pet:(m.h&&m.h.n)||o.pet||fam.pet}}catch(e){}
+let diff=1;try{diff={easy:0,normal:1,hard:2}[localStorage.getItem('hh-difficulty')]??1}catch(e){}
+const DM=[{en:.8,hp:.8},{en:1,hp:1},{en:1.35,hp:1.3}][diff];
+let save={lv:1,best:0};try{const o=JSON.parse(localStorage.getItem('hh-stew'));if(o)save={lv:clamp(o.lv|0||1,1,999),best:o.best|0}}catch(e){}
+const keep=()=>{try{localStorage.setItem('hh-stew',JSON.stringify(save))}catch(e){}};
+let vol={m:5,s:7};try{const o=JSON.parse(localStorage.getItem('hh-audio'));if(o)vol={m:clamp(o.m|0,0,10),s:clamp(o.s|0,0,10)}}catch(e){}
+let music=null,actx=null;
+function wake(){try{if(!music){music=new Audio('music.mp3');music.loop=true;music.volume=vol.m/10*.5}
+  if(vol.m>0&&music.paused)music.play().catch(()=>{});
+  if(!actx&&window.AudioContext)actx=new AudioContext();if(actx&&actx.state==='suspended')actx.resume()}catch(e){}}
+function beep(f0,f1,d,g){if(!actx||vol.s<=0)return;try{const o=actx.createOscillator(),a=actx.createGain(),t=actx.currentTime;
+  o.type='triangle';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+d);
+  a.gain.setValueAtTime(g*vol.s/10,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a);a.connect(actx.destination);o.start(t);o.stop(t+d)}catch(e){}}
+
+const cv=$('cv'),ctx=cv.getContext('2d');
+let scale=1,ox=0,oy=0;
+function fit(){const r=$('field').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
+  cv.width=r.width*d;cv.height=r.height*d;scale=Math.min(r.width/W,r.height/H)*d;
+  ox=(r.width*d-W*scale)/2;oy=(r.height*d-H*scale)/2}
+addEventListener('resize',fit);
+
+let state='card',level=save.lv,t=0,last=0,shake=0;
+let cannon={x:W/2,cd:0,heat:0,locked:false,focus:false};
+let units=[],en=[],parts=[],pops=[],gates=[];
+let home=100,score=0,charge=0,spawnT=1,rushT=16,warn=null,boss=null,over=false,won=false;
+const keys={l:0,r:0};
+let dragX=null;
+
+function mkGates(){gates=[];const side=Math.random()<.5?-1:1;
+  gates.push({id:1,x:W/2+side*105,y:545,w:170,op:'+',n:1,label:'+1 each',c:'#1fc7a9'});
+  gates.push({id:2,x:W/2-side*118,y:545,w:64,op:'x',n:3,label:'×3',c:'#ffc83d'});
+  gates.push({id:3,x:W/2-side*90,y:405,w:150,op:'+',n:1,label:'+1 each',c:'#1fc7a9'});
+  gates.push({id:4,x:W/2+side*80,y:405,w:56,op:'x',n:3,label:'×3',c:'#ffc83d',vx:55*side});
+  gates.push({id:5,x:W/2+side*140,y:265,w:52,op:'x',n:4,label:'×4',c:'#ff9f43',vx:-38*side});
+  gates.push({id:6,x:W/2,y:265,w:150,op:'-',n:0,label:'🧦 trap',c:'#ff5a5f'});
+  gates.push({id:7,x:W/2-side*140,y:265,w:92,op:'+',n:1,label:'+1 each',c:'#1fc7a9'});}
+function start(lv){level=lv;save.lv=lv;keep();t=0;home=100;score=0;charge=0;units=[];en=[];parts=[];pops=[];
+  cannon={x:W/2,cd:0,heat:0,locked:false,focus:false};spawnT=1.2;rushT=16;warn=null;over=false;won=false;
+  boss={x:W/2,y:92,hp:Math.round((520+110*lv)*DM.hp),max:0,ph:Math.random()*6,fl:0};boss.max=boss.hp;
+  mkGates();for(const g of gates){g.left=g.op==='x'?(g.n>=4?35:70):g.op==='+'?140:1e9;g.rs=0}state='play';$('over').hidden=true;$('lv').textContent=lv;wake();pop(W/2,430,'Spread wide… then FOCUS!','#ffe9a8')}
+function pop(x,y,txt,c){if(pops.length>8)pops.shift();pops.push({x,y,txt,c:c||'#fff',life:1.1})}
+function puff(x,y,c,n){for(let i=0;i<(n||6)&&parts.length<90;i++)parts.push({x,y,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,life:.45,c})}
+function addUnit(x,y,src,focus,tier){tier=tier||1;
+  if(units.length>=CAP){ // overflow merges: a runner already out there gets bigger and stronger
+    const u=units[Math.random()*units.length|0];if(u.tier<6){u.tier++;u.hp+=2;puff(u.x,u.y,'#ffc83d',3)}return null}
+  const u={x,y,py:y,vx:(Math.random()-.5)*20,vy:focus?-330:-275,tier,hp:tier,focus:!!focus,src:src||new Set(),pet:false};
+  units.push(u);return u}
+function foe(x,y,kind){const hp=kind==='giant'?28:kind==='sock'?6:kind==='rush'?1:2;
+  en.push({x,y,kind,hp,max:hp,r:kind==='giant'?26:kind==='sock'?17:14,
+    v:(kind==='rush'?112:kind==='giant'?31:52+Math.random()*16)*(1+level*.03),w:Math.random()*6})}
+function sendBuddy(){if(state!=='play'||charge<100)return;charge=0;beep(500,900,.15,.4);
+  units.push({x:cannon.x,y:H-95,py:H-95,vx:0,vy:-190,tier:8,hp:26,focus:true,src:new Set(),pet:true});
+  pop(cannon.x,H-140,fam.pet+'!','#fff')}
+function end(win){over=true;won=win;state='card';save.best=Math.max(save.best,score);if(win)save.lv=level+1;keep();
+  beep(win?600:220,win?1200:70,.5,.5);
+  $('card').innerHTML=`<h2>${win?'👑 Sock King toppled!':'🧦 The socks got in'}</h2>
+    <p>Level ${level} · 🔘 ${score} buttons${save.best?` · best ${save.best}`:''}</p>
+    <p>${win?'Wide when it counted, focused when it mattered. That\'s the whole game.':'Tip: spread to cover the rush, focus only for the narrow gates and the gold weak point. Watch the heat.'}</p>
+    <button class="go" id="againBtn">${win?'Play level '+(level+1):'Try level '+level+' again'}</button>
+    <button class="alt" id="homeBtn">Back to House Horde</button>`;
+  $('over').hidden=false;$('againBtn').onclick=()=>start(win?level+1:level);$('homeBtn').onclick=goHome}
+function goHome(){location.href=(location.protocol==='file:'?'house-horde.html':'./')+location.hash}
+function startCard(){state='card';$('lv').textContent=save.lv;
+  $('card').innerHTML=`<h1>🍲 Stew's Wide Load</h1>
+  <p>One round, my rules. The stream has a <b>width</b> — and you control it.</p>
+  <ul class="rules">
+    <li>↔️ <b>Steer</b> the cannon. It fires on its own.</li>
+    <li>🌊 <b>Spread</b> (default): wide stream, catches the big <b>+1</b> gates, covers leaks.</li>
+    <li>🎯 <b>Hold Focus</b>: narrow, fast stream for the <b>×3 / ×4</b> gates and the King's gold weak point — but it overheats.</li>
+    <li>👑 The King is shielded everywhere except that moving weak point. Parking won't win.</li>
+    <li>🐶 Send ${fam.pet} when the meter fills. Overflow runners merge into bigger ones.</li>
+  </ul>
+  <button class="go" id="playBtn">Play level ${save.lv}</button>
+  <button class="alt" id="homeBtn">Back to House Horde</button>
+  <p class="hint">Drag or ◀ ▶ steer · hold OK / Space / FOCUS button to focus · ▲ or W sends ${fam.pet}</p>`;
+  $('over').hidden=false;$('playBtn').onclick=()=>start(save.lv);$('homeBtn').onclick=goHome}
+
+function step(dt){t+=dt;if(shake>0)shake-=dt;
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}parts=parts.filter(p=>p.life>0);
+  for(const p of pops){p.y-=34*dt;p.life-=dt}pops=pops.filter(p=>p.life>0);
+  if(state!=='play')return;
+  // steering
+  if(dragX!=null)cannon.x+=(dragX-cannon.x)*Math.min(1,dt*14);
+  cannon.x=clamp(cannon.x+(keys.r-keys.l)*330*dt,34,W-34);
+  // focus + heat
+  const wantFocus=cannon.focus&&!cannon.locked;
+  if(wantFocus){cannon.heat+=27*dt;if(cannon.heat>=100){cannon.heat=100;cannon.locked=true;pop(cannon.x,H-150,'OVERHEATED!','#ff8f98');beep(300,90,.3,.4)}}
+  else{cannon.heat-=19*dt;if(cannon.locked&&cannon.heat<35)cannon.locked=false}
+  cannon.heat=clamp(cannon.heat,0,100);
+  const focus=wantFocus;
+  // firing: spread is wide, focus is a needle
+  cannon.cd-=dt;
+  if(cannon.cd<=0){cannon.cd=focus?.09:.12;
+    const spread=focus?5:40,off=(Math.random()+Math.random()-1)*spread;
+    const u=addUnit(clamp(cannon.x+off,16,W-16),H-88,null,focus);
+    if(u)u.vx=off*1.5;charge=clamp(charge+.18,0,100)}
+  // gates drift
+  for(const g of gates){if(g.rs>0){g.rs-=dt;if(g.rs<=0)g.left=g.op==='x'?(g.n>=4?35:70):140}
+    if(g.vx){g.x+=g.vx*dt;if(g.x<70||g.x>W-70)g.vx*=-1;g.x=clamp(g.x,60,W-60)}}
+  // boss spawns + rush telegraphs
+  spawnT-=dt;
+  if(spawnT<=0&&boss.hp>0){spawnT=Math.max(.42,.92-level*.05)/DM.en;
+    const n=1+(Math.random()<.55+level*.04?1:0)+(Math.random()<.18?1:0);
+    for(let i=0;i<n;i++)foe(clamp(boss.x+(Math.random()-.5)*300,30,W-30),140,Math.random()<.16?'sock':'bunny');
+    if(Math.random()<.10+level*.015)foe(clamp(boss.x+(Math.random()<.5?-130:130),40,W-40),135,'giant')}
+  rushT-=dt;
+  if(rushT<=0&&!warn){warn={x:Math.random()<.5?70:W-70,t:1.2};rushT=Math.max(11,19-level);beep(700,700,.12,.3)}
+  if(warn){warn.t-=dt;if(warn.t<=0){for(let i=0;i<7;i++)foe(warn.x+(Math.random()-.5)*36,120-i*26,'rush');
+    pop(warn.x,210,'RUSH!','#ff8f98');warn=null}}
+  boss.ph+=dt*(0.9+level*.05);if(boss.fl>0)boss.fl-=dt;
+  const weakX=boss.x+Math.sin(boss.ph)*105,weakY=boss.y+18;
+  // units
+  for(const u of units){u.py=u.y;u.y+=u.vy*dt;
+    if(!u.pet){ // gentle seeking: spread covers, focus stays a needle and tracks the weak point up close
+      if(u.focus&&u.y<270&&boss.hp>0){const wx=boss.x+Math.sin(boss.ph)*105;u.vx+=clamp((wx-u.x)*4,-260,260)*dt*3}
+      let best=null,bd=1e9;for(const e of en){const dy=u.y-e.y;if(dy>0&&dy<230){const d=Math.abs(e.x-u.x)+dy*.4;if(d<bd){bd=d;best=e}}}
+      if(best)u.vx+=clamp((best.x-u.x)*3,-(u.focus?60:170),u.focus?60:170)*dt*3}
+    u.x+=u.vx*dt;u.vx*=.96;if(u.x<14||u.x>W-14){u.vx*=-1;u.x=clamp(u.x,14,W-14)}
+    for(const g of gates){if(u.src.has(g.id)||g.rs>0)continue;
+      if(u.py>g.y&&u.y<=g.y&&Math.abs(u.x-g.x)<g.w/2){u.src.add(g.id);if(--g.left<=0&&g.op!=='-'){g.rs=6;pop(g.x,g.y-30,'Gate resting…','#cfc4e8')}
+        if(g.op==='+'){const n=addUnit(u.x,u.y-8,new Set(u.src),u.focus);if(n)n.vx=(Math.random()-.5)*90}
+        else if(g.op==='x'){const k=u.pet?1:g.n-1;for(let i=0;i<k;i++){const n=addUnit(u.x+(i-(k-1)/2)*22,u.y-8,new Set(u.src),u.focus,u.pet?8:u.tier);
+            if(n){n.pet=u.pet;n.hp=u.hp;n.vy=u.vy;n.vx=(i-(k-1)/2)*70}}pop(g.x,g.y-26,g.label+'!','#ffe9a8');beep(650,1050,.09,.25)}
+        else{u.hp-=2;puff(u.x,u.y,'#ff5a5f',5);if(u.hp<=0)u.dead=true}
+        break}}
+    if(!u.dead&&u.y<boss.y+52&&u.y>boss.y-58&&Math.abs(u.x-boss.x)<150){u.dead=true;
+      const weak=Math.hypot(u.x-weakX,u.y-weakY)<40;
+      const dmg=u.pet?(weak?24:4):weak?u.tier*2:u.tier*.08;
+      boss.hp-=dmg;boss.fl=.12;score+=weak?2:0;puff(u.x,u.y,weak?'#ffc83d':'#9fb8ff',weak?7:2);
+      if(weak&&Math.random()<.25)pop(weakX,weakY-46,'WEAK POINT!','#ffc83d');
+      if(boss.hp<=0&&!over){puff(boss.x,boss.y,'#ffc83d',40);shake=.5;return end(true)}}
+    if(u.y<-30)u.dead=true}
+  // enemies
+  for(const e of en){e.y+=e.v*dt;e.w+=dt*6;e.x+=Math.sin(e.w)*16*dt+clamp(cannon.x-e.x,-1,1)*7*dt;
+    e.x=clamp(e.x,22,W-22);
+    for(const u of units){if(u.dead)continue;const dx=u.x-e.x,dy=u.y-e.y,rr=e.r+(u.pet?22:9+u.tier*2);
+      if(dx*dx+dy*dy<rr*rr){const d=Math.min(u.pet?9:u.tier,e.hp);e.hp-=d;u.hp-=e.kind==='giant'?2:1;
+        if(u.hp<=0)u.dead=true;puff(e.x,e.y,'#cfc4e8',4);
+        if(e.hp<=0){score+=e.kind==='giant'?5:e.kind==='sock'?2:1;charge=clamp(charge+3.5,0,100);
+          puff(e.x,e.y,'#fff',e.kind==='giant'?16:7);beep(420,180,.07,.2)}break}}
+    if(e.hp>0&&e.y>H-62){e.hp=0;home-=e.kind==='giant'?16:e.kind==='sock'?7:e.kind==='rush'?4:5;
+      shake=.3;puff(e.x,H-70,'#ff5a5f',10);beep(200,70,.2,.4);
+      if(home<=0){home=0;return end(false)}}}
+  units=units.filter(u=>!u.dead);en=en.filter(e=>e.hp>0);
+  $('home').textContent=Math.max(0,Math.round(home));
+  $('bossHp').textContent=Math.max(0,Math.ceil(boss.hp));
+  $('score').textContent=score;
+  $('heat').style.width=cannon.heat+'%';
+  $('heatTxt').textContent=cannon.locked?'OVERHEATED — SPREAD!':focus?'FOCUSING':'FOCUS';
+  $('buddyMeter').style.width=charge+'%';
+  $('buddyBtn').classList.toggle('ready',charge>=100);
+  $('buddyTxt').textContent=(charge>=100?'🐶 Send ':'🐶 ')+fam.pet+(charge>=100?'!':' '+Math.round(charge)+'%');
+  $('focusBtn').classList.toggle('on',focus);
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function draw(){const d=Math.min(2,devicePixelRatio||1);
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#170d29';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(scale,0,0,scale,ox+(shake>0?(Math.random()-.5)*10*scale:0),oy);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3d2a63');g.addColorStop(1,'#241540');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#ffffff14';ctx.lineWidth=2;
+  for(let y=((t*60)%64)-64;y<H;y+=64){ctx.beginPath();ctx.moveTo(18,y);ctx.lineTo(W-18,y);ctx.stroke()}
+  ctx.fillStyle='#ff5a5f33';ctx.fillRect(0,H-58,W,58);
+  ctx.fillStyle='#fff7ee';ctx.font='800 17px "Baloo 2",sans-serif';ctx.textAlign='center';
+  ctx.fillText('🏠 HOUSE',W/2,H-14);
+  if(warn){ctx.fillStyle=`rgba(255,90,95,${.16+.14*Math.sin(t*16)})`;ctx.fillRect(warn.x-46,110,92,H-170);
+    ctx.fillStyle='#ffb3ba';ctx.font='800 24px "Baloo 2",sans-serif';ctx.fillText('⚠️ RUSH',warn.x,205)}
+  // boss
+  if(boss&&boss.hp>0){const weakX=boss.x+Math.sin(boss.ph)*105,weakY=boss.y+18;
+    ctx.fillStyle=boss.fl>0?'#8a7bb8':'#5a4a86';rr(boss.x-150,boss.y-58,300,112,26);ctx.fill();
+    ctx.strokeStyle='#9fb8ff';ctx.lineWidth=4;ctx.stroke();
+    ctx.font='64px sans-serif';ctx.fillText('🧦',boss.x,boss.y+8);
+    ctx.font='30px sans-serif';ctx.fillText('👑',boss.x,boss.y-34);
+    ctx.beginPath();ctx.arc(weakX,weakY,27+Math.sin(t*7)*3,0,7);
+    ctx.fillStyle='#ffc83d';ctx.fill();ctx.strokeStyle='#fff7ee';ctx.lineWidth=4;ctx.stroke();
+    ctx.font='26px sans-serif';ctx.fillText('⭐',weakX,weakY+9);
+    ctx.fillStyle='#00000066';rr(boss.x-140,boss.y-78,280,14,7);ctx.fill();
+    ctx.fillStyle='#ff5a5f';rr(boss.x-140,boss.y-78,280*clamp(boss.hp/boss.max,0,1),14,7);ctx.fill();
+    ctx.fillStyle='#fff7ee';ctx.font='800 15px "Baloo 2",sans-serif';ctx.fillText('SOCK KING — hit the ⭐',boss.x,boss.y+72)}
+  // gates
+  for(const gt of gates){ctx.globalAlpha=gt.rs>0?.35:1;ctx.fillStyle=gt.c+'cc';rr(gt.x-gt.w/2,gt.y-17,gt.w,34,15);ctx.fill();
+    ctx.strokeStyle='#fff7ee';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#1b1230';ctx.font='800 '+(gt.w<70?19:21)+'px "Baloo 2",sans-serif';
+    ctx.fillText(gt.rs>0?Math.ceil(gt.rs)+'s':gt.label,gt.x,gt.y+7);ctx.globalAlpha=1}
+  // enemies
+  for(const e of en){ctx.font=(e.r*2.1)+'px sans-serif';ctx.fillText(e.kind==='bunny'?'🐰':'🧦',e.x,e.y+e.r*.75);
+    if(e.hp<e.max){ctx.fillStyle='#00000066';rr(e.x-18,e.y-e.r-12,36,6,3);ctx.fill();
+      ctx.fillStyle='#ff8f98';rr(e.x-18,e.y-e.r-12,36*clamp(e.hp/e.max,0,1),6,3);ctx.fill()}}
+  // units
+  for(const u of units){const r=u.pet?23:9+u.tier*2.2;
+    ctx.beginPath();ctx.arc(u.x,u.y,r,0,7);ctx.fillStyle=u.pet?'#fff7ee':fam.c;ctx.fill();
+    ctx.strokeStyle=u.focus?'#ffc83d':'#ffffff88';ctx.lineWidth=u.focus?3:2;ctx.stroke();
+    ctx.font=(r*1.35)+'px sans-serif';ctx.fillText(u.pet?'🐶':fam.e,u.x,u.y+r*.48);
+    if(u.tier>1&&!u.pet){ctx.fillStyle='#1b1230';ctx.font='800 13px "Baloo 2",sans-serif';ctx.fillText(u.tier,u.x+r*.7,u.y-r*.7)}}
+  // cannon
+  const cy=H-82,focus=cannon.focus&&!cannon.locked;
+  ctx.fillStyle='#00000055';ctx.beginPath();ctx.ellipse(cannon.x,cy+34,52,13,0,0,7);ctx.fill();
+  ctx.fillStyle=cannon.locked?'#7a3a3a':focus?'#b3202c':'#4a3577';rr(cannon.x-42,cy-8,84,46,16);ctx.fill();
+  ctx.strokeStyle='#fff7ee';ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle='#ffc83d';rr(cannon.x-(focus?7:26),cy-30,focus?14:52,26,8);ctx.fill();
+  ctx.font='34px sans-serif';ctx.fillText(fam.e,cannon.x,cy+28);
+  ctx.fillStyle='#fff7ee';ctx.font='800 15px "Baloo 2",sans-serif';
+  ctx.fillText(focus?'🎯 FOCUS':'🌊 SPREAD',cannon.x,cy+58);
+  for(const p of parts){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill()}ctx.globalAlpha=1;
+  for(const p of pops){ctx.globalAlpha=clamp(p.life,0,1);ctx.fillStyle=p.c;
+    ctx.font='800 21px "Baloo 2",sans-serif';ctx.strokeStyle='#1b1230';ctx.lineWidth=4;
+    ctx.strokeText(p.txt,p.x,p.y);ctx.fillText(p.txt,p.x,p.y)}ctx.globalAlpha=1;
+}
+function loop(ts){const dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);draw();requestAnimationFrame(loop)}
+
+// input: drag / mouse steer, hold focus, buddy
+function laneX(e){const r=cv.getBoundingClientRect();return clamp(((e.clientX-r.left)*Math.min(2,devicePixelRatio||1)-ox)/scale,34,W-34)}
+cv.addEventListener('pointerdown',e=>{wake();dragX=laneX(e);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(dragX!=null||e.pointerType==='mouse')dragX=laneX(e)});
+const lift=()=>dragX=null;cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
+const fb=$('focusBtn');
+fb.addEventListener('pointerdown',e=>{e.preventDefault();wake();cannon.focus=true});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>fb.addEventListener(ev,()=>cannon.focus=false));
+$('buddyBtn').onclick=()=>{wake();sendBuddy()};
+$('backBtn').onclick=goHome;
+function key(k,down){wake();
+  if(k==='ArrowLeft'||k==='a')keys.l=down?1:0;
+  else if(k==='ArrowRight'||k==='d')keys.r=down?1:0;
+  else if(k==='Enter'||k===' '||k==='Spacebar')cannon.focus=down;
+  else if(down&&(k==='ArrowUp'||k==='w')){if(state==='card'&&$('playBtn'))start(save.lv);else sendBuddy()}
+  else if(down&&k==='Escape')goHome()}
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key))e.preventDefault();if(!e.repeat)key(e.key.length===1?e.key.toLowerCase():e.key,true)});
+addEventListener('keyup',e=>key(e.key.length===1?e.key.toLowerCase():e.key,false));
+window.onRemoteKey=(pl,k,down)=>key(String(k),!!down); // TV remote / controller, player 1
+window.onRemoteAim=(pl,x)=>{if(+pl===1&&x>=-1&&x<=1)dragX=W/2+x*(W/2-34)};
+fit();mkGates();boss={x:W/2,y:92,hp:300,max:300,ph:0,fl:0};startCard();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
