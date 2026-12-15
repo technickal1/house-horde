@@ -168,7 +168,7 @@ void rig(inout vec3 p){if(uMode<.5)return;
   }
   const blobT = tex(can(128, 128, (x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(20,12,40,.5)'); g.addColorStop(.55, 'rgba(20,12,40,.28)'); g.addColorStop(1, 'rgba(20,12,40,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); }));
   const CAP = 260, crowd = { bunny: cards('bunny', CAP), sock: cards('sock', CAP) }, bosses = { queen: cards('queen', 1), meat: cards('meat', 1), king: cards('king', 1) };
-  const blobs = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false, toneMapped: false }), CAP + 2); blobs.frustumCulled = false; blobs.renderOrder = -1;
+  const blobs = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false, toneMapped: false }), CAP + 80); blobs.frustumCulled = false; blobs.renderOrder = -1;
   const scene = new T.Scene(), actors = new T.Group(); actors.add(crowd.bunny, crowd.sock, bosses.queen, bosses.meat, bosses.king, blobs);
   const BOSS = ['queen', 'meat', 'king'];
 
@@ -186,7 +186,7 @@ void rig(inout vec3 p){if(uMode<.5)return;
   function place(mesh, i, x, z, size, roll, ph) {
     const P = mesh.userData.P, s = size / P.w; E3.set(0, Y180, roll || 0); Q.setFromEuler(E3); V.set(-x, 0, z); S3.set(s, s, s); M.compose(V, Q, S3); mesh.setMatrixAt(i, M); mesh.geometry.attributes.aPhase.array[i] = ph;
   }
-  let nb = 0; const blob = (x, z, r) => { if (nb >= CAP + 2) return; E3.set(0, 0, 0); Q.setFromEuler(E3); V.set(-x, .6, z); S3.set(r, 1, r); M.compose(V, Q, S3); blobs.setMatrixAt(nb++, M); };
+  let nb = 0; const blob = (x, z, r, d) => { if (nb >= CAP + 80) return; E3.set(0, 0, 0); Q.setFromEuler(E3); V.set(-x, .6, z); S3.set(r, 1, d || r); M.compose(V, Q, S3); blobs.setMatrixAt(nb++, M); };
   function lane(S, p, t) {
     const n = { bunny: 0, sock: 0 }; nb = 0;
     for (const e of S.en) {
@@ -205,8 +205,40 @@ void rig(inout vec3 p){if(uMode<.5)return;
       m.count = 1; m.instanceMatrix.needsUpdate = true; m.userData.U.uT.value = t * TAU * m.userData.P.rate; m.userData.U.uMode.value = p.calm ? 0 : 1;
       blob(b.x, b.z, 130 * sq);
     }
-    blobs.count = nb; blobs.instanceMatrix.needsUpdate = true;
   }
+
+  // ---------- balls: the game's own ball pictures (its atlas) on camera-facing cards, one draw call ----------
+  const BCAP = 1400, ballGeo = new T.PlaneGeometry(1, 1).translate(0, .5, 0), aUv = new T.InstancedBufferAttribute(new Float32Array(BCAP * 4), 4);
+  ballGeo.setAttribute('aUv', aUv);
+  const ballMat = new T.MeshBasicMaterial({ alphaTest: .5, side: T.DoubleSide, toneMapped: false });
+  ballMat.onBeforeCompile = s => { s.vertexShader = 'attribute vec4 aUv;\n' + s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = uv * aUv.zw + aUv.xy;\n#endif'); };
+  const balls = new T.InstancedMesh(ballGeo, ballMat, BCAP); balls.frustumCulled = false; balls.count = 0;
+  let atlasC = null;
+  function shoot(S, p) {
+    const A = p.atlas; if (A.c !== atlasC) { ballMat.map?.dispose(); ballMat.map = tex(A.c); ballMat.needsUpdate = true; atlasC = A.c; }
+    const W = A.c.width, H = A.c.height, L = p.team ? p.G : [S]; let n = 0;
+    for (const T_ of L) for (const u of T_.units) {
+      if (u.champ || n >= BCAP) continue; const e = A.map[p.UK[u.k | 0][u.m]]; if (!e) continue; const r = e[0];
+      const z = 16 * (u.born > 0 ? 1 + u.born * 3.5 : 1) * (u.h > 1 ? .8 : 1), half = u.h ? .5 : 1;
+      aUv.setXYZW(n, r[0] / W, 1 - (r[1] + r[3]) / H, r[2] / W * half, r[3] / H);
+      E3.set(0, Y180, 0); Q.setFromEuler(E3); V.set(-u.x, -z * .14, u.z); S3.set(z * half, z, 1); M.compose(V, Q, S3); balls.setMatrixAt(n++, M);
+    }
+    balls.count = n; balls.instanceMatrix.needsUpdate = true; aUv.needsUpdate = true;
+  }
+  // ---------- gates and soap bubbles: the game's own pictures on standing cards ----------
+  const gTx = new Map(), gPool = [], gGroup = new T.Group();
+  const gTex = c => { let t = gTx.get(c); if (!t) { if (gTx.size > 160) { for (const v of gTx.values()) v.dispose(); gTx.clear(); } t = tex(c); gTx.set(c, t); } return t; };
+  function stand(S, p) {
+    const L = p.gates(S); let n = 0;
+    for (const q of L) {
+      let m = gPool[n]; if (!m) { m = gPool[n] = new T.Mesh(new T.PlaneGeometry(1, 1).translate(0, .5, 0), new T.MeshBasicMaterial({ transparent: true, alphaTest: .08, side: T.DoubleSide, toneMapped: false })); m.rotation.y = Y180; gGroup.add(m); }
+      const t = gTex(q.c); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
+      m.position.set(-q.x, q.y, q.z); m.scale.set(q.w, q.h, 1); m.visible = true; n++;
+      blob(q.x, q.z, q.sh, 14);
+    }
+    for (let i = n; i < gPool.length; i++) gPool[i].visible = false;
+  }
+  function finish() { blobs.count = nb; blobs.instanceMatrix.needsUpdate = true; }
   // Kitchen mats lie on the 3D floor (so the enemies walk over them); the game paints each one from above
   const mats = new T.Group(), matTx = new Map(), matPool = [];
   const matTex = c => { let t = matTx.get(c); if (!t) { if (matTx.size > 80) { for (const v of matTx.values()) v.dispose(); matTx.clear(); } t = tex(c); matTx.set(c, t); } return t; };
@@ -230,12 +262,12 @@ void rig(inout vec3 p){if(uMode<.5)return;
       R.setScissorTest(false); R.setClearColor('#170d29', 1); R.clear();
       const rm = room(p.wi, p.RW, p.ZF, p.night);
       if (curRoom !== rm) { if (curRoom) scene.remove(curRoom); scene.add(rm); curRoom = rm; scene.background = rm.userData.bg; }
-      if (actors.parent !== scene) scene.add(actors, mats);
+      if (actors.parent !== scene) scene.add(actors, mats, balls, gGroup);
       R.setScissorTest(true);
       p.G.forEach((S, i) => {
         const v = p.views[i]; if (!v) return;
         const y = p.FH - v.y - p.VH; R.setViewport(v.x, y, p.VW, p.VH); R.setScissor(v.x, y, p.VW, p.VH);
-        camSet(p, v.rot); lane(S, p, t); lay(S, p); R.clear(); R.render(scene, cam);
+        camSet(p, v.rot); lane(S, p, t); lay(S, p); shoot(S, p); stand(S, p); finish(); R.clear(); R.render(scene, cam);
       });
       R.setScissorTest(false);
     },
