@@ -50,6 +50,83 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); return g;
   }
   // one room per world and width; rebuilt only when the lane width (Teamwork) or the world changes
+  // ---------- furniture: paper cut-out boxes along the walls (washers, a kitchen, toy shelves) ----------
+  // Every piece is a box sticking out of the wall; its hall-facing side, its top and its near side come from one
+  // canvas atlas per room, so a whole room's furniture is one mesh and one draw call.
+  const FUR = (() => {
+    const rr = (x, X, Y, W, H, r) => { x.beginPath(); x.roundRect(X, Y, W, H, r); };
+    const ink = (x, w) => { x.lineWidth = w; x.strokeStyle = INK; x.stroke(); };
+    const fillInk = (x, c, w = 7) => { x.fillStyle = c; x.fill(); ink(x, w); };
+    const circ = (x, X, Y, R) => { x.beginPath(); x.arc(X, Y, R, 0, TAU); };
+    const emo = (x, e, X, Y, s) => { x.font = s + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.filter = 'brightness(0)'; for (let a = 0; a < 12; a++) x.fillText(e, X + Math.cos(a / 12 * TAU) * s * .05, Y + Math.sin(a / 12 * TAU) * s * .05); x.filter = 'none'; x.fillText(e, X, Y); };
+    const body = (x, W, H, c) => { rr(x, 4, 4, W - 8, H - 8, 14); fillInk(x, c, 8); x.fillStyle = shade(c, .25); x.fillRect(12, 10, W - 24, 6); };
+    const port = (x, X, Y, R, glass, inner) => { circ(x, X, Y, R); fillInk(x, '#c9d3e0', 7); circ(x, X, Y, R * .78); fillInk(x, glass, 5); if (inner) inner(); x.save(); circ(x, X, Y, R * .78); x.clip(); x.fillStyle = '#ffffff55'; x.beginPath(); x.ellipse(X - R * .3, Y - R * .35, R * .32, R * .16, -.6, 0, TAU); x.fill(); x.restore(); };
+    const knobs = (x, W, y, cols) => { cols.forEach((c, i) => { circ(x, W * (.2 + i * .16), y, 9); fillInk(x, c, 4); }); rr(x, W * .62, y - 10, W * .28, 20, 6); fillInk(x, '#2a3350', 4); x.fillStyle = '#7be3b0'; x.fillRect(W * .65, y - 4, W * .12, 8); };
+    // faces, drawn at 3 px per game unit
+    const F = {
+      washer: (x, W, H) => { body(x, W, H, '#eef4fb'); knobs(x, W, 30, ['#ff6f91', '#4fa3ff']); x.fillStyle = INK; x.fillRect(8, 50, W - 16, 4);
+        port(x, W / 2, H * .6, W * .34, '#8fd3ff', () => { x.save(); circ(x, W / 2, H * .6, W * .26); x.clip(); for (const [dx, dy, c] of [[-20, 10, '#ff6f91'], [16, 18, '#ffd166'], [0, -14, '#7bd389'], [24, -8, '#b77bff']]) { x.fillStyle = c; x.beginPath(); x.ellipse(W / 2 + dx, H * .6 + dy, 22, 13, dx * .03, 0, TAU); x.fill(); } x.restore(); }); },
+      dryer: (x, W, H) => { const h = H / 2; x.save(); x.translate(0, h); F.washer(x, W, h); x.restore(); rr(x, 4, 4, W - 8, h - 6, 14); fillInk(x, '#e1e8f4', 8); knobs(x, W, 28, ['#ffd166']);
+        port(x, W / 2, h * .6, W * .3, '#3b4466', () => { x.fillStyle = '#ff9a3c'; x.beginPath(); x.ellipse(W / 2, h * .66, 26, 14, 0, 0, TAU); x.fill(); }); },
+      soapshelf: (x, W, H) => { rr(x, 4, 4, W - 8, H - 8, 8); fillInk(x, '#c98a4f', 8); const n = 3, sh = (H - 20) / n;
+        for (let i = 0; i < n; i++) { const y = 10 + i * sh; rr(x, 16, y + 6, W - 32, sh - 18, 4); fillInk(x, '#7a4b2a', 5); x.fillStyle = shade('#c98a4f', .2); x.fillRect(12, y + sh - 12, W - 24, 8);
+          const it = [['🧴', '🧼', '🧽'], ['🧺', '🧦'], ['🧴', '👕', '🧴']][i]; it.forEach((e, j) => emo(x, e, 16 + (W - 32) * (j + .5) / it.length, y + sh * .5, Math.min(sh * .62, (W - 32) / it.length * .9))); } },
+      counter: (x, W, H) => { rr(x, 4, 18, W - 8, H - 22, 8); fillInk(x, '#5cc4a0', 8); rr(x, 0, 2, W, 24, 6); fillInk(x, '#fff4e0', 7);
+        rr(x, 16, 36, W - 32, 26, 6); fillInk(x, shade('#5cc4a0', .2), 5); for (const s of [0, 1]) { rr(x, 16 + s * (W - 32) / 2 + (s ? 6 : 0), 72, (W - 32) / 2 - 6, H - 92, 8); fillInk(x, shade('#5cc4a0', .15), 5); circ(x, W / 2 + (s ? 18 : -18), 72 + (H - 92) / 2, 6); fillInk(x, '#ffd166', 3); } },
+      stove: (x, W, H) => { body(x, W, H, '#f2efe8'); [0, 1, 2, 3].forEach(i => { circ(x, W * (.16 + i * .22), 34, 9); fillInk(x, INK, 3); });
+        rr(x, 20, 64, W - 40, H - 100, 12); fillInk(x, '#2a2240', 7); x.fillStyle = '#ff9a3c66'; x.fillRect(32, H - 70, W - 64, 24); rr(x, 26, 54, W - 52, 8, 4); fillInk(x, '#c9d3e0', 4); },
+      fridge: (x, W, H) => { body(x, W, H, '#e8f0f5'); x.fillStyle = INK; x.fillRect(8, H * .36, W - 16, 6); rr(x, W - 30, 30, 10, H * .2, 5); fillInk(x, '#c9d3e0', 4); rr(x, W - 30, H * .44, 10, H * .3, 5); fillInk(x, '#c9d3e0', 4);
+        for (const [a, b, c] of [[.3, .16, '#ff6f91'], [.5, .24, '#ffd166'], [.28, .55, '#4fa3ff']]) { circ(x, W * a, H * b, 9); fillInk(x, c, 3); }
+        x.save(); x.translate(W * .45, H * .6); x.rotate(-.08); rr(x, -40, -30, 80, 62, 3); fillInk(x, '#fff', 4); x.lineWidth = 5; x.strokeStyle = '#ff6f91'; x.beginPath(); x.moveTo(-26, 16); x.lineTo(-6, -14); x.lineTo(14, 14); x.stroke(); circ(x, 22, -14, 9); x.fillStyle = '#ffd166'; x.fill(); x.restore(); },
+      toyshelf: (x, W, H) => { rr(x, 4, 4, W - 8, H - 8, 8); fillInk(x, '#ffd166', 8); const c = 3, r = 3, cw = (W - 24) / c, ch = (H - 24) / r, toys = ['🧸', '🚂', '⚽', '🎲', '🦆', '🧩', '🎨', '🏀', '🪀'];
+        for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) { const X = 12 + j * cw, Y = 12 + i * ch; rr(x, X + 4, Y + 4, cw - 8, ch - 8, 6); fillInk(x, ['#ff8fb1', '#7cc8ff', '#7be3b0'][(i + j) % 3], 5); emo(x, toys[(i * c + j) % toys.length], X + cw / 2, Y + ch / 2 + 2, Math.min(cw, ch) * .62); } },
+      chest: (x, W, H) => { rr(x, 4, 4, W - 8, H - 8, 12); fillInk(x, '#ff6f91', 8); rr(x, 4, 4, W - 8, H * .34, 12); fillInk(x, shade('#ff6f91', .2), 7); rr(x, W / 2 - 16, H * .26, 32, 30, 6); fillInk(x, '#ffd166', 5);
+        x.fillStyle = '#fff4e0'; for (const s of [-1, 1]) { x.save(); x.translate(W / 2 + s * W * .28, H * .68); x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - PI / 2, rad = i % 2 ? 9 : 20; x.lineTo(Math.cos(a) * rad, Math.sin(a) * rad); } x.closePath(); fillInk(x, '#fff4e0', 4); x.restore(); } },
+      block: (x, W, H, i) => { const c = ['#4fa3ff', '#7bd389', '#ff9a3c', '#b77bff'][i % 4]; rr(x, 4, 4, W - 8, H - 8, 10); fillInk(x, c, 8); rr(x, 18, 18, W - 36, H - 36, 8); fillInk(x, shade(c, .3), 5);
+        x.beginPath(); const k = i % 3, m = W / 2, n = H / 2, s = W * .2; if (k === 0) x.arc(m, n, s, 0, TAU); else if (k === 1) { x.moveTo(m, n - s); x.lineTo(m + s, n + s * .8); x.lineTo(m - s, n + s * .8); x.closePath(); } else x.rect(m - s * .8, n - s * .8, s * 1.6, s * 1.6); fillInk(x, '#fff4e0', 5); },
+    };
+    // each room: the pieces (face, width along the wall, height, depth out of the wall, colour for top/sides)
+    const SET = [
+      [['washer', 62, 72, 24, '#eef4fb'], ['dryer', 62, 144, 24, '#e1e8f4'], ['washer', 62, 72, 24, '#eef4fb'], ['soapshelf', 74, 150, 16, '#c98a4f']],
+      [['counter', 96, 70, 24, '#5cc4a0'], ['stove', 72, 72, 24, '#f2efe8'], ['counter', 96, 70, 24, '#5cc4a0'], ['fridge', 66, 156, 26, '#e8f0f5']],
+      [['toyshelf', 84, 140, 18, '#ffd166'], ['chest', 76, 52, 24, '#ff6f91'], ['block', 44, 44, 26, '#4fa3ff'], ['toyshelf', 84, 140, 18, '#ffd166'], ['block', 44, 44, 26, '#7bd389']]];
+    const atlas = new Map();
+    function atlasOf(wi) {
+      let a = atlas.get(wi); if (a) return a;
+      const N = 1024, C = 256, cells = {}; let k = 0; const c = D_.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.lineJoin = x.lineCap = 'round';
+      const put = (key, w, h, draw) => { const tw = Math.round(w * 3), th = Math.round(h * 3), t = can(tw, th + 40, (y) => { y.lineJoin = y.lineCap = 'round'; y.translate(0, 40); draw(y, tw, th); });
+        const cx = (k % 4) * C, cy = (k >> 2) * C; x.drawImage(t, 0, 40, tw, th, cx + 2, cy + 2, C - 4, C - 4); cells[key] = [cx + 2, cy + 2, C - 4, C - 4]; k++; };
+      const seen = new Set();
+      SET[wi].forEach(([f, w, h, d, col], i) => {
+        const fk = f + (f === 'block' ? i : ''); if (!seen.has(fk)) { seen.add(fk); put(fk, w, h, (y, W, H) => F[f](y, W, H, i)); }
+        if (!seen.has('s' + col)) { seen.add('s' + col); put('s' + col, 30, 30, (y, W, H) => { rr(y, 3, 3, W - 6, H - 6, 6); y.fillStyle = shade(col, -.18); y.fill(); ink(y, 6); }); put('t' + col, 30, 30, (y, W, H) => { rr(y, 3, 3, W - 6, H - 6, 6); y.fillStyle = shade(col, .12); y.fill(); ink(y, 6); }); }
+      });
+      a = { tex: tex(c), cells, N }; a.tex.anisotropy = 4; atlas.set(wi, a); return a;
+    }
+    // a box with its six faces mapped to atlas cells: [+x, -x, +y, -y, +z, -z]
+    function box(A, w, h, d, faces) {
+      const g = new T.BoxGeometry(d, h, w), uv = g.attributes.uv;
+      for (let f = 0; f < 6; f++) { const r = A.cells[faces[f]]; for (let j = 0; j < 4; j++) { const i = f * 4 + j; uv.setXY(i, (r[0] + uv.getX(i) * r[2]) / A.N, 1 - (r[1] + (1 - uv.getY(i)) * r[3]) / A.N); } }
+      return g;
+    }
+    // lay the pieces along both walls; the hall-facing side sits just behind the rail
+    const TURN = .38; // pieces are turned a little toward the blaster, so their fronts read from down the hall
+    return function furnish(wi, RW, ZF) {
+      const A = atlasOf(wi), L = SET[wi], gs = [], X0 = RW + 8.6;
+      for (const s of [-1, 1]) {
+        let z = s < 0 ? 40 : 110, i = s < 0 ? 0 : 2;
+        while (z < ZF - 60) {
+          const [f, w, h, d, col] = L[i % L.length], fk = f + (f === 'block' ? i % L.length : ''), side = 's' + col, top = 't' + col, D = d + 30;
+          // the hall-facing side is -x on the right wall (s=1) and +x on the left; three.js x is the game's x mirrored
+          const fx = s; const faces = fx > 0 ? [fk, side, top, side, side, side] : [side, fk, top, side, side, side];
+          const g = box(A, w, h, D, faces); g.translate(0, h / 2, 0); g.rotateY(s * TURN); g.translate(-s * (X0 + D / 2 + 4), 0, z + w / 2); gs.push(g);
+          if (f === 'block' && (i >> 1) % 2 === 0) { const g2 = box(A, w * .8, h * .8, D * .8, faces); g2.translate(0, h + h * .4, 0); g2.rotateY(s * TURN * 1.6); g2.translate(-s * (X0 + D * .4 + 4), 0, z + w / 2); gs.push(g2); }
+          z += w + 26 + ((i * 37) % 3) * 22; i++;
+        }
+      }
+      return new T.Mesh(mergeG(gs), new T.MeshBasicMaterial({ map: A.tex, toneMapped: false }));
+    };
+  })();
   const rooms = new Map();
   function room(wi, RW, ZF, night) {
     const key = wi + ':' + RW + ':' + night; let r = rooms.get(key); if (r) return r;
@@ -73,9 +150,9 @@
       for (let j = 0; j < u.count; j++) u.setX(j, (cell + u.getX(j)) / 4);
       q.rotateY(PI); q.translate(s * (RW + SW - sz * .44), sz / 2 + 8.6, z); gs.push(q);
     }
-    const pm = new T.Mesh(mergeG(gs), new T.MeshBasicMaterial({ map: propTex(P), alphaTest: .4, toneMapped: false })); g.add(pm);
+    g.add(FUR(wi, RW, ZF));
     // night: the same room, darker
-    if (night) g.traverse(o => { if (o.material) o.material.color.multiplyScalar(.62); });
+    if (night) { const nc = new T.Color('#7d84c8'); g.traverse(o => { if (o.material) o.material.color.multiply(nc); }); } // moonlit blue
     g.userData.bg = new T.Color(night ? '#120c22' : '#2b2148');
     rooms.set(key, r = g); return r;
   }

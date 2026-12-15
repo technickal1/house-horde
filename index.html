@@ -53,6 +53,7 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .champ i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8fd3ff,#fff);opacity:.85;width:0;transition:width .2s}
 .champ span{position:relative;text-shadow:0 1px 3px #000a}
 .champ.ready{animation:pulse 1s infinite;color:#1a2a44}.champ.ready span{text-shadow:none}
+.champ.foc{flex:.8;background:#b3202c;touch-action:none;user-select:none;-webkit-user-select:none}.champ.foc.on{background:#ff5a5f}.champ.foc.hot{background:#5b2a35;color:#ffb3ba}.champ.foc i{background:linear-gradient(90deg,#3fe0c0,#ffc83d,#ff5a5f);opacity:.55;transition:none}
 @keyframes pulse{50%{transform:scale(1.03)}}
 .gear,.tvbar button{border:0;border-radius:16px;width:52px;min-height:52px;background:#ffffff14;cursor:pointer;font-size:22px}
 .gear svg,.tvbar svg{width:24px;height:24px;vertical-align:middle}
@@ -221,6 +222,7 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
         <div class="fam" id="fam"></div>
         <div class="row">
           <button class="champ" id="champ" disabled><i id="meter"></i><span id="champTxt"></span></button>
+          <button class="champ foc" id="focBtn" hidden><i></i><span>🎯 Hold: Focus</span></button>
           <button class="gear" id="gear" aria-label="Customize family"><svg viewBox="0 0 24 24" fill="none" stroke="#fff7ee" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
         </div>
       </footer>
@@ -228,7 +230,7 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
   </div>
 </div>
 <p class="note">Mockup with sample family names. Open the gear to set your own names, faces and colors; they are remembered on this device. In TV mode each player gets a lane: the remote or first controller is player 1, and on a keyboard player 1 uses the arrow keys and Enter while player 2 uses A, D and W. A lane plays itself until its player presses a button.</p>
-<script>try{if(!localStorage.getItem('hh-gfx-paper')){localStorage.setItem('hh-gfx-paper','1');localStorage.setItem('hh-gfx','paper')}/* once: Paper becomes everyone's look; picking Classic or Showcase later still sticks */const g=localStorage.getItem('hh-gfx');if(g==='showcase')document.write('<script src="three.min.js"><\/script><script src="showcase.js"><\/script>');else if(g!=='classic')document.write('<script src="three.min.js"><\/script><script src="paper.js"><\/script>')}catch(e){}</script>
+<script>try{if(!localStorage.getItem('hh-gfx-paper')){localStorage.setItem('hh-gfx-paper','1');localStorage.setItem('hh-gfx','paper')}/* once: Paper becomes everyone's look; picking Classic or Showcase later still sticks */let g=localStorage.getItem('hh-gfx');if(g==='showcase')localStorage.setItem('hh-gfx',g='paper');/* Showcase is part of Paper now */if(g!=='classic')document.write('<script src="three.min.js"><\/script><script src="paper.js"><\/script>')}catch(e){}</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -262,8 +264,8 @@ const PV=2; // save version: older saves used a different economy and start fres
 const noUp=()=>[0,1,2,3,4,5].map(()=>({c:0,b:0,m:0}));
 const CLONE_READY=true; // set true once clone.html sits next to this page
 const okL=v=>Number.isInteger(v)&&v>=1&&v<=999?v:1;
-let prog={players:2,mode:'A',lv:{A:1,B:1},coins:[0,0,0,0,0,0],up:noUp()};
-try{const o=JSON.parse(localStorage.getItem('hh-progress'));if(o&&typeof o==='object'&&o.v!==PV)prog.players=[1,2,3,4,5,6].includes(o.players)?o.players:2,prog.mode=o.mode==='B'?'B':'A';else if(o&&typeof o==='object')prog={players:[1,2,3,4,5,6].includes(o.players)?o.players:2,mode:o.mode==='B'?'B':'A',lv:{A:okL(o.lv?o.lv.A:o.level),B:okL(o.lv&&o.lv.B)},coins:[0,1,2,3,4,5].map(i=>Math.max(0,Math.floor(+(o.coins||[])[i])||0)),up:noUp().map((u,i)=>{const q=(Array.isArray(o.up)&&o.up[i])||{};for(const k in u)u[k]=clamp(Math.floor(+q[k])||0,0,UMAX);return u})}}catch(e){}
+let prog={players:2,mode:'A',lv:{A:1,B:1,S:1},coins:[0,0,0,0,0,0],up:noUp()};
+try{const o=JSON.parse(localStorage.getItem('hh-progress'));if(o&&typeof o==='object'&&o.v!==PV)prog.players=[1,2,3,4,5,6].includes(o.players)?o.players:2,prog.mode=['B','S'].includes(o.mode)?o.mode:'A';else if(o&&typeof o==='object')prog={players:[1,2,3,4,5,6].includes(o.players)?o.players:2,mode:['B','S'].includes(o.mode)?o.mode:'A',lv:{A:okL(o.lv?o.lv.A:o.level),B:okL(o.lv&&o.lv.B),S:okL(o.lv&&o.lv.S)},coins:[0,1,2,3,4,5].map(i=>Math.max(0,Math.floor(+(o.coins||[])[i])||0)),up:noUp().map((u,i)=>{const q=(Array.isArray(o.up)&&o.up[i])||{};for(const k in u)u[k]=clamp(Math.floor(+q[k])||0,0,UMAX);return u})}}catch(e){}
 // difficulty: Normal is the tuned default. Easy thins the horde and speeds the cannon; Hard does the reverse.
 const DIFF=[{n:'Easy',en:.9,fire:1.1,hp:.8},{n:'Normal',en:1.35,fire:1,hp:1},{n:'Hard',en:1.9,fire:.85,hp:1.25}];
 const DK=['easy','normal','hard'];let diff=1;try{const d=DK.indexOf(localStorage.getItem('hh-difficulty'));if(d>=0)diff=d}catch(e){} // shared with the Clone page
@@ -271,7 +273,7 @@ try{const n=+localStorage.getItem('hh-players');if([1,2,3,4,5,6].includes(n))pro
 const keepProg=()=>{if(BENCH)return;prog.v=PV;try{localStorage.setItem('hh-progress',JSON.stringify(prog));localStorage.setItem('hh-players',prog.players)}catch(e){}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const MODES={A:{n:'Advance',d:'Clear each pile, then push on to the boss.'},B:{n:'Runner',d:'Hold your ground as the horde rolls in.'}};
+const MODES={A:{n:'Advance',d:'Clear each pile, then push on to the boss.'},B:{n:'Runner',d:'Hold your ground as the horde rolls in.'},S:{n:'Stew',d:"Stew's rules: the stream is wide, hold Focus for a narrow one that overheats. Bosses only really hurt at their gold star."}};
 
 // ---- sound: looping music from a file next to the page, effects synthesized with Web Audio (no sound files)
 let vol={m:5,s:7};try{const o=JSON.parse(localStorage.getItem('hh-audio'));if(o)vol={m:clamp(Math.round(+o.m)||0,0,10),s:clamp(Math.round(+o.s)||0,0,10)}}catch(e){}
@@ -320,7 +322,7 @@ const SHARED=['boss','en','gates','parts','pops','home','out','won','shift','rol
 function share(S){const W=G[0];for(const k of SHARED)Object.defineProperty(S,k,{get(){return W[k]},set(v){W[k]=v},configurable:true,enumerable:true})}
 const TN=()=>teamOn?G.length||players:1;
 const D=380,ZF=1500,CAP=230,BINS=Array.from({length:28},()=>[]),EBN=Array.from({length:28},()=>[]);
-let clone=false,stew=false,shop={sel:[3,3,3,3,3,3],rdy:[false,false,false,false,false,false]};
+let clone=false,shop={sel:[3,3,3,3,3,3],rdy:[false,false,false,false,false,false]};
 const touch=location.hash!=='#tv'&&(/[?&]touch\b/.test(location.search)||matchMedia('(pointer:coarse)').matches);
 let tset={n:1,s:'face'};try{const o=JSON.parse(localStorage.getItem('hh-touch'));if(o)tset={n:[1,2,3,4].includes(o.n)?o.n:1,s:o.s==='side'?'side':'face'}}catch(e){}
 const keepTouch=()=>{try{localStorage.setItem('hh-touch',JSON.stringify(tset))}catch(e){}};
@@ -332,10 +334,12 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.50';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.51';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
-const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
+const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
+// the phone's Focus button (Stew only) shows the blaster's state: ready, focusing, or overheated
+const focUI=S=>{const b=$('focBtn'),st=S.lock?'hot':S.fo?'on':'',hp=Math.round(S.heat||0);if(b.dataset.h!=hp){b.dataset.h=hp;b.firstChild.style.width=hp+'%'}if(b.dataset.s===st)return;b.dataset.s=st;b.className='champ foc '+st;b.lastChild.textContent=S.lock?'Overheated':'\ud83c\udfaf Hold: Focus'};
 const rng=seed=>{let a=seed>>>0;return()=>(a=(a*1664525+1013904223)>>>0)/4294967296};
 
 // ---- worlds: three rooms of three levels, each with its own look, boss and boss track; after level 9 they come round again at night
@@ -357,11 +361,11 @@ const brk=(S,g)=>{g.rs=4;g.left=0;puff(S,g.x,g.z,'#ff6b76',14);pop(S,g.x,g.z,GBR
 // b is the bonus: a bunch of balloons, +3 for every balloon a runner pops. The bunch is the one thing that gets used up, and it floats back later.
 function gop(g,op,tn){g.op=op;g.t=op[0];g.n=+op.slice(1);g.left=g.t==='-'?g.n*tn:g.full||1e9;g.l0=g.left}
 function gate(S,x,z,w,op,vx,o){const tn=teamOn?players:1,f=RW/100;x*=f;w=Math.round(w*f);const n=+op.slice(1),t=op[0],full=0;
-  const g={x,z,pz:z,w,w0:w,op,t,n,vx:vx||0,cd:0,cdMax:.9,fl:0,left:t==='-'?n*tn:full||1e9,full};if(t==='/'){g.left=g.full=(8+Math.min(level,12))*tn;if(level%2===0)g.cut=1}g.l0=g.left;if(o)Object.assign(g,o);S.gates.push(g);return g}
+  const g={x,z,pz:z,w,w0:w,op,t,n,vx:vx||0,cd:0,cdMax:.9,fl:0,left:t==='-'?n*tn:full||1e9,full};if(t==='/'){g.left=g.full=(8+Math.min(level,12))*tn;if(level%2===0&&mode!=='S')g.cut=1}g.l0=g.left;if(o)Object.assign(g,o);S.gates.push(g);return g}
 // One row of gates is one choice: multiply or add, a safe gate or a risky one. Never more than three gates in a row.
 // Every room has its own mix of rows, gate widths vary, and at night the sliders run faster.
 function row(S,R,z,i,force){const lv=level,pn=R()<.12?5:lv+i<3?1:lv+i<7?2:3,big=Math.min(5,Math.max(pn>3?2:pn+2,2+Math.floor((lv+i)/2))),side=R()<.5?-1:1,k=force!=null?force:lv===1&&i===0?0:R(),plus='+'+pn,bad='-'+(lv>3?10:5),
-    wx=[48,58,70,84][R()*4|0],wp=Math.min(186-wx,[64,80,96,110][R()*4|0]),spd=(45+lv*6)*(NIGHT()?1.15:1)*(mode==='B'?.65:1)*(R()<.5?-1:1),X=w=>96-w/2;
+    wx=[48,58,70,84][R()*4|0],wp=Math.min(186-wx,[64,80,96,110][R()*4|0]),spd=(45+lv*6)*(NIGHT()?1.15:1)*(mode!=='A'?.65:1)*(R()<.5?-1:1),X=w=>96-w/2;
   if(k>=2){gate(S,0,z,50,R()<.15?'x10':'x'+Math.min(10,big+3));for(const d of [-1,1])gate(S,d*58,z,54,bad);return} // the gamble: a narrow gold gate squeezed between two bad ones
   const RS=WD().rows,p=force!=null?(force<.6?'mul':force<.8?'slide':'good'):lv<2?(k<.6?'mul':'slide'):RS[Math.min(RS.length-1,k*RS.length|0)];
   if(p==='mul'){gate(S,side*X(wx),z,wx,'x'+big);gate(S,-side*X(wp),z,wp,plus)}                                    // multiply or add?
@@ -421,7 +425,7 @@ const noPicks=()=>{for(const e of pickEl)if(e)e.hidden=true;for(const S of G){if
 function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?BI:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,ph:i*1.7,units:[],en:[],gates:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,c0:coins||0,gain:0,up:prog.up[i],inc:1+.15*prog.up[i].m,cf:0,spN:0,rt:13,cu:0,pw:1,home:100,out:false,won:false,shake:0,
   t:0,roll:0,shift:0,sec:0,nSec:level>=3?3:2,stop:false,boss:null};
   if(teamOn){S.lx=viaPhone[i]?0:(i-(players-1)/2)*RW*.42;S.off=(i-(players-1)/2)*16}if(teamOn&&i>0)share(S);else if(mode==='A')section(S,0);else track(S);return S}
-function setup(seed){fin=null;bossLatch=false;bossTrack();for(const k in sp)if(/^bg/.test(k)&&k!=='bg'+WK()||/^gate/.test(k))delete sp[k];noPicks();const n=tv?(team?players:Math.min(4,players)):1;teamOn=team&&tv&&n>1;RW=teamOn?100+20*(n-1):100;lim=RW-14;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0));
+function setup(seed){fin=null;tFoc=false;for(const h of held)h.d=0;$('focBtn').hidden=mode!=='S';bossLatch=false;bossTrack();for(const k in sp)if(/^bg/.test(k)&&k!=='bg'+WK()||/^gate/.test(k))delete sp[k];noPicks();const n=tv?(team?players:Math.min(4,players)):1;teamOn=team&&tv&&n>1;RW=teamOn?100+20*(n-1):100;lim=RW-14;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0));
   // fewer, stronger runners when the screen is split, so four lanes cost about what one does
   caps();catchUp()}
 function caps(){const n=G.length,cap=teamOn?Math.round(260/n):n>2?80:n===2?130:200;for(const S of G){S.cap=cap;S.pw=CAP/cap}}
@@ -579,6 +583,10 @@ const bossSp=(mf,blink,flash)=>{const w=WI();return mk('boss'+w+mf+blink+flash,2
 // a section's base: a laundry basket piled high
 const baseSp=()=>{const W=WD();return mk('base'+WI(),200,x=>{sh(x,100,180,84);const P=W.base;
   for(let i=0;i<12;i++){x.font=(58-i*2)+'px '+EF;x.fillText(P[i%9],100+Math.cos(i*2.4)*(58-i*3),84-(i%4)*13-i*2)}x.font='120px '+EF;x.fillText(W.pile,100,132)})};
+// Paper: the same pile as a cut-out card, every item with a thick ink outline (paper.js stands it in the hallway)
+const inkE=(x,e,X,Y,f)=>{x.font=f+'px '+EF;x.filter='brightness(0)';for(let a=0;a<12;a++)x.fillText(e,X+Math.cos(a/12*6.283)*f*.06,Y+Math.sin(a/12*6.283)*f*.06);x.filter='none';x.fillText(e,X,Y)};
+const basePaper=()=>{const W=WD();return mk('pbase'+WI(),256,x=>{x.scale(256/200,256/200);const P=W.base;
+  for(let i=0;i<12;i++)inkE(x,P[i%9],100+Math.cos(i*2.4)*(54-i*3),88-(i%4)*13-i*2,52-i*2);inkE(x,W.pile,100,134,112)})};
 // Buddy: a white, fluffy American Eskimo dog
 // Leo: a ginger tabby, drawn to match Buddy
 const catSp=()=>mk('cat',120,x=>{const tri=(a,b,c,d,e,f,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.lineTo(e,f);x.fill()};
@@ -620,11 +628,22 @@ const worth=(S,g)=>g.rs>0?0:g.t==='b'?(g.bn&&!(g.gone>0)?2.4*Math.max(10,Math.mi
 function aim(S){let best=null,zmin=1e9,th=null;for(const g of S.gates)if(g.z>40&&g.z<zmin)zmin=g.z;
   for(const f of S.en)if(f.z<(f.rush?480:150)&&(!th||f.z<th.z))th=f;
   if(th)best=th.x;else if(zmin<650){let sc=-1e9;for(const g of S.gates)if(g.z<zmin+120&&g.z>40){const v=worth(S,g);if(v>sc){sc=v;best=g.x+(g.vx||0)*.25}}}
+  if(mode==='S'&&!th&&S.boss&&S.boss.boss&&S.boss.z<900)best=wkX(S.boss);
   if(best==null){let e=null;for(const f of S.en)if(f.z<700&&(!e||f.z<e.z))e=f;best=e?e.x:S.boss?S.boss.x:0}
   return clamp(best+(S.off||0)+Math.sin(S.t*2.3+S.ph)*(S.bot?5:16),-RW+14,RW-14)}
 // Claude holds the pet until it matters: a crowd close to the house, a giant, or the boss in range
 function botGo(S){S.fullT=(S.fullT||0)+1;if(S.fullT>90)return true;let near=0;for(const e of S.en){if(e.giant&&e.z<850||e.rush&&e.z<600)return true;if(e.z<500)near++}return near>=4||S.boss&&S.boss.z<760}
-function hitBoss(S,big,x,f=1){const b=S.boss,hs=x>b.x+3?-1:x<b.x-3?1:0;b.lv=clamp((b.lv||0)+hs*(big?1:.07),-1,1);if(hs)b.hx=hs;b.hp-=(big?40+12*U(S).b:(1+.15*U(S).c)*f)*S.pw;if(big||!(b.fl>-.3))b.fl=big?.12:.05;sfx('boss');earn(S,big?1:.04);if(big){S.shake=.4;puff(S,x,b.z,'#fff',14)}else if(Math.random()<.3)puff(S,x,b.z-6,'#fff',1);
+// ---- Stew: Spread is the normal wide stream; held Focus squeezes it into a fast needle that heats the blaster.
+// At 100 heat it locks into Spread until it cools to 35. The boss is shielded except for a gold star that sweeps across it.
+const HEATUP=27,HEATDN=19,WKR=27,WKM=3.7,SHD=.7,wkX=b=>b.x+Math.sin(b.ph||0)*WKR;
+function stewHeat(S,dt){const want=S.auto?botFoc(S):!!(held[S.i].d||tFoc&&S.i===0&&!tv);
+  if(want&&!S.lock){if((S.heat=(S.heat||0)+HEATUP*(1-.06*U(S).c*.5)*dt)>=100){S.heat=100;S.lock=1;pop(S,S.lx,60,'Overheated!','#ff8f98',60);sfx('lose');held[S.i].d=0}}
+  else{S.heat=Math.max(0,(S.heat||0)-HEATDN*dt);if(S.lock&&S.heat<35)S.lock=0}S.fo=want&&!S.lock}
+// lanes that play themselves focus on the boss's star while the barrel is cool enough, and for narrow multiplier gates
+function botFoc(S){if(S.heat>82)S.bh=1;else if(S.heat<25)S.bh=0;if(S.bh||S.lock)return false;const b=S.boss;if(b&&b.boss&&b.z<900){for(const g of S.gates)if((g.t==='/'||g.t==='-'&&g.left>0)&&!(g.rs>0)&&g.z>20&&g.z<b.z&&Math.abs(g.x-S.lx)<g.w/2+6)return false;return true}
+  for(const g of S.gates)if(g.z>40&&g.z<330&&g.op&&g.t!=='-'&&g.w<80&&Math.abs(g.x-S.lx)<g.w)return true;return false}
+function hitBoss(S,big,x,f=1){const b=S.boss;if(mode==='S'&&b.boss){const wk=Math.abs(x-wkX(b))<12;f*=big?(wk?1.6:1):wk?WKM:SHD;if(wk&&!big){if(Math.random()<.35)puff(S,x,b.z-8,'#ffc83d',2);if(Math.random()<.03)pop(S,x,b.z-30,'Weak point!','#ffc83d',60)}}
+  const hs=x>b.x+3?-1:x<b.x-3?1:0;b.lv=clamp((b.lv||0)+hs*(big?1:.07),-1,1);if(hs)b.hx=hs;b.hp-=(big?40+12*U(S).b:(1+.15*U(S).c)*f)*S.pw;if(big||!(b.fl>-.3))b.fl=big?.12:.05;sfx('boss');earn(S,big?1:.04);if(big){S.shake=.4;puff(S,x,b.z,'#fff',14)}else if(Math.random()<.3)puff(S,x,b.z-6,'#fff',1);
   if(b.hp>0)return;puff(S,b.x,b.z,'#ffc83d',24);pop(S,b.x,b.z-40,b.boss?'Boss down!':'Cleared!','#ffe9a8');earn(S,5);sfx('coin');
   if(b.boss){if(demo){b.hp=b.max}else{S.won=true;b.hp=0;b.dying=1}return}
   for(const e of S.en)puff(S,e.x,e.z,'#b9b4c7',2);S.en=[];S.boss=null;S.sec++;S.shift=900;section(S,900)}
@@ -634,13 +653,13 @@ function hitBoss(S,big,x,f=1){const b=S.boss,hs=x>b.x+3?-1:x<b.x-3?1:0;b.lv=clam
 function seek(S,u,dt){if((u.rt=(u.rt??Math.random()*.12)-dt)<=0){u.rt=.12;u.tg=null;let best=1e9,gz=1e9;for(const g of S.gates)if(g.z>u.z&&g.z<gz&&Math.abs(g.x-u.x)<g.w/2+16)gz=g.z;u.gz=gz;
     for(let q=clamp((u.z+8)>>6,0,27),q1=clamp((Math.min(gz,u.z+210))>>6,0,27);q<=q1;q++)for(const e of EBN[q]){const dz=e.z-u.z;if(dz<8||dz>210||e.z>=gz||e.hp<=0)continue;const dx=Math.abs(e.x-u.x);if(dx>26+dz*.42)continue;const c=dx*2.2+dz;if(c<best){best=c;u.tg=e}}}
   let tx=null;const e=u.tg,b=S.boss;if(e){if(e.hp>0&&e.z>u.z)tx=e.x;else u.tg=null}
-  if(tx==null&&b&&u.gz>b.z&&u.z>b.z-260){const h=b.boss?36:30;tx=clamp(u.x,b.x-h,b.x+h)}
-  if(tx!=null){const want=clamp((tx-u.x)*5,-230,230);u.vx+=(want-u.vx)*Math.min(1,dt*10)}}
+  if(u.fo&&b&&b.boss&&u.gz>b.z&&u.z>b.z-300)tx=wkX(b);else if(tx==null&&b&&u.gz>b.z&&u.z>b.z-260){const h=b.boss?36:30;tx=clamp(u.x,b.x-h,b.x+h)}
+  if(tx!=null){const cv=u.fo&&tx!==(e&&e.x)?260:u.fo?70:230,want=clamp((tx-u.x)*5,-cv,cv);u.vx+=(want-u.vx)*Math.min(1,dt*10)}}
 function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=S.home;else S.hd=Math.max(S.home,S.hd-Math.max(12,(S.hd-S.home)*6)*dt);if(S.hb>0)S.hb-=dt;if(S.wt>0)S.wt-=dt;
   if(S.ax!=null&&!S.auto){const d=S.ax-S.lx,m=8*(RW-14)*dt;S.lx+=clamp(d,-m,m);if(Math.abs(d)<=m)S.ax=null}S.t+=dt;if((S.cpT+=dt)>=10){S.cpT=0;if(S.cp.length<30)S.cp.push(S.units.length)}
   if(host){for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.g&&(p.vy-=p.g*dt,p.y<0)){p.y=0;p.vy*=-.4}p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
   for(const p of S.pops){p.y+=26*dt;p.life-=dt}S.pops=S.pops.filter(p=>p.life>0);
-  if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt}if(S.boss){S.boss.fl-=dt;if(S.boss.lv)S.boss.lv*=Math.pow(.03,dt)}
+  if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt}if(S.boss){S.boss.fl-=dt;if(mode==='S')S.boss.ph=(S.boss.ph||0)+dt*(.9+.03*Math.min(level,15));if(S.boss.lv)S.boss.lv*=Math.pow(.03,dt)}
   if(S.out&&!S.won&&!over&&!demo&&G.length>1){const k=S.pick;
     if(k){if((k.t-=dt)<=0){if(!k.bought)spend(S);return relane(S)}if(k.phone&&!k.used&&k.t<PICK_T-7){k.phone=false;drawPick(S)}if(Math.ceil(k.t)!==k.sec){k.sec=Math.ceil(k.t);const e=pickEl[S.i]&&pickEl[S.i].querySelector('.lpt');if(e)e.textContent=k.sec}}
     else if((S.outT-=dt)<=0)return relane(S)}
@@ -648,14 +667,14 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
   let fire=S.fire;const lim=RW-14;
   if(demo||S.auto){const t=aim(S),d=t-S.lx,m=(S.i?170:210)*dt;S.lx+=clamp(d,-m,m);fire=true;if(S.charge>=100&&(!S.bot||botGo(S))){S.fullT=0;champ(S)}}
   else{const h=held[S.i],k=(h.r?1:0)-(h.l?1:0);if(k)S.lx=clamp(S.lx+k*190*dt,-lim,lim);if(tv||kbFire)fire=true}
-  S.cd-=dt;if(S.mf>0)S.mf-=dt;if(S.charge>=100&&!S.rdyE&&!demo){S.rdyE=1;emit('buddy-ready',S,{})}
-  if(fire&&S.cd<=0&&!over){S.cd=.1/(1+.08*U(S).c)/DIFF[diff].fire/(weak(S)?.65:1+S.cu);if(!S.auto)sfx('pop');const fm=demo&&!tv?(Math.floor(S.t/3)%NP):S.m;{const nb=BARN(S),am=AMMO(S),bi=S.bn=((S.bn|0)+1)%nb,u=addUnit(S,clamp(S.lx+BAR[nb-1][bi]*SPR,-RW+6,RW-6),nb>2&&bi===1?24:18,fm,am[bi%am.length]);S.mf=.07}S.charge=Math.min(100,S.charge+.33*(1+.08*U(S).b));}
+  if(mode==='S'){stewHeat(S,dt);if(S.i===0&&!tv)focUI(S)}S.cd-=dt;if(S.mf>0)S.mf-=dt;if(S.charge>=100&&!S.rdyE&&!demo){S.rdyE=1;emit('buddy-ready',S,{})}
+  if(fire&&S.cd<=0&&!over){S.cd=.1/(1+.08*U(S).c)/DIFF[diff].fire/(weak(S)?.65:1+S.cu)*(mode==='S'?S.fo?.72:1.05:1);if(!S.auto)sfx('pop');const fm=demo&&!tv?(Math.floor(S.t/3)%NP):S.m;{const nb=BARN(S),am=AMMO(S),bi=S.bn=((S.bn|0)+1)%nb,st=mode==='S',sp=st&&!S.fo?(Math.random()+Math.random()-1)*30*RW/100:0,u=addUnit(S,clamp(S.lx+BAR[nb-1][bi]*SPR*(st&&S.fo?.15:1)+sp,-RW+6,RW-6),nb>2&&bi===1?24:18,fm,am[bi%am.length]);if(u&&st){u.fo=S.fo?1:0;u.vx+=sp*1.6}S.mf=.07}S.charge=Math.min(100,S.charge+.33*(1+.08*U(S).b));}
   // the world slides toward you: all the time in Runner, between sections in Advance
   let b=S.boss,mv=0;const adv=S.shift>0;
   if(!demo){const on=!!(b&&b.boss&&b.z<ZF-60&&!adv);if(on&&!S.bossOn){S.warn=2.4;S.shake=.5;sfx('warn')}S.bossOn=on}
   if(!host){}
   else if(adv){mv=Math.min(S.shift,850*dt);S.shift-=mv}
-  else if(mode==='B'&&!S.stop){mv=Math.min(86,58+level*3)*(.45+.55*Math.min(1,S.t/7))*dt;if(b&&b.z-mv<=720)S.stop=true}
+  else if(mode!=='A'&&!S.stop){mv=Math.min(86,58+level*3)*(.45+.55*Math.min(1,S.t/7))*dt;if(b&&b.z-mv<=720)S.stop=true}
   if(mv){S.roll+=mv;if(b)b.z-=mv;for(const e of S.en)e.z-=mv;for(const p of S.parts)p.z-=mv}
   if(host)for(const g of S.gates){g.pz=g.z;g.z-=mv;g.cd-=dt;g.fl-=dt;if(g.fl>0&&!(g.bo>0))g.bo=BO;if(g.bo>0)g.bo-=dt;if(g.rs>0&&(g.rs-=dt)<=0){g.left=g.l0;g.dc=0;g.fl=.3}if(g.gone>0){g.up+=dt;if((g.gone-=dt)<=0){g.bn=g.bn0;g.up=0;g.back=1}}if(g.back>0)g.back-=dt*1.2;if(g.sw&&(g.swt-=dt)<=0){g.si^=1;g.swt=g.si?g.swP*.7:g.swP*1.2;gop(g,g.sw[g.si],teamOn?players:1);g.fl=.15}const e=RW-g.w/2-2;if(g.vx){g.x+=g.vx*dt;if(g.x<-e||g.x>e){g.vx*=-1;g.x=clamp(g.x,-e,e)}}}
   // gates in the same row bounce off each other instead of sliding through
@@ -665,7 +684,7 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
   // the base or boss sends out a stream that thickens with the level
   if(host&&b&&b.z<ZF&&!over&&(mode==='A'?!adv:S.stop)){
     if(b.boss){b.z-=Math.min(14,6+level*.6)*.7*dt;if(b.z<70){if(demo)dRe=1;else S.home=0}}
-    if((b.t-=dt)<=0&&S.en.length<(teamOn?180:150)){b.t=Math.max(.38,.62-LV()*.02);const n=Math.max(1,Math.round(Math.min(10,3+Math.floor(LV()*.4)+(b.boss?1:0)+Math.floor(Math.random()*2))*DIFF[diff].en*TE()*(mode==='B'?.85:1)*(mode==='A'&&S.sec===0?.3+.7*Math.min(1,S.t/12):1)));
+    if((b.t-=dt)<=0&&S.en.length<(teamOn?180:150)){b.t=Math.max(.38,.62-LV()*.02);const n=Math.max(1,Math.round(Math.min(10,3+Math.floor(LV()*.4)+(b.boss?1:0)+Math.floor(Math.random()*2))*DIFF[diff].en*TE()*(mode!=='A'?.85:1)*(mode==='A'&&S.sec===0?.3+.7*Math.min(1,S.t/12):1)));
       for(let i=0;i<n;i++)foe(S,clamp(b.x+(Math.random()-.5)*1.5*RW,-RW+10,RW-10),b.z-30-Math.random()*20,Math.random()<Math.min(.5,.22+level*.04));
       if(level>1&&++S.spN%Math.max(5,12-level)===0)foe(S,clamp(b.x+(Math.random()<.5?-1:1)*(58+Math.random()*24),-RW+24,RW-24),b.z-70,0,1)}
     // now and then a fast pack runs down one side: swing over and stop it mid-lane, or it reaches the house
@@ -837,7 +856,7 @@ function drawBubble(S,o,x,y,k){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/
   for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bx=x+(i-(n-1)/2)*(o.w/n)*k,bz=(d+8)*k*pu,cy=y-(d/2+16+(on?Math.sin(ph*.55)*3:0))*k;
     if(!P3D)ctx.drawImage(bubLayer(d,kd,o.fl>0,lv),bx-bz/2,cy-bz/2,bz,bz);if(lb)stext(lb,bx,cy,f*k*pu,PAPER,GDK(kd),0,1)}}
 // for Paper (paper.js): every gate picture as a standing card in world units: x, z, bottom y, width, height
-function gateCards(S,out){out.length=0;const gs=WD().gs;if(gs==='mat')return out;const on=!calm.matches;
+function gateCards(S,out){out.length=0;const bb=S.boss;if(bb&&!bb.boss&&bb.z<ZF)out.push({c:basePaper(),x:bb.x+(bb.lv||0)*6,z:bb.z,y:-14,w:140,h:140,sh:120});const gs=WD().gs;if(gs==='mat')return out;const on=!calm.matches;
   for(const o of S.gates){if(o.z>=1120||o.t==='b'||o.rs>0)continue;const kd=gK(o),lv=gLv(o);
     if(gs==='bubble'){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),pu=BNC(o),c=bubLayer(d,kd,false,lv);
       for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bz=(d+8)*pu,cy=d/2+16+(on?Math.sin(ph*.55)*3:0);out.push({c,x:o.x+(i-(n-1)/2)*(o.w/n),z:o.z,y:cy-bz/2,w:bz,h:bz,sh:d*.7})}}
@@ -936,7 +955,8 @@ function drawLane(S){
       if(o.boss&&P3D){}else if(o.boss){const t=S.t,w=Math.sin(t*7),sq=1+w*.05,dy=o.dying?performance.now():0,img=bossSp([0,1,2,1][(t*5|0)%4],t%3.3<.13?1:0,dy?(dy/70|0)&1:o.fl>0?1:0);
         ctx.fillStyle='#00000050';ctx.beginPath();ctx.ellipse(x+6*k,y-3*k,(56-w*4)*k,13*k,0,0,7);ctx.fill();
         const lv=o.lv||0;ctx.save();ctx.translate(x+(dy?Math.sin(dy/18)*5*k:0)+lv*9*k,y);ctx.rotate(Math.sin(t*3.5)*.06+lv*.11);ctx.scale(2-sq,sq);ctx.drawImage(pick(img,z),-z*.48,-z*.935-Math.abs(w)*6*k,z,z);ctx.restore()}
-      else ctx.drawImage(pick(baseSp(),z),x-z/2+(o.lv||0)*6*k,y-z*.9,z,z);
+      else if(!P3D)ctx.drawImage(pick(baseSp(),z),x-z/2+(o.lv||0)*6*k,y-z*.9,z,z);
+      if(mode==='S'&&o.boss&&!o.dying){const sx=X(wkX(o),s),sy=y-z*.42,q=1+.1*Math.sin(S.t*9),sz=34*k*q;ctx.fillStyle='#ffc83d';ctx.beginPath();ctx.arc(sx,sy,sz*.62,0,7);ctx.fill();ctx.lineWidth=3*k;ctx.strokeStyle='#fff7ee';ctx.stroke();ctx.drawImage(emo('⭐'),sx-sz/2,sy-sz/2,sz,sz)}
       const bw=110*k,by=Math.max(tv&&!touch?10+30*UI():34+26*k,y-z*.9-16*k);ctx.fillStyle='#170d29';rr(x-bw/2,by,bw,13*k,4*k);ctx.fill();ctx.fillStyle='#f0525c';rr(x-bw/2+2*k,by+2*k,(bw-4*k)*Math.max(0,o.hp/o.max),9*k,3*k);ctx.fill();
       stext(Math.ceil(o.hp),x,by-3*k,Math.max(12,26*k),'#fff','#b3202c')}
     else if(o.champ){const z=44*k;ctx.drawImage(pick(hSp(F(o.m).h.k),z),x-z/2,y-z*.88-Math.abs(Math.sin(S.t*9+o.x))*9*k,z,z)}
@@ -944,7 +964,7 @@ function drawLane(S){
     else if(o.v){const fz=1+Math.min(.6,o.z/1300),z=(o.giant?54:o.sock?26:21)*k*fz;const hit=o.fl>0,im=o.sock?ss:bs,zw=hit?z*1.14:z,zh=hit?z*.9:z;if(hit){const f=Math.min(1,o.fl/.12),hs=o.hs||0;ctx.save();ctx.translate(x+(hs*zw*.14*f+Math.sin(o.w)*2*k),y);ctx.rotate(hs*.32*f);ctx.drawImage(pick(flashOf(im),z),-zw/2,-zh*.86,zw,zh);ctx.restore();
         if(hs){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-hs*zw*.42,y-zh*.5,(2+zw*.09)*f,0,7);ctx.fill()}}else aDraw(o.sock?'sock':'bunny',x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant&&(o.z<820||o.fl>0))stext(Math.ceil(o.hp),x,y-z*.3,Math.max(12,19*k*fz),'#fff','#b3202c')}
     else if(!P3D){const z=16*k*(o.born>0?1+o.born*3.5:1)*(o.h>1?.8:1)*(1+.16*(o.tr|0));if(o.h)aDraw(UK[o.k|0][o.m],x-z/4,y-z*.86,z/2,z,1);else aDraw(UK[o.k|0][o.m],x-z/2,y-z*.86,z,z)}}
-  for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1);ctx.fillRect(X(p.x,s)-r,Y(s)-p.y*K*s-r,r*2,r*2)}ctx.globalAlpha=1;
+  for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1),px=X(p.x,s),py=Y(s)-p.y*K*s;if(P3D){const o=Math.max(1,r*.45);ctx.fillStyle=GINK;ctx.fillRect(px-r-o,py-r-o,r*2+o*2,r*2+o*2)}ctx.fillStyle=p.c;ctx.fillRect(px-r,py-r,r*2,r*2)} // Paper: sparks are little paper scraps with an ink edgectx.globalAlpha=1;
   if(!SK.text){const top=tv?10+34*UI():10;for(const p of S.pops){const s=sc(p.z),fs=Math.max(14,22*K*s*(1+Math.min(.9,p.z/800))),hw=p.txt.length*fs*.3;ctx.globalAlpha=Math.min(1,p.life*2);stext(p.txt,clamp(X(p.x,s),hw+4,VW-hw-4),Math.max(top+fs,Y(s)-p.y*K*s),fs,p.c,'#170d29');ctx.globalAlpha=1}}
   if(S.ring&&S.ring.t<.7){const q=S.ring,s=sc(q.z),r=(30+q.t*520)*K*s;ctx.globalAlpha=1-q.t/.7;ctx.strokeStyle='#fff';ctx.lineWidth=(10-q.t*10)*K*s+1;ctx.beginPath();ctx.ellipse(X(q.x,s),Y(s)-40*K*s,r,r*.6,0,0,7);ctx.stroke();if(q.t<.45){const z=(160+q.t*900)*K*s;ctx.globalAlpha=1-q.t/.45;ctx.drawImage(emo('💥'),X(q.x,s)-z/2,Y(s)-60*K*s-z/2,z,z)}ctx.globalAlpha=1}
   if(S.warn>0&&!S.out){const q=1+Math.sin(S.t*14)*.07,u=UI(),z=34*u*q;ctx.globalAlpha=Math.min(1,S.warn*2);ctx.fillStyle='#b3202cb0';ctx.fillRect(-20,VH*.36-24*u,VW+40,48*u);ctx.drawImage(emo(WD().be),VW/2-z/2,VH*.36-50*u,z,z);const bt=WD().boss+'!';stext(bt,VW/2,VH*.36+9*u,fitT(bt,26*u*q),'#fff','#170d29');ctx.globalAlpha=1}
@@ -1009,6 +1029,7 @@ function drawHud(S){const m=F(S.m);
     if(hs){const bo=hbo(S)*u;ctx.drawImage(grpSp(),hx-2*u,cy-12*u+bo,23*u,23*u);stext(hs,hx+21*u,cy+bo*.5,14*u,S.home>35&&!(S.hb>0)?'#fff':'#ff9aa0','',1,1)}
     const menu=!touch&&!demo&&!S.bot&&!S.auto&&!teamOn;if(menu){const t=(kbd?'Esc':G.length>1?'Hold ▲':'▲')+' Menu',mw=tsp(t,'#fff','').aw*10*u/TS+14*u;ctx.globalAlpha=.75;ctx.fillStyle='#170d2999';rr(VW-6-mw,8,mw,20*u,10*u);ctx.fill();stext(t,VW-6-mw/2,8+10*u,10*u,'#fff','',0,1);ctx.globalAlpha=1}
     if(mode==='A'&&!teamOn)secDots(S,u,menu?8+32*u:6+14*u);
+    if(mode==='S'&&!demo&&!S.out&&!S.won)heatBar(S,u);
     if(touch){const bx=VW-38*u,by=VH-40*u,pz=(ready?46+Math.sin(S.t*8)*5:38)*u;ctx.fillStyle=ready?'#fff':'#170d29cc';ctx.beginPath();ctx.arc(bx,by,27*u,0,7);ctx.fill();
       ctx.strokeStyle=ready?'#ffc83d':'#8fd3ff';ctx.lineWidth=4*u;ctx.beginPath();ctx.arc(bx,by,25*u,-1.57,-1.57+6.283*S.charge/100);ctx.stroke();ctx.globalAlpha=ready?1:.6;ctx.drawImage(hSp(HL(S).k),bx-pz/2,by-pz/2,pz,pz);ctx.globalAlpha=1;
       if(ready&&!demo){const q=1+Math.sin(S.t*9)*.08,bz=60*u*q;ctx.drawImage(emo('💥'),bx-bz/2,by-bz/2,bz,bz);ctx.drawImage(hSp(HL(S).k),bx-pz/2,by-pz/2,pz,pz);stext('Tap '+hn(S)+'!',VW/2,VH-14*u,19*u*q,'#fff','#b3202c')}else if(!demo&&!S.out&&S.t<5)stext('Drag to aim',VW/2,VH-14*u,14*u,'#fff','#170d29')}
@@ -1018,6 +1039,11 @@ function drawHud(S){const m=F(S.m);
       else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<8)){const kh=KH(S.i);stext(S.auto?(kh?'Press '+kh[0]+' to join':'Press a button to join'):kh?kh[0]+' move · '+kh[1]+': '+hn(S):viaPhone[S.i]?'Drag on your phone':'Left and right to aim',10-ox,6+48*u,13*u,'#fff','#170d29',1)}ctx.restore()}
   }
 }
+// Stew's heat bar, under the blaster: how close Focus is to overheating
+function heatBar(S,u){const w=Math.min(170*u,VW*.46),h=15*u,x=VW/2-w/2,y=VH-(tv&&!touch?46:22)*u,f=(S.heat||0)/100;
+  ctx.fillStyle='#170d29cc';rr(x-3*u,y-3*u,w+6*u,h+6*u,(h+6*u)/2);ctx.fill();
+  if(f>0){ctx.fillStyle=S.lock?'#ff5a5f':f>.7?'#ffb03d':'#3fe0c0';rr(x,y,Math.max(h,w*f),h,h/2);ctx.fill()}
+  const t=S.lock?'OVERHEATED':S.fo?'FOCUS':S.auto||S.bot?'SPREAD':S.t<12?(tv&&!touch?'\u25bc Focus on/off':'Hold Focus'):'SPREAD';stext(t,VW/2,y+h/2,11*u,'#fff','#170d29',0,1)}
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
   const p0=performance.now();
@@ -1141,39 +1167,40 @@ function hide(){$('over').hidden=true;document.body.classList.remove('ovr');cur=
 // start menu: up and down pick a row, left and right change it, OK plays
 let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 const SND=()=>vol.m&&vol.s?'Music + effects':vol.s?'Effects only':vol.m?'Music only':'Off',srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
-function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:stew?'Stew':clone?'Clone':MODES[mode].n}],o=clone||stew,dim=a=>o&&a.k!=='mode'&&a.k!=='m'&&a.k!=='s'?Object.assign(a,{x:1}):a;return rows0(r).map(dim)}
+function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:clone?'Clone':MODES[mode].n}],o=clone,dim=a=>o&&a.k!=='mode'&&a.k!=='m'&&a.k!=='s'?Object.assign(a,{x:1}):a;return rows0(r).map(dim)}
 function rows0(r){if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),grow(),{k:'money',l:'Money',v:MONN()},srow())}
 // Graphics: Classic or Showcase (showcase.js, a 3D room rendered with three.js); switching starts the page again
-const GFXS=['paper','classic','showcase'],GFX=(()=>{try{const g=localStorage.getItem('hh-gfx');return GFXS.includes(g)?g:'paper'}catch(e){return'paper'}})(),
+// Showcase (a 3D Laundry Room only) is folded into Paper, which now has furniture in every room
+const GFXS=['paper','classic'],GFX=(()=>{try{const g=localStorage.getItem('hh-gfx');return g==='classic'?g:'paper'}catch(e){return'paper'}})(),
   // Paper (paper.js): the hallway and the enemies are drawn in WebGL on a canvas behind this one; the rest stays 2D on top
-  grow=()=>({k:'gfx',l:'Graphics',v:GFX==='paper'?(P3D?'Paper':'Paper (not here)'):GFX==='showcase'?(window.hhShow?'Showcase':'Showcase (not here)'):'Classic'});
-P3D=GFX==='paper'&&!!(window.hhPaper&&hhPaper.ok);hhTelemetry.gfx=P3D?'paper':GFX==='showcase'&&window.hhShow?'showcase':'classic';
+  grow=()=>({k:'gfx',l:'Graphics',v:GFX==='paper'?(P3D?'Paper':'Paper (not here)'):'Classic'});
+P3D=GFX==='paper'&&!!(window.hhPaper&&hhPaper.ok);hhTelemetry.gfx=P3D?'paper':'classic';
 const drow=()=>({k:'diff',l:'Skill',v:DIFF[diff].n});
 const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
 const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${o.h?' half':''}${o.x?' off':''}${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
 let volP={m:5,s:7};
-function change(k,d){if((clone||stew)&&cur==='start'&&k!=='mode'&&k!=='m'&&k!=='s')return;if(k==='np')return askPlayers(G.length+d);
+function change(k,d){if(clone&&cur==='start'&&k!=='mode'&&k!=='m'&&k!=='s')return;if(k==='np')return askPlayers(G.length+d);
   if(k==='money'){MON=MON==='coins'?'buttons':'coins';try{localStorage.setItem('hh-money',MON)}catch(e){}monSet();return startCard()}
-  if(k==='gfx'){try{localStorage.setItem('hh-gfx',GFXS[(GFXS.indexOf(GFX)+(d<0?2:1))%3])}catch(e){}keepProg();setTimeout(()=>location.reload(),100);return}
+  if(k==='gfx'){try{localStorage.setItem('hh-gfx',GFXS[(GFXS.indexOf(GFX)+1)%2])}catch(e){}keepProg();setTimeout(()=>location.reload(),100);return}
   if(k==='team'){team=!team;if(!team&&players>4){players=prog.players=4;keepProg()}try{localStorage.setItem('hh-team',team?'1':'0')}catch(e){}const m=mrow;attract();mrow=m;return startCard()}
   if(k==='snd'){if(vol.m)volP.m=vol.m;if(vol.s)volP.s=vol.s;const st=((vol.m&&vol.s?0:vol.s?1:vol.m?2:3)+(d<0?3:1))%4;vol.m=st===0||st===2?volP.m:0;vol.s=st<2?volP.s:0;setVol();if(music&&!vol.m)music.pause();wake();return startCard()}if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):cur==='pause'?pauseCard(pwho,1):startCard()}
   if(k.startsWith('who')){const i=+k[3];sit(i,(seat[i]+d+NP)%NP);return pauseCard(pwho,1)}
   if(k==='diff'){diff=(diff+d+3)%3;try{localStorage.setItem('hh-difficulty',DK[diff])}catch(e){}return cur==='pause'?pauseCard(pwho,1):attract()}
-  if(k==='mode'){const n=CLONE_READY?4:2,j=((stew?3:clone?2:mode==='A'?0:1)+d+n)%n;clone=j===2;stew=j===3;if(!clone&&!stew){mode=j?'B':'A';prog.mode=mode;keepProg()}fromOne=false;attract()}
+  if(k==='mode'){const L=STYLES(),j=(L.indexOf(clone?'C':mode)+d+L.length)%L.length;clone=L[j]==='C';if(!clone){mode=L[j];prog.mode=mode;keepProg()}fromOne=false;attract()}
   else if(k==='players'){players=clamp(players+d,1,touch?4:team?NP:4);if(touch){tset.n=players;keepTouch();const m=mrow;setTv(players>1);mrow=m;startCard()}else{prog.players=players;keepProg();attract()}}
   else if(k==='seats'){tset.s=tset.s==='face'?'side':'face';keepTouch();attract()}else{fromOne=!fromOne;startCard()}}
 // every Style shares one card layout: all the descriptions sit in the same spot (the box is as tall as the longest), the same rows
 // and the same hint, so tapping the Style arrows never moves the card under your finger
-const SDESC=()=>{const d=[MODES.A.d,MODES.B.d];if(CLONE_READY)d.push('A second take on the game. Play opens it.',"Stew's Wide Load: spread wide, hold Focus for the narrow gates and the King's weak point. Play opens it.");return d};
-function startCard(){const r=rows();mrow=clamp(mrow,0,Math.max(0,r.length-1));const lv=fromOne?1:prog.lv[mode],j=stew?3:clone?2:mode==='A'?0:1;
+const STYLES=()=>CLONE_READY?['A','B','C','S']:['A','B','S'],SDESC=()=>STYLES().map(k=>k==='C'?'A second take on the game. Play opens it.':MODES[k].d);
+function startCard(){const r=rows();mrow=clamp(mrow,0,Math.max(0,r.length-1));const lv=fromOne?1:prog.lv[mode],j=STYLES().indexOf(clone?'C':mode);
   const hint=touch?(tv?'Drag in your own lane · tap your helper when it glows':'Drag to aim · hold to fire')+(full?(CTL()?'<div class="alts"><button class="alt" data-a="ctl">📱 Controller</button></div>':''):'<div class="alts"><button class="alt" data-a="setup">Settings</button>'+(CTL()?'<button class="alt" data-a="ctl">📱 Controller</button>':'')+'</div>'):(tv?'▲ ▼ pick · ◀ ▶ change · OK play':'Drag to aim · hold to fire')+(CTL()?'<div class="alts"><button class="alt" data-a="ctl">📱 Controller</button></div>':'');
-  const btn=stew?'Play Stew':clone?'Play Clone':'Play level '+lv,go=stew?()=>{keepProg();location.href='stew.html'+location.hash}:clone?()=>{keepProg();location.href='clone.html'+location.hash}:()=>{full=false;if(fromOne){prog.lv[mode]=1;prog.coins=[0,0,0,0,0,0];prog.up=noUp();keepProg();fromOne=false}start(prog.lv[mode])};
+  const btn=clone?'Play Clone':'Play level '+lv,go=clone?()=>{keepProg();location.href='clone.html'+location.hash}:()=>{full=false;if(fromOne){prog.lv[mode]=1;prog.coins=[0,0,0,0,0,0];prog.up=noUp();keepProg();fromOne=false}start(prog.lv[mode])};
   card(`<h2>House Horde</h2><p class="dsc">${SDESC().map((t,i)=>`<span${i===j?' class="on"':''}>${esc(t)}</span>`).join('')}</p>${r.length?menu(r):''}<button class="go" id="goBtn">${esc(btn)}</button><div class="hint">${hint}</div>`,'start',go)}
 $('card').addEventListener('click',e=>{const al=e.target.closest('.alt');if(al)return alt(al.dataset.a);const od=e.target.closest('.odot');if(od&&cur==='shop'){const S=G[+od.closest('.scol').dataset.l];if(S&&!S.bot){shop.sel[S.i]=+od.dataset.j;shopWake(S);shopCard()}return}const q=e.target.closest('.srow,.tile,.otile');if(q&&cur==='shop')return shopPick(G[+q.closest('.scol').dataset.l],+q.dataset.j);const b=e.target.closest('.mrow');if(!b)return;mrow=+b.dataset.r;const r=b.getBoundingClientRect();change(b.dataset.k,e.clientX<r.left+r.width/2?-1:1)});
 function start(l){if(demo){ko.fill(0);wins.fill(0)}demo=false;over=false;level=l;setup(prog.coins);for(const S of G)if(!S.bot&&(touch||held[S.i].l||held[S.i].r))S.auto=false;fpsS=[];tries[mode+l]=(tries[mode+l]||0)+1;for(const S of G)S.wt=2.6;fit();hide()}
 function attract(){demo=true;over=false;level=prog.lv[mode];setup();fit();for(const b of document.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',+b.dataset.p===players);startCard()}
 // the pause menu: sound, a way back to the game picker, and a full restart that asks first
-const wipe=()=>{prog.lv={A:1,B:1};prog.coins=[0,0,0,0,0,0];prog.up=noUp();keepProg();fromOne=false};
+const wipe=()=>{prog.lv={A:1,B:1,S:1};prog.coins=[0,0,0,0,0,0];prog.up=noUp();keepProg();fromOne=false};
 // the hosted game can turn this device into a phone controller (controller.html); the TV app (window.hhApp) has no such page
 const CTL=()=>!window.hhApp&&location.protocol!=='file:';
 const PA0=[['resume','Resume'],['change','Change game'],['board','🏆 Scores'],['gear','Family'],['restart','🔄 New game']],PA1=PA0.concat([['ctl','📱 Controller']]);const PAf=()=>CTL()?PA1:PA0;
@@ -1252,7 +1279,7 @@ if(touch){document.body.classList.add('touch');for(const t of ['gesturestart','c
 // for game controllers (player = 1..4); in a browser the keyboard feeds the same function.
 function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,5),h=held[i],S=tv?G[i]:i===0?G[0]:null,open=!$('over').hidden;
   // held directions are tracked even while a card is open, so a held stick still steers when the round starts
-  if(k==='ArrowLeft')h.l=down?1:0;if(k==='ArrowRight')h.r=down?1:0;
+  if(k==='ArrowLeft')h.l=down?1:0;if(k==='ArrowRight')h.r=down?1:0;if(k==='ArrowDown'&&down&&mode==='S'&&!open&&!demo)h.d^=1; // Stew: a tap on Down turns Focus on or off (a remote can't hold Down and steer at once)
   // a held Up may arrive as repeated presses: those must not restart the one-second hold
   if(k==='ArrowUp'){const n=performance.now(),rp=down&&h.ud&&n-h.ut<700;h.ud=down;h.ut=n;if(rp)return;clearTimeout(h.up);h.up=0}
   if(!down)return;
@@ -1274,18 +1301,20 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,5),h=held[i],S=tv?
   // Up is the menu button. With two or more players a tap is ignored: hold it for a second.
   if(k==='ArrowUp'&&tv){if(demo)return;if(G.length<2)pauseCard(i);else h.up=setTimeout(()=>{h.up=0;if($('over').hidden)pauseCard(i)},1000);return}
   if(!S||demo||S.bot)return;
-  if(k==='ArrowLeft'||k==='ArrowRight')S.auto=false;
+  if(k==='ArrowLeft'||k==='ArrowRight'||k==='ArrowDown'&&mode==='S')S.auto=false;
   if(k==='Enter'){S.auto=false;champ(S)}}
 window.onRemoteKey=(pl,k,down)=>{remote=true;kbd=false;input(+pl||1,String(k),!!down)};
 // Wi-Fi controllers: aim a lane directly (x from -1 to 1), read who is in which lane, and seat a family member
 window.onRemoteAim=(pl,x)=>{remote=true;kbd=false;{const j=clamp((+pl||1)-1,0,5);viaPhone[j]=true;phoneT[j]=performance.now()}const S=G[(+pl||1)-1];x=+x;if(!S||S.bot||demo||over||!$('over').hidden||!(x>=-1&&x<=1))return;S.auto=false;S.ax=x*lim};
-window.hhLanes=()=>G.map(S=>{const m=F(S.m);return{player:S.i+1,name:m.n,color:m.c,face:m.e,pattern:m.p>=0?PATS[m.p]:null,member:S.bot?-1:S.m,bot:!!S.bot,auto:!!S.auto,charge:Math.round(S.charge),helper:{name:m.h.n,kind:m.h.k,icon:HIC(m.h.k)}}});
+window.hhLanes=()=>G.map(S=>{const m=F(S.m);return{player:S.i+1,name:m.n,color:m.c,face:m.e,pattern:m.p>=0?PATS[m.p]:null,member:S.bot?-1:S.m,bot:!!S.bot,auto:!!S.auto,charge:Math.round(S.charge),heat:Math.round(S.heat||0),focus:!!S.fo,hot:!!S.lock,helper:{name:m.h.n,kind:m.h.k,icon:HIC(m.h.k)}}});
 window.hhJoin=pl=>{pl=+pl;if(!tv||![1,2,3,4,5,6].includes(pl)||pl>4&&!team)return false;
   if(pl>G.length){players=prog.players=pl;keepProg();if(demo){attract();return true}
     if(!over){for(let i=G.length;i<pl;i++)G.push(lane(i,prog.coins[i]));caps();fit()}}
   const S=G[pl-1];if(!S)return true;if(S.bot){S.bot=false;S.m=seat[S.i]}else if(!S.auto)return false;S.auto=false;catchUp();if(over&&cur==='shop'){shop.rdy[S.i]=false;shop.sel[S.i]=firstBuy(S);shopCard()}return true};
 window.hhMenu=pl=>{const i=(+pl||1)-1;if(!G[i]||demo||(over||!$('over').hidden)&&cur!=='shop')return false;pauseCard(i);return true};
 window.hhPlayers=n=>askPlayers(n);
+// the Style being played; in Stew a controller can offer Focus (send ArrowDown: each press turns Focus on or off)
+window.hhStyle=()=>({style:MODES[mode].n,focus:mode==='S'});
 window.hhPickState=pl=>pickState(G[(+pl||1)-1]);
 // choice: 0-2 or 'c'/'b'/'m' buys that upgrade, 3 or 'go' confirms (Go again / Ready)
 window.hhPick=(pl,ch)=>{const S=G[(+pl||1)-1];if(!S||S.bot)return null;const j=typeof ch==='string'?(ch==='go'||ch==='ready'?3:UPS.findIndex(u=>u[0]===ch[0].toLowerCase())):+ch;if(!(j>=0&&j<=3))return null;
@@ -1294,8 +1323,8 @@ window.hhSit=(l,m)=>{l=+l;m=+m;if([0,1,2,3,4,5].includes(l)&&[0,1,2,3,4,5].inclu
 // Keyboard. One player: arrows or A/D steer, Space/Enter/W send the pet. Two or three on one keyboard:
 // player 1 = arrows + Enter, player 2 = A/D + Space (or W), player 3 = J/L + I. Esc opens the menu. Firing is automatic.
 const KP=k=>{const multi=tv&&G.length>1,p=multi?2:1;
-  if(k==='a')return[p,'ArrowLeft'];if(k==='d')return[p,'ArrowRight'];if(k==='w'||k==='s'||k===' ')return[p,'Enter'];
-  if(multi&&k==='j')return[3,'ArrowLeft'];if(multi&&k==='l')return[3,'ArrowRight'];if(multi&&(k==='i'||k==='k'))return[3,'Enter'];
+  if(k==='a')return[p,'ArrowLeft'];if(k==='d')return[p,'ArrowRight'];if(k==='s'&&mode==='S')return[p,'ArrowDown'];if(k==='w'||k==='s'||k===' ')return[p,'Enter'];
+  if(multi&&k==='j')return[3,'ArrowLeft'];if(multi&&k==='l')return[3,'ArrowRight'];if(multi&&k==='k'&&mode==='S')return[3,'ArrowDown'];if(multi&&(k==='i'||k==='k'))return[3,'Enter'];
   if(k==='ArrowUp'&&!tv)return null;if(k.startsWith('Arrow')||k==='Enter')return[1,k];return null};
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,tag=e.target.tagName,open=!$('over').hidden;
   if(tag==='SELECT'||(tag==='INPUT'&&(open||e.target.type==='text'))||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -1305,9 +1334,9 @@ addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.ke
   if(!remote&&!touch&&location.hash!=='#tv')kbd=true;if(!open&&!tv&&!demo)kbFire=true;
   input(m[0],m[1],true)});
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=KP(k);if(k==='ArrowUp')input(1,k,false);if(m)input(m[0],m[1],false)});
-addEventListener('blur',()=>{for(const h of held){h.l=h.r=0;clearTimeout(h.up);h.up=0}stop()});
+addEventListener('blur',()=>{tFoc=false;for(const h of held){h.l=h.r=0;h.d=0;clearTimeout(h.up);h.up=0}stop()});
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(music)music.pause();if(boss)boss.pause();if(actx&&actx.state==='running')actx.suspend()}else wake()}catch(e){}});
-$('bMenu').onclick=()=>pauseCard(0);let champT=0;$('champ').addEventListener('pointerdown',e=>{e.preventDefault();champT=performance.now();champ(G[0])});$('champ').onclick=()=>{if(performance.now()-champT>700)champ(G[0])};$('gear').onclick=gear;$('bFam').onclick=gear;$('bBoard').onclick=board;
+$('bMenu').onclick=()=>pauseCard(0);let champT=0;$('champ').addEventListener('pointerdown',e=>{e.preventDefault();champT=performance.now();champ(G[0])});$('champ').onclick=()=>{if(performance.now()-champT>700)champ(G[0])};$('gear').onclick=gear;$('bFam').onclick=gear;{const f=$('focBtn'),off=()=>{tFoc=false};f.addEventListener('pointerdown',e=>{e.preventDefault();wake();tFoc=true;if(G[0]&&!demo&&!G[0].bot)G[0].auto=false;try{f.setPointerCapture(e.pointerId)}catch(x){}});for(const v of['pointerup','pointercancel','lostpointercapture'])f.addEventListener(v,off);f.addEventListener('contextmenu',e=>e.preventDefault())}$('bBoard').onclick=board;
 $('bFull').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen();if(p)p.catch(()=>{})}catch(e){}};
 $('pSeg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){players=+b.dataset.p;prog.players=players;keepProg();attract()}});
 function setTv(v){tv=v;$('app').classList.toggle('tv',tv);document.body.classList.toggle('tvon',tv);$('mTv').setAttribute('aria-pressed',tv);$('mPhone').setAttribute('aria-pressed',!tv);
