@@ -227,7 +227,7 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
   </div>
 </div>
 <p class="note">Mockup with sample family names. Open the gear to set your own names, faces and colors; they are remembered on this device. In TV mode each player gets a lane: the remote or first controller is player 1, and on a keyboard player 1 uses the arrow keys and Enter while player 2 uses A, D and W. A lane plays itself until its player presses a button.</p>
-<script>try{const g=localStorage.getItem('hh-gfx');if(g==='showcase')document.write('<script src="three.min.js"><\/script><script src="showcase.js"><\/script>');else if(g!=='classic')document.write('<script src="three.min.js"><\/script><script src="paper.js"><\/script>')}catch(e){}</script>
+<script>try{if(!localStorage.getItem('hh-gfx-paper')){localStorage.setItem('hh-gfx-paper','1');localStorage.setItem('hh-gfx','paper')}/* once: Paper becomes everyone's look; picking Classic or Showcase later still sticks */const g=localStorage.getItem('hh-gfx');if(g==='showcase')document.write('<script src="three.min.js"><\/script><script src="showcase.js"><\/script>');else if(g!=='classic')document.write('<script src="three.min.js"><\/script><script src="paper.js"><\/script>')}catch(e){}</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.45';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.46';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
