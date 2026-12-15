@@ -329,7 +329,7 @@ let FW=390,FH=700,VW=390,VH=700,K=2,yH=90,dY=400,views=[];
 const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // A lane can be handed to a built-in player called Claude: set localStorage 'hh-bot' to the lane number (or add ?bot=3).
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.41';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.42';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -906,7 +906,7 @@ function drawLane(S){
   ctx.fillStyle=S.home>35?'#ffffff30':'#ff5a5f55';quad(-RW,RW,3.6,5);ctx.fillStyle=S.home>35?'#3a405026':'#c81e3355';quad(-RW,RW,5,6.6);
   const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120){if(gs==='mat'&&g.t!=='b'){if(!P3D)drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF)dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
     // the TV is limited by how many images it stamps per frame, so past a budget only every k-th ball beyond the nearest stretch is drawn (all of them still play)
-    const B=teamOn?130:[180,100,60,50][G.length-1]||50,k=tot>B?Math.ceil(tot/B):1;if(P3D){for(const T of L)for(const u of T.units)if(u.champ)dl.push(u)}else for(const T of L)for(const u of T.units)if(k===1||u.z<160||(u.id|0)%k===0)dl.push(u)}if(b&&b.z<ZF)dl.push(b);
+    const B=teamOn?130:[180,100,60,50][G.length-1]||50,k=tot>B?Math.ceil(tot/B):1;if(P3D){for(const T of L)for(const u of T.units)if(u.champ&&!PET(u.m))dl.push(u)}else for(const T of L)for(const u of T.units)if(k===1||u.z<160||(u.id|0)%k===0)dl.push(u)}if(b&&b.z<ZF)dl.push(b);
   dl.sort((p,q)=>q.z-p.z);
   const bs=bunnySp(),ss=sockSp();
   for(const o of dl){const s=sc(o.z),x=X(o.x,s),y=Y(s),k=K*s;
@@ -948,7 +948,9 @@ function drawLane(S){
   if(S.flash>0){ctx.fillStyle='rgba(255,255,255,'+Math.min(.85,S.flash*2).toFixed(2)+')';ctx.fillRect(-20,-20,VW+40,VH+40)}
   if(S.out||S.won&&G.length>1&&over&&!teamOn){ctx.fillStyle='#170d29b0';ctx.fillRect(-20,-20,VW+40,VH+40);if(!S.pick){const u=UI();stext(S.out?'The socks got in!':'Winner!',VW/2,VH/2,24*u,'#fff','#170d29');if(S.out&&!over&&G.length>1)stext('Back in '+Math.max(1,Math.ceil(S.outT)),VW/2,VH/2+34*u,20*u,'#ffe9a8','#170d29')}}
 }
-function drawCannon(S){const m=F(S.m);
+// the paper helpers: Buddy for a dog (and the default), Leo for a cat; any other animal keeps its own picture
+const PET=m=>{const k=F(m).h.k;return k==='cat'?'leo':k==='dog'||!HK.includes(k)?'buddy':null};
+function drawCannon(S){if(P3D)return;const m=F(S.m);
   const cx=X(S.lx,1),cy=Y(1),k=K,mc=demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:m,nb=BARN(S),rc=S.mf>0?S.mf*14*k:0;
   ctx.drawImage(cannonSp(mc,nb),cx-40*k,cy-50*k+rc,80*k,80*k);
   if(S.mf>0){const bx=BAR[nb-1][S.bn%nb]||0,fx=cx+bx*.82*k,fy=cy-27*k,r=(7+S.mf*60)*k;ctx.globalAlpha=Math.min(1,S.mf*14);ctx.drawImage(flashSp(),fx-r,fy-r,r*2,r*2);ctx.globalAlpha=1}
@@ -996,7 +998,7 @@ function drawHud(S){const m=F(S.m);
 }
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:d,wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
+  if(P3D)try{hhPaper.frame({G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:d,wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
   if(P3D)ctx.clearRect(0,0,FW,FH);else{ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH)}
   G.forEach((S,i)=>{const v=views[i];if(!v)return;ctx.save();ctx.beginPath();ctx.rect(v.x,v.y,VW,VH);ctx.clip();ctx.translate(v.x,v.y);if(v.rot){ctx.translate(VW,VH);ctx.rotate(Math.PI)}drawLane(S);ctx.restore()});
 }

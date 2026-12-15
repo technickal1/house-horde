@@ -1,9 +1,10 @@
 // Paper graphics for House Horde (Settings > Graphics > Paper, the default). Loaded with three.min.js.
 //
 // The hallway and the enemies are drawn in WebGL on a canvas behind the game's own 2D canvas, in the PaRappa-style paper
-// look: flat cut-out cards with ink outlines, no lighting. Bunnies, socks and the bosses are cards that waddle on little
-// paper feet (the walk runs on the GPU, so a whole crowd is one draw call). Everything else (balls, gates, cars, text)
-// is still drawn by the 2D canvas on top. The 3D camera is the game's own camera, so both line up exactly.
+// look: flat cut-out cards with ink outlines, no lighting. Bunnies, socks, bosses and the Buddy and Leo helpers are cards
+// that waddle on little paper feet (the walk runs on the GPU, so a whole crowd is one draw call). Balls, soap bubbles, gates
+// and mats are the game's own pictures placed in the scene, and each player's dust blaster is a small 3D paper model.
+// Text, HP bars, balloons and sparks are still drawn by the 2D canvas on top. The 3D camera is the game's own camera, so both line up exactly.
 // If WebGL can't start, hhPaper.ok stays false and the game draws Classic.
 'use strict';
 (() => {
@@ -124,6 +125,21 @@
       x.fillStyle = '#3fae4a'; for (const [a, b, r] of [[100, 92, .5], [134, 86, -.4], [160, 98, .9]]) { x.beginPath(); x.ellipse(a, b, 9, 4.5, r, 0, TAU); x.fill(); }
       eyes(102, 156, 160, 20); teeth(128, 206, 30, 14); foot('#7a3a1c');
     }
+    // the helpers (from the design page): Buddy the dog and Leo the cat
+  else if(t==='buddy'||t==='leo'){const dog=t==='buddy',fur=dog?'#ffffff':'#ff9b3d',dk=dog?'#dfe3ef':'#d9681a';
+    // tail first, then body, head, ears
+    two(()=>{x.beginPath();x.moveTo(170,214);x.bezierCurveTo(240,214,236,150,204,140);x.bezierCurveTo(224,170,210,196,170,196);x.closePath()},fur,14);
+    two(dog?lumpy(128,206,58,12,12):ell(128,206,52,46),fur);
+    if(!dog){x.fillStyle=dk;for(const yy of[186,206,226]){x.fillRect(84,yy,26,7);x.fillRect(146,yy,26,7)}}
+    for(const s of[-1,1])two(()=>{x.beginPath();x.moveTo(128+s*30,92);x.lineTo(128+s*(dog?50:56),dog?34:40);x.lineTo(128+s*62,104);x.closePath()},fur,14);
+    two(dog?lumpy(128,116,56,14,12):ell(128,118,60,52),fur);
+    for(const s of[-1,1]){x.fillStyle=dog?'#ffb3cf':'#ffb3cf';x.beginPath();x.moveTo(128+s*36,90);x.lineTo(128+s*(dog?49:54),dog?52:56);x.lineTo(128+s*54,98);x.closePath();x.fill()}
+    if(!dog){x.fillStyle=dk;x.fillRect(122,70,12,22);x.fillRect(104,76,8,16);x.fillRect(144,76,8,16)}
+    sh(ell(128,140,dog?30:26,dog?20:17),dog?'#f6f2ea':'#fff3e6',5);
+    for(const s of[-1,1]){sh(ell(128+s*24,112,13,15),dog?'#ffffff':'#c9f07a',5);x.fillStyle=INK;x.beginPath();x.ellipse(128+s*24,114,7,dog?9:10,0,0,TAU);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(128+s*24-3,109,2.6,0,TAU);x.fill()}
+    x.fillStyle=INK;x.beginPath();x.ellipse(128,133,dog?9:6,dog?6:4,0,0,TAU);x.fill();x.lineWidth=3;x.strokeStyle=INK;x.beginPath();x.moveTo(128,137);x.quadraticCurveTo(120,148,112,143);x.moveTo(128,137);x.quadraticCurveTo(136,148,144,143);x.stroke();
+    if(dog){sh(()=>{x.beginPath();x.ellipse(128,152,8,10,0,0,PI)},'#ff7d95',4)}else{x.lineWidth=2;for(const s of[-1,1])for(const dy of[-4,4]){x.beginPath();x.moveTo(128+s*18,138+dy);x.lineTo(128+s*44,134+dy*2);x.stroke()}}
+    foot(dog?'#ffffff':'#ff9b3d')}
     // a little paper grain inside the shapes
     x.save(); x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 900; i++) { x.fillStyle = rnd() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.05)'; x.fillRect(rnd() * 256, rnd() * 320, 2, 2); } x.restore();
     return tex(c);
@@ -134,7 +150,9 @@
     sock: { w: 1.35, base: 0, k: [0, .14, .03, .42], rate: 1.05, size: 28 },
     queen: { w: 1.45, base: .03, feet: 1, k: [.07, .12, .03, 0], rate: .75, size: 140 },
     meat: { w: 1.4, base: .03, feet: 1, k: [.07, .13, .03, 0], rate: .75, size: 135 },
-    king: { w: 1.8, base: 0, k: [0, .1, .03, .38], rate: .7, size: 155 } };
+    king: { w: 1.8, base: 0, k: [0, .1, .03, .38], rate: .7, size: 155 },
+    buddy: { w: 1.05, base: .03, feet: 1, k: [.08, .15, .035, 0], rate: 1.5, size: 46 },
+    leo: { w: 1.0, base: .03, feet: 1, k: [.08, .15, .035, 0], rate: 1.5, size: 44 } };
   // the walk, on the GPU: waddle = roll, yaw and lean of the body; the feet step; a sock curls its toe at the heel
   const HEAD = `attribute vec4 aRig;attribute float aPhase;uniform float uT;uniform float uMode;uniform vec4 uK;uniform vec2 uHeel;
 mat3 rX(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}
@@ -171,6 +189,82 @@ void rig(inout vec3 p){if(uMode<.5)return;
   const blobs = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false, toneMapped: false }), CAP + 80); blobs.frustumCulled = false; blobs.renderOrder = -1;
   const scene = new T.Scene(), actors = new T.Group(); actors.add(crowd.bunny, crowd.sock, bosses.queen, bosses.meat, bosses.king, blobs);
   const BOSS = ['queen', 'meat', 'king'];
+  // the helpers each player sends up the lane: paper Buddy and Leo (other animals stay the game's own picture)
+  const pets = { buddy: cards('buddy', 8), leo: cards('leo', 8) }; actors.add(pets.buddy, pets.leo);
+
+  // ---------- the dust blaster: a vacuum running backwards, a small 3D paper model per player (colour, pattern, face) ----------
+// Four shooter designs for House Horde. Each is a small 3D paper model lying along the lane (forward is -z), unlit, with ink
+// outlines made from a slightly larger back-facing copy. Two or three draw calls each. Needs three.js as T.
+const Shooters=(T,face)=>{const INK='#1b1230',CREAM='#fff4e0',PI=Math.PI,TAU=PI*2,V=(x,y,z)=>new T.Vector3(x,y,z);
+const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255]};
+const mix=(h,k)=>{const t=k>0?1:0,a=Math.abs(k);return'#'+rgb(h).map(v=>Math.round((v*(1-a)+t*a)*255).toString(16).padStart(2,'0')).join('')};
+// the colour-friendly patterns: one shape per player, so nobody depends on colour alone
+function pattern(p,c){const s=64,e=document.createElement('canvas');e.width=e.height=s;const x=e.getContext('2d'),h=s/2;x.fillStyle=c;x.fillRect(0,0,s,s);x.fillStyle=x.strokeStyle=mix(c,.66);
+  if(p<0){}else if(p===0){x.lineWidth=13;for(let i=-s;i<=s;i+=h){x.beginPath();x.moveTo(i-4,s+4);x.lineTo(i+s+4,-4);x.stroke()}}
+  else if(p===1){for(const[a,b]of[[16,16],[48,48]]){x.beginPath();x.arc(a,b,10,0,TAU);x.fill()}}
+  else if(p===2){x.fillRect(0,0,h,h);x.fillRect(h,h,h,h)}
+  else if(p===3){x.lineWidth=9;for(const y of[16,48]){x.beginPath();for(let i=-1;i<=5;i++)x.lineTo(i*16,y+(i&1?-8:8));x.stroke()}}
+  else if(p===4){x.lineWidth=8;for(const v of[16,48]){x.beginPath();x.moveTo(v,0);x.lineTo(v,s);x.moveTo(0,v);x.lineTo(s,v);x.stroke()}}
+  else{x.lineWidth=9;for(const y of[16,48]){x.beginPath();for(let i=-4;i<=s+4;i+=4)x.lineTo(i,y+Math.sin(i/s*TAU)*8);x.stroke()}}
+  const t=new T.CanvasTexture(e);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
+// builder: collects parts into a plain mesh (solid colours + ink) and a patterned mesh
+function kit(){const S={p:[],c:[]},P={p:[],c:[],u:[]};const K={
+  add(g,o={}){const m=new T.Matrix4().compose(V(...(o.t||[0,0,0])),new T.Quaternion().setFromEuler(new T.Euler(...(o.r||[0,0,0]))),V(...(o.s||[1,1,1])));g.applyMatrix4(m);if(g.index)g=g.toNonIndexed();
+    const A=g.attributes.position,U=g.attributes.uv,n=A.count,a=V(),b=V(),c=V(),N=V(),sum=new Map(),key=i=>A.getX(i).toFixed(3)+A.getY(i).toFixed(3)+A.getZ(i).toFixed(3),col=rgb(o.c||'#ffffff'),B=o.pat?P:S,us=o.uv||[1,1];
+    for(let i=0;i<n;i+=3){a.fromBufferAttribute(A,i);b.fromBufferAttribute(A,i+1);c.fromBufferAttribute(A,i+2);N.copy(b).sub(a).cross(c.clone().sub(a)).normalize();
+      // paper shading: three flat tones, light from the upper left
+      const l=N.y*.8-N.x*.45+N.z*.1,k=o.flat?1:l>.5?1:l>-.05?.88:.7;
+      for(let j=0;j<3;j++){B.p.push(A.getX(i+j),A.getY(i+j),A.getZ(i+j));B.c.push(...(o.pat?[k,k,k]:col.map(v=>v*k)));if(o.pat)B.u.push(U.getX(i+j)*us[0],U.getY(i+j)*us[1]);const q=key(i+j),s=sum.get(q);s?s.add(N):sum.set(q,N.clone())}}
+    const w=o.ink==null?.045:o.ink;if(w)for(let i=0;i<n;i+=3)for(const j of[0,2,1]){const s=sum.get(key(i+j)).clone().normalize();S.p.push(A.getX(i+j)+s.x*w,A.getY(i+j)+s.y*w,A.getZ(i+j)+s.z*w);S.c.push(...rgb(INK))}
+    return K},
+  mesh(tex,G=new T.Group()){const mk=(B,m)=>{if(!B.p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(B.p,3));g.setAttribute('color',new T.Float32BufferAttribute(B.c,3));if(B.u)g.setAttribute('uv',new T.Float32BufferAttribute(B.u,2));G.add(new T.Mesh(g,m))};
+    mk(S,new T.MeshBasicMaterial({vertexColors:true}));mk(P,new T.MeshBasicMaterial({vertexColors:true,map:tex}));return G}};
+  // a round shape running up the lane: points are [radius, z] from the near end to the far end
+  K.tube=(pts,o={})=>K.add(new T.LatheGeometry(pts.map(([r,z])=>new T.Vector2(r,-z)),o.n||16),Object.assign({},o,{r:[-PI/2,0,0],t:o.at||[0,0,0]}));
+  K.wheel=(x,y,z,r,w,c)=>{K.add(new T.CylinderGeometry(r,r,w,16),{r:[0,0,PI/2],t:[x,y,z],c:'#3a2f57'});for(const s of[-1,1]){K.add(new T.CylinderGeometry(r*.66,r*.66,.03,14),{r:[0,0,PI/2],t:[x+s*w/2,y,z],c:CREAM,ink:0});K.add(new T.CylinderGeometry(r*.25,r*.25,.07,10),{r:[0,0,PI/2],t:[x+s*w/2,y,z],c,ink:.02})}};
+  return K}
+const badgeTex={};
+function badge(m,r,t,tilt){const g=new T.Mesh(new T.PlaneGeometry(r*2,r*2),new T.MeshBasicMaterial({map:m.face||badgeTex.f||(badgeTex.f=face()),alphaTest:.5}));g.position.set(...t);g.rotation.x=tilt;return g}
+// every design returns {group, kick (the part that recoils), muzzle [x,y,z], shadow [w,l,z]}
+const D={
+  blaster:{name:'Dust blaster',note:'A vacuum running backwards. It blows the dust bunnies out of the house.',build(p){const tex=pattern(p.p,p.c),G=new T.Group(),a=kit(),b=kit();
+    for(const s of[-1,1])a.wheel(s*.62,.34,.5,.34,.18,p.c);a.add(new T.SphereGeometry(.56,18,12),{s:[1,.84,1],t:[0,.58,.5],pat:1,uv:[6,3],ink:.05});
+    a.add(new T.TorusGeometry(.2,.055,6,12,PI),{t:[0,1.02,.4],r:[0,PI/2,0],c:CREAM,ink:.035});a.mesh(tex,G);G.add(badge(p,.28,[0,.82,1.12],-.6));
+    b.tube([[.27,.05],[.27,-.08],[.2,-.1],[.2,-1.1]],{c:'#a99cd6'});for(const z of[-.24,-.42,-.6,-.78])b.tube([[.18,z+.04],[.235,z+.04],[.235,z-.04],[.18,z-.04]],{c:'#5d4f8f',ink:.02});
+    // wide mouth, opening forward
+    const m=new T.Shape();m.moveTo(-.2,0);m.lineTo(.2,0);m.lineTo(.66,.42);m.lineTo(.66,.74);m.lineTo(-.66,.74);m.lineTo(-.66,.42);m.closePath();
+    b.add(new T.ExtrudeGeometry(m,{depth:.26,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:1}),{r:[-PI/2,0,0],t:[0,-.13,-.98],c:p.c});b.add(new T.BoxGeometry(1.36,.34,.12),{t:[0,0,-1.74],c:CREAM});
+    const k=b.mesh(tex);k.position.y=.5;G.add(k);return{group:G,kick:k,muzzle:[0,.5,-1.9],shadow:[1.8,3.2,-.35]}}}};
+return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.hit=0;
+  r.step=(dt)=>{r.hit=Math.max(0,r.hit-dt*9);const q=r.hit;r.kick.position.z=q*.2;r.kick.scale.set(1+q*.07,1+q*.07,1-q*.1)};return r}}};
+  const SHOOT = Shooters(T, () => tex(can(8, 8, () => {}))), toLin = v => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+  const carCache = new Map(), cars = new T.Group(), BSC = 30, BZ = -14;
+  function blaster(m, av) {
+    const key = m.c + '|' + m.p + '|' + m.e; let r = carCache.get(key); if (r) return r;
+    if (carCache.size > 12) { for (const v of carCache.values()) { cars.remove(v.group); v.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } }); } carCache.clear(); }
+    r = SHOOT.build('blaster', { c: m.c, p: m.p, face: av ? tex(av) : null });
+    r.group.traverse(o => { if (!o.isMesh) return; const mt = o.material; mt.toneMapped = false; if (mt.map) { mt.map.colorSpace = T.SRGBColorSpace; mt.map.needsUpdate = true; }
+      const c = o.geometry.attributes.color; if (c) for (let j = 0; j < c.array.length; j++) c.array[j] = toLin(c.array[j]); });
+    r.group.scale.setScalar(BSC); r.group.rotation.y = PI; cars.add(r.group); carCache.set(key, r); return r;
+  }
+  function drive(S, p) {
+    const L = p.team ? p.G : [S], on = new Set();
+    for (const T_ of L) {
+      if (T_.out && !p.team) continue; const m = p.mem(T_); if (!m) continue;
+      const r = blaster(m, p.av(m)), q = T_.mf > 0 ? Math.min(1, T_.mf / .07) : 0;
+      r.kick.position.z = q * .2; r.kick.scale.set(1 + q * .07, 1 + q * .07, 1 - q * .1);
+      r.group.position.set(-T_.lx, 0, BZ); r.group.scale.setScalar(BSC * (L.length > 3 ? .78 : L.length > 1 ? .88 : 1)); on.add(r.group); blob(T_.lx, BZ - 4, 44, 70);
+    }
+    for (const g of cars.children) g.visible = on.has(g);
+    // helpers
+    const n = { buddy: 0, leo: 0 };
+    for (const T_ of L) for (const u of T_.units) {
+      if (!u.champ) continue; const k = p.hk(u.m); if (!k || n[k] >= 8) continue;
+      if (u.ph == null) u.ph = Math.random() * TAU;
+      place(pets[k], n[k]++, u.x, u.z, PAPER[k].size, 0, u.ph); blob(u.x, u.z, 30);
+    }
+    for (const k in pets) { const m = pets[k]; m.count = n[k]; m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aPhase.needsUpdate = true; m.userData.U.uT.value = performance.now() / 1000 * TAU * m.userData.P.rate; m.userData.U.uMode.value = p.calm ? 0 : 1; }
+  }
 
   // ---------- the game's camera: at z = -D, h high, looking down the hall, horizon at yH ----------
   const cam = new T.PerspectiveCamera(), FLIP = new T.Matrix4().makeScale(-1, -1, 1);
@@ -262,12 +356,12 @@ void rig(inout vec3 p){if(uMode<.5)return;
       R.setScissorTest(false); R.setClearColor('#170d29', 1); R.clear();
       const rm = room(p.wi, p.RW, p.ZF, p.night);
       if (curRoom !== rm) { if (curRoom) scene.remove(curRoom); scene.add(rm); curRoom = rm; scene.background = rm.userData.bg; }
-      if (actors.parent !== scene) scene.add(actors, mats, balls, gGroup);
+      if (actors.parent !== scene) scene.add(actors, mats, balls, gGroup, cars);
       R.setScissorTest(true);
       p.G.forEach((S, i) => {
         const v = p.views[i]; if (!v) return;
         const y = p.FH - v.y - p.VH; R.setViewport(v.x, y, p.VW, p.VH); R.setScissor(v.x, y, p.VW, p.VH);
-        camSet(p, v.rot); lane(S, p, t); lay(S, p); shoot(S, p); stand(S, p); finish(); R.clear(); R.render(scene, cam);
+        camSet(p, v.rot); lane(S, p, t); lay(S, p); shoot(S, p); stand(S, p); drive(S, p); finish(); R.clear(); R.render(scene, cam);
       });
       R.setScissorTest(false);
     },
