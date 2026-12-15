@@ -95,6 +95,37 @@ body:has(.sheet:not([hidden])) .top{visibility:hidden}
 #find p.bad{color:#ffc83d;font-weight:800}#find .left,#find .right{display:flex;flex-direction:column;align-items:center;gap:calc(14*var(--u))}
 @media(orientation:landscape){#find:not([hidden]){flex-direction:row;justify-content:safe center;gap:calc(48*var(--u))}}
 @media(orientation:landscape) and (max-height:520px){#keys button{height:calc(58*var(--u))}}
+/* House Horde Paper (the design system): flat fills, an ink outline, a hard ink shadow straight down. No blur, no inset, no glass, no glow. */
+body{--pp:#fff4e0;--pp2:#f3e6cc;--ik:#1b1230;--ikm:#5a4a72;--pk:#ffc83d;--choice:#c9b8ff;--teal:#1fc7a9;--hot:#b3202c;--gr:#2f2550;--gl:#463a6e}
+.top button{border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}#menu{background:var(--choice);color:var(--ik)}
+#who span{background:var(--pp);color:var(--ik);border:2px solid var(--ik)}#who .face{border-color:var(--ik)}
+/* the steering pad stays dark so the phone doesn't light up the room */
+#pad{background:var(--gr);border:3px solid var(--gl);box-shadow:none}#pad p{color:#cbbfe0}
+#rail{background:none;height:0;border-bottom:calc(5*var(--u)) dashed var(--gl);border-radius:0}#pad.on #rail{background:none;border-bottom-color:#6d5fa0}
+#car{border-color:var(--ik);box-shadow:0 calc(5*var(--u)) 0 var(--ik)}
+#buddy,#focus{background:var(--pp2);color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}
+#buddy i{background:var(--teal)}#buddy.ready{background:var(--pk);color:var(--ik);animation:bob 1s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px);box-shadow:0 7px 0 var(--ik)}}
+#focus{padding-bottom:calc(30*var(--u))}#focus::before{content:'';position:absolute;left:10px;right:10px;bottom:10px;height:calc(14*var(--u));border-radius:99px;background:var(--pp);border:2px solid var(--ik)}
+#focus i{top:auto;left:12px;bottom:12px;height:calc(10*var(--u));max-width:calc(100% - 24px);border-radius:99px;background:var(--ik)}
+#focus.on{background:#ff5a5f;color:var(--ik);box-shadow:0 4px 0 var(--ik)}#focus.hot{background:var(--hot) repeating-linear-gradient(45deg,#1b123066 0 8px,transparent 8px 18px);color:#fff7ee}
+#buddy:active,#focus:active,.top button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ik)}
+@media(prefers-reduced-motion:reduce){#buddy.ready{animation:none}}
+.sheet,.list,#opts{background:var(--pp);color:var(--ik);border:3px solid var(--ik);box-shadow:0 6px 0 var(--ik)}
+.sheet p,.list p,#mine h3,.r small,#helprow label,.dd small{color:var(--ikm)}#mine h3 b{color:var(--ik)}
+.row button,#tag,.r,.dd,.names{background:var(--pp2);color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}
+.alts button,#swap,.plain,#keys .back,#opts .chips .pre{background:var(--choice);color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}
+#keys button{background:var(--pp);color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}#keys .back{background:var(--choice)}
+.chips button{background-color:var(--pp);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}
+.row .sel{background:var(--pk);transform:translateY(-3px);box-shadow:0 7px 0 var(--ik)}.chips .sel{transform:translateY(-3px);box-shadow:0 0 0 3px var(--pk),0 7px 0 var(--ik)}.chips .sel::after{border:2px solid var(--ik);color:var(--ik);background:var(--pk)}
+#fam .face,#hero i{border-color:var(--ik)}#hero{border:3px solid var(--ik)}#hero i{background:var(--pp)}
+#mine input{background:var(--pp);color:var(--ik);border-color:var(--ik)}#mine input:focus{border-color:var(--ik);box-shadow:0 0 0 4px var(--pk)}#mine #dog{border-color:var(--ik)}
+#helprow{background:var(--pp2);border:3px solid var(--ik)}#helprow .dd{background:var(--pp)}.dd>span::after{color:#7a4f00}
+.alts .warn{color:#8c0f1e}.r button{background:var(--choice);color:var(--ik)}.r button:first-child{border-right:3px solid var(--ik)}.r button:last-child{border-left:3px solid var(--ik)}
+.big{color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}#buddy.ready.big{color:var(--ik)}
+.big:active,.row button:active,.alts button:active,#keys button:active,.plain:active,#swap:active,.chips button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ik);filter:none}
+.money{color:#7a4f00}.money small{color:#0b6b59}.t{background:var(--pp);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik);color:var(--ik)}.t small{color:var(--ikm)}.t em{border:2px solid var(--ik)}.t:disabled{opacity:1;background:var(--pp2);box-shadow:none;color:var(--ikm)}
+#code b{background:var(--pp);color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}#code b.at{background:var(--pk);transform:translateY(-3px);box-shadow:0 7px 0 var(--ik)}#find p.bad{color:#8c0f1e}
+#opts .chips u{background:var(--pp);color:var(--ik);border:2px solid var(--ik)}
 </style></head><body>
 <div class="top"><button id="who"><i class="face"></i><span></span></button><button id="menu" aria-label="Menu">☰<b>Menu</b></button></div>
 <main id="play"><div id="pad"><p>Drag to steer</p><div id="rail"></div><div id="car"></div></div><div id="side"><button id="focus" hidden><i></i><b>🎯</b><span>Focus</span></button><button id="buddy"><i></i><b>🐶</b><span>Buddy</span></button></div></main>

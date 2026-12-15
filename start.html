@@ -19,6 +19,12 @@ a:active,.cast:active{filter:brightness(1.2)}a:focus-visible,.cast:focus-visible
 #found{display:grid;justify-items:center;gap:calc(8*var(--u));text-align:center;background:#ffc83d;color:#170d29;border-radius:calc(28*var(--u));padding:calc(14*var(--u)) calc(20*var(--u));width:min(100%,calc(520*var(--u)))}
 #found[hidden]{display:none}#found b{font-size:calc(30*var(--u))}#found button{font:inherit;font-weight:800;border:0;border-radius:calc(18*var(--u));padding:calc(10*var(--u)) calc(22*var(--u));cursor:pointer}
 #join{background:#5b3fa0;color:#fff;font-size:calc(28*var(--u))!important}#stay{background:#fff8;color:#170d29;font-size:calc(20*var(--u))!important}
+/* House Horde Paper (the design system): flat fills, an ink outline, a hard ink shadow straight down. No blur, no inset, no glass, no glow. */
+body{--ik:#1b1230;--pp:#fff4e0;--pk:#ffc83d}
+a,.cast{color:var(--ik);border:calc(4*var(--u)) solid var(--ik);box-shadow:0 calc(6*var(--u)) 0 var(--ik)}a:active,.cast:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(2*var(--u)) 0 var(--ik);filter:none}
+.play{background:#ff5a5f}.pad{background:#c9b8ff}.cast{background:#1fc7a9;color:var(--ik)}a:focus-visible,.cast:focus-visible{outline:5px solid var(--pp);outline-offset:4px}
+#found{background:var(--pp);color:var(--ik);border:calc(4*var(--u)) solid var(--ik);box-shadow:0 calc(6*var(--u)) 0 var(--ik)}#found button{border:calc(3*var(--u)) solid var(--ik);box-shadow:0 calc(4*var(--u)) 0 var(--ik);color:var(--ik)}
+#join{background:#ff5a5f;color:var(--ik)}#stay{background:#c9b8ff}
 </style></head><body>
 <h1>House Horde</h1>
 <div id="found" hidden><b id="foundName">Your TV is playing</b><button id="join">🎮 Join as a controller</button><button id="stay">Stay here</button></div>

@@ -174,6 +174,40 @@ body.touch{height:100vh;height:100dvh;height:var(--vh,100dvh);min-height:0;touch
 .land .cust{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}.land .cust label{margin:3px 0;padding-bottom:4px}.land .ngl{grid-template-columns:1fr 1fr;max-width:none}.land .ngl div{font-size:16px}
 .land .alts{margin-top:8px}.land .board{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
 .shop.nx{grid-template-columns:repeat(3,1fr)}.tv .shop.nx{--art:clamp(22px,calc(var(--fh,540px)*.075),80px)}
+
+/* ===== Paper UI (Dec 15): every card is a cut-out of cream paper with a thick ink outline and a hard drop shadow,
+   buttons are flat colour with the same ink edge, the selected thing turns gold. Matches the paper hallway, gates and characters. */
+/* House Horde Paper (the design system's tokens): flat fills, an ink outline, a hard ink shadow straight down. No blur, no inset, no glass, no glow. */
+:root{--pp:#fff4e0;--pp2:#f3e6cc;--ik:#1b1230;--ikm:#5a4a72;--pk:#ffc83d;--pd:#1b1230;--choice:#c9b8ff;--teal:#1fc7a9;--hot:#b3202c}
+.card{background:var(--pp);color:var(--ik);border:3px solid var(--ik);box-shadow:0 6px 0 var(--ik);--mute:var(--ikm);--ink:var(--ik)}
+.card p,.card .hint,.res small,.brow small{color:var(--ikm)}
+.mrow{background:var(--pp2);border:3px solid var(--ik);color:var(--ik)}
+.mrow small,.mrow span{color:var(--ikm)}
+.mrow.sel{background:var(--pk);border-color:var(--ik);transform:translateY(-3px);box-shadow:0 5px 0 var(--ik)}.mrow.sel span{color:var(--ik)}
+.go{background:#ff5a5f;color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik);text-shadow:none}
+.go:active,.alt:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ik)}
+.go.sel{outline:3px solid var(--ik);outline-offset:3px}
+.alt{background:var(--choice);color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}
+.alt.warn{color:#8c0f1e}.alt.sel{outline:3px solid var(--ik);outline-offset:2px;background:var(--pk)}
+.card button:focus-visible,.card input:focus-visible,.card select:focus-visible{outline:4px solid var(--ik);outline-offset:3px}
+.srow{background:var(--pp2);border:3px solid var(--ik);color:var(--ik)}.srow b,.card .coin{color:#7a4f00}.srow.sel{background:var(--pk);border-color:var(--ik)}
+.scol{background:var(--pp2);border:3px solid var(--ik)}.scol.rdy{background:#c4f2e6;border-color:var(--ik)}
+.tile,.otile{border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}
+.tile.sel,.otile.sel{border-color:var(--ik);background-color:var(--pk);transform:translateY(-3px);box-shadow:0 7px 0 var(--ik)}
+.odot{background:var(--pp);border:2px solid var(--ik);opacity:.6}.odot.on{background:var(--pk);border-color:var(--ik);opacity:1}
+.fb,.kk,.kbt{background:var(--pp);border:3px solid var(--ik);color:var(--ik)}.fb i{border-color:var(--ik)}
+.fb.sel,.kk.sel{background:var(--pk);border-color:var(--ik)}
+.cust input[type=text],.cust select{background:var(--pp);border:3px solid var(--ik);color:var(--ik)}
+.bar{background:var(--pp);border:2px solid var(--ik);box-shadow:none}
+.lp{background:var(--pp);color:var(--ik);border:3px solid var(--ik);box-shadow:0 6px 0 var(--ik);--mute:var(--ikm)}
+.av{box-shadow:0 0 0 2px var(--ik)}
+.pill{background:var(--pp);color:var(--ik);border:2px solid var(--ik);box-shadow:0 2px 0 var(--ik)}
+.champ,.gear,.tvbar button{background:var(--pp2);color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}
+.champ span{text-shadow:none}.champ:disabled{color:var(--ik)}.gear svg,.tvbar svg{stroke:var(--ik)}
+.champ i{background:var(--teal);opacity:1}.champ.ready{background:var(--pk)}.champ.ready i{display:none}
+.champ.foc{background:var(--pp2);color:var(--ik)}.champ.foc.on{background:#ff5a5f;color:var(--ik)}.champ.foc.hot{background:var(--hot) repeating-linear-gradient(45deg,#1b123066 0 8px,transparent 8px 18px);color:#fff7ee}
+.champ.foc i{inset:auto auto 6px 8px;height:8px;max-width:calc(100% - 16px);border-radius:99px;background:var(--ik);opacity:1;box-shadow:0 0 0 2px var(--pp)}
+.champ:active,.gear:active,.tvbar button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ik)}
 </style>
 <style>
 /* the hosted copy has no phone frame: the game fills the whole screen */
@@ -222,7 +256,7 @@ body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;
         <div class="fam" id="fam"></div>
         <div class="row">
           <button class="champ" id="champ" disabled><i id="meter"></i><span id="champTxt"></span></button>
-          <button class="champ foc" id="focBtn" hidden><i></i><span>🎯 Hold: Focus</span></button>
+          <button class="champ foc" id="focBtn" hidden><i></i><span>🎯 Focus</span></button>
           <button class="gear" id="gear" aria-label="Customize family"><svg viewBox="0 0 24 24" fill="none" stroke="#fff7ee" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
         </div>
       </footer>
@@ -334,12 +368,12 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.51';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.52';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
 // the phone's Focus button (Stew only) shows the blaster's state: ready, focusing, or overheated
-const focUI=S=>{const b=$('focBtn'),st=S.lock?'hot':S.fo?'on':'',hp=Math.round(S.heat||0);if(b.dataset.h!=hp){b.dataset.h=hp;b.firstChild.style.width=hp+'%'}if(b.dataset.s===st)return;b.dataset.s=st;b.className='champ foc '+st;b.lastChild.textContent=S.lock?'Overheated':'\ud83c\udfaf Hold: Focus'};
+const focUI=S=>{const b=$('focBtn'),st=S.lock?'hot':S.fo?'on':'',hp=Math.round(S.heat||0);if(b.dataset.h!=hp){b.dataset.h=hp;b.firstChild.style.width=hp+'%'}if(b.dataset.s===st)return;b.dataset.s=st;b.className='champ foc '+st;b.lastChild.textContent=S.lock?'Too hot':S.fo?'\ud83c\udfaf Focus on':'\ud83c\udfaf Focus'};
 const rng=seed=>{let a=seed>>>0;return()=>(a=(a*1664525+1013904223)>>>0)/4294967296};
 
 // ---- worlds: three rooms of three levels, each with its own look, boss and boss track; after level 9 they come round again at night
@@ -637,7 +671,7 @@ function botGo(S){S.fullT=(S.fullT||0)+1;if(S.fullT>90)return true;let near=0;fo
 // At 100 heat it locks into Spread until it cools to 35. The boss is shielded except for a gold star that sweeps across it.
 const HEATUP=27,HEATDN=19,WKR=27,WKM=3.7,SHD=.7,wkX=b=>b.x+Math.sin(b.ph||0)*WKR;
 function stewHeat(S,dt){const want=S.auto?botFoc(S):!!(held[S.i].d||tFoc&&S.i===0&&!tv);
-  if(want&&!S.lock){if((S.heat=(S.heat||0)+HEATUP*(1-.06*U(S).c*.5)*dt)>=100){S.heat=100;S.lock=1;pop(S,S.lx,60,'Overheated!','#ff8f98',60);sfx('lose');held[S.i].d=0}}
+  if(want&&!S.lock){if((S.heat=(S.heat||0)+HEATUP*(1-.06*U(S).c*.5)*dt)>=100){S.heat=100;S.lock=1;pop(S,S.lx,60,'Overheated!','#ff8f98',60);sfx('lose');held[S.i].d=0;if(S.i===0)tFoc=false}}
   else{S.heat=Math.max(0,(S.heat||0)-HEATDN*dt);if(S.lock&&S.heat<35)S.lock=0}S.fo=want&&!S.lock}
 // lanes that play themselves focus on the boss's star while the barrel is cool enough, and for narrow multiplier gates
 function botFoc(S){if(S.heat>82)S.bh=1;else if(S.heat<25)S.bh=0;if(S.bh||S.lock)return false;const b=S.boss;if(b&&b.boss&&b.z<900){for(const g of S.gates)if((g.t==='/'||g.t==='-'&&g.left>0)&&!(g.rs>0)&&g.z>20&&g.z<b.z&&Math.abs(g.x-S.lx)<g.w/2+6)return false;return true}
@@ -1336,7 +1370,7 @@ addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.ke
 addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,m=KP(k);if(k==='ArrowUp')input(1,k,false);if(m)input(m[0],m[1],false)});
 addEventListener('blur',()=>{tFoc=false;for(const h of held){h.l=h.r=0;h.d=0;clearTimeout(h.up);h.up=0}stop()});
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(music)music.pause();if(boss)boss.pause();if(actx&&actx.state==='running')actx.suspend()}else wake()}catch(e){}});
-$('bMenu').onclick=()=>pauseCard(0);let champT=0;$('champ').addEventListener('pointerdown',e=>{e.preventDefault();champT=performance.now();champ(G[0])});$('champ').onclick=()=>{if(performance.now()-champT>700)champ(G[0])};$('gear').onclick=gear;$('bFam').onclick=gear;{const f=$('focBtn'),off=()=>{tFoc=false};f.addEventListener('pointerdown',e=>{e.preventDefault();wake();tFoc=true;if(G[0]&&!demo&&!G[0].bot)G[0].auto=false;try{f.setPointerCapture(e.pointerId)}catch(x){}});for(const v of['pointerup','pointercancel','lostpointercapture'])f.addEventListener(v,off);f.addEventListener('contextmenu',e=>e.preventDefault())}$('bBoard').onclick=board;
+$('bMenu').onclick=()=>pauseCard(0);let champT=0;$('champ').addEventListener('pointerdown',e=>{e.preventDefault();champT=performance.now();champ(G[0])});$('champ').onclick=()=>{if(performance.now()-champT>700)champ(G[0])};$('gear').onclick=gear;$('bFam').onclick=gear;{const f=$('focBtn');f.addEventListener('pointerdown',e=>{e.preventDefault();wake();const S=G[0];if(!S||demo||mode!=='S')return;if(S.lock){try{navigator.vibrate(30)}catch(x){}return}tFoc=!tFoc;if(!S.bot)S.auto=false;focUI(S)});f.addEventListener('contextmenu',e=>e.preventDefault())}$('bBoard').onclick=board;
 $('bFull').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen();if(p)p.catch(()=>{})}catch(e){}};
 $('pSeg').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){players=+b.dataset.p;prog.players=players;keepProg();attract()}});
 function setTv(v){tv=v;$('app').classList.toggle('tv',tv);document.body.classList.toggle('tvon',tv);$('mTv').setAttribute('aria-pressed',tv);$('mPhone').setAttribute('aria-pressed',!tv);
