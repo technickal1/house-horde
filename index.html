@@ -331,7 +331,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.48';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.49';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -427,7 +427,7 @@ function caps(){const n=G.length,cap=teamOn?Math.round(260/n):n>2?80:n===2?130:2
 function catchUp(){const tot=S=>S.up.c+S.up.b+S.up.m,top=Math.max(0,...G.filter(S=>!weak(S)).map(tot));for(const S of G)S.cu=Math.min(.24,.04*Math.max(0,top-tot(S)))}
 let rs=1,rsMax=1; // render scale: drops when the frame rate does, and comes back when there is room
 // with Paper the render scale shrinks the 3D layer (the costly part) and the 2D layer of text and numbers stays sharp
-const DPR=()=>Math.min(2,devicePixelRatio||1)*(P3D?1:rs),DPR3=()=>Math.min(2,devicePixelRatio||1)*(tv?.75:1)*rs*(BX.s3||1);
+const DPR=()=>Math.min(2,devicePixelRatio||1)*(P3D?1:rs),DPR3=()=>Math.min(2,devicePixelRatio||1)*(tv?.5:1)*rs*(BX.s3||1);
 const sp={};
 function fit(){
   const r=field.getBoundingClientRect();if(r.width<10||r.height<10)return;
@@ -829,10 +829,10 @@ function drawBubble(S,o,x,y,k){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/
 // for Paper (paper.js): every gate picture as a standing card in world units: x, z, bottom y, width, height
 function gateCards(S,out){out.length=0;const gs=WD().gs;if(gs==='mat')return out;const on=!calm.matches;
   for(const o of S.gates){if(o.z>=1120||o.t==='b'||o.rs>0)continue;const kd=gK(o),lv=gLv(o);
-    if(gs==='bubble'){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),pu=o.fl>0?1+o.fl*.9:1,c=bubLayer(d,kd,o.fl>0,lv);
+    if(gs==='bubble'){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),pu=o.fl>0?1+o.fl*.9:1,c=bubLayer(d,kd,false,lv);
       for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bz=(d+8)*pu,cy=d/2+16+(on?Math.sin(ph*.55)*3:0);out.push({c,x:o.x+(i-(n-1)/2)*(o.w/n),z:o.z,y:cy-bz/2,w:bz,h:bz,sh:d*.7})}}
     else{const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w,rest=o.t==='-'&&o.left<=0,pu=o.fl>0?1+o.fl*1.6:1;
-      out.push({c:gateLayer(ow,rest?'rest':o.fl>0?'hit':'on',o.t==='-'&&!rest?'-'+o.left:o.op,lv,kd),x:o.x,z:o.z,y:0,w:ow+12,h:44*pu,sh:ow+6})}}
+      out.push({c:gateLayer(ow,rest?'rest':'on','',lv,kd),x:o.x,z:o.z,y:0,w:ow+12,h:44*pu,sh:ow+6})}} // the number is drawn on the 2D layer, so a counting trap needs no new picture
   return out}
 const GC=[];
 // balloons, the bonus: a bunch tied to a little weight on the floor, drifting across the lane. Every balloon a runner pops gives +3.
@@ -878,8 +878,9 @@ const TS=36,tctx=document.createElement('canvas').getContext('2d');
 function tsp(t,col,stroke){const key='T'+col+stroke+t;let c=sp[key];if(!c){tctx.font=`800 ${TS}px "Baloo 2",sans-serif`;const aw=tctx.measureText(t).width;c=sp[key]=document.createElement('canvas');c.width=Math.ceil(aw+20);c.height=54;c.aw=aw;
   const x=c.getContext('2d');x.font=tctx.font;if(stroke){x.lineWidth=TS/5;x.strokeStyle=stroke;x.lineJoin='round';x.strokeText(t,10,39)}x.fillStyle=col;x.fillText(t,10,39)}return c}
 const fitT=(t,size)=>{tctx.font=`800 ${TS}px "Baloo 2",sans-serif`;return Math.min(size,VW*.9*TS/(tctx.measureText(t).width+8))};
-function stext(t,x,y,size,col,stroke,left,mid){t=String(t);const k=size/TS,c0=t.charCodeAt(0);if(mid)y+=size*.36;
-  if(c0>47&&c0<58){let w=0;for(let i=0;i<t.length;i++)w+=tsp(t[i],col,stroke).aw;let px=left?x:x-w*k/2;for(let i=0;i<t.length;i++){const c=tsp(t[i],col,stroke);ctx.drawImage(c,px-10*k,y-39*k,c.width*k,54*k);px+=c.aw*k}return w*k}
+const NUMT=/^[0-9+\u2212\u00d7\-/%]+$/;
+function stext(t,x,y,size,col,stroke,left,mid){t=String(t);const k=size/TS;if(mid)y+=size*.36;
+  if(t.length<9&&NUMT.test(t)){let w=0;for(let i=0;i<t.length;i++)w+=tsp(t[i],col,stroke).aw;let px=left?x:x-w*k/2;for(let i=0;i<t.length;i++){const c=tsp(t[i],col,stroke);ctx.drawImage(c,px-10*k,y-39*k,c.width*k,54*k);px+=c.aw*k}return w*k}
   const c=tsp(t,col,stroke);ctx.drawImage(c,(left?x:x-c.aw*k/2)-10*k,y-39*k,c.width*k,54*k);return c.aw*k}
 const numW=(t,size)=>{let w=0;for(const ch of t)w+=tsp(ch,'#ffc83d','').aw;return w*size/TS};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in sp)if(/^(T|gate)/.test(k))delete sp[k]});
@@ -918,7 +919,7 @@ function drawLane(S){
     if(o.lab)drawMatText(o.lab);
     else if(o.t==='b')drawBal(S,o,x,y,k);
     else if(o.op&&gs==='bubble')drawBubble(S,o,x,y,k);
-    else if(o.op&&P3D){}
+    else if(o.op&&P3D){const kd=gK(o);if(kd!=='half'&&kd!=='cut'){const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w,pu=o.fl>0?1+o.fl*1.6:1,lab=(o.t==='-'?'-'+o.left:o.op).replace('-','\u2212').replace('x','\u00d7');stext(lab,x,y-11*k*pu,(ow<70?22:26)*k*pu,PAPER,GDK(kd))}}
     else if(o.op){const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w;ctx.fillStyle='#00000026';quad(o.x-ow/2+3,o.x+ow/2+9,o.z-16,o.z-1);const rest=o.t==='-'&&o.left<=0,pu=o.fl>0?1+o.fl*1.6:1,w=(ow+12)*k,h=44*k*pu;
       ctx.drawImage(gateLayer(ow,rest?'rest':o.fl>0?'hit':'on',o.t==='-'&&!rest?'-'+o.left:o.op,gLv(o),gK(o)),x-w/2,y-h,w,h);}
     else if(o.max){const z=(o.boss?165:140)*k;
@@ -1010,7 +1011,7 @@ function drawHud(S){const m=F(S.m);
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
   const p0=performance.now();
-  if(P3D)try{hhPaper.frame({bx:BX,G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:DPR3(),wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),bl:S=>{const c=U(S).c;return c>=10?3:c>=6?2:c>=3?1:0},mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),o.fl>0):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
+  if(P3D)try{hhPaper.frame({bx:BX,G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:DPR3(),wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),bl:S=>{const c=U(S).c;return c>=10?3:c>=6?2:c>=3?1:0},mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),false):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
   {const q=performance.now()-p0;pms=pms*.9+q*.1;pSum+=q}
   if(P3D)ctx.clearRect(0,0,FW,FH);else{ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH)}
   if(BX.n2)return;
@@ -1306,7 +1307,7 @@ chips();setTv(location.hash==='#tv'||touch&&players>1);wake();requestAnimationFr
 // Prints one HHBENCH line per run and HHBENCH-DONE at the end, and shows the table on screen.
 if(BENCH)setTimeout(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),out=[],had=P3D,c3=document.getElementById('cv3');
   setTv(true);team=true;players=6;mode='B';
-  const runs=[['warm-up',{}],['paper',{}],['3D at 1x',{s3:.67}],['3D at .75x',{s3:.5}],['no 3D balls',{nb:1}],['no 3D gates',{ng:1}],['no shadows',{nbl:1}],['no 3D enemies',{ne:1}],['no 2D layer',{n2:1}],['classic',{cl:1}],['paper again',{}]];
+  const runs=[['warm-up',{}],['paper',{}],['3D at 1.5x',{s3:1.5}],['3D at .75x',{s3:.75}],['no 3D balls',{nb:1}],['no 3D gates',{ng:1}],['no shadows',{nbl:1}],['no 3D enemies',{ne:1}],['no 2D layer',{n2:1}],['classic',{cl:1}],['paper again',{}]];
   for(const[name,bx]of runs){if(bx.cl&&!had)continue;BX=bx;P3D=had&&!bx.cl;if(c3)c3.style.display=P3D?'':'none';rs=1;start(8);fit();
     for(const S of G){S.auto=true;S.up={c:6,b:6,m:6}}await W(3000);bF=bD=0;bT=bDr=0;const p1=pmsSum();const t0=performance.now();await W(10000);const s=(performance.now()-t0)/1000;
     const r={run:name,fps:+(bF/s).toFixed(1),drawn:+(bD/s).toFixed(1),tick:+(bT/Math.max(1,bF)).toFixed(1),draw:+(bDr/Math.max(1,bD)).toFixed(1),p3d:+((pmsSum()-p1)/Math.max(1,bD)).toFixed(1),units:G.reduce((a,S)=>a+S.units.length,0),en:G.reduce((a,S)=>a+S.en.length,0),size:cv.width+'x'+cv.height};
