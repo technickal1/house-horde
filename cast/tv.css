@@ -32,3 +32,11 @@ body.hh-scan #hhJoining { right: 440px; }
 @keyframes hhPop { from { transform: scale(.6); opacity: 0; } }
 body.hh-scan .over { padding-right: 440px !important; }
 #hhLine { position: fixed; left: 0; right: 0; bottom: 2px; z-index: 1; text-align: center; color: #fff; font: 800 28px/32px "Baloo 2", sans-serif; }
+/* House Horde Paper (the design system): flat fills, an ink outline, a hard ink shadow straight down. No blur, no inset, no glass. */
+#hhScan { background: #fff4e0; color: #1b1230; border: 4px solid #1b1230; box-shadow: 0 6px 0 #1b1230; }
+#hhScan svg { border: 3px solid #1b1230; }
+#hhScan i { color: #7a4f00; }
+#hhCode b { background: #fff4e0; border: 3px solid #1b1230; box-shadow: 0 4px 0 #1b1230; color: #1b1230; }
+#hhJoining div { border-color: #1b1230; box-shadow: 0 6px 0 #1b1230; }
+#hhJoining span { background: #fff4e0; color: #1b1230; border: 2px solid #1b1230; }
+#hhLine { text-shadow: 0 3px 0 #1b1230; }
