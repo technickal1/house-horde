@@ -6,7 +6,7 @@ var app=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-m
 if(matchMedia('(pointer: coarse)').matches&&!matchMedia('(any-pointer: fine)').matches)app=true;// phones and tablets in a browser open on the start page too: it spots a TV already playing
 if(app&&!q&&!window.hhApp&&!sessionStorage.getItem(k)){location.replace('start.html');return}sessionStorage.setItem(k,'1')}catch(e){}})()</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#22153a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -35,7 +35,7 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:800}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{display:flex;justify-content:center;padding:10px 16px 30px}
 .stage{background:#0c0716;border-radius:48px;padding:12px;box-shadow:0 30px 80px #0008,inset 0 0 0 2px #ffffff22;width:390px;height:844px;max-width:100%}
-.screen{position:relative;display:grid;grid-template-rows:auto 1fr auto;border-radius:38px;overflow:hidden;background:#6b3f1f;height:100%}
+.screen{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;border-radius:38px;overflow:hidden;background:#6b3f1f;height:100%}
 .hud{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:30px 16px 10px;background:#170d29;font-weight:700}
 .pill{display:inline-flex;align-items:center;gap:7px;background:#ffffff18;border-radius:999px;padding:7px 14px 6px;font-size:15px;line-height:1;white-space:nowrap}.pill i,.coin i,.tile em i{font-style:normal;line-height:1;display:block;margin-top:-2px}
 .bt{display:inline-block;width:1em;height:1em;background:var(--btn) center/contain no-repeat;vertical-align:-.14em}.coin{display:inline-flex;align-items:center;gap:5px;color:var(--gold);font-weight:800;line-height:1;white-space:nowrap}
@@ -73,6 +73,7 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .mrow{display:grid;grid-template-columns:28px 64px 1fr 28px;align-items:center;gap:4px;border:2px solid transparent;border-radius:14px;background:#ffffff12;min-height:44px;padding:2px 8px;cursor:pointer;font-size:17px}
 .mrow small{color:var(--mute);text-align:left;font-size:14px}.mrow span{color:var(--mute)}
 .mrow.sel{border-color:var(--gold);background:#ffffff26}.mrow.sel span{color:var(--gold)}
+.mrow.off{opacity:.38;cursor:default}.dsc{display:grid}.dsc>span{grid-area:1/1;visibility:hidden}.dsc>span.on{visibility:visible}
 .card.wide{width:min(100%,920px);padding:14px}.card.wide h2{font-size:26px}.card.wide .hint{margin-top:8px}.card.wide:has(.n4){padding:8px 10px}.card.wide:has(.n4) .res{margin-bottom:4px}.card.wide:has(.n4) .res>span{font-size:24px}.card.wide:has(.n4) h2{font-size:19px}.card.wide:has(.n4) .res small{display:none}.card.wide:has(.n4) .hint{margin-top:3px;font-size:12px}
 .shop{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 10px}.shop.n2,.shop.n4{grid-template-columns:1fr 1fr}.shop.n3{grid-template-columns:1fr 1fr 1fr}
 .scol{display:grid;gap:5px;background:#ffffff10;border-radius:14px;padding:6px;border:2px solid transparent;align-content:start}.scol.rdy{border-color:#1fc7a9}
@@ -132,7 +133,7 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .tv .pause{display:none}.touch .tv .pause{display:grid;right:auto;left:50%;transform:translateX(-50%)}.touch.face .tv .pause{top:50%;transform:translate(-50%,-50%)}
 .alts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.alt{border:0;border-radius:999px;background:#ffffff1c;min-height:44px;padding:6px 16px;font-weight:700;font-size:15px;cursor:pointer}.alt.warn{color:#ffb3ba}.alt.sel{outline:3px solid var(--gold);outline-offset:1px}.fam{display:none!important}.hint .alts{margin-top:10px}
 /* phones and tablets: no page chrome, the game fills the screen */
-body.touch{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body.touch{height:100vh;height:100dvh;height:var(--vh,100dvh);min-height:0;touch-action:manipulation;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 .touch .top,.touch .note,.touch .tv .tvbar{display:none}
 .touch .wrap{flex:1;min-height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .touch .stage{border-radius:0;padding:0;height:100%;box-shadow:none;width:min(100%,560px)}.touch .screen{border-radius:0}.touch .hud{padding-top:10px}
@@ -331,7 +332,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.49';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.50';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0}));
@@ -443,6 +444,10 @@ function fit(){
   for(const S of G)if(S.pick)drawPick(S);document.querySelector('.tvbar').style.inset=tv?`${sy+4}px ${sx+4}px auto auto`:'';$('over').style.padding=tv?`${sy}px ${sx}px`:'';
 }
 const ro=new ResizeObserver(()=>{fit();if(!$('over').hidden)cardZoom()});ro.observe(field);
+// phones: size the page to the height you can actually see (browser bars come and go, and an old Safari has no dvh), so the
+// Buddy bar never ends up under the bottom edge. Typing a name leaves it alone, so the on-screen keyboard doesn't squash the game.
+{const vh=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))return;const h=Math.round(window.visualViewport&&visualViewport.scale<=1.01?visualViewport.height:innerHeight);document.documentElement.style.setProperty('--vh',h+'px')};
+  vh();addEventListener('resize',vh);addEventListener('orientationchange',()=>setTimeout(vh,250));if(window.visualViewport)visualViewport.addEventListener('resize',vh);document.addEventListener('focusout',()=>setTimeout(vh,300))}
 
 // ---- sprites: emoji and drawn characters are rendered once, then stamped
 const EF='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
@@ -601,7 +606,10 @@ const petSp=()=>mk('pet',120,x=>{const tri=(a,b,c,d,e,f,col)=>{x.fillStyle=col;x
   x.fillStyle='#ff7d95';x.beginPath();x.ellipse(60,90,6,8,0,0,7);x.fill()});
 
 // ---- simulation (per lane)
-function addUnit(S,x,z,m,kd){if(S.units.length>=S.cap)return;const u={x,z,pz:z,vx:(Math.random()-.5)*14,m,k:kd|0,r:6,s:(1+(S.pw-1)*.45)*(1+.05*U(S).c),odd:(S.un=(S.un|0)+1)&1,id:S.un};S.units.push(u);return u}
+const MRG=.4; // a merged shot adds this share of a full shot (the cap used to waste it all; the whole of it made bosses fall twice as fast)
+// past the crowd cap the blaster keeps firing: each extra shot merges into a runner already out there, which grows (up to 5 steps) and hits harder
+function addUnit(S,x,z,m,kd,sv){const s0=sv||(1+(S.pw-1)*.45)*(1+.05*U(S).c),L=S.units;if(L.length>=S.cap){for(let t=0;t<4;t++){const v=L[Math.random()*L.length|0];if(v&&!v.champ&&!v.dead&&(v.tr|0)<5){v.tr=(v.tr|0)+1;v.s+=s0*MRG;v.born=Math.max(v.born||0,.06);break}}return}
+  const u={x,z,pz:z,vx:(Math.random()-.5)*14,m,k:kd|0,r:6,s:s0,odd:(S.un=(S.un|0)+1)&1,id:S.un};S.units.push(u);return u}
 function puff(S,x,z,c,n){if(S.parts.length>(G.length>2?20:40))return;for(let i=0;i<n;i++)S.parts.push({x,z,y:8,vx:(Math.random()-.5)*90,vz:(Math.random()-.5)*90,vy:30+Math.random()*50,life:.4+Math.random()*.3,c})}
 const earn=(S,n)=>{S.cf+=n*S.inc;const k=Math.floor(S.cf);S.cf-=k;S.coins+=k};
 const pop=(S,x,z,txt,c,y)=>{for(const q of S.pops)if(q.txt===txt&&q.life>.35&&Math.abs(q.z-z)<260)return;if(S.pops.length>7)S.pops.shift();if(!y){y=34;for(const g of S.gates)if(Math.abs(g.z-z)<160&&Math.abs(g.x-x)<g.w/2+40){y=70+(g.z-z)*.25;break}}for(const q of S.pops)if(q.life>.3&&Math.abs(q.z-z)<240&&Math.abs(q.x-x)<70&&Math.abs(q.y-y)<26)y=q.y+28;S.pops.push({x,z,y,txt,c,life:.9})};
@@ -649,7 +657,7 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
   else if(adv){mv=Math.min(S.shift,850*dt);S.shift-=mv}
   else if(mode==='B'&&!S.stop){mv=Math.min(86,58+level*3)*(.45+.55*Math.min(1,S.t/7))*dt;if(b&&b.z-mv<=720)S.stop=true}
   if(mv){S.roll+=mv;if(b)b.z-=mv;for(const e of S.en)e.z-=mv;for(const p of S.parts)p.z-=mv}
-  if(host)for(const g of S.gates){g.pz=g.z;g.z-=mv;g.cd-=dt;g.fl-=dt;if(g.rs>0&&(g.rs-=dt)<=0){g.left=g.l0;g.dc=0;g.fl=.3}if(g.gone>0){g.up+=dt;if((g.gone-=dt)<=0){g.bn=g.bn0;g.up=0;g.back=1}}if(g.back>0)g.back-=dt*1.2;if(g.sw&&(g.swt-=dt)<=0){g.si^=1;g.swt=g.si?g.swP*.7:g.swP*1.2;gop(g,g.sw[g.si],teamOn?players:1);g.fl=.15}const e=RW-g.w/2-2;if(g.vx){g.x+=g.vx*dt;if(g.x<-e||g.x>e){g.vx*=-1;g.x=clamp(g.x,-e,e)}}}
+  if(host)for(const g of S.gates){g.pz=g.z;g.z-=mv;g.cd-=dt;g.fl-=dt;if(g.fl>0&&!(g.bo>0))g.bo=BO;if(g.bo>0)g.bo-=dt;if(g.rs>0&&(g.rs-=dt)<=0){g.left=g.l0;g.dc=0;g.fl=.3}if(g.gone>0){g.up+=dt;if((g.gone-=dt)<=0){g.bn=g.bn0;g.up=0;g.back=1}}if(g.back>0)g.back-=dt*1.2;if(g.sw&&(g.swt-=dt)<=0){g.si^=1;g.swt=g.si?g.swP*.7:g.swP*1.2;gop(g,g.sw[g.si],teamOn?players:1);g.fl=.15}const e=RW-g.w/2-2;if(g.vx){g.x+=g.vx*dt;if(g.x<-e||g.x>e){g.vx*=-1;g.x=clamp(g.x,-e,e)}}}
   // gates in the same row bounce off each other instead of sliding through
   if(host)for(let i=0;i<S.gates.length;i++)for(let j=i+1;j<S.gates.length;j++){const a=S.gates[i],c=S.gates[j],gap=(a.w+c.w)/2+6,d=c.x-a.x;
     if(Math.abs(a.z-c.z)<30&&Math.abs(d)<gap&&(a.vx||c.vx)){const push=(gap-Math.abs(d))/2*(d<0?-1:1),e=q=>RW-q.w/2-2;
@@ -672,7 +680,7 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
     else for(const g of S.gates){if(g.rs>0)continue;
       if(u.pz<g.pz&&u.z>=g.z&&Math.abs(u.x-g.x)<g.w/2){S.gl[g.op]=(S.gl[g.op]||0)+1;
         if(g.t==='b'){if(g.bn>0&&!(g.gone>0)){g.bn--;g.fl=.15;g.pp=(g.pp||0)+1;puff(S,g.x+(g.bn-2)*8,g.z,BALC[g.bn%5],6);sfx('pop');pop(S,g.x,g.z,'+3','#ffe9a8',70);
-            for(let i=0;i<3;i++){const n=addUnit(S,clamp(u.x+(Math.random()-.5)*22,-RW+6,RW-6),u.z+2+Math.random()*10,u.m,u.k);if(n){n.pz=n.z;if(u.h){n.s=u.s;n.h=u.h}n.vx=(Math.random()-.5)*110;n.born=.22}}
+            for(let i=0;i<3;i++){const n=addUnit(S,clamp(u.x+(Math.random()-.5)*22,-RW+6,RW-6),u.z+2+Math.random()*10,u.m,u.k,u.h?u.s:0);if(n){n.pz=n.z;if(u.h){n.s=u.s;n.h=u.h}n.vx=(Math.random()-.5)*110;n.born=.22}}
             if(!g.bn){g.gone=6;g.up=0}}}
         else if(g.t==='-'){if(g.left>0){g.left--;g.cd=2.5;g.fl=.15;u.dead=1;puff(S,u.x,g.z,'#ff5a5f',4);if(!g.left)brk(S,g)}}
         else if(g.t==='/'){g.fl=.15;const two=(g.dc=(g.dc||0)+1)%2===0; // halves the crowd, until it breaks. Road sign: every second runner through it is lost.
@@ -680,9 +688,9 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
           if(two&&--g.left<=0)brk(S,g)}
         else{const k=g.t==='x'?g.n-1:g.n;g.fl=.15;if(g.t==='x'){if(g.shr)g.w=Math.max(g.w0*.4,g.w-g.w0*.005/(teamOn?players:1))}
           else{g.pc=(g.pc||0)+k;if(g.cd<=0){pop(S,g.x,g.z,'+'+g.pc,'#b8ffe9',58);g.pc=0;g.cd=.7}} // every runner that passes makes its extras right here
-          for(let i=0;i<k;i++){const n=addUnit(S,clamp(u.x+(Math.random()-.5)*22,-RW+6,RW-6),u.z+2+Math.random()*10,u.m,u.k);if(n){n.pz=n.z;if(u.h){n.s=u.s;n.h=u.h}n.vx=(Math.random()-.5)*110;n.born=.22}}}
+          for(let i=0;i<k;i++){const n=addUnit(S,clamp(u.x+(Math.random()-.5)*22,-RW+6,RW-6),u.z+2+Math.random()*10,u.m,u.k,u.h?u.s:0);if(n){n.pz=n.z;if(u.h){n.s=u.s;n.h=u.h}n.vx=(Math.random()-.5)*110;n.born=.22}}}
         if(u.dead||g.dead)break}}
-    b=S.boss;if(b&&!u.dead&&u.z>=b.z-14&&u.pz<b.z+14){u.dead=1;hitBoss(S,u.champ,u.x,u.h?.5**u.h:1)}
+    b=S.boss;if(b&&!u.dead&&u.z>=b.z-14&&u.pz<b.z+14){u.dead=1;hitBoss(S,u.champ,u.x,(u.h?.5**u.h:1)*(1+MRG*(u.tr|0)))}
   }
   if(S.gates.some(g=>g.dead||g.z<14))S.gates=S.gates.filter(g=>!g.dead&&g.z>=14);
   for(const q of BINS)q.length=0;for(const u of S.units)if(!u.dead)BINS[clamp(u.z>>6,0,27)].push(u);
@@ -822,17 +830,19 @@ const bubLayer=(d,kd,hit,lv)=>layer('gateB'+kd+d+(hit?'h':'')+lv,d+8,d+8,4,()=>{
   ctx.save();ci(r);ctx.clip();brd(kd,4,4,d,d,u);ci(r-bw);ctx.clip();ctx.fillStyle=pale(c1);ctx.fillRect(0,0,d+8,d+8);fillUp(kd,4,4,d,d,lv,u);if(kd==='cut')tear(cx,4,d+4,Math.max(3,d*.08),GDK(kd));if(hit){ctx.fillStyle='#ffffff55';ctx.fillRect(0,0,d+8,d+8)}ctx.restore();
   ctx.lineCap='round';ctx.lineWidth=Math.max(2.5,d*.06);ctx.strokeStyle='#ffffffd8';ctx.beginPath();ctx.arc(cx,cy,r*.66,3.55,4.35);ctx.stroke();
   if(kd==='half')mergeSign(cx,cy+r*.04,d*.62,GDK(kd));else if(kd==='cut')cutSign(cx,cy,d*.62,GDK(kd))});
-function drawBubble(S,o,x,y,k){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),on=!calm.matches,kd=gK(o),lb=gLab(o),lv=gLv(o),pu=o.fl>0?1+o.fl*.9:1,f=Math.min(26,d*.8/(Math.max(1,lb.length)*.58));
+// a gate that shots pass through bounces as a whole (picture and number together): a quick swell and settle, again while shots keep coming
+const BO=.26,BNC=(o,a=.16)=>o.bo>0?1+a*Math.sin(Math.PI*(1-o.bo/BO)):1;
+function drawBubble(S,o,x,y,k){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),on=!calm.matches,kd=gK(o),lb=gLab(o),lv=gLv(o),pu=BNC(o),f=Math.min(26,d*.8/(Math.max(1,lb.length)*.58));
   if(!P3D){ctx.fillStyle='#00000024';for(let i=0;i<n;i++){const bx=x+(i-(n-1)/2)*(o.w/n)*k;ctx.beginPath();ctx.ellipse(bx+2*k,y,d*.34*k,3.6*k,0,0,7);ctx.fill()}}
   for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bx=x+(i-(n-1)/2)*(o.w/n)*k,bz=(d+8)*k*pu,cy=y-(d/2+16+(on?Math.sin(ph*.55)*3:0))*k;
     if(!P3D)ctx.drawImage(bubLayer(d,kd,o.fl>0,lv),bx-bz/2,cy-bz/2,bz,bz);if(lb)stext(lb,bx,cy,f*k*pu,PAPER,GDK(kd),0,1)}}
 // for Paper (paper.js): every gate picture as a standing card in world units: x, z, bottom y, width, height
 function gateCards(S,out){out.length=0;const gs=WD().gs;if(gs==='mat')return out;const on=!calm.matches;
   for(const o of S.gates){if(o.z>=1120||o.t==='b'||o.rs>0)continue;const kd=gK(o),lv=gLv(o);
-    if(gs==='bubble'){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),pu=o.fl>0?1+o.fl*.9:1,c=bubLayer(d,kd,false,lv);
+    if(gs==='bubble'){const n=bubN(o.w),d=Math.max(24,Math.round(o.w/n/4)*4),pu=BNC(o),c=bubLayer(d,kd,false,lv);
       for(let i=0;i<n;i++){const ph=S.t*3+i*2.1+o.w0,bz=(d+8)*pu,cy=d/2+16+(on?Math.sin(ph*.55)*3:0);out.push({c,x:o.x+(i-(n-1)/2)*(o.w/n),z:o.z,y:cy-bz/2,w:bz,h:bz,sh:d*.7})}}
-    else{const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w,rest=o.t==='-'&&o.left<=0,pu=o.fl>0?1+o.fl*1.6:1;
-      out.push({c:gateLayer(ow,rest?'rest':'on','',lv,kd),x:o.x,z:o.z,y:0,w:ow+12,h:44*pu,sh:ow+6})}} // the number is drawn on the 2D layer, so a counting trap needs no new picture
+    else{const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w,rest=o.t==='-'&&o.left<=0,pu=BNC(o);
+      out.push({c:gateLayer(ow,rest?'rest':'on','',lv,kd),x:o.x,z:o.z,y:0,w:(ow+12)*pu,h:44*pu,sh:ow+6})}} // the number is drawn on the 2D layer, so a counting trap needs no new picture
   return out}
 const GC=[];
 // balloons, the bonus: a bunch tied to a little weight on the floor, drifting across the lane. Every balloon a runner pops gives +3.
@@ -869,9 +879,9 @@ const matTop=(w,kd,lv,hit)=>layer('gateT'+kd+w+'_'+lv+(hit?'h':''),w,MD*2,2,()=>
   ctx.save();rr(0,0,w,h,11);ctx.clip();brd(kd,0,0,w,h,u);rr(bw,bw,w-bw*2,h-bw*2,6);ctx.clip();ctx.fillStyle=pale(c1);ctx.fillRect(0,0,w,h);fillUp(kd,0,0,w,h,lv,u,1);
   if(kd==='cut')tear(w/2,0,h,10,GDK(kd));if(hit){ctx.fillStyle='#ffffff66';ctx.fillRect(0,0,w,h)}ctx.restore()});
 function drawMat(o){const zb=matZ(o.z),a=sc(o.z-MD),b=sc(o.z+MD),w=Math.round(o.w0),c=matLayer(w,gK(o),zb,o.fl>0,gLv(o)),ya=Y(a),yb=Y(b),ha=Y(sc(zb-MD))-Y(sc(zb+MD)),sy=(ya-yb)/ha,sx=a/sc(zb-MD)*o.w/o.w0,W=(w*K*sc(zb-MD)+8)*sx,H=(ha+8)*sy;
-  ctx.globalAlpha=Math.min(1,o.z/60);onFloor(o,()=>ctx.drawImage(c,-W/2,yb-4*sy,W,H));ctx.globalAlpha=1}
+  const pu=BNC(o),cy=yb-4*sy+H/2;ctx.globalAlpha=Math.min(1,o.z/60);onFloor(o,()=>ctx.drawImage(c,-W*pu/2,cy-H*pu/2,W*pu,H*pu));ctx.globalAlpha=1}
 // the number is tipped up a little and drawn over the runners on the mat, so it can still be read from the couch
-function drawMatText(o){const s=sc(o.z),k=K*s,ya=Y(sc(o.z-MD)),yb=Y(sc(o.z+MD)),lb=gLab(o),f=Math.min(38,o.w*.8/(Math.max(1,lb.length)*.56))*k*(o.fl>0?1+o.fl*.8:1),sq=clamp((ya-yb)*.8/(f*.86),.56,.85),y=(ya+yb)/2;
+function drawMatText(o){const s=sc(o.z),k=K*s,ya=Y(sc(o.z-MD)),yb=Y(sc(o.z+MD)),lb=gLab(o),f=Math.min(38,o.w*.8/(Math.max(1,lb.length)*.56))*k*BNC(o),sq=clamp((ya-yb)*.8/(f*.86),.56,.85),y=(ya+yb)/2;
   ctx.globalAlpha=Math.min(1,o.z/60);onFloor(o,()=>{ctx.translate(0,y);ctx.scale(1,sq);if(o.t==='/')(o.cut?cutSign:mergeSign)(0,0,Math.min(46,o.w*.5)*k,GDK(gK(o)));else stext(lb,0,0,f,PAPER,GDK(gK(o)),0,1)});ctx.globalAlpha=1}
 // Outlined text is slow to draw, so each string is painted once and stamped. Numbers are stamped digit by digit.
 const TS=36,tctx=document.createElement('canvas').getContext('2d');
@@ -919,8 +929,8 @@ function drawLane(S){
     if(o.lab)drawMatText(o.lab);
     else if(o.t==='b')drawBal(S,o,x,y,k);
     else if(o.op&&gs==='bubble')drawBubble(S,o,x,y,k);
-    else if(o.op&&P3D){const kd=gK(o);if(kd!=='half'&&kd!=='cut'){const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w,pu=o.fl>0?1+o.fl*1.6:1,lab=(o.t==='-'?'-'+o.left:o.op).replace('-','\u2212').replace('x','\u00d7');stext(lab,x,y-11*k*pu,(ow<70?22:26)*k*pu,PAPER,GDK(kd))}}
-    else if(o.op){const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w;ctx.fillStyle='#00000026';quad(o.x-ow/2+3,o.x+ow/2+9,o.z-16,o.z-1);const rest=o.t==='-'&&o.left<=0,pu=o.fl>0?1+o.fl*1.6:1,w=(ow+12)*k,h=44*k*pu;
+    else if(o.op&&P3D){const kd=gK(o);if(kd!=='half'&&kd!=='cut'){const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w,pu=BNC(o),lab=(o.t==='-'?'-'+o.left:o.op).replace('-','\u2212').replace('x','\u00d7');stext(lab,x,y-11*k*pu,(ow<70?22:26)*k*pu,PAPER,GDK(kd))}}
+    else if(o.op){const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w;ctx.fillStyle='#00000026';quad(o.x-ow/2+3,o.x+ow/2+9,o.z-16,o.z-1);const rest=o.t==='-'&&o.left<=0,pu=BNC(o),w=(ow+12)*k*pu,h=44*k*pu;
       ctx.drawImage(gateLayer(ow,rest?'rest':o.fl>0?'hit':'on',o.t==='-'&&!rest?'-'+o.left:o.op,gLv(o),gK(o)),x-w/2,y-h,w,h);}
     else if(o.max){const z=(o.boss?165:140)*k;
       if(o.boss&&P3D){}else if(o.boss){const t=S.t,w=Math.sin(t*7),sq=1+w*.05,dy=o.dying?performance.now():0,img=bossSp([0,1,2,1][(t*5|0)%4],t%3.3<.13?1:0,dy?(dy/70|0)&1:o.fl>0?1:0);
@@ -933,7 +943,7 @@ function drawLane(S){
     else if(o.v&&P3D){if(o.giant&&(o.z<820||o.fl>0)){const fz=1+Math.min(.6,o.z/1300);stext(Math.ceil(o.hp),x,y-54*k*fz*.3-30*k*fz,Math.max(12,19*k*fz),'#fff','#b3202c')}}
     else if(o.v){const fz=1+Math.min(.6,o.z/1300),z=(o.giant?54:o.sock?26:21)*k*fz;const hit=o.fl>0,im=o.sock?ss:bs,zw=hit?z*1.14:z,zh=hit?z*.9:z;if(hit){const f=Math.min(1,o.fl/.12),hs=o.hs||0;ctx.save();ctx.translate(x+(hs*zw*.14*f+Math.sin(o.w)*2*k),y);ctx.rotate(hs*.32*f);ctx.drawImage(pick(flashOf(im),z),-zw/2,-zh*.86,zw,zh);ctx.restore();
         if(hs){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-hs*zw*.42,y-zh*.5,(2+zw*.09)*f,0,7);ctx.fill()}}else aDraw(o.sock?'sock':'bunny',x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant&&(o.z<820||o.fl>0))stext(Math.ceil(o.hp),x,y-z*.3,Math.max(12,19*k*fz),'#fff','#b3202c')}
-    else if(!P3D){const z=16*k*(o.born>0?1+o.born*3.5:1)*(o.h>1?.8:1);if(o.h)aDraw(UK[o.k|0][o.m],x-z/4,y-z*.86,z/2,z,1);else aDraw(UK[o.k|0][o.m],x-z/2,y-z*.86,z,z)}}
+    else if(!P3D){const z=16*k*(o.born>0?1+o.born*3.5:1)*(o.h>1?.8:1)*(1+.16*(o.tr|0));if(o.h)aDraw(UK[o.k|0][o.m],x-z/4,y-z*.86,z/2,z,1);else aDraw(UK[o.k|0][o.m],x-z/2,y-z*.86,z,z)}}
   for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));ctx.fillStyle=p.c;const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1);ctx.fillRect(X(p.x,s)-r,Y(s)-p.y*K*s-r,r*2,r*2)}ctx.globalAlpha=1;
   if(!SK.text){const top=tv?10+34*UI():10;for(const p of S.pops){const s=sc(p.z),fs=Math.max(14,22*K*s*(1+Math.min(.9,p.z/800))),hw=p.txt.length*fs*.3;ctx.globalAlpha=Math.min(1,p.life*2);stext(p.txt,clamp(X(p.x,s),hw+4,VW-hw-4),Math.max(top+fs,Y(s)-p.y*K*s),fs,p.c,'#170d29');ctx.globalAlpha=1}}
   if(S.ring&&S.ring.t<.7){const q=S.ring,s=sc(q.z),r=(30+q.t*520)*K*s;ctx.globalAlpha=1-q.t/.7;ctx.strokeStyle='#fff';ctx.lineWidth=(10-q.t*10)*K*s+1;ctx.beginPath();ctx.ellipse(X(q.x,s),Y(s)-40*K*s,r,r*.6,0,0,7);ctx.stroke();if(q.t<.45){const z=(160+q.t*900)*K*s;ctx.globalAlpha=1-q.t/.45;ctx.drawImage(emo('💥'),X(q.x,s)-z/2,Y(s)-60*K*s-z/2,z,z)}ctx.globalAlpha=1}
@@ -1011,7 +1021,7 @@ function drawHud(S){const m=F(S.m);
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
   const p0=performance.now();
-  if(P3D)try{hhPaper.frame({bx:BX,G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:DPR3(),wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),bl:S=>{const c=U(S).c;return c>=10?3:c>=6?2:c>=3?1:0},mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),false):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
+  if(P3D)try{hhPaper.frame({bx:BX,bnc:BNC,G,views,VW,VH,FW,FH,K,yH,dY,D,RW,ZF,MD,dpr:DPR3(),wi:WI(),night:NIGHT(),calm:calm.matches,team:teamOn,atlas:atlasOf(),UK,gates:S=>gateCards(S,GC),bl:S=>{const c=U(S).c;return c>=10?3:c>=6?2:c>=3?1:0},mem:S=>demo&&!tv?fam.members[Math.floor(S.t/3)%NP]:F(S.m),av:avSp,hk:PET,mat:WD().gs==='mat'?o=>matTop(Math.round(o.w0),gK(o),gLv(o),false):null})}catch(e){P3D=false;hhTelemetry.gfx='classic (paper failed)';console.log('Paper failed: '+e.message)}
   {const q=performance.now()-p0;pms=pms*.9+q*.1;pSum+=q}
   if(P3D)ctx.clearRect(0,0,FW,FH);else{ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH)}
   if(BX.n2)return;
@@ -1131,7 +1141,8 @@ function hide(){$('over').hidden=true;document.body.classList.remove('ovr');cur=
 // start menu: up and down pick a row, left and right change it, OK plays
 let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 const SND=()=>vol.m&&vol.s?'Music + effects':vol.s?'Effects only':vol.m?'Music only':'Off',srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
-function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:stew?'Stew':clone?'Clone':MODES[mode].n}];if(clone||stew)return r.concat(srow());if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),grow(),{k:'money',l:'Money',v:MONN()},srow())}
+function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:stew?'Stew':clone?'Clone':MODES[mode].n}],o=clone||stew,dim=a=>o&&a.k!=='mode'&&a.k!=='m'&&a.k!=='s'?Object.assign(a,{x:1}):a;return rows0(r).map(dim)}
+function rows0(r){if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),grow(),{k:'money',l:'Money',v:MONN()},srow())}
 // Graphics: Classic or Showcase (showcase.js, a 3D room rendered with three.js); switching starts the page again
 const GFXS=['paper','classic','showcase'],GFX=(()=>{try{const g=localStorage.getItem('hh-gfx');return GFXS.includes(g)?g:'paper'}catch(e){return'paper'}})(),
   // Paper (paper.js): the hallway and the enemies are drawn in WebGL on a canvas behind this one; the rest stays 2D on top
@@ -1139,9 +1150,9 @@ const GFXS=['paper','classic','showcase'],GFX=(()=>{try{const g=localStorage.get
 P3D=GFX==='paper'&&!!(window.hhPaper&&hhPaper.ok);hhTelemetry.gfx=P3D?'paper':GFX==='showcase'&&window.hhShow?'showcase':'classic';
 const drow=()=>({k:'diff',l:'Skill',v:DIFF[diff].n});
 const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
-const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${o.h?' half':''}${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
+const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${o.h?' half':''}${o.x?' off':''}${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
 let volP={m:5,s:7};
-function change(k,d){if(k==='np')return askPlayers(G.length+d);
+function change(k,d){if((clone||stew)&&cur==='start'&&k!=='mode'&&k!=='m'&&k!=='s')return;if(k==='np')return askPlayers(G.length+d);
   if(k==='money'){MON=MON==='coins'?'buttons':'coins';try{localStorage.setItem('hh-money',MON)}catch(e){}monSet();return startCard()}
   if(k==='gfx'){try{localStorage.setItem('hh-gfx',GFXS[(GFXS.indexOf(GFX)+(d<0?2:1))%3])}catch(e){}keepProg();setTimeout(()=>location.reload(),100);return}
   if(k==='team'){team=!team;if(!team&&players>4){players=prog.players=4;keepProg()}try{localStorage.setItem('hh-team',team?'1':'0')}catch(e){}const m=mrow;attract();mrow=m;return startCard()}
@@ -1151,11 +1162,13 @@ function change(k,d){if(k==='np')return askPlayers(G.length+d);
   if(k==='mode'){const n=CLONE_READY?4:2,j=((stew?3:clone?2:mode==='A'?0:1)+d+n)%n;clone=j===2;stew=j===3;if(!clone&&!stew){mode=j?'B':'A';prog.mode=mode;keepProg()}fromOne=false;attract()}
   else if(k==='players'){players=clamp(players+d,1,touch?4:team?NP:4);if(touch){tset.n=players;keepTouch();const m=mrow;setTv(players>1);mrow=m;startCard()}else{prog.players=players;keepProg();attract()}}
   else if(k==='seats'){tset.s=tset.s==='face'?'side':'face';keepTouch();attract()}else{fromOne=!fromOne;startCard()}}
-function startCard(){const r=rows();mrow=clamp(mrow,0,Math.max(0,r.length-1));const lv=fromOne?1:prog.lv[mode];
-  if(clone)return show('House Horde','A second take on the game. Play opens it.','Play Clone',()=>{keepProg();location.href='clone.html'+location.hash},'start',menu(r),tv?'▲ ▼ pick · ◀ ▶ change · OK play':'');
-  if(stew)return show('House Horde',"Stew's Wide Load: spread wide, hold Focus for the narrow gates and the King's weak point. Play opens it.",'Play Stew',()=>{keepProg();location.href='stew.html'+location.hash},'start',menu(r),tv?'▲ ▼ pick · ◀ ▶ change · OK play':'');
-  show('House Horde',MODES[mode].d,'Play level '+lv,()=>{full=false;if(fromOne){prog.lv[mode]=1;prog.coins=[0,0,0,0,0,0];prog.up=noUp();keepProg();fromOne=false}start(prog.lv[mode])},'start',
-    r.length?menu(r):'',touch?(tv?'Drag in your own lane · tap your helper when it glows':'Drag to aim · hold to fire')+(full?(CTL()?'<div class="alts"><button class="alt" data-a="ctl">📱 Controller</button></div>':''):'<div class="alts"><button class="alt" data-a="setup">Settings</button>'+(CTL()?'<button class="alt" data-a="ctl">📱 Controller</button>':'')+'</div>'):(tv?'▲ ▼ pick · ◀ ▶ change · OK play':'Drag to aim · hold to fire')+(CTL()?'<div class="alts"><button class="alt" data-a="ctl">📱 Controller</button></div>':''))}
+// every Style shares one card layout: all the descriptions sit in the same spot (the box is as tall as the longest), the same rows
+// and the same hint, so tapping the Style arrows never moves the card under your finger
+const SDESC=()=>{const d=[MODES.A.d,MODES.B.d];if(CLONE_READY)d.push('A second take on the game. Play opens it.',"Stew's Wide Load: spread wide, hold Focus for the narrow gates and the King's weak point. Play opens it.");return d};
+function startCard(){const r=rows();mrow=clamp(mrow,0,Math.max(0,r.length-1));const lv=fromOne?1:prog.lv[mode],j=stew?3:clone?2:mode==='A'?0:1;
+  const hint=touch?(tv?'Drag in your own lane · tap your helper when it glows':'Drag to aim · hold to fire')+(full?(CTL()?'<div class="alts"><button class="alt" data-a="ctl">📱 Controller</button></div>':''):'<div class="alts"><button class="alt" data-a="setup">Settings</button>'+(CTL()?'<button class="alt" data-a="ctl">📱 Controller</button>':'')+'</div>'):(tv?'▲ ▼ pick · ◀ ▶ change · OK play':'Drag to aim · hold to fire')+(CTL()?'<div class="alts"><button class="alt" data-a="ctl">📱 Controller</button></div>':'');
+  const btn=stew?'Play Stew':clone?'Play Clone':'Play level '+lv,go=stew?()=>{keepProg();location.href='stew.html'+location.hash}:clone?()=>{keepProg();location.href='clone.html'+location.hash}:()=>{full=false;if(fromOne){prog.lv[mode]=1;prog.coins=[0,0,0,0,0,0];prog.up=noUp();keepProg();fromOne=false}start(prog.lv[mode])};
+  card(`<h2>House Horde</h2><p class="dsc">${SDESC().map((t,i)=>`<span${i===j?' class="on"':''}>${esc(t)}</span>`).join('')}</p>${r.length?menu(r):''}<button class="go" id="goBtn">${esc(btn)}</button><div class="hint">${hint}</div>`,'start',go)}
 $('card').addEventListener('click',e=>{const al=e.target.closest('.alt');if(al)return alt(al.dataset.a);const od=e.target.closest('.odot');if(od&&cur==='shop'){const S=G[+od.closest('.scol').dataset.l];if(S&&!S.bot){shop.sel[S.i]=+od.dataset.j;shopWake(S);shopCard()}return}const q=e.target.closest('.srow,.tile,.otile');if(q&&cur==='shop')return shopPick(G[+q.closest('.scol').dataset.l],+q.dataset.j);const b=e.target.closest('.mrow');if(!b)return;mrow=+b.dataset.r;const r=b.getBoundingClientRect();change(b.dataset.k,e.clientX<r.left+r.width/2?-1:1)});
 function start(l){if(demo){ko.fill(0);wins.fill(0)}demo=false;over=false;level=l;setup(prog.coins);for(const S of G)if(!S.bot&&(touch||held[S.i].l||held[S.i].r))S.auto=false;fpsS=[];tries[mode+l]=(tries[mode+l]||0)+1;for(const S of G)S.wt=2.6;fit();hide()}
 function attract(){demo=true;over=false;level=prog.lv[mode];setup();fit();for(const b of document.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',+b.dataset.p===players);startCard()}
@@ -1246,7 +1259,7 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,5),h=held[i],S=tv?
   // holding Up opens the menu from the upgrade screens too
   if(k==='ArrowUp'&&tv&&!demo&&(open?cur==='shop':S&&S.pick))h.up=setTimeout(()=>{h.up=0;if(cur==='shop'||$('over').hidden)pauseCard(i)},1000);
   if(open){
-    if(cur==='start'){const r=rows();if(k==='ArrowUp'||k==='ArrowDown'){mrow=(mrow+(k==='ArrowDown'?1:r.length-1))%r.length;startCard()}
+    if(cur==='start'){const r=rows();if(k==='ArrowUp'||k==='ArrowDown'){do mrow=(mrow+(k==='ArrowDown'?1:r.length-1))%r.length;while(r[mrow].x);startCard()}
       else if(k==='ArrowLeft'||k==='ArrowRight')change(r[mrow].k,k==='ArrowRight'?1:-1);
       else if(k==='Enter')$('goBtn').click()}
     else if(cur==='board'){if(k==='ArrowUp'&&mrow===0)resume();else if(k==='ArrowUp'||k==='ArrowDown'){mrow=k==='ArrowDown'?1:0;board(1)}else if(k==='Enter')resume();else change(vrows()[mrow].k,k==='ArrowRight'?1:-1)}

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#22153a">
 <title>House Horde: Stew's Wide Load</title>
@@ -30,7 +30,7 @@ button:active{transform:scale(.97)}
 #buddyBtn i{position:absolute;left:0;top:0;bottom:0;background:#ffc83d55;width:0}
 #buddyBtn span{position:relative}
 #buddyBtn.ready{border-color:#ffc83d;color:#ffe9a8}
-#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#170d29b0;padding:16px;z-index:2}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#170d29b0;padding:16px;z-index:2;overflow:hidden}
 #over[hidden]{display:none}
 .card{background:#2b1b4a;border:3px solid #ffffff2a;border-radius:24px;padding:24px;max-width:520px;width:100%;text-align:center;box-shadow:0 24px 60px #000a}
 .card h1{font-size:38px;line-height:1.05;margin-bottom:6px}
@@ -41,6 +41,11 @@ button:active{transform:scale(.97)}
 .card .go{background:#ff5a5f;border-color:#ffb3ba;font-size:22px;width:100%;margin-top:12px}
 .card .alt{width:100%;margin-top:8px}
 .hint{font-size:14px!important;color:#bda8e8!important}
+.shop{display:grid;gap:8px;margin:12px 0 4px}
+.shop button{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:10px;text-align:left;min-height:60px;padding:8px 14px}
+.shop button>i{font-style:normal;font-size:28px;line-height:1}.shop small{display:block;color:#cbbfe0;font-weight:500;font-size:14px;line-height:1.2}
+.shop button b{color:#ffc83d;white-space:nowrap}.shop button:disabled{opacity:.45;cursor:default}
+.pips{letter-spacing:2px;color:#ffc83d;font-size:13px}
 </style>
 </head>
 <body>
@@ -48,7 +53,7 @@ button:active{transform:scale(.97)}
   <header>
     <span class="pill">🍲 Stew · Level <b id="lv">1</b></span>
     <span class="pill">🏠 <b id="home">100</b></span>
-    <span class="pill">👑 <b id="bossHp">–</b></span>
+    <span class="pill"><span id="bossIc">👑</span> <b id="bossHp">–</b></span>
     <span class="pill">🔘 <b id="score">0</b></span>
     <div id="heatWrap"><div id="heat"></div><span id="heatTxt">FOCUS</span></div>
   </header>
@@ -79,7 +84,18 @@ try{const o=JSON.parse(localStorage.getItem('hh-family'));const m=o&&o.members&&
   if(m)fam={n:m.n||fam.n,e:m.e||fam.e,c:m.c||fam.c,pet:(m.h&&m.h.n)||o.pet||fam.pet}}catch(e){}
 let diff=1;try{diff={easy:0,normal:1,hard:2}[localStorage.getItem('hh-difficulty')]??1}catch(e){}
 const DM=[{en:.8,hp:.8},{en:1,hp:1},{en:1.35,hp:1.3}][diff];
-let save={lv:1,best:0};try{const o=JSON.parse(localStorage.getItem('hh-stew'));if(o)save={lv:clamp(o.lv|0||1,1,999),best:o.best|0}}catch(e){}
+let save={lv:1,best:0,bank:0,up:{cool:0,rate:0,pet:0}};try{const o=JSON.parse(localStorage.getItem('hh-stew'));if(o)save={lv:clamp(o.lv|0||1,1,999),best:o.best|0,bank:Math.max(0,o.bank|0),
+  up:{cool:clamp((o.up&&o.up.cool)|0,0,5),rate:clamp((o.up&&o.up.rate)|0,0,5),pet:clamp((o.up&&o.up.pet)|0,0,5)}}}catch(e){}
+// three rooms in turn, each with its own boss and its own way of moving the gold weak point
+const ROOMS=[
+  {n:'Laundry Room',e:'🧺',boss:'Dust Bunny Queen',be:'🐰',bg:['#1d3a5c','#132640'],ln:'#9fc4ff',foes:['bunny','bunny','sock'],wk:'circle',tip:'Her weak point circles her crown.'},
+  {n:'Kitchen',e:'🍳',boss:'Mega Meatball',be:'🍝',bg:['#5a2c1a','#331509'],ln:'#ffb27a',foes:['bunny','sock','sock'],wk:'two',tip:'Two weak points slide past each other.'},
+  {n:'Toy Room',e:'🧸',boss:'Sock King',be:'🧦',bg:['#3d2a63','#241540'],ln:'#c9b3ff',foes:['bunny','bunny','sock'],wk:'sweep',tip:'His weak point sweeps side to side.'}];
+const ROOM=lv=>ROOMS[(lv-1)%3];
+// upgrades bought with the buttons you bank between levels
+const UPS=[{k:'cool',e:'❄️',n:'Cooler barrel',d:'Focus heats up slower and cools faster'},
+  {k:'rate',e:'🌊',n:'Bigger stream',d:'Fires faster, Spread and Focus'},
+  {k:'pet',e:'🐶',n:'Faster Buddy',d:'Buddy charges sooner and hits harder'}],UPC=lv=>60+70*lv;
 const keep=()=>{try{localStorage.setItem('hh-stew',JSON.stringify(save))}catch(e){}};
 let vol={m:5,s:7};try{const o=JSON.parse(localStorage.getItem('hh-audio'));if(o)vol={m:clamp(o.m|0,0,10),s:clamp(o.s|0,0,10)}}catch(e){}
 let music=null,actx=null;
@@ -95,16 +111,29 @@ let scale=1,ox=0,oy=0;
 function fit(){const r=$('field').getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);
   cv.width=r.width*d;cv.height=r.height*d;scale=Math.min(r.width/W,r.height/H)*d;
   ox=(r.width*d-W*scale)/2;oy=(r.height*d-H*scale)/2}
-addEventListener('resize',fit);
+// cards shrink to fit the screen instead of scrolling
+function fitCard(){const c=$('card'),o=$('over');if(o.hidden)return;c.style.zoom='';const ah=o.clientHeight-24,aw=o.clientWidth-24,h=c.offsetHeight,w=c.offsetWidth,f=Math.min(1,ah/h,aw/w);if(f<1)c.style.zoom=f.toFixed(3)}
+addEventListener('resize',()=>{fit();fitCard()});
 
 let state='card',level=save.lv,t=0,last=0,shake=0;
 let cannon={x:W/2,cd:0,heat:0,locked:false,focus:false};
 let units=[],en=[],parts=[],pops=[],gates=[];
-let home=100,score=0,charge=0,spawnT=1,rushT=16,warn=null,boss=null,over=false,won=false;
+let intro=0,home=100,score=0,charge=0,spawnT=1,rushT=16,warn=null,boss=null,over=false,won=false;
 const keys={l:0,r:0};
 let dragX=null;
 
-function mkGates(){gates=[];const side=Math.random()<.5?-1:1;
+// three gate layouts, picked by level, mirrored at random; higher levels add a sliding ×5
+function mkGates(){gates=[];const side=Math.random()<.5?-1:1,L=(level-1)%3,G=o=>gates.push(Object.assign({id:gates.length+1},o));
+  if(L===1){ // the ladder: one wide + at the bottom, needles left and right, a trap in the middle
+    G({x:W/2,y:545,w:200,op:'+',n:1,label:'+1 each',c:'#1fc7a9'});
+    G({x:W/2-side*150,y:405,w:54,op:'x',n:3,label:'×3',c:'#ffc83d'});G({x:W/2+side*150,y:405,w:54,op:'x',n:3,label:'×3',c:'#ffc83d'});
+    G({x:W/2,y:405,w:120,op:'-',n:0,label:'🧦 trap',c:'#ff5a5f'});
+    G({x:W/2+side*60,y:265,w:170,op:'+',n:1,label:'+1 each',c:'#1fc7a9'});G({x:W/2-side*150,y:265,w:50,op:'x',n:4,label:'×4',c:'#ff9f43',vx:30*side})}
+  else if(L===2){ // the zigzag: narrow gates on alternating sides, wide + to fall back on
+    G({x:W/2+side*110,y:545,w:60,op:'x',n:3,label:'×3',c:'#ffc83d'});G({x:W/2-side*70,y:545,w:180,op:'+',n:1,label:'+1 each',c:'#1fc7a9'});
+    G({x:W/2-side*110,y:405,w:56,op:'x',n:3,label:'×3',c:'#ffc83d',vx:-40*side});G({x:W/2+side*90,y:405,w:140,op:'-',n:0,label:'🧦 trap',c:'#ff5a5f'});
+    G({x:W/2+side*130,y:265,w:50,op:'x',n:4,label:'×4',c:'#ff9f43'});G({x:W/2-side*60,y:265,w:170,op:'+',n:1,label:'+1 each',c:'#1fc7a9'})}
+  else{
   gates.push({id:1,x:W/2+side*105,y:545,w:170,op:'+',n:1,label:'+1 each',c:'#1fc7a9'});
   gates.push({id:2,x:W/2-side*118,y:545,w:64,op:'x',n:3,label:'×3',c:'#ffc83d'});
   gates.push({id:3,x:W/2-side*90,y:405,w:150,op:'+',n:1,label:'+1 each',c:'#1fc7a9'});
@@ -112,10 +141,18 @@ function mkGates(){gates=[];const side=Math.random()<.5?-1:1;
   gates.push({id:5,x:W/2+side*140,y:265,w:52,op:'x',n:4,label:'×4',c:'#ff9f43',vx:-38*side});
   gates.push({id:6,x:W/2,y:265,w:150,op:'-',n:0,label:'🧦 trap',c:'#ff5a5f'});
   gates.push({id:7,x:W/2-side*140,y:265,w:92,op:'+',n:1,label:'+1 each',c:'#1fc7a9'});}
+  if(level>=4)G({x:W/2,y:330,w:40,op:'x',n:5,label:'×5',c:'#ff7ab8',vx:(60+level*3)*side})}
+// where the weak points are right now (one, or two for the Meatball)
+function weakPts(){const b=boss,k=ROOM(level).wk;
+  if(k==='circle')return[{x:b.x+Math.cos(b.ph*1.25)*100,y:b.y+14+Math.sin(b.ph*1.25)*20,r:27}];
+  if(k==='two'){const s=Math.sin(b.ph*1.15)*112;return[{x:b.x+s,y:b.y+18,r:22},{x:b.x-s,y:b.y+18,r:22}]}
+  return[{x:b.x+Math.sin(b.ph)*105,y:b.y+18,r:27}]}
+const nearWeak=x=>{let best=null,bd=1e9;for(const p of weakPts()){const d=Math.abs(p.x-x);if(d<bd){bd=d;best=p}}return best};
 function start(lv){level=lv;save.lv=lv;keep();t=0;home=100;score=0;charge=0;units=[];en=[];parts=[];pops=[];
   cannon={x:W/2,cd:0,heat:0,locked:false,focus:false};spawnT=1.2;rushT=16;warn=null;over=false;won=false;
-  boss={x:W/2,y:92,hp:Math.round((520+110*lv)*DM.hp),max:0,ph:Math.random()*6,fl:0};boss.max=boss.hp;
-  mkGates();for(const g of gates){g.left=g.op==='x'?(g.n>=4?35:70):g.op==='+'?140:1e9;g.rs=0}state='play';$('over').hidden=true;$('lv').textContent=lv;wake();pop(W/2,430,'Spread wide… then FOCUS!','#ffe9a8')}
+  boss={x:W/2,y:92,hp:Math.round((520+110*lv)*DM.hp),max:0,ph:Math.random()*6,fl:0};boss.max=boss.hp;const rm=ROOM(lv);
+  mkGates();for(const g of gates){g.left=g.op==='x'?(g.n>=4?35:70):g.op==='+'?140:1e9;g.rs=0}state='play';$('over').hidden=true;$('lv').textContent=lv;$('bossIc').textContent=rm.be;wake();
+  intro=2.4;pop(W/2,470,lv<=3?'Spread wide… then FOCUS!':rm.tip,'#ffe9a8')}
 function pop(x,y,txt,c){if(pops.length>8)pops.shift();pops.push({x,y,txt,c:c||'#fff',life:1.1})}
 function puff(x,y,c,n){for(let i=0;i<(n||6)&&parts.length<90;i++)parts.push({x,y,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,life:.45,c})}
 function addUnit(x,y,src,focus,tier){tier=tier||1;
@@ -127,31 +164,33 @@ function foe(x,y,kind){const hp=kind==='giant'?28:kind==='sock'?6:kind==='rush'?
   en.push({x,y,kind,hp,max:hp,r:kind==='giant'?26:kind==='sock'?17:14,
     v:(kind==='rush'?112:kind==='giant'?31:52+Math.random()*16)*(1+level*.03),w:Math.random()*6})}
 function sendBuddy(){if(state!=='play'||charge<100)return;charge=0;beep(500,900,.15,.4);
-  units.push({x:cannon.x,y:H-95,py:H-95,vx:0,vy:-190,tier:8,hp:26,focus:true,src:new Set(),pet:true});
+  units.push({x:cannon.x,y:H-95,py:H-95,vx:0,vy:-190,tier:8,hp:26+6*save.up.pet,focus:true,src:new Set(),pet:true});
   pop(cannon.x,H-140,fam.pet+'!','#fff')}
-function end(win){over=true;won=win;state='card';save.best=Math.max(save.best,score);if(win)save.lv=level+1;keep();
+function end(win){over=true;won=win;state='card';save.best=Math.max(save.best,score);save.bank+=score;if(win)save.lv=level+1;keep();endCard(win)}
+function endCard(win){const rm=ROOM(level),nx=ROOM(win?level+1:level);
   beep(win?600:220,win?1200:70,.5,.5);
-  $('card').innerHTML=`<h2>${win?'👑 Sock King toppled!':'🧦 The socks got in'}</h2>
-    <p>Level ${level} · 🔘 ${score} buttons${save.best?` · best ${save.best}`:''}</p>
-    <p>${win?'Wide when it counted, focused when it mattered. That\'s the whole game.':'Tip: spread to cover the rush, focus only for the narrow gates and the gold weak point. Watch the heat.'}</p>
+  $('card').innerHTML=`<h2>${win?rm.be+' '+rm.boss+' toppled!':'🧦 The horde got in'}</h2>
+    <p>Level ${level} · 🔘 ${score} buttons · bank 🔘 <b>${save.bank}</b></p>
+    <div class="shop">${UPS.map(u=>{const l=save.up[u.k],c=UPC(l),mx=l>=5;return`<button data-u="${u.k}"${mx||save.bank<c?' disabled':''}><i>${u.e}</i><span>${u.n} <span class="pips">${'●'.repeat(l)+'○'.repeat(5-l)}</span><small>${u.d}</small></span><b>${mx?'Max':'🔘 '+c}</b></button>`}).join('')}</div>
+    <p>${win?'Next: '+nx.e+' '+nx.n+', '+nx.boss+'.':'Tip: spread to cover the rush, focus only for the narrow gates and the gold weak point. Watch the heat.'}</p>
     <button class="go" id="againBtn">${win?'Play level '+(level+1):'Try level '+level+' again'}</button>
     <button class="alt" id="homeBtn">Back to House Horde</button>`;
-  $('over').hidden=false;$('againBtn').onclick=()=>start(win?level+1:level);$('homeBtn').onclick=goHome}
+  $('over').hidden=false;fitCard();$('againBtn').onclick=()=>start(win?level+1:level);$('homeBtn').onclick=goHome;
+  for(const b of document.querySelectorAll('.shop button'))b.onclick=()=>{const k=b.dataset.u,c=UPC(save.up[k]);if(save.bank<c||save.up[k]>=5)return;save.bank-=c;save.up[k]++;keep();beep(500,1000,.12,.35);endCard(win);$('againBtn').focus()}}
 function goHome(){location.href=(location.protocol==='file:'?'house-horde.html':'./')+location.hash}
 function startCard(){state='card';$('lv').textContent=save.lv;
   $('card').innerHTML=`<h1>🍲 Stew's Wide Load</h1>
-  <p>One round, my rules. The stream has a <b>width</b> — and you control it.</p>
+  <p>Three rooms, three bosses. The stream has a <b>width</b>, and you control it.</p>
   <ul class="rules">
-    <li>↔️ <b>Steer</b> the cannon. It fires on its own.</li>
-    <li>🌊 <b>Spread</b> (default): wide stream, catches the big <b>+1</b> gates, covers leaks.</li>
-    <li>🎯 <b>Hold Focus</b>: narrow, fast stream for the <b>×3 / ×4</b> gates and the King's gold weak point — but it overheats.</li>
-    <li>👑 The King is shielded everywhere except that moving weak point. Parking won't win.</li>
-    <li>🐶 Send ${fam.pet} when the meter fills. Overflow runners merge into bigger ones.</li>
+    <li>🌊 <b>Spread</b> (default) catches the wide <b>+1</b> gates.</li>
+    <li>🎯 <b>Hold Focus</b> for the narrow <b>×</b> gates and the boss's gold ⭐. Watch the heat.</li>
+    <li>👑 Bosses only really hurt at the moving ⭐.</li>
+    <li>🔘 Bank buttons, buy upgrades between levels.</li>
   </ul>
   <button class="go" id="playBtn">Play level ${save.lv}</button>
   <button class="alt" id="homeBtn">Back to House Horde</button>
   <p class="hint">Drag or ◀ ▶ steer · hold OK / Space / FOCUS button to focus · ▲ or W sends ${fam.pet}</p>`;
-  $('over').hidden=false;$('playBtn').onclick=()=>start(save.lv);$('homeBtn').onclick=goHome}
+  $('over').hidden=false;fitCard();$('playBtn').onclick=()=>start(save.lv);$('homeBtn').onclick=goHome}
 
 function step(dt){t+=dt;if(shake>0)shake-=dt;
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}parts=parts.filter(p=>p.life>0);
@@ -162,16 +201,17 @@ function step(dt){t+=dt;if(shake>0)shake-=dt;
   cannon.x=clamp(cannon.x+(keys.r-keys.l)*330*dt,34,W-34);
   // focus + heat
   const wantFocus=cannon.focus&&!cannon.locked;
-  if(wantFocus){cannon.heat+=27*dt;if(cannon.heat>=100){cannon.heat=100;cannon.locked=true;pop(cannon.x,H-150,'OVERHEATED!','#ff8f98');beep(300,90,.3,.4)}}
-  else{cannon.heat-=19*dt;if(cannon.locked&&cannon.heat<35)cannon.locked=false}
+  if(intro>0)intro-=dt;
+  if(wantFocus){cannon.heat+=27*(1-.1*save.up.cool)*dt;if(cannon.heat>=100){cannon.heat=100;cannon.locked=true;pop(cannon.x,H-150,'OVERHEATED!','#ff8f98');beep(300,90,.3,.4)}}
+  else{cannon.heat-=19*(1+.12*save.up.cool)*dt;if(cannon.locked&&cannon.heat<35)cannon.locked=false}
   cannon.heat=clamp(cannon.heat,0,100);
   const focus=wantFocus;
   // firing: spread is wide, focus is a needle
   cannon.cd-=dt;
-  if(cannon.cd<=0){cannon.cd=focus?.09:.12;
+  if(cannon.cd<=0){cannon.cd=(focus?.09:.12)/(1+.09*save.up.rate);
     const spread=focus?5:40,off=(Math.random()+Math.random()-1)*spread;
     const u=addUnit(clamp(cannon.x+off,16,W-16),H-88,null,focus);
-    if(u)u.vx=off*1.5;charge=clamp(charge+.18,0,100)}
+    if(u)u.vx=off*1.5;charge=clamp(charge+.18*(1+.2*save.up.pet),0,100)}
   // gates drift
   for(const g of gates){if(g.rs>0){g.rs-=dt;if(g.rs<=0)g.left=g.op==='x'?(g.n>=4?35:70):140}
     if(g.vx){g.x+=g.vx*dt;if(g.x<70||g.x>W-70)g.vx*=-1;g.x=clamp(g.x,60,W-60)}}
@@ -179,18 +219,18 @@ function step(dt){t+=dt;if(shake>0)shake-=dt;
   spawnT-=dt;
   if(spawnT<=0&&boss.hp>0){spawnT=Math.max(.42,.92-level*.05)/DM.en;
     const n=1+(Math.random()<.55+level*.04?1:0)+(Math.random()<.18?1:0);
-    for(let i=0;i<n;i++)foe(clamp(boss.x+(Math.random()-.5)*300,30,W-30),140,Math.random()<.16?'sock':'bunny');
+    for(let i=0;i<n;i++)foe(clamp(boss.x+(Math.random()-.5)*300,30,W-30),140,Math.random()<.16?'sock':ROOM(level).foes[Math.random()*3|0]);
     if(Math.random()<.10+level*.015)foe(clamp(boss.x+(Math.random()<.5?-130:130),40,W-40),135,'giant')}
   rushT-=dt;
   if(rushT<=0&&!warn){warn={x:Math.random()<.5?70:W-70,t:1.2};rushT=Math.max(11,19-level);beep(700,700,.12,.3)}
   if(warn){warn.t-=dt;if(warn.t<=0){for(let i=0;i<7;i++)foe(warn.x+(Math.random()-.5)*36,120-i*26,'rush');
     pop(warn.x,210,'RUSH!','#ff8f98');warn=null}}
   boss.ph+=dt*(0.9+level*.05);if(boss.fl>0)boss.fl-=dt;
-  const weakX=boss.x+Math.sin(boss.ph)*105,weakY=boss.y+18;
+  const wps=weakPts();
   // units
   for(const u of units){u.py=u.y;u.y+=u.vy*dt;
     if(!u.pet){ // gentle seeking: spread covers, focus stays a needle and tracks the weak point up close
-      if(u.focus&&u.y<270&&boss.hp>0){const wx=boss.x+Math.sin(boss.ph)*105;u.vx+=clamp((wx-u.x)*4,-260,260)*dt*3}
+      if(u.focus&&u.y<270&&boss.hp>0){const wx=nearWeak(u.x).x;u.vx+=clamp((wx-u.x)*4,-260,260)*dt*3}
       let best=null,bd=1e9;for(const e of en){const dy=u.y-e.y;if(dy>0&&dy<230){const d=Math.abs(e.x-u.x)+dy*.4;if(d<bd){bd=d;best=e}}}
       if(best)u.vx+=clamp((best.x-u.x)*3,-(u.focus?60:170),u.focus?60:170)*dt*3}
     u.x+=u.vx*dt;u.vx*=.96;if(u.x<14||u.x>W-14){u.vx*=-1;u.x=clamp(u.x,14,W-14)}
@@ -202,10 +242,10 @@ function step(dt){t+=dt;if(shake>0)shake-=dt;
         else{u.hp-=2;puff(u.x,u.y,'#ff5a5f',5);if(u.hp<=0)u.dead=true}
         break}}
     if(!u.dead&&u.y<boss.y+52&&u.y>boss.y-58&&Math.abs(u.x-boss.x)<150){u.dead=true;
-      const weak=Math.hypot(u.x-weakX,u.y-weakY)<40;
-      const dmg=u.pet?(weak?24:4):weak?u.tier*2:u.tier*.08;
+      const wp=wps.find(p=>Math.hypot(u.x-p.x,u.y-p.y)<p.r+13),weak=!!wp;
+      const dmg=u.pet?(weak?24:4)*(1+.15*save.up.pet):weak?u.tier*2:u.tier*.08;
       boss.hp-=dmg;boss.fl=.12;score+=weak?2:0;puff(u.x,u.y,weak?'#ffc83d':'#9fb8ff',weak?7:2);
-      if(weak&&Math.random()<.25)pop(weakX,weakY-46,'WEAK POINT!','#ffc83d');
+      if(weak&&Math.random()<.25)pop(wp.x,wp.y-46,'WEAK POINT!','#ffc83d');
       if(boss.hp<=0&&!over){puff(boss.x,boss.y,'#ffc83d',40);shake=.5;return end(true)}}
     if(u.y<-30)u.dead=true}
   // enemies
@@ -234,9 +274,9 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 function draw(){const d=Math.min(2,devicePixelRatio||1);
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#170d29';ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(scale,0,0,scale,ox+(shake>0?(Math.random()-.5)*10*scale:0),oy);
-  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#3d2a63');g.addColorStop(1,'#241540');
+  const rm=ROOM(level),g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,rm.bg[0]);g.addColorStop(1,rm.bg[1]);
   ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  ctx.strokeStyle='#ffffff14';ctx.lineWidth=2;
+  ctx.strokeStyle=rm.ln+'22';ctx.lineWidth=2;
   for(let y=((t*60)%64)-64;y<H;y+=64){ctx.beginPath();ctx.moveTo(18,y);ctx.lineTo(W-18,y);ctx.stroke()}
   ctx.fillStyle='#ff5a5f33';ctx.fillRect(0,H-58,W,58);
   ctx.fillStyle='#fff7ee';ctx.font='800 17px "Baloo 2",sans-serif';ctx.textAlign='center';
@@ -244,17 +284,17 @@ function draw(){const d=Math.min(2,devicePixelRatio||1);
   if(warn){ctx.fillStyle=`rgba(255,90,95,${.16+.14*Math.sin(t*16)})`;ctx.fillRect(warn.x-46,110,92,H-170);
     ctx.fillStyle='#ffb3ba';ctx.font='800 24px "Baloo 2",sans-serif';ctx.fillText('⚠️ RUSH',warn.x,205)}
   // boss
-  if(boss&&boss.hp>0){const weakX=boss.x+Math.sin(boss.ph)*105,weakY=boss.y+18;
+  if(boss&&boss.hp>0){
     ctx.fillStyle=boss.fl>0?'#8a7bb8':'#5a4a86';rr(boss.x-150,boss.y-58,300,112,26);ctx.fill();
     ctx.strokeStyle='#9fb8ff';ctx.lineWidth=4;ctx.stroke();
-    ctx.font='64px sans-serif';ctx.fillText('🧦',boss.x,boss.y+8);
+    ctx.font='64px sans-serif';ctx.fillText(rm.be,boss.x,boss.y+8);
     ctx.font='30px sans-serif';ctx.fillText('👑',boss.x,boss.y-34);
-    ctx.beginPath();ctx.arc(weakX,weakY,27+Math.sin(t*7)*3,0,7);
-    ctx.fillStyle='#ffc83d';ctx.fill();ctx.strokeStyle='#fff7ee';ctx.lineWidth=4;ctx.stroke();
-    ctx.font='26px sans-serif';ctx.fillText('⭐',weakX,weakY+9);
+    for(const p of weakPts()){ctx.beginPath();ctx.arc(p.x,p.y,p.r+Math.sin(t*7)*3,0,7);
+      ctx.fillStyle='#ffc83d';ctx.fill();ctx.strokeStyle='#fff7ee';ctx.lineWidth=4;ctx.stroke();
+      ctx.font=(p.r-1)+'px sans-serif';ctx.fillText('⭐',p.x,p.y+p.r*.33)}
     ctx.fillStyle='#00000066';rr(boss.x-140,boss.y-78,280,14,7);ctx.fill();
     ctx.fillStyle='#ff5a5f';rr(boss.x-140,boss.y-78,280*clamp(boss.hp/boss.max,0,1),14,7);ctx.fill();
-    ctx.fillStyle='#fff7ee';ctx.font='800 15px "Baloo 2",sans-serif';ctx.fillText('SOCK KING — hit the ⭐',boss.x,boss.y+72)}
+    ctx.fillStyle='#fff7ee';ctx.font='800 15px "Baloo 2",sans-serif';ctx.fillText(rm.boss.toUpperCase()+': hit the ⭐',boss.x,boss.y+72)}
   // gates
   for(const gt of gates){ctx.globalAlpha=gt.rs>0?.35:1;ctx.fillStyle=gt.c+'cc';rr(gt.x-gt.w/2,gt.y-17,gt.w,34,15);ctx.fill();
     ctx.strokeStyle='#fff7ee';ctx.lineWidth=3;ctx.stroke();
@@ -281,6 +321,9 @@ function draw(){const d=Math.min(2,devicePixelRatio||1);
   ctx.fillText(focus?'🎯 FOCUS':'🌊 SPREAD',cannon.x,cy+58);
   for(const p of parts){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.c;
     ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill()}ctx.globalAlpha=1;
+  if(intro>0&&state==='play'){const a=clamp(Math.min(intro*1.5,(2.4-intro)*4),0,1);ctx.globalAlpha=a;ctx.fillStyle='#170d29c0';ctx.fillRect(0,H*.42-40,W,74);
+    ctx.fillStyle='#fff7ee';ctx.font='800 30px "Baloo 2",sans-serif';ctx.fillText(rm.e+' '+rm.n,W/2,H*.42);
+    ctx.fillStyle='#ffc83d';ctx.font='800 17px "Baloo 2",sans-serif';ctx.fillText('Level '+level+' · '+rm.boss,W/2,H*.42+24);ctx.globalAlpha=1}
   for(const p of pops){ctx.globalAlpha=clamp(p.life,0,1);ctx.fillStyle=p.c;
     ctx.font='800 21px "Baloo 2",sans-serif';ctx.strokeStyle='#1b1230';ctx.lineWidth=4;
     ctx.strokeText(p.txt,p.x,p.y);ctx.fillText(p.txt,p.x,p.y)}ctx.globalAlpha=1;

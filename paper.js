@@ -335,7 +335,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
     const k = tot > 360 ? Math.ceil(tot / 360) : 1;
     for (const T_ of L) for (const u of T_.units) {
       if (u.champ || n >= BCAP || k > 1 && u.z > 160 && (u.id | 0) % k) continue; const e = A.map[p.UK[u.k | 0][u.m]]; if (!e) continue; const r = e[0];
-      const z = 16 * (u.born > 0 ? 1 + u.born * 3.5 : 1) * (u.h > 1 ? .8 : 1), half = u.h ? .5 : 1;
+      const z = 16 * (u.born > 0 ? 1 + u.born * 3.5 : 1) * (u.h > 1 ? .8 : 1) * (1 + .16 * (u.tr | 0)), half = u.h ? .5 : 1;
       aUv.setXYZW(n, r[0] / W, 1 - (r[1] + r[3]) / H, r[2] / W * half, r[3] / H);
       put(balls.instanceMatrix.array, n++, u.x, -z * .14, u.z, z * half, z, 1, 0);
     }
@@ -373,7 +373,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
       if (g.t === 'b' || g.rs > 0 || g.z >= 1120 || g.z < -p.MD) continue;
       let m = matPool[n]; if (!m) { m = matPool[n] = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, toneMapped: false })); m.scale.x = -1; mats.add(m); }
       const c = p.mat(g), t = matTex(c, m.material.map); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
-      m.position.set(-g.x, .4, g.z); m.scale.set(-g.w, 1, p.MD * 2); m.material.opacity = Math.min(1, g.z / 60); m.visible = true; n++;
+      const pu = p.bnc ? p.bnc(g) : 1; m.position.set(-g.x, .4, g.z); m.scale.set(-g.w * pu, 1, p.MD * 2 * pu); m.material.opacity = Math.min(1, g.z / 60); m.visible = true; n++;
     }
     for (let i = n; i < matPool.length; i++) matPool[i].visible = false;
   }
