@@ -212,6 +212,19 @@ body.touch{height:100vh;height:100dvh;height:var(--vh,100dvh);min-height:0;touch
 .champ.foc{background:var(--pp2);color:var(--ik)}.champ.foc.on{background:#ff5a5f;color:var(--ik)}.champ.foc.hot{background:var(--hot) repeating-linear-gradient(45deg,#1b123066 0 8px,transparent 8px 18px);color:#fff7ee}
 .champ.foc i{inset:auto auto 6px 8px;height:8px;max-width:calc(100% - 16px);border-radius:99px;background:var(--ik);opacity:1;box-shadow:0 0 0 2px var(--pp)}
 .champ:active,.gear:active,.tvbar button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ik)}
+/* Accent edges (Nick, Dec 15): a button's border and hard shadow are a darker shade of its own colour (red -> deep red, gold -> amber, lavender -> violet, paper -> tan). Cards keep the ink edge. */
+:root{--a-go:#c42b34;--a-ch:#6b4fc4;--a-pk:#b07a00;--a-pp:#b49a6e;--a-te:#0e8a74;--a-hot:#6e0f18}
+.go{border-color:var(--a-go);box-shadow:0 4px 0 var(--a-go)}.go:active{box-shadow:0 1px 0 var(--a-go)}
+.alt{border-color:var(--a-ch);box-shadow:0 4px 0 var(--a-ch)}.alt:active{box-shadow:0 1px 0 var(--a-ch)}
+.alt.sel,.go.sel{outline-color:var(--a-pk)}.alt.sel{border-color:var(--a-pk);box-shadow:0 4px 0 var(--a-pk)}
+.mrow,.srow,.fb,.kk,.kbt,.scol{border-color:var(--a-pp)}.mrow.sel,.srow.sel,.fb.sel,.kk.sel,.odot.on{border-color:var(--a-pk)}.mrow.sel{box-shadow:0 5px 0 var(--a-pk)}
+.tile.sel,.otile.sel{border-color:var(--a-pk);box-shadow:0 7px 0 var(--a-pk)}
+.pill,.champ,.gear,.tvbar button{border-color:var(--a-pp);box-shadow:0 4px 0 var(--a-pp)}.pill{box-shadow:0 2px 0 var(--a-pp)}
+.champ.ready{border-color:var(--a-pk);box-shadow:0 4px 0 var(--a-pk)}.champ.foc.on{border-color:var(--a-go);box-shadow:0 4px 0 var(--a-go)}.champ.foc.hot{border-color:var(--a-hot);box-shadow:0 4px 0 var(--a-hot)}
+.champ:active,.gear:active,.tvbar button:active{box-shadow:0 1px 0 var(--a-pp)}
+/* bigger words that fill their buttons */
+.go{font-size:22px}.alt{font-size:18px}.tv .alt{font-size:21px}.champ{font-size:20px}.pill{font-size:18px}
+.mrow{font-size:19px}.mrow small{font-size:16px}.tv .mrow{font-size:24px}.tv .mrow small{font-size:20px}.land .mrow{font-size:19px}.land .mrow small{font-size:16px}
 </style>
 <style>
 /* the hosted copy has no phone frame: the game fills the whole screen */
@@ -371,7 +384,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.53';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.54';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -1156,7 +1169,7 @@ function mapSvg(L,done,night){const{R,N,W,H}=L,cl=(done-1)%9+1,cr=cl===9?3:Math.
       `<text x="${r.x+16}" y="${r.y+40}" class="wn">${d.e} ${esc(d.n)}</text><text x="${r.x+16}" y="${r.y+68}" class="wb">${night?'🌙 ':''}Boss: ${esc(d.boss)}</text></g>`});
   const pts=N.map(n=>n.x+','+n.y);o+=`<polyline points="${pts.join(' ')}" class="wp"/><polyline points="${pts.slice(0,cl).join(' ')}" class="wp wpd"/>`;
   N.forEach((n,k)=>{const dn=k<cl,nx=k===cl,door=k%3===2;
-    o+=`<g class="wnode${nx?' wnx':''}"><circle cx="${n.x}" cy="${n.y}" r="${door?30:24}" fill="${dn?'#ffc23d':nx?'#ffffff':'#ffffff38'}" stroke="#1b1230" stroke-width="4"/>`+
+    o+=`<g class="wnode${nx?' wnx':''}"><circle cx="${n.x}" cy="${n.y}" r="${door?30:24}" fill="${dn?'#ffc23d':nx?'#ffffff':'#ffffff38'}" stroke="${dn?'#b07a00':nx?'#b49a6e':'#1b1230'}" stroke-width="4"/>`+
       `<text x="${n.x}" y="${n.y+1}" class="wt${dn?' wtd':''}">${dn?'✓':door?'🚪':''}</text><text x="${n.x}" y="${n.y+(door?58:50)}" class="wl">${Math.floor(k/3)+1}-${k%3+1}</text></g>`});
   return o+'</svg>'}
 function worldMap(fn){clearInterval(mapI);let go=false;mapGo=()=>{if(go)return;go=true;fn()};const done=level,lap=done%9===0,nx=done+1,w=Math.floor((nx-1)/3)%3,st=(nx-1)%3,W=WORLDS[w],cw=WORLDS[Math.floor((done-1)/3)%3],room=done%3===0,night=done>9;

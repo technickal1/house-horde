@@ -27,6 +27,10 @@ a,.cast{color:var(--ik);border:calc(4*var(--u)) solid var(--ik);box-shadow:0 cal
 .play{background:#ff5a5f}.pad{background:#c9b8ff}.cast{background:#1fc7a9;color:var(--ik)}a:focus-visible,.cast:focus-visible{outline:5px solid var(--pp);outline-offset:4px}
 #found{background:var(--pp);color:var(--ik);border:calc(4*var(--u)) solid var(--ik);box-shadow:0 calc(6*var(--u)) 0 var(--ik)}#found button{border:calc(3*var(--u)) solid var(--ik);box-shadow:0 calc(4*var(--u)) 0 var(--ik);color:var(--ik)}
 #join{background:#ff5a5f;color:var(--ik)}#stay{background:#c9b8ff}
+/* Accent edges: each tile's border and hard shadow are a darker shade of its own colour */
+.play{border-color:#c42b34;box-shadow:0 calc(6*var(--u)) 0 #c42b34}.pad{border-color:#6b4fc4;box-shadow:0 calc(6*var(--u)) 0 #6b4fc4}.cast{border-color:#0e8a74;box-shadow:0 calc(6*var(--u)) 0 #0e8a74}
+#join{border-color:#c42b34;box-shadow:0 calc(4*var(--u)) 0 #c42b34}#stay{border-color:#6b4fc4;box-shadow:0 calc(4*var(--u)) 0 #6b4fc4}
+a b,.cast b{font-size:calc(38*var(--u))}
 </style></head><body>
 <h1>House Horde</h1>
 <div id="found" hidden><b id="foundName">Your TV is playing</b><button id="join">🎮 Join as a controller</button><button id="stay">Stay here</button></div>
