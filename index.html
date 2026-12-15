@@ -19,9 +19,13 @@ if(app&&!q&&!window.hhApp&&!sessionStorage.getItem(k)){location.replace('start.h
 <title>House Horde</title>
 <meta name="claude:search" content="A playable mockup of House Horde, a family crowd-shooter game with a tilted view down a hallway. Fire a stream of emoji family members through multiplier gates (rows, ladders, sliders, x2 to x5, +5, -5) into dust bunnies and sock monsters, charge up Buddy the white dog, and beat the Sock King boss at the end of the hall. Two play styles, Advance and Runner, are picked on the start card. Buttons buy upgrades between levels (cannon, pet and income), giant dust bunnies soak up hits, and a narrow gold gate offers a risky big multiplier. Phone mode shows one portrait lane; TV mode is a full-screen split screen for 1 to 4 players with remote and controller input and a scoreboard.">
 <style>
+/* Fonts: Grandstander for words, Fredoka for numbers and signs (one family "HH Round", split by unicode-range, as in the design system); both share one line box so words and numbers centre */
+@font-face{font-family:"HH Round";src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+@font-face{font-family:"HH Round";src:url(fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039,U+0025,U+002B,U+002C,U+002F,U+00D7,U+00F7,U+2212}
+
 :root{color-scheme:dark;--bg:#22153a;--deep:#170d29;--ink:#fff7ee;--mute:#cbbfe0;--acc:#ff5a5f;--gold:#ffc83d;--teal:#1fc7a9}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3a2360,var(--bg) 60%,var(--deep));color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3a2360,var(--bg) 60%,var(--deep));color:var(--ink);font:16px/1.5 "HH Round",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 .top{max-width:1240px;margin:0 auto;padding:14px 16px 6px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:800}
@@ -85,7 +89,7 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .tile:not([data-no]) .tbuy{animation:tp 1s ease-in-out infinite}@keyframes tp{50%{transform:scale(1.05);filter:brightness(1.25)}}@media(prefers-reduced-motion:reduce){.tile .tbuy{animation:none!important}}
 .upb{background:linear-gradient(#ffd75e,#ffb62e);color:#2a1b45;font-weight:800;font-size:17px;line-height:1;border-radius:9px;padding:6px 8px 5px;text-align:center;animation:tp 1s ease-in-out infinite}.shop.n3 .upb{font-size:14px}.shop.n4 .upb{font-size:12px;padding:3px 6px 2px}
 .wmap h2{margin:0}.wmap p{margin:2px 0 8px}.wbox{position:relative;width:100%;margin:0 auto 10px}.wmap.tall .wbox{width:min(100%,420px)}
-.wsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font-family:"Baloo 2",system-ui,sans-serif}.wsvg .wn{font-size:26px;font-weight:800;fill:#fff}.wsvg .wb{font-size:17px;font-weight:700;fill:#fff;opacity:.88}
+.wsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;font-family:"HH Round",system-ui,sans-serif}.wsvg .wn{font-size:26px;font-weight:800;fill:#fff}.wsvg .wb{font-size:17px;font-weight:700;fill:#fff;opacity:.88}
 .wp{fill:none;stroke:#ffffff80;stroke-width:6;stroke-dasharray:1 13;stroke-linecap:round}.wp.wpd{stroke:#ffc23d;stroke-dasharray:none}
 .wt{font-size:26px;font-weight:800;text-anchor:middle;dominant-baseline:central;fill:#1b1230}.wl{font-size:20px;font-weight:800;fill:#fff;text-anchor:middle;paint-order:stroke;stroke:#1b1230;stroke-width:5px}
 .wnx circle{animation:wpu 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes wpu{50%{transform:scale(1.2)}}
@@ -211,7 +215,6 @@ body.touch{height:100vh;height:100dvh;height:var(--vh,100dvh);min-height:0;touch
 </style>
 <style>
 /* the hosted copy has no phone frame: the game fills the whole screen */
-@font-face{font-family:"Baloo 2";font-style:normal;font-weight:500 800;font-display:swap;src:url(fonts/baloo2.woff2) format("woff2")}
 body{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .top{align-items:center;padding:calc(4px + env(safe-area-inset-top)) 12px 4px;gap:6px}.top h1{font-size:22px}.top p,.note{display:none}
 .wrap{flex:1;min-height:0;padding:0 0 env(safe-area-inset-bottom)}
@@ -368,7 +371,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.52';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.53';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -786,7 +789,7 @@ function tick(dt){
 function rr(x,y,w,h,r){w=Math.max(0,w);r=Math.max(0,Math.min(r,w/2,h/2));ctx.beginPath();
   if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);
   else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}}
-const text=(t,x,y,size,col,stroke)=>{ctx.font=`800 ${size}px "Baloo 2",sans-serif`;if(stroke){ctx.lineWidth=Math.max(3,size/5);ctx.strokeStyle=stroke;ctx.lineJoin='round';ctx.strokeText(t,x,y)}ctx.fillStyle=col;ctx.fillText(t,x,y)};
+const text=(t,x,y,size,col,stroke)=>{ctx.font=`800 ${size}px "HH Round",sans-serif`;if(stroke){ctx.lineWidth=Math.max(3,size/5);ctx.strokeStyle=stroke;ctx.lineJoin='round';ctx.strokeText(t,x,y)}ctx.fillStyle=col;ctx.fillText(t,x,y)};
 const sc=z=>D/(D+Math.max(z,-D*.8)),X=(x,s)=>VW/2+x*K*s,Y=s=>yH+dY*s;
 function layer(key,w,h,res,fn){let c=sp[key];if(!c){c=sp[key]=document.createElement('canvas');c.width=Math.ceil(w*res);c.height=Math.ceil(h*res);const old=ctx;ctx=c.getContext('2d');ctx.scale(res,res);ctx.textAlign='center';fn();ctx=old}return c}
 const quad=(x1,x2,z1,z2)=>{const a=sc(z1),b=sc(z2);ctx.beginPath();ctx.moveTo(X(x1,a),Y(a));ctx.lineTo(X(x2,a),Y(a));ctx.lineTo(X(x2,b),Y(b));ctx.lineTo(X(x1,b),Y(b));ctx.fill()};
@@ -938,11 +941,13 @@ function drawMatText(o){const s=sc(o.z),k=K*s,ya=Y(sc(o.z-MD)),yb=Y(sc(o.z+MD)),
   ctx.globalAlpha=Math.min(1,o.z/60);onFloor(o,()=>{ctx.translate(0,y);ctx.scale(1,sq);if(o.t==='/')(o.cut?cutSign:mergeSign)(0,0,Math.min(46,o.w*.5)*k,GDK(gK(o)));else stext(lb,0,0,f,PAPER,GDK(gK(o)),0,1)});ctx.globalAlpha=1}
 // Outlined text is slow to draw, so each string is painted once and stamped. Numbers are stamped digit by digit.
 const TS=36,tctx=document.createElement('canvas').getContext('2d');
-function tsp(t,col,stroke){const key='T'+col+stroke+t;let c=sp[key];if(!c){tctx.font=`800 ${TS}px "Baloo 2",sans-serif`;const aw=tctx.measureText(t).width;c=sp[key]=document.createElement('canvas');c.width=Math.ceil(aw+20);c.height=54;c.aw=aw;
+function tsp(t,col,stroke){const key='T'+col+stroke+t;let c=sp[key];if(!c){tctx.font=`800 ${TS}px "HH Round",sans-serif`;const aw=tctx.measureText(t).width;c=sp[key]=document.createElement('canvas');c.width=Math.ceil(aw+20);c.height=54;c.aw=aw;
   const x=c.getContext('2d');x.font=tctx.font;if(stroke){x.lineWidth=TS/5;x.strokeStyle=stroke;x.lineJoin='round';x.strokeText(t,10,39)}x.fillStyle=col;x.fillText(t,10,39)}return c}
-const fitT=(t,size)=>{tctx.font=`800 ${TS}px "Baloo 2",sans-serif`;return Math.min(size,VW*.9*TS/(tctx.measureText(t).width+8))};
+const fitT=(t,size)=>{tctx.font=`800 ${TS}px "HH Round",sans-serif`;return Math.min(size,VW*.9*TS/(tctx.measureText(t).width+8))};
 const NUMT=/^[0-9+\u2212\u00d7\-/%]+$/;
-function stext(t,x,y,size,col,stroke,left,mid){t=String(t);const k=size/TS;if(mid)y+=size*.36;
+// the game font loads after the first frames: re-bake text sprites once it arrives
+if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load('800 36px "HH Round"','Aa'),document.fonts.load('800 36px "HH Round"','0123456789+\u00d7')]).then(()=>{for(const k in sp)if(k[0]==='T')delete sp[k]}).catch(()=>{});
+function stext(t,x,y,size,col,stroke,left,mid){t=String(t);const k=size/TS;if(mid)y+=size*.37;
   if(t.length<9&&NUMT.test(t)){let w=0;for(let i=0;i<t.length;i++)w+=tsp(t[i],col,stroke).aw;let px=left?x:x-w*k/2;for(let i=0;i<t.length;i++){const c=tsp(t[i],col,stroke);ctx.drawImage(c,px-10*k,y-39*k,c.width*k,54*k);px+=c.aw*k}return w*k}
   const c=tsp(t,col,stroke);ctx.drawImage(c,(left?x:x-c.aw*k/2)-10*k,y-39*k,c.width*k,54*k);return c.aw*k}
 const numW=(t,size)=>{let w=0;for(const ch of t)w+=tsp(ch,'#ffc83d','').aw;return w*size/TS};

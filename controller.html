@@ -4,7 +4,9 @@
 <meta name="theme-color" content="#22153a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <title>House Horde controller</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="link.js"></script>
 <style>
-@font-face{font-family:B;src:url(fonts/baloo2.woff2) format("woff2");font-weight:500 800}
+/* B = "HH Round" from the design system: Grandstander words, Fredoka numbers, one shared line box */
+@font-face{font-family:B;src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+@font-face{font-family:B;src:url(fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039,U+0025,U+002B,U+002C,U+002F,U+00D7,U+00F7,U+2212}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;touch-action:none}
 body{--me:#4aa3ff;--u:clamp(1px,.27vmin,1.9px);background:#170d29;color:#fff7ee;font:700 calc(20*var(--u))/1.15 B,system-ui,sans-serif;display:flex;flex-direction:column;gap:12px;
@@ -123,7 +125,7 @@ body{--pp:#fff4e0;--pp2:#f3e6cc;--ik:#1b1230;--ikm:#5a4a72;--pk:#ffc83d;--choice
 .alts .warn{color:#8c0f1e}.r button{background:var(--choice);color:var(--ik)}.r button:first-child{border-right:3px solid var(--ik)}.r button:last-child{border-left:3px solid var(--ik)}
 .big{color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}#buddy.ready.big{color:var(--ik)}
 .big:active,.row button:active,.alts button:active,#keys button:active,.plain:active,#swap:active,.chips button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ik);filter:none}
-.money{color:#7a4f00}.money small{color:#0b6b59}.t{background:var(--pp);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik);color:var(--ik)}.t small{color:var(--ikm)}.t em{border:2px solid var(--ik)}.t:disabled{opacity:1;background:var(--pp2);box-shadow:none;color:var(--ikm)}
+.money{color:#7a4f00}.money small{color:#0b6b59}.t{background:var(--pp);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik);color:var(--ik)}.t small{color:var(--ikm)}.t em{border:2px solid var(--ik);white-space:nowrap}.t:disabled{opacity:1;background:var(--pp2);box-shadow:none;color:var(--ikm)}
 #code b{background:var(--pp);color:var(--ik);border:3px solid var(--ik);box-shadow:0 4px 0 var(--ik)}#code b.at{background:var(--pk);transform:translateY(-3px);box-shadow:0 7px 0 var(--ik)}#find p.bad{color:#8c0f1e}
 #opts .chips u{background:var(--pp);color:var(--ik);border:2px solid var(--ik)}
 /* Focus and Buddy share the side on a short landscape phone: smaller pictures so both labels fit */
