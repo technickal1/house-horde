@@ -401,7 +401,8 @@
   function back() {
     if (mode === 'play' && !anim) { mode = 'pause'; card('pause'); return true; }
     if (mode === 'pause') { act('resume'); return true; }
-    if (mode === 'intro' || mode === 'win' || mode === 'lose') { showMap(LEVELS.indexOf(level)); return true; }
+    if (mode === 'win') { showMap(); return true; } // the next level is picked
+    if (mode === 'intro' || mode === 'lose') { showMap(LEVELS.indexOf(level)); return true; }
     if (mode === 'finale') return true;
     return false; // on the map: let the app close
   }
