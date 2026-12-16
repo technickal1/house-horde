@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f7a2c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sprout Swap">
+<title>Sprout Swap</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- The start page every game of ours opens on, on a phone or tablet (as House Horde's and Clunker Dash's): play
+     here, or be a controller for the TV. A TV this device has played with that is already playing: offer to join it. -->
+<style>
+@font-face{font-family:SS;src:url(fonts/lilita-one.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{--u:clamp(1px,.27vmin,1.9px);--ink:#3a2416;height:100dvh;background:radial-gradient(120% 70% at 30% 0%,#9fe08a 0%,#5fb84a 45%,#2f7a2c 100%);color:var(--ink);font:400 calc(24*var(--u))/1.15 SS,"Arial Rounded MT Bold",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:calc(16*var(--u));
+padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+h1{margin:0;text-align:center;font-size:calc(64*var(--u));line-height:1;color:#ffd23a;-webkit-text-stroke:calc(2*var(--u)) var(--ink);paint-order:stroke fill;text-shadow:0 calc(4*var(--u)) 0 var(--ink)}
+nav{display:grid;gap:calc(18*var(--u));width:min(100%,calc(380*var(--u)))}
+a{color:inherit;text-decoration:none;border-radius:calc(32*var(--u));padding:calc(16*var(--u)) calc(12*var(--u));display:grid;justify-items:center;gap:calc(6*var(--u));text-align:center;border:calc(4*var(--u)) solid var(--ink);box-shadow:0 calc(6*var(--u)) 0 var(--ink)}
+a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(2*var(--u)) 0 var(--ink)}a:focus-visible{outline:5px solid #fff}
+a i{font-style:normal;font-size:calc(66*var(--u));line-height:1.1}a b{font-size:calc(34*var(--u));font-weight:400;color:#fff;-webkit-text-stroke:calc(1.4*var(--u)) var(--ink);paint-order:stroke fill}
+.play{background:linear-gradient(160deg,#7ee07a,#46c25a 60%,#2f9a3e)}.pad{background:linear-gradient(160deg,#ffe57a,#ffd23a 60%,#e8b40e)}
+@media(orientation:landscape){nav{grid-template-columns:1fr 1fr;width:min(100%,calc(760*var(--u)))}}
+[hidden]{display:none!important}
+#found{display:grid;justify-items:center;gap:calc(8*var(--u));text-align:center;background:#fff4e0;border:calc(4*var(--u)) solid var(--ink);border-radius:calc(28*var(--u));padding:calc(14*var(--u)) calc(20*var(--u));width:min(100%,calc(520*var(--u)))}
+#found b{font-size:calc(28*var(--u));font-weight:400}#found button{font:inherit;border:calc(3*var(--u)) solid var(--ink);border-radius:calc(18*var(--u));padding:calc(10*var(--u)) calc(22*var(--u));cursor:pointer}
+#join{background:#46c25a;color:#fff;font-size:calc(26*var(--u))!important}#stay{background:#fff;color:var(--ink);font-size:calc(20*var(--u))!important}
+</style></head><body>
+<h1>Sprout Swap</h1>
+<div id="found" hidden><b id="foundName">Your TV is playing</b><button id="join">🎮 Join as a controller</button><button id="stay">Stay here</button></div>
+<nav><a class="play" href="index.html?play"><i>🌱</i><b id="here">Play on this phone</b><span>No TV needed</span></a>
+<a class="pad" href="controller.html"><i>🎮</i><b>Be a controller</b><span id="tv">Play together on the TV</span></a></nav>
+<script src="link.js"></script>
+<script>
+// the page fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls
+const B = document.body, fit = () => { B.style.removeProperty('--u'); const b = parseFloat(getComputedStyle(B).fontSize) / 24; for (let u = b; u > b * .4 && (B.scrollHeight > B.clientHeight + 1 || B.scrollWidth > B.clientWidth + 1);) B.style.setProperty('--u', (u *= .96) + 'px'); };
+addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit);
+const ua = navigator.userAgent, ipad = /iPad|Macintosh/.test(ua) && navigator.maxTouchPoints > 1, tablet = ipad || /Android/.test(ua) && !/Mobile/.test(ua);
+document.getElementById('here').textContent = 'Play on this ' + (ipad ? 'iPad' : tablet ? 'tablet' : /iPhone|Android/.test(ua) ? 'phone' : 'device');
+try { const tv = JSON.parse(localStorage.getItem('ss-c-tv')); if (tv && tv.name) document.getElementById('tv').textContent = 'Connects to ' + tv.name; } catch (e) {}
+// A TV this device has played with before, already playing: offer to join it (and go there by itself after a few
+// seconds), so nobody starts a second game with its own music by mistake. Nothing plays on this page.
+try {
+  const tv = JSON.parse(localStorage.getItem('ss-c-tv'));
+  if (tv && tv.secret && window.hhFind && window.RTCPeerConnection && crypto.subtle) hhFind(tv.secret, 5000).then(f => {
+    if (!f) return;
+    const box = document.getElementById('found'); let n = 5, t = 0;
+    const tick = () => { document.getElementById('join').textContent = '🎮 Join as a controller (' + n + ')'; if (n-- <= 0) location.href = 'controller.html'; else t = setTimeout(tick, 1000); };
+    document.getElementById('foundName').textContent = (f.name || tv.name || 'Your TV') + ' is playing';
+    box.hidden = false; fit(); tick();
+    document.getElementById('join').onclick = () => { location.href = 'controller.html'; };
+    document.getElementById('stay').onclick = () => { clearTimeout(t); box.hidden = true; fit(); };
+  });
+} catch (e) {}
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body></html>

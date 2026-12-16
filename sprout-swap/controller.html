@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2f7a2c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sprout Swap">
+<title>Sprout Swap controller</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<!-- The phone as a controller for Sprout Swap on the TV (the party kit, as in Clunker Dash and House Horde): join with
+     the TV's code or its QR code, pick who you are, then play your board here (a copy of the TV's, to drag pieces on)
+     and tap the TV's screens (map, cards, Teamwork or Rivals) from their copy. -->
+<style>
+@font-face{font-family:SS;src:url(fonts/lilita-one.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+body{--u:min(calc(100vw / 340),calc(100vh / 560),2.4px);--ink:#3a2416;--me:transparent;height:100dvh;color:var(--ink);font:400 calc(20*var(--u))/1.15 SS,"Arial Rounded MT Bold",system-ui,sans-serif;
+background:radial-gradient(120% 70% at 30% 0%,#9fe08a 0%,#5fb84a 45%,#2f7a2c 100%);
+padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+body.player{box-shadow:inset 0 0 0 7px var(--me)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer;padding:0}
+.screen{height:100%;display:flex;flex-direction:column;gap:calc(10*var(--u))}
+.out{color:#fff;-webkit-text-stroke:calc(1.2*var(--u)) var(--ink);paint-order:stroke fill}
+h1{margin:0;font-size:calc(46*var(--u));line-height:1;text-align:center;color:#ffd23a;-webkit-text-stroke:calc(1.6*var(--u)) var(--ink);paint-order:stroke fill;text-shadow:0 calc(3*var(--u)) 0 var(--ink)}
+/* raised, soft surfaces that press in under a finger */
+.raised{background:linear-gradient(160deg,#fffaf0,#fff0d6 60%,#f3dfb8);border:calc(2.5*var(--u)) solid var(--ink);border-radius:calc(16*var(--u));box-shadow:0 calc(4*var(--u)) 0 var(--ink),0 calc(8*var(--u)) calc(14*var(--u)) #0004;transition:transform .08s,box-shadow .08s}
+.raised:active,.raised.tap{transform:translateY(calc(3*var(--u)));box-shadow:0 calc(1*var(--u)) 0 var(--ink),inset 0 calc(3*var(--u)) calc(8*var(--u)) #0003}
+/* Connect */
+#connect{align-items:center;justify-content:center;text-align:center}
+#digits{display:flex;gap:calc(8*var(--u))}
+#digits b{width:calc(52*var(--u));height:calc(66*var(--u));display:grid;place-items:center;border-radius:calc(12*var(--u));background:#ffd23a;border:calc(2.5*var(--u)) solid var(--ink);font-size:calc(46*var(--u));font-weight:400}
+#keys{display:grid;grid-template-columns:repeat(3,calc(78*var(--u)));gap:calc(8*var(--u))}
+#keys button{height:calc(56*var(--u));font-size:calc(30*var(--u))}
+#saved{padding:calc(10*var(--u)) calc(22*var(--u));background:linear-gradient(160deg,#6fe07a,#46c25a 60%,#2f9a3e);font-size:calc(24*var(--u))}
+#note{min-height:1.2em;color:#fff;-webkit-text-stroke:calc(.8*var(--u)) var(--ink);paint-order:stroke fill;font-size:calc(18*var(--u));max-width:calc(320*var(--u))}
+#here{color:#fff;font-size:calc(17*var(--u))}
+#codeSide{display:grid;gap:calc(10*var(--u));justify-items:center}
+.lead{font-size:calc(20*var(--u));color:#fff;-webkit-text-stroke:calc(1*var(--u)) var(--ink);paint-order:stroke fill}
+@media (orientation:landscape){#connect{flex-direction:row;gap:calc(30*var(--u))}}
+/* the pad: the top bar, then the HUD and board, or a copy of the TV's screen */
+#top{display:flex;align-items:center;gap:calc(8*var(--u));min-width:0}
+#status{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(17*var(--u));color:#fff;-webkit-text-stroke:calc(.8*var(--u)) var(--ink);paint-order:stroke fill}
+#back{width:calc(44*var(--u));height:calc(44*var(--u));border-radius:50%;flex:none;display:grid;place-items:center}
+#back svg{width:55%;height:55%;fill:var(--ink)}
+#whoBtn{display:flex;align-items:center;gap:calc(6*var(--u));padding:calc(4*var(--u)) calc(12*var(--u)) calc(4*var(--u)) calc(4*var(--u));font-size:calc(18*var(--u));white-space:nowrap;max-width:45%;overflow:hidden;flex:none;border-radius:calc(30*var(--u))}
+.face{display:inline-grid;place-items:center;flex:none;border-radius:50%;background-color:var(--c,#d8c9a8);font:normal calc(20*var(--u))/1 sans-serif;width:calc(32*var(--u));height:calc(32*var(--u));border:calc(2*var(--u)) solid var(--ink)}
+#hud{display:flex;align-items:center;justify-content:space-between;gap:calc(8*var(--u));padding:calc(6*var(--u)) calc(10*var(--u))}
+#hMoves{display:flex;align-items:center;gap:calc(4*var(--u));background:#ffd23a;border:calc(2*var(--u)) solid var(--ink);border-radius:calc(12*var(--u));padding:calc(2*var(--u)) calc(10*var(--u));font-size:calc(28*var(--u))}
+#hMoves.low{background:#ff8a7a}
+#hGoals{display:flex;gap:calc(8*var(--u));flex:1;justify-content:center;min-width:0}
+.g{display:flex;align-items:center;gap:calc(3*var(--u));font-size:calc(22*var(--u))}.g canvas{width:calc(30*var(--u));height:calc(30*var(--u))}.g.met b{color:#2f9a3e}
+#hScore{font-size:calc(20*var(--u))}
+#stage{flex:1;min-height:0;position:relative;display:grid;place-items:center}
+#board{display:block;touch-action:none;border-radius:calc(8*var(--u));box-shadow:0 0 0 calc(6*var(--u)) #b07a45,0 0 0 calc(9*var(--u)) var(--ink),0 calc(10*var(--u)) calc(18*var(--u)) #0006}
+#over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:calc(8*var(--u));text-align:center;pointer-events:none;font-size:calc(40*var(--u));color:#fff;-webkit-text-stroke:calc(1.6*var(--u)) var(--ink);paint-order:stroke fill}
+#over small{font-size:calc(20*var(--u))}
+#msg{display:grid;place-content:center;justify-items:center;gap:calc(8*var(--u));text-align:center;font-size:calc(30*var(--u));color:#fff;-webkit-text-stroke:calc(1.2*var(--u)) var(--ink);paint-order:stroke fill}
+#msg small{font-size:calc(18*var(--u));-webkit-text-stroke:calc(.8*var(--u)) var(--ink)}
+#msg i{font:normal calc(60*var(--u))/1 sans-serif;-webkit-text-stroke:0}
+/* what just happened, as a glow round the board (the phone also buzzes, where it can) */
+#stage::after{content:"";position:absolute;inset:0;border-radius:calc(16*var(--u));pointer-events:none;opacity:0;box-shadow:inset 0 0 0 calc(6*var(--u)) var(--fx,#fff),inset 0 0 calc(40*var(--u)) var(--fx,#fff)}
+#stage.fx::after{animation:fx .45s ease-out}@keyframes fx{0%{opacity:.9}100%{opacity:0}}
+#stage.shake{animation:shake .3s}@keyframes shake{20%{transform:translate(-5px,2px)}40%{transform:translate(5px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(3px,0)}}
+/* the TV's screen, to tap */
+#menu{width:100%;max-width:calc(420*var(--u));display:grid;gap:calc(10*var(--u));align-content:center;justify-items:center;padding:calc(4*var(--u))}
+#menu h3{margin:0;font-size:calc(28*var(--u));color:#fff;-webkit-text-stroke:calc(1.2*var(--u)) var(--ink);paint-order:stroke fill;text-align:center}
+.lv{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(10*var(--u));width:100%}
+.lv button{aspect-ratio:1;border-radius:50%;display:grid;place-content:center;justify-items:center;font-size:calc(26*var(--u));background:linear-gradient(160deg,#f6f1e6,#e9e2d3 60%,#cfc5b0)}
+.lv button.done{background:linear-gradient(160deg,#7ee07a,#46c25a 60%,#2f9a3e)}
+.lv button.on{background:linear-gradient(160deg,#ffe57a,#ffd23a 60%,#e8b40e);outline:calc(3*var(--u)) solid #fff}
+.lv button:disabled{opacity:.45}
+.lv button s{text-decoration:none;font:normal calc(12*var(--u))/1 system-ui,sans-serif;color:#ffd23a;-webkit-text-stroke:calc(.6*var(--u)) var(--ink);paint-order:stroke fill;min-height:1em}
+.modes{display:grid;gap:calc(12*var(--u));width:100%}
+.mode{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:calc(12*var(--u));align-items:center;text-align:left;padding:calc(14*var(--u))}
+.mode i{grid-row:1/3;font:normal calc(50*var(--u))/1 sans-serif}.mode b{font-size:calc(32*var(--u));color:#fff;-webkit-text-stroke:calc(1.2*var(--u)) var(--ink);paint-order:stroke fill}.mode span{font-size:calc(16*var(--u))}
+.mode[data-m="a team"]{background:linear-gradient(160deg,#7ee07a,#46c25a 60%,#2f9a3e)}.mode[data-m="a rivals"]{background:linear-gradient(160deg,#ffd08a,#ffb347 60%,#e88e1a)}
+.mode.on{outline:calc(4*var(--u)) solid #fff;outline-offset:calc(2*var(--u))}
+.toggle{padding:calc(8*var(--u)) calc(18*var(--u));font-size:calc(20*var(--u))}
+.big-btns{display:flex;gap:calc(12*var(--u));justify-content:center;flex-wrap:wrap}
+.big-btns button{width:calc(84*var(--u));height:calc(84*var(--u));display:grid;place-items:center;background:linear-gradient(160deg,#ddd0ff,#c9b8ff 60%,#a690f0)}
+.big-btns button.go{width:calc(110*var(--u));background:linear-gradient(160deg,#7ee07a,#46c25a 60%,#2f9a3e)}
+.big-btns button.on{outline:calc(4*var(--u)) solid #fff;outline-offset:calc(2*var(--u))}
+.big-btns svg{width:55%;height:55%;fill:var(--ink);stroke:var(--ink)}
+.badge{display:grid;place-items:center;width:calc(64*var(--u));height:calc(64*var(--u));border-radius:50%;background:#46c25a;border:calc(2.5*var(--u)) solid var(--ink);font-size:calc(36*var(--u));color:#fff;-webkit-text-stroke:calc(1.2*var(--u)) var(--ink);paint-order:stroke fill}
+.gl{display:flex;gap:calc(14*var(--u));justify-content:center}.gl .g{font-size:calc(30*var(--u));color:#fff;-webkit-text-stroke:calc(1.2*var(--u)) var(--ink);paint-order:stroke fill}.gl .g canvas{width:calc(44*var(--u));height:calc(44*var(--u))}
+.mv{background:#ffd23a;border:calc(2.5*var(--u)) solid var(--ink);border-radius:calc(12*var(--u));padding:calc(2*var(--u)) calc(16*var(--u));font-size:calc(34*var(--u))}.mv.out{background:#ff8a7a}
+.stars{font:normal calc(54*var(--u))/1 system-ui,sans-serif;color:#d8c9a8;-webkit-text-stroke:calc(1.4*var(--u)) var(--ink);paint-order:stroke fill}.stars b{color:#ffd23a;font-weight:400}
+.score{font-size:calc(34*var(--u));color:#fff;-webkit-text-stroke:calc(1.4*var(--u)) var(--ink);paint-order:stroke fill}
+.ppl{display:grid;gap:calc(6*var(--u));width:100%}
+.pp{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:calc(8*var(--u));padding:calc(6*var(--u)) calc(10*var(--u));border-radius:calc(14*var(--u));background:#fff4e0;border:calc(2*var(--u)) solid var(--ink);font-size:calc(20*var(--u))}
+.pp.top{background:#ffd23a}.pp em{font-style:normal;font-size:calc(16*var(--u))}
+/* Who's playing: the family list from the TV. Pick who you are; then change your own name, face, colour and pattern.
+   Someone another phone is playing can't be picked. */
+#who{position:fixed;inset:0;z-index:5;background:#2f7a2cf2;display:flex;flex-direction:column;gap:calc(10*var(--u));
+padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+#who h2{margin:0;font-size:calc(30*var(--u));text-align:center;color:#fff;font-weight:400;-webkit-text-stroke:calc(1.2*var(--u)) var(--ink);paint-order:stroke fill}
+#fam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(8*var(--u));flex:1;min-height:0}
+.mem{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(4*var(--u));border-color:var(--c);font-size:calc(20*var(--u));min-width:0;overflow:hidden}
+.mem .face{width:calc(58*var(--u));height:calc(58*var(--u));font-size:calc(36*var(--u))}
+.mem.sel{background:var(--c)}.mem:disabled{opacity:.4}.mem small{font-size:calc(14*var(--u))}
+#edit{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:calc(8*var(--u))}
+#edit input{min-width:0;font:inherit;border:calc(2.5*var(--u)) solid var(--ink);border-radius:calc(14*var(--u));padding:calc(8*var(--u)) calc(10*var(--u));-webkit-user-select:text;user-select:text;touch-action:auto}
+#edit button{padding:calc(8*var(--u));font-size:calc(16*var(--u))}
+#whoDone{padding:calc(10*var(--u));font-size:calc(24*var(--u));background:linear-gradient(160deg,#7ee07a,#46c25a 60%,#2f9a3e)}
+#opts{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:calc(8*var(--u));flex:1;min-height:0;align-content:center}
+#opts button{aspect-ratio:1;font:normal calc(32*var(--u))/1 sans-serif;display:grid;place-items:center}
+#opts button.sel{outline:calc(4*var(--u)) solid #fff}#opts button:disabled{opacity:.3}
+#opts .face{width:62%;height:auto;aspect-ratio:1}
+</style></head><body>
+<div id="connect" class="screen">
+  <div id="codeSide"><h1>Sprout Swap</h1>
+  <button id="saved" class="raised" hidden></button>
+  <div class="lead">Type the code on the TV</div>
+  <div id="digits"><b></b><b></b><b></b><b></b></div>
+  <div id="note"></div>
+  <a id="here" href="index.html?play">Play on this phone instead</a></div>
+  <div id="keys"></div>
+</div>
+<div id="pad" class="screen" hidden>
+  <div id="top"><span id="status">Connecting…</span><button id="whoBtn" class="raised" hidden><i class="face"></i><span></span></button><button id="back" class="raised" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
+  <div id="hud" class="raised" hidden><span id="hMoves"><b id="hMv">0</b>⇄</span><div id="hGoals"></div><b id="hScore">0</b></div>
+  <div id="stage"><canvas id="board" hidden></canvas><div id="over" hidden></div><div id="menu" hidden></div><div id="msg"><i>🌱</i>Waiting…</div></div>
+</div>
+<div id="who" hidden>
+  <h2 id="whoTitle">Who's playing?</h2>
+  <div id="fam"></div><div id="opts" hidden></div>
+  <div id="edit" hidden><input id="myname" maxlength="10" enterkeyhint="done" aria-label="Your name"><button class="raised" data-o="face">Face</button><button class="raised" data-o="color">Colour</button><button class="raised" data-o="pattern">Pattern</button></div>
+  <button id="whoDone" class="raised">Done</button>
+</div>
+<script src="art.js"></script>
+<script src="link.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i);
+const store = (k, v) => { try { return v === undefined ? localStorage.getItem('ss-c-' + k) : localStorage.setItem('ss-c-' + k, v); } catch (e) { return null; } };
+const buzz = p => { if (navigator.vibrate && !document.hidden) try { navigator.vibrate(p); } catch (e) {} };
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14).replace(/[^a-z0-9]/g, 'x'); store('id', v); return v; })();
+let tv = null; try { tv = JSON.parse(store('tv')); } catch (e) {}
+let ws = null, typed = '', tries = 0, fromCode = false, retry = 0, echoAt = 0;
+
+// ---- the code keypad ----
+const keys = $('keys');
+for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']) { const b = document.createElement('button'); b.className = 'raised'; b.textContent = k; if (!k) b.style.visibility = 'hidden'; keys.append(b); }
+keys.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; buzz(8); const k = b.textContent; typed = k === '⌫' ? typed.slice(0, -1) : (typed + k).slice(0, 4); showTyped(); if (typed.length === 4 && k !== '⌫' && !(ws && fromCode && ws.readyState === 0 && ws.words === typed)) dial(typed, true); });
+function showTyped() { [...$('digits').children].forEach((b, i) => b.textContent = typed[i] || ''); }
+function showConnect(note) {
+  $('connect').hidden = false; $('pad').hidden = true; $('note').textContent = note || '';
+  $('saved').hidden = !tv; if (tv) $('saved').textContent = 'Connect to ' + tv.name;
+}
+$('saved').addEventListener('click', () => tv && dial(tv.secret, false));
+
+// ---- the link to the TV (link.js): the same as every game of ours ----
+function dial(words, isCode) {
+  clearTimeout(retry);
+  if (ws) { ws.onclose = null; ws.close(); }
+  fromCode = isCode;
+  $('note').textContent = 'Connecting…';
+  ws = hhDial(words, id, s => { if (s && s.secret) { tv = { secret: s.secret, name: s.name || 'TV' }; store('tv', JSON.stringify(tv)); } });
+  ws.words = words;
+  ws.onopen = () => { asked = false; echoAt = Date.now(); tries = 0; typed = ''; showTyped(); history.replaceState(null, '', location.pathname); $('connect').hidden = true; $('pad').hidden = false; $('status').textContent = '✓ ' + (tv ? tv.name : 'the TV'); buzz(30); };
+  ws.onmessage = e => got(e.data);
+  const me = ws;
+  ws.onclose = () => {
+    ws = null;
+    const why = { start: "Can't reach the pairing service from this device. Is it online? (A school or work device may block it.)", relay: 'No TV answered that code. Is Sprout Swap open on the TV? Check the code.', answered: "The TV answered, but the direct link to it didn't connect. Trying again…" }[me.stage] || "Couldn't find that TV. Check the code.";
+    if (me.stage === 'answered' && $('pad').hidden) {
+      if (!me.again) { $('note').textContent = why; const w = me.words; retry = setTimeout(() => { dial(w, fromCode); if (ws) ws.again = true; }, 600); return; }
+      if (fromCode) { typed = ''; showTyped(); }
+      return showConnect("The TV answered, but the direct link to it didn't connect (TV at " + (me.tvAt || '?') + ', link ' + (me.ice || 'not started') + '). Try once more.');
+    }
+    if (fromCode && $('pad').hidden) { typed = ''; showTyped(); return showConnect(why); }
+    // it was working: keep trying with the saved secret, a little slower each time
+    if (tv && tries < 8) { tries++; $('status').textContent = 'Reconnecting…'; retry = setTimeout(() => dial(tv.secret, false), Math.min(8000, 800 * tries)); }
+    else showConnect($('pad').hidden ? why : 'The TV went away. Is the game open?');
+  };
+}
+const send = t => ws && ws.readyState === 1 && ws.send(t);
+// what came from the TV: a ping's echo, a buzz, the board, or what to show
+function got(t) {
+  if (typeof t !== 'string') return;
+  if (t.startsWith('P ')) { echoAt = Date.now(); return; }
+  echoAt = Date.now();
+  if (t.startsWith('H ')) return feel(t.slice(2));
+  if (t.startsWith('B ')) { try { board(JSON.parse(t.slice(2))); } catch (e) {} return; }
+  try { show(JSON.parse(t)); } catch (e) {}
+}
+
+// ---- pictures: the game's own pieces (art.js), drawn once per size ----
+const TILE = { weed1: 32, weed2: 33, rock1: 34, rock2: 35, mud: 36, vine: 37 };
+const atlas = document.createElement('canvas'), actx = atlas.getContext('2d'); let A = 0;
+function buildAtlas(a) {
+  a = Math.max(8, Math.round(a)); if (a === A) return; A = a;
+  atlas.width = A * 8; atlas.height = A * 5; actx.clearRect(0, 0, atlas.width, atlas.height);
+  const at = (k, f) => { actx.save(); actx.translate((k % 8) * A + A / 2, Math.floor(k / 8) * A + A / 2); f(actx); actx.restore(); };
+  for (let t = 0; t < 6; t++) for (let sp = 0; sp < 5; sp++) at(t * 5 + sp, c => SSArt.drawPiece(c, A * 0.94, t, sp));
+  at(30, c => SSArt.drawPiece(c, A * 0.94, 0, 5)); at(31, c => SSArt.drawPiece(c, A * 0.94, 6, 0));
+  for (const [k, i] of Object.entries(TILE)) at(i, c => SSArt.drawTile(c, A * (k === 'vine' ? 1 : 1.08), k));
+}
+const goalSprite = k => k[0] === 't' ? (+k.slice(1)) * 5 : { weed: TILE.weed1, rock: TILE.rock1, mud: TILE.mud, vine: TILE.vine }[k] ?? 31;
+function icon(k, px) {
+  buildAtlas(A || 64);
+  const c = document.createElement('canvas'), d = Math.round(px * Math.min(2, devicePixelRatio || 1)); c.width = c.height = d;
+  c.getContext('2d').drawImage(atlas, (k % 8) * A, Math.floor(k / 8) * A, A, A, 0, 0, d, d);
+  return c;
+}
+function goalsInto(el, goals) {
+  el.innerHTML = '';
+  for (const [k, left] of goals || []) { const g = document.createElement('div'); g.className = 'g' + (left <= 0 ? ' met' : ''); g.append(icon(goalSprite(k), 40)); const b = document.createElement('b'); b.textContent = left <= 0 ? '✓' : left; g.append(b); el.append(g); }
+}
+
+// ---- what the TV says is on screen ----
+// The messages' version (game.js has the same). A TV that's newer than this page: reload once to get the new page.
+const LINK_V = 1;
+function newer(v) { try { if (sessionStorage.getItem('ss-c-up') === String(v)) return; sessionStorage.setItem('ss-c-up', v); } catch (e) { return; } location.reload(); }
+let shown = null, dims = null;
+function show(o) {
+  if (o.v > LINK_V) newer(o.v);
+  shown = o;
+  family(o);
+  const me = o.player;
+  document.body.style.setProperty('--me', me && /^#[0-9a-f]{6}$/i.test(me.color) ? me.color : 'transparent');
+  document.body.classList.toggle('player', !!(me && me.many));
+  if (ws && ws.readyState === 1) $('status').textContent = '✓ ' + (tv ? tv.name : 'the TV') + (me && me.many ? ' · ' + (o.play === 'Rivals' ? '🏁 ' : '🤝 ') + o.play : '');
+  $('back').hidden = !o.board;
+  const what = o.full ? 'full' : o.wait ? 'wait' : o.menu ? 'menu' : o.board ? 'board' : 'msg';
+  $('menu').hidden = what !== 'menu'; $('board').hidden = $('hud').hidden = what !== 'board'; $('msg').hidden = !['full', 'wait', 'msg'].includes(what);
+  if (what !== 'board') $('over').hidden = true;
+  if (what === 'full') $('msg').innerHTML = '<i>🪑</i>All four seats are taken<small>You can join when someone leaves</small>';
+  else if (what === 'wait') $('msg').innerHTML = '<i>⏳</i>Next round soon<small>You join when the next round starts</small>';
+  else if (what === 'msg') $('msg').innerHTML = '<i>📺</i>Watch the TV';
+  if (what === 'menu') menu(o.menu);
+  if (what === 'board') { const d = o.board.rows + 'x' + o.board.cols; if (!dims || dims.key !== d) { dims = { key: d, rows: o.board.rows, cols: o.board.cols }; fit(); } }
+  else { dims = null; cells = ''; }
+}
+
+// ---- the board: a copy of this player's board on the TV, to drag pieces on ----
+const cv = $('board'), ctx = cv.getContext('2d');
+let cells = '', CELL = 40, DPR = 1, sel = -1, drag = null, last = null;
+function fit() {
+  if (!dims) return;
+  const r = $('stage').getBoundingClientRect(), pad = 14;
+  CELL = Math.max(10, Math.floor(Math.min((r.width - pad * 2) / dims.cols, (r.height - pad * 2) / dims.rows)));
+  DPR = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(CELL * dims.cols * DPR); cv.height = Math.round(CELL * dims.rows * DPR);
+  cv.style.width = CELL * dims.cols + 'px'; cv.style.height = CELL * dims.rows + 'px';
+  buildAtlas(CELL * DPR * 0.92); draw();
+}
+addEventListener('resize', () => { fit(); });
+function board(o) {
+  if (!dims || typeof o.c !== 'string' || o.c.length !== dims.rows * dims.cols * 2) return;
+  last = o; cells = o.c;
+  $('hMv').textContent = o.m; $('hMoves').classList.toggle('low', o.m <= 3);
+  $('hScore').textContent = Number(o.s).toLocaleString();
+  const gk = JSON.stringify(o.g); if ($('hGoals').dataset.k !== gk) { $('hGoals').dataset.k = gk; goalsInto($('hGoals'), o.g); }
+  const ov = $('over'), done = o.st === 'win' || o.st === 'lose' || o.st === 'left';
+  ov.hidden = !done;
+  if (done) ov.innerHTML = (o.st === 'win' ? '★'.repeat(o.n || 1) : o.st === 'left' ? '👋' : '0 ⇄') + `<small>${Number(o.s).toLocaleString()}</small>`;
+  draw();
+}
+function draw() {
+  if (!dims) return;
+  const s = CELL * DPR, W = dims.cols;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < dims.rows * dims.cols; i++) {
+    const r = Math.floor(i / W), c = i % W, x = c * s, y = r * s, p = cells[i * 2], code = parseInt(cells[i * 2 + 1] || '0', 36);
+    if (!p || p === '#') continue;
+    ctx.fillStyle = (r + c) % 2 ? '#7d5030' : '#8a5a35'; ctx.fillRect(x, y, s, s);
+    const under = Math.floor(code / 6), sp = code % 6;
+    const tile = under === 1 ? TILE.weed1 : under === 2 ? TILE.weed2 : under === 3 ? TILE.rock1 : under === 4 ? TILE.mud : -1;
+    if (tile >= 0) spr(tile, x + s / 2, y + s / 2, 1.04);
+    if (p !== '.') spr(p === 'z' ? 30 : p === 'g' ? 31 : 'abcdef'.indexOf(p) * 5 + sp, x + s / 2, y + s / 2, i === sel ? 1.12 : 1);
+    if (under === 5) spr(TILE.vine, x + s / 2, y + s / 2, 1.02);
+  }
+  if (sel >= 0) {
+    const x = (sel % W) * s, y = Math.floor(sel / W) * s, w = s * 0.07;
+    ctx.lineWidth = w * 2.2; ctx.strokeStyle = '#3a2416'; ctx.beginPath(); ctx.roundRect(x + w, y + w, s - 2 * w, s - 2 * w, s * 0.18); ctx.stroke();
+    ctx.lineWidth = w; ctx.strokeStyle = shown && shown.player ? shown.player.color : '#fff'; ctx.stroke();
+  }
+}
+function spr(k, x, y, sc) { const w = A * (sc || 1); ctx.drawImage(atlas, (k % 8) * A, Math.floor(k / 8) * A, A, A, x - w / 2, y - w / 2, w, w); }
+const cellOf = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / CELL, y = (e.clientY - r.top) / CELL; return dims && x >= 0 && y >= 0 && x < dims.cols && y < dims.rows ? { i: Math.floor(y) * dims.cols + Math.floor(x), x, y } : null; };
+const solid = i => { const p = cells[i * 2]; return p && p !== '#' && p !== '.' && Math.floor(parseInt(cells[i * 2 + 1] || '0', 36) / 6) !== 5; };
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const p = cellOf(e); if (!p) return;
+  if (sel >= 0 && sel !== p.i) {
+    const W = dims.cols, a = sel;
+    if (Math.abs(Math.floor(a / W) - Math.floor(p.i / W)) + Math.abs(a % W - p.i % W) === 1) { sel = -1; draw(); swap(a, p.i); return; }
+  }
+  if (!solid(p.i)) { sel = -1; draw(); return; }
+  sel = p.i; drag = { i: p.i, x: p.x, y: p.y, id: e.pointerId }; buzz(6);
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  send('C ' + p.i); draw();
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / CELL, y = (e.clientY - r.top) / CELL, dx = x - drag.x, dy = y - drag.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.35) return;
+  const W = dims.cols, rr = Math.floor(drag.i / W), cc = drag.i % W;
+  const [tr, tc] = Math.abs(dx) > Math.abs(dy) ? [rr, cc + Math.sign(dx)] : [rr + Math.sign(dy), cc];
+  const from = drag.i; drag = null; sel = -1; draw();
+  if (tr >= 0 && tc >= 0 && tr < dims.rows && tc < W) swap(from, tr * W + tc);
+});
+function lift(e) { if (drag && e.pointerId === drag.id) drag = null; send('C -1'); }
+cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+function swap(a, b) { send('W ' + a + ' ' + b); }
+$('back').addEventListener('click', () => { buzz(10); send('M back'); });
+
+// ---- what happens, felt: the TV says what, the phone buzzes (Android; iPhones can't) and glows ----
+const FEEL = { swap: [[12], ''], bad: [[10, 40, 10], '#ff8a7a', 1], made: [[30], '#ffd23a'], boom: [[20, 30, 40], '#8fd3ff'], win: [[60, 40, 120], '#ffd23a'], lose: [[80], '#ff8a7a'] };
+function feel(k) {
+  const f = FEEL[k]; if (!f) return;
+  buzz(f[0]);
+  const st = $('stage');
+  if (f[1]) { st.style.setProperty('--fx', f[1]); st.classList.remove('fx'); void st.offsetWidth; st.classList.add('fx'); }
+  if (f[2]) { st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+}
+
+// ---- the TV's screen: the map, the cards and the mode pick, to tap ----
+const ICON = {
+  go: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+  again: '<svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 6.6 9.3" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M12 1.5v7l5-3.5z"/></svg>',
+  map: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M5 5.5v13l8.5-6.5zM13 5.5v13l8.5-6.5z"/></svg>',
+  sound: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>',
+};
+ICON.resume = ICON.go;
+let menuKey = '';
+function menu(m) {
+  const key = JSON.stringify(m); if (key === menuKey) return; menuKey = key;
+  const el = $('menu'); let h = '';
+  const btns = () => `<div class="big-btns">${m.items.map((a, i) => `<button class="raised${a === 'go' || a === 'resume' || (a === 'next' && m.kind === 'win') || (a === 'again' && m.kind !== 'win' && m.kind !== 'pause') ? ' go' : ''}${i === m.at ? ' on' : ''}" data-m="a ${a}" aria-label="${a}">${ICON[a] || ''}</button>`).join('')}</div>`;
+  const face = p => `<i class="face" style="--c:${/^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#d8c9a8'}">${esc(p.face)}</i>`;
+  if (m.k === 'map') {
+    h = `<h3>Pick a level</h3><div class="lv">${m.levels.map(([n, st, open], k) => `<button class="raised${st ? ' done' : ''}${k === m.at ? ' on' : ''}" data-m="lv ${k}"${open ? '' : ' disabled'}>${n}<s>${'★'.repeat(st)}</s></button>`).join('')}</div>`
+      + (m.playMode ? `<button class="raised toggle" data-m="mode">${m.playMode === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork'} ⇄</button>` : '');
+  } else if (m.k === 'pick') {
+    h = `<h3>How do you want to play?</h3><div class="modes">${m.modes.map((o, i) => `<button class="raised mode${i === m.at ? ' on' : ''}" data-m="a ${esc(o.id)}"><i>${esc(o.icon)}</i><b>${esc(o.name)}</b><span>${esc(o.line)}</span></button>`).join('')}</div>`;
+  } else if (m.k === 'card') {
+    if (m.kind === 'intro') h = `<span class="badge">${m.level}</span><div class="gl" id="mGoals"></div><span class="mv">${m.moves} ⇄</span>` + btns();
+    else if (m.kind === 'lose') h = `<span class="mv out">0 ⇄</span><div class="gl" id="mGoals"></div>` + btns();
+    else if (m.kind === 'pause') h = `<span class="badge">${m.level}</span>` + btns();
+    else if (m.kind === 'win') h = `<div class="stars">${[1, 2, 3].map(k => k <= m.stars ? '<b>★</b>' : '★').join('')}</div><div class="score">${Number(m.score).toLocaleString()}</div>`
+      + (m.badges ? `<div class="ppl">${m.badges.map(p => `<div class="pp">${face(p)}<span>${esc(p.name)}</span><em>${esc(p.badge)}</em></div>`).join('')}</div>` : '') + btns();
+    else if (m.kind === 'rend') h = `<div class="stars">👑</div><div class="ppl">${m.rows.map(p => `<div class="pp${p.score === m.rows[0].score ? ' top' : ''}">${face(p)}<span>${esc(p.name)} ${'★'.repeat(p.stars)}</span><b>${Number(p.score).toLocaleString()}</b></div>`).join('')}</div>` + btns();
+    else h = btns();
+  }
+  el.innerHTML = h;
+  if (m.goals && $('mGoals')) goalsInto($('mGoals'), m.goals);
+}
+$('menu').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; buzz(15); b.classList.add('tap'); setTimeout(() => b.classList.remove('tap'), 150); send('M ' + b.dataset.m); });
+
+// ---- who's playing (the family list the TV keeps) ----
+let fam = null, me = -1, choice = '', asked = false, tvSeen = null;
+const PATTERN = { Stripes: 'repeating-linear-gradient(45deg,#fff9 0 3px,transparent 3px 8px)', Dots: 'radial-gradient(#fffb 28%,transparent 32%) 0 0/50% 50%', Checks: 'conic-gradient(#fffa 25%,transparent 0 50%,#fffa 0 75%,transparent 0) 0 0/50% 50%', Zigzag: 'linear-gradient(135deg,#fff9 25%,transparent 25%) 0 0/40% 40%,linear-gradient(225deg,#fff9 25%,transparent 25%) 0 0/40% 40%', Grid: 'linear-gradient(#fff9 2px,transparent 2px) 0 0/33% 33%,linear-gradient(90deg,#fff9 2px,transparent 2px) 0 0/33% 33%', Waves: 'radial-gradient(circle at 50% 0,transparent 40%,#fff9 42% 55%,transparent 57%) 0 0/50% 50%' };
+const hex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#d8c9a8';
+const swatch = m => `style="--c:${hex(m.color)};background:${PATTERN[m.pattern] || 'none'},${hex(m.color)}"`;
+function family(o) {
+  if (!Array.isArray(o.fam)) return;
+  fam = o.fam; me = Number.isInteger(o.me) ? o.me : -1; tvSeen = o;
+  const m = fam[me], b = $('whoBtn'); b.hidden = false;
+  b.firstElementChild.outerHTML = m ? `<i class="face" ${swatch(m)}>${esc(m.face)}</i>` : '<i class="face">?</i>'; b.lastElementChild.textContent = m ? m.name : "Who's playing?";
+  if (me >= 0) store('me', me);
+  // back on the TV: be the same person as last time (if nobody else is), else ask once
+  if (me < 0 && !asked) { asked = true; const was = parseInt(store('me'), 10); if (fam[was] && !fam[was].taken) send('F ' + was); else openWho(); }
+  if (!$('who').hidden) drawWho();
+}
+function openWho() { if (!fam) return; choice = ''; $('who').hidden = false; drawWho(); }
+function drawWho() {
+  const m = fam[me];
+  $('whoTitle').textContent = choice ? 'Your ' + (choice === 'color' ? 'colour' : choice) : "Who's playing?";
+  $('fam').hidden = !!choice; $('opts').hidden = !choice; $('edit').hidden = !m || !!choice;
+  if (!choice) $('fam').innerHTML = fam.map((f, i) => `<button class="raised mem${i === me ? ' sel' : ''}" data-f="${i}" style="--c:${hex(f.color)}"${f.taken ? ' disabled' : ''}><i class="face" ${swatch(f)}>${esc(f.face)}</i>${esc(f.name)}${f.taken ? '<small>playing</small>' : ''}</button>`).join('');
+  if (m && document.activeElement !== $('myname')) $('myname').value = m.name;
+  if (!choice || !m) return;
+  const o = tvSeen, mine = v => (choice === 'color' ? m.color : choice === 'pattern' ? m.pattern : m.face) === v;
+  // a colour or pattern that someone else is playing with can't be taken; one from someone who isn't is swapped
+  const busy = v => fam.some(f => f !== m && f.playing && (choice === 'color' ? f.color : f.pattern) === v);
+  const list = choice === 'face' ? o.faces : choice === 'color' ? o.colors : o.patterns;
+  $('opts').style.setProperty('--n', choice === 'face' ? 4 : 3);
+  $('opts').innerHTML = list.map(v => `<button class="raised${mine(v) ? ' sel' : ''}" data-v="${esc(v)}"${choice !== 'face' && busy(v) ? ' disabled' : ''}>${choice === 'face' ? esc(v) : `<span class="face" ${swatch(choice === 'color' ? { color: v, pattern: m.pattern } : { color: m.color, pattern: v })}></span>`}</button>`).join('');
+}
+$('whoBtn').addEventListener('click', () => { buzz(10); openWho(); });
+$('fam').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b || b.disabled) return; buzz(20); send('F ' + b.dataset.f); });
+$('edit').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(10); choice = b.dataset.o; drawWho(); });
+$('opts').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || b.disabled || me < 0) return; buzz(20); send('N ' + me + ' ' + choice + ' ' + b.dataset.v); choice = ''; drawWho(); });
+$('myname').addEventListener('change', e => { const v = e.target.value.trim(); if (v && me >= 0) send('N ' + me + ' name ' + v); });
+$('myname').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('whoDone').addEventListener('click', () => { buzz(10); if (document.activeElement) document.activeElement.blur(); if (choice) { choice = ''; drawWho(); } else $('who').hidden = true; });
+
+// a ping every 1.5 s keeps the TV from dropping an idle phone; no answer for 4.5 s means the link is gone, so dial again
+setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
+
+// ---- start ----
+const fromHash = (location.hash.match(/^#(\d{4})$/) || [])[1];
+if (fromHash) { typed = fromHash; showTyped(); showConnect(); dial(fromHash, true); }
+else if (tv) { showConnect(); dial(tv.secret, false); }
+else showConnect();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } else if (document.hidden && drag) { drag = null; send('C -1'); } });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// test hook (tools/sprout-party.mjs)
+window.ssPad = { got, get shown() { return shown; }, get cells() { return cells; } };
+</script></body></html>
