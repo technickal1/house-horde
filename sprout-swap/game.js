@@ -489,7 +489,7 @@
     return false; // on the map: let the app close
   }
   window.ssBack = back;
-  window.onRemoteKey = (player, k, down) => { if (down) key(k); };
+  window.onRemoteKey = (player, k, down) => { if (!down) return; soundStart(); key(k); }; // TV presses arrive here, not as keydown, so they start the sound too
   addEventListener('keydown', e => {
     let k = e.key;
     if (k === ' ' || k === 'Select' || k === 'NumpadEnter') k = 'Enter';
