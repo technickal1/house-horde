@@ -96,9 +96,53 @@ html:not(.tv) .round.sel{background:#fff4e0;outline:none}
 .stone.sel{background:#ffd23a;animation:bob 1s ease-in-out infinite;z-index:2}
 @keyframes bob{50%{transform:translate(-50%,-58%)}}
 html:not(.tv) .stone.sel:not(.done){background:#ffd23a}
+
+/* the Teamwork / Rivals button on the map, beside the sound button (only with more than one player) */
+#mapMode{right:calc(16*var(--u) + env(safe-area-inset-right));font:400 calc(5.4*var(--u))/1 system-ui,sans-serif}
+.tv #mapMode{right:calc(18*var(--u))}
+/* the join panel on the map (TV and big screens): play with a phone, the QR code, the room code, who's playing */
+#join{position:absolute;pointer-events:auto;left:calc(3*var(--u));top:calc(3*var(--u));display:grid;justify-items:center;gap:calc(1*var(--u));padding:calc(1.4*var(--u)) calc(2*var(--u));background:#fff4e0;color:var(--ink);border:calc(.7*var(--u)) solid var(--ink);border-radius:calc(4*var(--u));box-shadow:0 calc(1*var(--u)) 0 var(--ink);max-width:calc(40*var(--u))}
+.tv #join{left:calc(5*var(--u));top:calc(5*var(--u))}
+#join>b{font-size:calc(3.6*var(--u))}
+#joinQr{width:calc(17*var(--u));height:calc(17*var(--u));background:#fff;border-radius:calc(1*var(--u));padding:calc(.8*var(--u));box-sizing:content-box}
+#joinQr path{fill:var(--ink)}
+#joinCode{display:flex;gap:calc(.8*var(--u))}
+#joinCode b{width:calc(5.4*var(--u));height:calc(7*var(--u));display:grid;place-items:center;background:#ffd23a;border:calc(.5*var(--u)) solid var(--ink);border-radius:calc(1.2*var(--u));font-size:calc(5*var(--u))}
+#joinWho{display:flex;flex-wrap:wrap;gap:calc(.8*var(--u));justify-content:center}
+#joinWho:empty{display:none}
+/* a person: face in their colour and pattern, and their name */
+.who{display:inline-flex;align-items:center;gap:calc(.8*var(--u));background:#fff;border:calc(.5*var(--u)) solid var(--me);border-radius:calc(4*var(--u));padding:calc(.3*var(--u)) calc(1.4*var(--u)) calc(.3*var(--u)) calc(.3*var(--u));font-size:calc(3.2*var(--u));color:var(--ink);white-space:nowrap}
+.who i{font-style:normal;display:grid;place-items:center;width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background-color:var(--me);font:calc(3.2*var(--u))/1 sans-serif}
+.who em{font-style:normal;font-size:.9em;margin-left:calc(.6*var(--u));color:#6b4a2a}
+.pat-Stripes{background-image:repeating-linear-gradient(45deg,#fff9 0 3px,transparent 3px 8px)}
+.pat-Dots{background-image:radial-gradient(#fffb 28%,transparent 32%);background-size:50% 50%}
+.pat-Checks{background-image:conic-gradient(#fffa 25%,transparent 0 50%,#fffa 0 75%,transparent 0);background-size:50% 50%}
+.pat-Zigzag{background-image:linear-gradient(135deg,#fff9 25%,transparent 25%),linear-gradient(225deg,#fff9 25%,transparent 25%);background-size:40% 40%}
+.pat-Grid{background-image:linear-gradient(#fff9 2px,transparent 2px),linear-gradient(90deg,#fff9 2px,transparent 2px);background-size:33% 33%}
+.pat-Waves{background-image:radial-gradient(circle at 50% 0,transparent 40%,#fff9 42% 55%,transparent 57%);background-size:50% 50%}
+/* the mode pick: Teamwork or Rivals, the same two cards on the TV and every phone */
+.pickh,.team{display:flex;flex-wrap:wrap;gap:calc(1.2*var(--u));justify-content:center;max-width:calc(84*var(--u))}
+.team .who{font-size:calc(3*var(--u))}
+.picks{display:flex;gap:calc(4*var(--u))}
+.mpick{width:calc(32*var(--u));height:calc(28*var(--u));border-radius:calc(5*var(--u));background:#c9b8ff;border:calc(.8*var(--u)) solid var(--ink);box-shadow:0 calc(1.2*var(--u)) 0 var(--ink);display:grid;place-items:center;align-content:center;gap:calc(1*var(--u));padding:0;cursor:pointer;font:inherit;color:var(--ink)}
+.mpick[data-a="team"]{background:#46c25a}.mpick[data-a="rivals"]{background:#ffb347}
+.mpick i{font:normal calc(11*var(--u))/1 system-ui,sans-serif}.mpick b{font-size:calc(6*var(--u));color:#fff;-webkit-text-stroke:calc(.4*var(--u)) var(--ink);paint-order:stroke fill}
+.mpick.sel{outline:calc(1*var(--u)) solid #fff;outline-offset:calc(.8*var(--u))}.tv .mpick.sel{outline-color:#ffd23a;transform:scale(1.06)}
+html:not(.tv) .mpick.sel:not(:focus-visible){outline:none}
+.card .head{display:flex;align-items:center;gap:calc(2*var(--u))}
+.modeTag{font-size:calc(5*var(--u));background:#e8f6ff;border:calc(.5*var(--u)) solid var(--ink);border-radius:calc(3*var(--u));padding:calc(.4*var(--u)) calc(2*var(--u))}
+/* Rivals results: a crown for the top score */
+.crown{font:normal calc(12*var(--u))/1 system-ui,sans-serif;animation:pop .5s cubic-bezier(.3,1.8,.5,1) backwards}
+.rows{display:grid;gap:calc(1.2*var(--u));min-width:calc(60*var(--u))}
+.rows .row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:calc(3*var(--u));padding:calc(.6*var(--u)) calc(1.5*var(--u));border-radius:calc(3*var(--u))}
+.rows .row.win{background:#ffd23a}
+.rows .row .who{font-size:calc(4*var(--u))}.rows .row .who i{width:calc(6*var(--u));height:calc(6*var(--u));font-size:calc(4*var(--u))}
+.rows .st{color:#ffb400;font:400 calc(5*var(--u))/1 system-ui,sans-serif;-webkit-text-stroke:calc(.3*var(--u)) var(--ink);paint-order:stroke fill}
+.rows b{font-size:calc(6*var(--u))}
 </style></head><body>
 <canvas id="cv"></canvas>
-<div id="map" hidden><div id="title">Sprout Swap</div><div id="area">Front Yard</div><div id="stones"></div><button id="mapSound" class="soundBtn round" aria-label="Sound"></button></div>
+<div id="map" hidden><div id="title">Sprout Swap</div><div id="area">Front Yard</div><div id="stones"></div><button id="mapSound" class="soundBtn round" aria-label="Sound"></button><button id="mapMode" class="round" hidden></button>
+  <div id="join" hidden><b>📱 Play with a phone</b><svg id="joinQr"><path/></svg><div id="joinCode"></div><div id="joinWho"></div></div></div>
 <div id="hud" hidden>
   <div id="lvlBox" class="panel"><svg class="sprout" viewBox="0 0 24 24"><path d="M12 22V11" stroke="#2f7a2c" stroke-width="2.6" stroke-linecap="round"/><path d="M12 12C12 7 8 5 3.5 5.5 3.5 10 7 12.5 12 12Z" fill="#5ad14a" stroke="#3a2416" stroke-width="1.4"/><path d="M12 10.5c0-4.5 3.5-6.5 8.5-6 0 4.5-3.5 6.5-8.5 6Z" fill="#46c25a" stroke="#3a2416" stroke-width="1.4"/></svg><b id="lvl">1</b></div>
   <div id="movesBox" class="panel"><b id="moves" class="num">20</b><i>⇄</i></div>
@@ -107,5 +151,5 @@ html:not(.tv) .stone.sel:not(.done){background:#ffd23a}
 </div>
 <button id="pauseBtn" aria-label="Pause" hidden></button>
 <div id="card" class="card" hidden></div>
-<script src="board.js"></script><script src="levels.js"></script><script src="art.js"></script><script src="game.js"></script>
+<script src="board.js"></script><script src="levels.js"></script><script src="art.js"></script><script src="link.js"></script><script src="qr.js"></script><script src="game.js"></script>
 </body></html>

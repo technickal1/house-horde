@@ -29,7 +29,10 @@ A family match-3 garden game that lives in its own folder and installs as its ow
 - `index.html?tv` is the TV view (D-pad: arrows move, OK lifts a piece, an arrow swaps it, Back pauses). The TV app may also call `window.onRemoteKey(player, key, down)` and `window.ssBack()` (true if the game used the Back press; false on the map, so the app can close).
 - Saves are under `ss-` keys for now; the prefix becomes the studio name later (one constant in `game.js`).
 - Font: Lilita One (`sprout-swap/fonts/LILITA-OFL.txt`).
-- Tests: `node tools/sprout-rules.mjs` (rules never break), `node tools/sprout-sim.mjs [runs] [level]` (bot win rates per level).
+- Phones (the party kit, as in Clunker Dash): `start.html` (Play on this phone / Be a controller; joins a TV that's already playing), `controller.html` (the phone: room code or QR, Who's playing, a copy of its board to drag pieces on, the TV's map and cards to tap, buzzes), `link.js` (Clunker Dash's link with Sprout Swap's own room salt, so a code only reaches a Sprout Swap TV). Touch devices open on `start.html`; `index.html?play` plays on the device.
+- With more than one player the group picks **Teamwork** (one shared board, two columns wider, a ring per person in their colour, pattern and face, moves +30% and pieces to collect +40% per extra player, a piece held on a phone is locked for others, swaps made while the board is busy wait their turn, a fun badge each at the end) or **Rivals** (a board each from the same start, the same moves, top score wins a crown). The map's 🤝/🏁 button switches.
+- Messages: phone to TV `W a b` swap, `C i` / `C -1` finger down on a cell / lifted, `M a <action>` / `M lv <k>` / `M mode` / `M back` taps on the copy of the screen, `F i` / `N i what value` who you are, `K key 0|1`, `P t` ping. TV to phone: a JSON state (`v` = link version 1, `menu` or `board`), `B {c, m, s, g, st, n}` the board (two characters a cell) and HUD, `H kind` buzz (`swap bad made boom win lose`).
+- Tests: `node tools/sprout-rules.mjs` (rules never break), `node tools/sprout-sim.mjs [runs] [level]` (bot win rates per level), `node tools/sprout-party.mjs` (a TV page and real phone pages on a pretend link: Teamwork, grab lock, badges, Rivals, leaving, full house; serve the repo on port 8765 first).
 
 ## Leap Street (leap-street/)
 
