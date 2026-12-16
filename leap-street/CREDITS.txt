@@ -1,0 +1,14 @@
+Leap Street credits
+
+Sound effects in sfx/ were trimmed, made mono and level-matched from these recordings
+(Pixabay Content License: free to use, no attribution required; credit given anyway):
+- train.mp3: "Brazil train 2" by phoenix_connection (Pixabay 99266)
+- whistle.mp3: "Train whistle" by soundsgoodmusic (Pixabay 306031)
+- horn1.mp3: "Car horn" by freesound_community (Pixabay 90973)
+- horn2.mp3: "Car horn beeps" by freesound_community (Pixabay 14659)
+- horn3.mp3: "Car horn beep beep" by freesound_community (Pixabay 6188)
+- road.mp3: "Road" by freesound_community (Pixabay 7016), looped quietly as the traffic hum
+The hop, bump, splash and squash sounds are made in code.
+
+Three.js r160 (MIT): three.module.min.js, license in three-LICENSE.txt.
+All 3D models are built from boxes in code (game.js).

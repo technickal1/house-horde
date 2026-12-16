@@ -39,8 +39,9 @@ A family match-3 garden game that lives in its own folder and installs as its ow
 A one-button endless hopping game in a blocky 3D style that lives in its own folder and installs as its own app. It does not touch House Horde's files.
 
 - `game.js` is the whole game (Three.js r160 module, `three.module.min.js`, MIT, see `three-LICENSE.txt`); `index.html` has the styles and HUD.
-- One button: tap or click anywhere, or Space, Enter, Up or any gamepad button. The TV app may call `window.onRemoteKey(player, key, down)` (any press but Back hops) and `window.lsBack()` (always false, so the app can close).
+- Controls: tap hops forward; swipe left or right to sidestep and down to hop back. Keys: Up/Space/Enter, Left, Right, Down (also WASD and gamepads). `index.html?tv` shows remote hints. The TV app may call `window.onRemoteKey(player, key, down)` with Arrow* / Enter names and `window.lsBack()` (always false, so the app can close).
 - Lanes are grass, roads, rivers with logs and rails with a flashing signal before each train. Standing still too long ends the run.
-- Each object is one merged vertex-coloured mesh (about 60 draw calls) and the pixel ratio is capped near 1.6 million pixels.
+- Each object is one merged vertex-coloured mesh. Quality "hi" adds real shadows (1024 map) and up to 1.6 million pixels; if a device runs under 48 fps after a few seconds of play it drops to "lo" (no shadows, 1x pixels) and remembers it (`ls-quality`). `#hi` or `#lo` forces one.
+- Sounds: `sfx/` holds trimmed recordings (train, whistle, three horns, road hum loop); see `CREDITS.txt`.
 - `#bot` plays by itself and `#fps` shows fps, draw time and draw calls (also in `window.__stats`), for testing.
-- The best score is saved under `ls-best`.
+- The best score is saved under `ls-best`; the save prefix is `SAVE` in `game.js`.
