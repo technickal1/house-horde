@@ -70,7 +70,7 @@ canvas#cv{position:fixed;left:0;top:0;display:block}
 .btns button:active{transform:translateY(calc(.8*var(--u)));box-shadow:0 calc(.4*var(--u)) 0 var(--ink)}
 .btns button.sel{outline:calc(1*var(--u)) solid #fff;outline-offset:calc(.8*var(--u))}
 .tv .btns button.sel{outline-color:#ffd23a;transform:scale(1.08)}
-:not(.tv) .btns button.sel:not(:focus-visible){outline:none}
+html:not(.tv) .btns button.sel:not(:focus-visible){outline:none}
 
 /* the map */
 #map{position:fixed;inset:0;z-index:1;pointer-events:none}
@@ -89,7 +89,7 @@ canvas#cv{position:fixed;left:0;top:0;display:block}
 .stone i s.on{color:#ffd23a}
 .stone.sel{background:#ffd23a;animation:bob 1s ease-in-out infinite;z-index:2}
 @keyframes bob{50%{transform:translate(-50%,-58%)}}
-:not(.tv) .stone.sel:not(.done){background:#ffd23a}
+html:not(.tv) .stone.sel:not(.done){background:#ffd23a}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="map" hidden><div id="title">Sprout Swap</div><div id="area">Front Yard</div><div id="stones"></div></div>
