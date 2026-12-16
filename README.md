@@ -33,3 +33,14 @@ A family match-3 garden game that lives in its own folder and installs as its ow
 - With more than one player the group picks **Teamwork** (one shared board, two columns wider, a ring per person in their colour, pattern and face, moves +30% and pieces to collect +40% per extra player, a piece held on a phone is locked for others, swaps made while the board is busy wait their turn, a fun badge each at the end) or **Rivals** (a board each from the same start, the same moves, top score wins a crown). The map's 🤝/🏁 button switches.
 - Messages: phone to TV `W a b` swap, `C i` / `C -1` finger down on a cell / lifted, `M a <action>` / `M lv <k>` / `M mode` / `M back` taps on the copy of the screen, `F i` / `N i what value` who you are, `K key 0|1`, `P t` ping. TV to phone: a JSON state (`v` = link version 1, `menu` or `board`), `B {c, m, s, g, st, n}` the board (two characters a cell) and HUD, `H kind` buzz (`swap bad made boom win lose`).
 - Tests: `node tools/sprout-rules.mjs` (rules never break), `node tools/sprout-sim.mjs [runs] [level]` (bot win rates per level), `node tools/sprout-party.mjs` (a TV page and real phone pages on a pretend link: Teamwork, grab lock, badges, Rivals, leaving, full house; serve the repo on port 8765 first).
+
+## Leap Street (leap-street/)
+
+A one-button endless hopping game in a blocky 3D style that lives in its own folder and installs as its own app. It does not touch House Horde's files.
+
+- `game.js` is the whole game (Three.js r160 module, `three.module.min.js`, MIT, see `three-LICENSE.txt`); `index.html` has the styles and HUD.
+- One button: tap or click anywhere, or Space, Enter, Up or any gamepad button. The TV app may call `window.onRemoteKey(player, key, down)` (any press but Back hops) and `window.lsBack()` (always false, so the app can close).
+- Lanes are grass, roads, rivers with logs and rails with a flashing signal before each train. Standing still too long ends the run.
+- Each object is one merged vertex-coloured mesh (about 60 draw calls) and the pixel ratio is capped near 1.6 million pixels.
+- `#bot` plays by itself and `#fps` shows fps, draw time and draw calls (also in `window.__stats`), for testing.
+- The best score is saved under `ls-best`.
