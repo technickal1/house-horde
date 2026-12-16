@@ -71,6 +71,9 @@
   addEventListener('pointerdown', soundStart, true);
   addEventListener('keydown', soundStart, true);
   document.addEventListener('visibilitychange', musicNow);
+  // The TV app turns remote presses into onRemoteKey calls (no DOM key events) and lets media play without a gesture,
+  // so on the TV the sound starts right away.
+  if (TV) soundStart();
 
   // ---------- layout ----------
   let CW = 0, CH = 0, DPR = 1, S = 60, BX = 0, BY = 0, ROWS = 8, COLS = 8, land = true;
@@ -488,8 +491,8 @@
     if (mode === 'finale') return true;
     return false; // on the map: let the app close
   }
-  window.ssBack = back;
-  window.onRemoteKey = (player, k, down) => { if (down) key(k); };
+  window.ssBack = () => { soundStart(); return back(); };
+  window.onRemoteKey = (player, k, down) => { soundStart(); if (down) key(k); };
   addEventListener('keydown', e => {
     let k = e.key;
     if (k === ' ' || k === 'Select' || k === 'NumpadEnter') k = 'Enter';
