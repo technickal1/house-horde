@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7ec850">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Leap Street</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#7ec850;touch-action:none;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+    font-family:"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;}
+  canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+  /* safe zone: 5% on every edge so TVs that overscan still show everything */
+  #hud{position:fixed;inset:0;pointer-events:none;padding:max(5vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
+    display:flex;justify-content:space-between;align-items:flex-start;color:#fff;
+    text-shadow:0 .08em 0 #0006,0 0 .3em #0004;box-sizing:border-box}
+  #score{font-size:clamp(44px,9vmin,110px);font-weight:900;line-height:1}
+  #best{font-size:clamp(22px,4.5vmin,54px);font-weight:900;opacity:.95;text-align:right}
+  .card{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);pointer-events:none;
+    background:#fffdf3;color:#2b2b38;border:.18em solid #2b2b38;border-radius:.6em;
+    box-shadow:0 .35em 0 #2b2b38;padding:.6em 1.1em .7em;text-align:center;
+    font-size:clamp(20px,4.2vmin,48px);min-width:9em;max-width:88vw;box-sizing:border-box}
+  .card h1{margin:0 0 .15em;font-size:2.1em;line-height:1;letter-spacing:.02em;color:#f07a2a;
+    text-shadow:0 .06em 0 #2b2b38}
+  .card p{margin:.25em 0;font-weight:700}
+  .card .big{font-size:2.2em;font-weight:900;line-height:1.05}
+  .card .tap{margin-top:.5em;display:inline-block;background:#ffd23f;border:.12em solid #2b2b38;
+    border-radius:2em;padding:.2em .9em;font-weight:900;animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.07)}}
+  .hide{display:none!important}
+  #fps{position:fixed;left:5vw;bottom:5vh;color:#fff;font:700 16px monospace;text-shadow:0 1px 2px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="hud"><div id="score">0</div><div id="best">Best 0</div></div>
+<div id="title" class="card">
+  <h1 id="gname">Leap Street</h1>
+  <p>Hop forward across roads, rivers and rails.</p>
+  <p>Ride the logs. Don't stand still too long!</p>
+  <div class="tap">Tap to hop</div>
+</div>
+<div id="over" class="card hide">
+  <p id="why">Squashed!</p>
+  <div class="big" id="final">0</div>
+  <p id="newbest">&nbsp;</p>
+  <div class="tap" id="again">Tap to play again</div>
+</div>
+<div id="fps" class="hide"></div>
+<script type="module" src="game.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
