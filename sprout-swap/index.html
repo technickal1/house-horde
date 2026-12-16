@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2f7a2c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sprout Swap">
+<title>Sprout Swap</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/* Sprout Swap: Lilita One (SIL Open Font License, fonts/LILITA-OFL.txt) */
+@font-face{font-family:SS;src:url(fonts/lilita-one.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#4f9e3e}
+body{--u:min(1vw,1vh);font:400 calc(4*var(--u))/1.1 SS,"Arial Rounded MT Bold",system-ui,sans-serif;color:#fff;--ink:#3a2416}
+canvas#cv{position:fixed;left:0;top:0;display:block}
+[hidden]{display:none!important}
+/* outlined, couch-readable text */
+.out-text,#hud b,#hud .num,.stone b,.card .mv,.card .badge,.card .scoreline,#title{color:#fff;-webkit-text-stroke:calc(.5*var(--u)) var(--ink);paint-order:stroke fill;text-shadow:0 calc(.6*var(--u)) 0 var(--ink)}
+
+/* HUD: a column on the left when wide, a bar on top when tall */
+#hud{position:fixed;display:flex;gap:calc(2*var(--u));align-items:center;z-index:2}
+.land #hud{left:calc(2.5*var(--u));top:calc(var(--by) - 0px);width:calc(var(--bx) - 5*var(--u));height:var(--bh);flex-direction:column;justify-content:center}
+.tv.land #hud{left:calc(5*var(--u))}
+.port #hud{left:var(--bx);width:var(--bw);top:var(--hudtop);height:var(--hudh);flex-direction:row;justify-content:space-between}
+.panel{background:#fff4e0;color:var(--ink);border:calc(.7*var(--u)) solid var(--ink);border-radius:calc(4*var(--u));box-shadow:0 calc(1*var(--u)) 0 var(--ink)}
+#lvlBox{display:flex;align-items:center;gap:calc(1.5*var(--u));padding:calc(1*var(--u)) calc(2.5*var(--u))}
+#lvlBox .sprout{width:calc(6*var(--u));height:calc(6*var(--u))}
+#lvl{font-size:calc(7*var(--u))}
+#movesBox{display:grid;justify-items:center;padding:calc(1.2*var(--u)) calc(3*var(--u));background:#ffd23a}
+#moves{font-size:calc(12*var(--u));line-height:1}
+#movesBox i{font-style:normal;font-size:calc(4*var(--u));color:var(--ink)}
+#hud.low #movesBox{background:#ff8a7a;animation:throb .8s ease-in-out infinite}
+@keyframes throb{50%{transform:scale(1.07)}}
+#goals{display:flex;gap:calc(1.5*var(--u));padding:calc(1.2*var(--u)) calc(2*var(--u))}
+.land #goals{flex-direction:column}
+.goal{display:flex;align-items:center;gap:calc(1*var(--u))}
+.goal canvas{width:calc(8*var(--u))!important;height:calc(8*var(--u))!important}
+.goal b{font-size:calc(7*var(--u));min-width:calc(7*var(--u))}
+.goal.met b{color:#7dff6a}
+#score{font-size:calc(4*var(--u));opacity:.95}
+.port #score{display:none}
+#pauseBtn{position:fixed;z-index:3;width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;background:#fff4e0;border:calc(.7*var(--u)) solid var(--ink);box-shadow:0 calc(.8*var(--u)) 0 var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
+#pauseBtn::before{content:"";width:40%;height:40%;border-left:calc(1.6*var(--u)) solid var(--ink);border-right:calc(1.6*var(--u)) solid var(--ink);box-sizing:border-box;margin-left:5%}
+.land #pauseBtn{left:calc(2.5*var(--u));bottom:calc(2.5*var(--u))}
+.port #pauseBtn{right:calc(2.5*var(--u));bottom:calc(2.5*var(--u) + env(safe-area-inset-bottom))}
+.tv #pauseBtn{display:none}
+.port #goals{order:1}.port #movesBox{order:2}
+
+/* Cards: level start, win, out of moves, pause. Icons, not sentences. */
+.card{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);min-width:calc(50*var(--u));max-width:92vw;padding:calc(4*var(--u)) calc(5*var(--u));display:grid;justify-items:center;gap:calc(3*var(--u));
+  background:#fff4e0;color:var(--ink);border:calc(.9*var(--u)) solid var(--ink);border-radius:calc(6*var(--u));box-shadow:0 calc(1.5*var(--u)) 0 var(--ink),0 0 0 100vmax rgba(30,20,10,.35)}
+.card .badge{display:grid;place-items:center;width:calc(16*var(--u));height:calc(16*var(--u));border-radius:50%;background:#46c25a;font-size:calc(10*var(--u));border:calc(.8*var(--u)) solid var(--ink)}
+.card .goals{display:flex;gap:calc(4*var(--u));flex-wrap:wrap;justify-content:center}
+.card .goal canvas{width:calc(13*var(--u))!important;height:calc(13*var(--u))!important}
+.card .goal b{font-size:calc(10*var(--u));color:#fff;-webkit-text-stroke:calc(.5*var(--u)) var(--ink);paint-order:stroke fill;text-shadow:0 calc(.6*var(--u)) 0 var(--ink)}
+.card .goal.met b{color:#7dff6a}
+.movesline,.head.out{display:flex;align-items:center;gap:calc(1.5*var(--u));background:#ffd23a;border:calc(.7*var(--u)) solid var(--ink);border-radius:calc(4*var(--u));padding:calc(.5*var(--u)) calc(3*var(--u))}
+.head.out{background:#ff8a7a}
+.card .mv{font-size:calc(10*var(--u))}
+.swapicon{font:700 calc(7*var(--u))/1 system-ui,sans-serif;color:var(--ink)}
+.stars{display:flex;gap:calc(2*var(--u));font:400 calc(16*var(--u))/1 system-ui,sans-serif}
+.stars span{color:#d8c9a8;-webkit-text-stroke:calc(.6*var(--u)) var(--ink);paint-order:stroke fill}
+.stars span.on{color:#ffd23a;animation:pop .5s cubic-bezier(.3,1.8,.5,1) backwards}
+.stars span.on:nth-child(2){animation-delay:.25s}.stars span.on:nth-child(3){animation-delay:.5s}
+@keyframes pop{from{transform:scale(0)}}
+.card .scoreline{font-size:calc(8*var(--u))}
+.btns{display:flex;gap:calc(3*var(--u))}
+.btns button{width:calc(17*var(--u));height:calc(17*var(--u));border-radius:calc(5*var(--u));background:#c9b8ff;border:calc(.8*var(--u)) solid var(--ink);box-shadow:0 calc(1.2*var(--u)) 0 var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
+.btns button.go{background:#46c25a;width:calc(22*var(--u))}
+.btns button svg{width:60%;height:60%;fill:var(--ink);stroke:var(--ink)}
+.btns button:active{transform:translateY(calc(.8*var(--u)));box-shadow:0 calc(.4*var(--u)) 0 var(--ink)}
+.btns button.sel{outline:calc(1*var(--u)) solid #fff;outline-offset:calc(.8*var(--u))}
+.tv .btns button.sel{outline-color:#ffd23a;transform:scale(1.08)}
+:not(.tv) .btns button.sel:not(:focus-visible){outline:none}
+
+/* the map */
+#map{position:fixed;inset:0;z-index:1;pointer-events:none}
+#title{position:absolute;left:0;right:0;top:calc(3*var(--u) + env(safe-area-inset-top));text-align:center;font-size:calc(13*var(--u));line-height:1;letter-spacing:.02em;color:#ffd23a}
+.tv #title{top:calc(5*var(--u))}
+#area{position:absolute;left:0;right:0;top:calc(17*var(--u) + env(safe-area-inset-top));text-align:center;font-size:calc(5*var(--u));color:#fff;-webkit-text-stroke:calc(.4*var(--u)) var(--ink);paint-order:stroke fill}
+.tv #area{top:calc(19*var(--u))}
+#stones{position:absolute;inset:0}
+.stone{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);width:calc(11*var(--u));height:calc(11*var(--u));border-radius:50%;background:#e9e2d3;border:calc(.8*var(--u)) solid var(--ink);box-shadow:0 calc(1*var(--u)) 0 var(--ink);display:grid;place-items:center;padding:0;cursor:pointer;font:inherit}
+.stone b{font-size:calc(5.5*var(--u))}
+.stone.done{background:#46c25a}
+.stone.locked{background:#a89f90;cursor:default}
+.stone.locked b{opacity:.6}
+.stone i{position:absolute;top:100%;left:50%;transform:translateX(-50%);font:400 calc(3.6*var(--u))/1 system-ui,sans-serif;font-style:normal;white-space:nowrap;margin-top:calc(.6*var(--u))}
+.stone i s{text-decoration:none;color:#d8c9a8;-webkit-text-stroke:calc(.35*var(--u)) var(--ink);paint-order:stroke fill}
+.stone i s.on{color:#ffd23a}
+.stone.sel{background:#ffd23a;animation:bob 1s ease-in-out infinite;z-index:2}
+@keyframes bob{50%{transform:translate(-50%,-58%)}}
+:not(.tv) .stone.sel:not(.done){background:#ffd23a}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="map" hidden><div id="title">Sprout Swap</div><div id="area">Front Yard</div><div id="stones"></div></div>
+<div id="hud" hidden>
+  <div id="lvlBox" class="panel"><svg class="sprout" viewBox="0 0 24 24"><path d="M12 22V11" stroke="#2f7a2c" stroke-width="2.6" stroke-linecap="round"/><path d="M12 12C12 7 8 5 3.5 5.5 3.5 10 7 12.5 12 12Z" fill="#5ad14a" stroke="#3a2416" stroke-width="1.4"/><path d="M12 10.5c0-4.5 3.5-6.5 8.5-6 0 4.5-3.5 6.5-8.5 6Z" fill="#46c25a" stroke="#3a2416" stroke-width="1.4"/></svg><b id="lvl">1</b></div>
+  <div id="movesBox" class="panel"><b id="moves" class="num">20</b><i>⇄</i></div>
+  <div id="goals" class="panel"></div>
+  <b id="score">0</b>
+</div>
+<button id="pauseBtn" aria-label="Pause" hidden></button>
+<div id="card" class="card" hidden></div>
+<script src="board.js"></script><script src="levels.js"></script><script src="art.js"></script><script src="game.js"></script>
+</body></html>

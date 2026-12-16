@@ -20,3 +20,13 @@ the service worker saves any page from this site the first time it is opened. Bu
 - `cast.js` (shared with Clunker Dash) has both sides: the receiver tells the phone that cast it how to reach the room, and `start.html`'s "Cast to a TV" button stores that like a saved TV and opens `controller.html`.
 - Casting works from Chrome on Android or a computer. iPhones and iPads join with the code on the TV.
 - The TV app's `site/start.html` must get the same Cast button, or `site.sh` will copy the old page back over it.
+
+## Sprout Swap (sprout-swap/)
+
+A family match-3 garden game that lives in its own folder and installs as its own app. It does not touch House Horde's files.
+
+- `board.js` the rules (no drawing; tests and the balance bot use it too), `levels.js` the levels, `art.js` all the art (drawn in code), `game.js` the page, `index.html` styles and HUD.
+- `index.html?tv` is the TV view (D-pad: arrows move, OK lifts a piece, an arrow swaps it, Back pauses). The TV app may also call `window.onRemoteKey(player, key, down)` and `window.ssBack()` (true if the game used the Back press; false on the map, so the app can close).
+- Saves are under `ss-` keys for now; the prefix becomes the studio name later (one constant in `game.js`).
+- Font: Lilita One (`sprout-swap/fonts/LILITA-OFL.txt`).
+- Tests: `node tools/sprout-rules.mjs` (rules never break), `node tools/sprout-sim.mjs [runs] [level]` (bot win rates per level).
