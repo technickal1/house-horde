@@ -1,0 +1,11 @@
+Sprout Swap credits
+
+Music: "Retro Game" by The_Mountain (Dmitrii Kolesnikov), from Pixabay (https://pixabay.com/users/3616498/).
+  Pixabay Content License: free for commercial use, no attribution required (credit given anyway).
+  It may not be sold or handed out on its own; here it's part of the game. Tags were stripped and it was re-encoded at 128 kbps.
+
+Sound effects (sfx/*.wav): made from scratch by tools/sprout-sfx.py for this game. No samples.
+
+Font: Lilita One by Juan Montoreano, SIL Open Font License 1.1 (fonts/LILITA-OFL.txt).
+
+All art is drawn in code (art.js).
