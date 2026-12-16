@@ -18,6 +18,60 @@
   const store = () => { try { localStorage.setItem(PREFIX + 'save', JSON.stringify(save)); } catch (e) {} };
   const buzz = p => { if (!TV && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
 
+  // ---------- sound ----------
+  // Music plays through an <audio> element everywhere (Web Audio stuttered on the Chromecast). Effects use
+  // <audio> pools on the TV and Web Audio elsewhere. save.sound: 2 = music and effects, 1 = effects only, 0 = off.
+  // Music: "Retro Game" by The_Mountain (Pixabay Content License). Effects: made by tools/sprout-sfx.py.
+  const SFX = ['swap', 'bad', 'pop1', 'pop2', 'pop3', 'pop4', 'pop5', 'pop6', 'weed', 'rock', 'made', 'spray', 'bomb', 'bug', 'bloom', 'acorn', 'shuffle', 'win', 'lose', 'click'];
+  const src = n => (window.SS_AUDIO && window.SS_AUDIO[n]) || (n === 'music' ? 'music.mp3' : 'sfx/' + n + '.wav');
+  const snd = { ctx: null, buf: {}, pool: {}, last: {}, music: null, started: false };
+  if (save.sound == null) save.sound = 2;
+  function soundStart() {
+    if (snd.started) return;
+    snd.started = true;
+    snd.music = new Audio(src('music')); snd.music.loop = true; snd.music.volume = 0.4; snd.music.preload = 'auto';
+    if (TV || !(window.AudioContext || window.webkitAudioContext)) {
+      for (const n of SFX) snd.pool[n] = [0, 1, 2].map(() => { const a = new Audio(src(n)); a.preload = 'auto'; return a; });
+    } else {
+      snd.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      for (const n of SFX) fetch(src(n)).then(r => r.arrayBuffer()).then(b => snd.ctx.decodeAudioData(b)).then(b => { snd.buf[n] = b; }).catch(() => {});
+    }
+    musicNow();
+  }
+  function musicNow() {
+    if (!snd.music) return;
+    if (save.sound === 2 && !document.hidden) { const p = snd.music.play(); if (p && p.catch) p.catch(() => {}); }
+    else snd.music.pause();
+  }
+  function sfx(n, vol) {
+    if (!snd.started || !save.sound) return;
+    const now = performance.now();
+    if (snd.last[n] && now - snd.last[n] < 70) return;
+    snd.last[n] = now;
+    vol = vol == null ? 1 : vol;
+    if (snd.ctx) {
+      const b = snd.buf[n]; if (!b) return;
+      if (snd.ctx.state === 'suspended') snd.ctx.resume();
+      const s = snd.ctx.createBufferSource(), g = snd.ctx.createGain();
+      s.buffer = b; g.gain.value = vol; s.connect(g).connect(snd.ctx.destination); s.start();
+    } else if (snd.pool[n]) {
+      const p = snd.pool[n], a = p.find(x => x.paused || x.ended) || p[0];
+      try { a.currentTime = 0; a.volume = Math.min(1, vol); const r = a.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+    }
+  }
+  function soundCycle() {
+    save.sound = (save.sound + 2) % 3; // 2 -> 1 -> 0 -> 2
+    store(); soundStart(); musicNow(); soundIcon();
+    if (save.sound) sfx('click');
+  }
+  function soundIcon() {
+    const ic = save.sound === 2 ? 'soundOn' : save.sound === 1 ? 'soundFx' : 'soundOff';
+    document.querySelectorAll('.soundBtn').forEach(b => { b.innerHTML = ICON[ic]; b.setAttribute('aria-label', ['Sound off', 'Effects only', 'Music and effects'][save.sound]); });
+  }
+  addEventListener('pointerdown', soundStart, true);
+  addEventListener('keydown', soundStart, true);
+  document.addEventListener('visibilitychange', musicNow);
+
   // ---------- layout ----------
   let CW = 0, CH = 0, DPR = 1, S = 60, BX = 0, BY = 0, ROWS = 8, COLS = 8, land = true;
   const atlas = document.createElement('canvas'), actx = atlas.getContext('2d');
@@ -155,7 +209,7 @@
       c.save(); c.translate(x, y - u * 6.5); ART.drawPiece(c, u * 6, 2, 0); c.restore();
     }
   }
-  let mapSel = 0;
+  let mapSel = 0, mapBack = 0;
   function maxOpen() { let k = 0; while (k < AREA_LEVELS.length && save.stars[AREA_LEVELS[k].n]) k++; return Math.min(k, AREA_LEVELS.length - 1); }
   function showMap(sel) {
     mode = 'map'; game = null; anim = null;
@@ -169,10 +223,14 @@
       return `<button class="stone${open ? '' : ' locked'}${st ? ' done' : ''}" data-k="${k}" style="left:${(R.x + x * R.w) / DPR}px;top:${(R.y + (land ? y : y - 0.12) * R.h) / DPR}px"${open ? '' : ' disabled'}><b>${l.n}</b><i>${'<s class="on">★</s>'.repeat(st)}${'<s>★</s>'.repeat(open && st < 3 ? 3 - st : 0)}</i></button>`;
     }).join('');
     $('stones').innerHTML = stones;
-    $('stones').querySelectorAll('.stone').forEach(b => b.onclick = () => { mapSel = +b.dataset.k; startLevel(AREA_LEVELS[mapSel]); });
+    $('stones').querySelectorAll('.stone').forEach(b => b.onclick = () => { mapSel = +b.dataset.k; sfx('click'); startLevel(AREA_LEVELS[mapSel]); });
+    soundIcon();
     markMap();
   }
-  function markMap() { $('stones').querySelectorAll('.stone').forEach(b => b.classList.toggle('sel', +b.dataset.k === mapSel)); }
+  function markMap() {
+    $('stones').querySelectorAll('.stone').forEach(b => b.classList.toggle('sel', +b.dataset.k === mapSel));
+    $('mapSound').classList.toggle('sel', mapSel < 0);
+  }
 
   // ---------- playing a level ----------
   let mode = 'map', game = null, level = null, cur = { r: 0, c: 0 }, lifted = false, sel = -1, tiles = null;
@@ -217,7 +275,7 @@
     if (anim.k >= anim.steps.length) { const t = anim.then; anim = null; if (t) t(); return; }
     const st = anim.steps[anim.k++];
     if (st.swap) { applyGrid(st.grid); return; }
-    if (st.shuffle) { for (const d of disp.values()) d.grow = 0.35; applyGrid(st.grid); return; }
+    if (st.shuffle) { for (const d of disp.values()) d.grow = 0.35; sfx('shuffle'); applyGrid(st.grid); return; }
     let delay = 0;
     if (st.clear && st.clear.length) {
       delay = 0.16;
@@ -230,6 +288,16 @@
     for (const f of st.fx || []) { fx.push(Object.assign({ age: 0 }, f)); delay = Math.max(delay, f.k === 'bug' ? 0.36 : 0.24); }
     if ((st.made || []).length) { buzz(30); for (const m of st.made) burst(m.i, '#fff', 6); }
     if ((st.fx || []).length) buzz(20);
+    if (st.clear && st.clear.length) sfx('pop' + Math.max(1, Math.min(6, st.cascade || anim.pops + 1)));
+    anim.pops = (anim.pops || 0) + (st.clear && st.clear.length ? 1 : 0);
+    if (st.tiles && tiles) {
+      const less = k => st.tiles[k].some((v, i) => v < tiles[k][i]);
+      if (less('weed') || less('vine')) sfx('weed', 0.8);
+      if (less('rock') || less('mud')) sfx('rock');
+    }
+    for (const f of st.fx || []) sfx(f.k === 'row' || f.k === 'col' ? 'spray' : f.k === 'mud' ? 'rock' : f.k);
+    if ((st.made || []).length) sfx('made');
+    if (st.acorns) sfx('acorn');
     if (st.tiles) tiles = st.tiles;
     hud();
     if (delay) { anim.wait = delay; anim.pending = st.grid; } else applyGrid(st.grid);
@@ -251,10 +319,10 @@
       const pa = game.grid[a], pb = game.grid[b];
       if (pa && disp.get(pa.id)) disp.get(pa.id).nudge = { to: b, t: 0.24 };
       if (pb && disp.get(pb.id)) disp.get(pb.id).nudge = { to: a, t: 0.24 };
-      buzz([10, 40, 10]);
+      buzz([10, 40, 10]); sfx('bad');
       return;
     }
-    buzz(12);
+    buzz(12); sfx('swap');
     hud();
     play(steps, afterMove);
   }
@@ -313,6 +381,9 @@
     again: '<svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 6.6 9.3" fill="none" stroke-width="3" stroke-linecap="round"/><path d="M12 1.5v7l5-3.5z"/></svg>',
     home: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
     next: '<svg viewBox="0 0 24 24"><path d="M5 5.5v13l8.5-6.5zM13 5.5v13l8.5-6.5z"/></svg>',
+    soundOn: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    soundFx: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2.2" stroke-linecap="round"/><path d="M17 4.5l4.5 4.5M21.5 4.5 17 9" fill="none" stroke-width="2" stroke-linecap="round"/></svg>',
+    soundOff: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 9l6 6M21.5 9l-6 6" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg>',
   };
   let cardButtons = [], cardSel = 0;
   function card(kind) {
@@ -333,16 +404,21 @@
         <div class="btns"><button data-a="again" class="go">${ICON.again}</button><button data-a="map">${ICON.home}</button></div>`;
     } else if (kind === 'pause') {
       html = `<div class="head"><span class="badge">${level.n}</span></div>
-        <div class="btns"><button data-a="resume" class="go">${ICON.play}</button><button data-a="again">${ICON.again}</button><button data-a="map">${ICON.home}</button></div>`;
+        <div class="btns"><button data-a="resume" class="go">${ICON.play}</button><button data-a="again">${ICON.again}</button><button data-a="map">${ICON.home}</button><button data-a="sound" class="soundBtn"></button></div>`;
     }
     el.className = 'card ' + kind; el.innerHTML = html; el.hidden = false;
     const g = $('cardGoals'); if (g) goalsHtml(g);
+    soundIcon();
+    if (kind === 'win') sfx('win'); else if (kind === 'lose') sfx('lose');
     cardButtons = Array.from(el.querySelectorAll('button')); cardSel = 0;
     cardButtons.forEach((b, k) => { b.onclick = () => act(b.dataset.a); b.onpointerenter = () => { cardSel = k; markCard(); }; });
     markCard();
   }
   function markCard() { cardButtons.forEach((b, k) => b.classList.toggle('sel', k === cardSel)); }
+  function cardMove(d) { cardSel = (cardSel + d + cardButtons.length) % cardButtons.length; markCard(); sfx('click', 0.6); }
   function act(a) {
+    if (a === 'sound') return soundCycle();
+    sfx('click');
     if (a === 'go' || a === 'resume') { card(null); mode = 'play'; idle = 0; }
     else if (a === 'again') startLevel(level);
     else if (a === 'next') { const n = LEVELS.indexOf(level) + 1; if (LEVELS[n]) startLevel(LEVELS[n]); else showMap(); }
@@ -355,7 +431,12 @@
     if (k === 'Back') return back();
     if (mode === 'map') {
       const n = AREA_LEVELS.length, open = maxOpen();
-      if (k === 'Enter') return startLevel(AREA_LEVELS[mapSel]);
+      if (mapSel < 0) { // on the sound button
+        if (k === 'Enter') soundCycle();
+        else if (k === 'ArrowDown' || k === 'ArrowLeft') { mapSel = mapBack; markMap(); sfx('click', 0.6); }
+        return;
+      }
+      if (k === 'Enter') { sfx('click'); return startLevel(AREA_LEVELS[mapSel]); }
       if (DIRS[k]) {
         // follow the path: the stone in that direction that is closest
         const [x0, y0] = stonePos(mapSel), [dr, dc] = DIRS[k];
@@ -368,14 +449,15 @@
           const d = along + side * 2.5;
           if (d < bd) { bd = d; best = j; }
         }
-        if (best >= 0) { mapSel = best; markMap(); }
+        if (best >= 0) { mapSel = best; markMap(); sfx('click', 0.6); }
+        else if (k === 'ArrowUp' || k === 'ArrowRight') { mapBack = mapSel; mapSel = -1; markMap(); sfx('click', 0.6); }
       }
       return;
     }
     if (!$('card').hidden) {
       if (k === 'Enter') { const b = cardButtons[cardSel]; if (b) b.click(); }
-      else if (k === 'ArrowRight' || k === 'ArrowDown') { cardSel = (cardSel + 1) % cardButtons.length; markCard(); }
-      else if (k === 'ArrowLeft' || k === 'ArrowUp') { cardSel = (cardSel + cardButtons.length - 1) % cardButtons.length; markCard(); }
+      else if (k === 'ArrowRight' || k === 'ArrowDown') cardMove(1);
+      else if (k === 'ArrowLeft' || k === 'ArrowUp') cardMove(-1);
       return;
     }
     if (mode !== 'play') return;
@@ -446,7 +528,8 @@
   });
   const endDrag = () => { drag = null; };
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
-  $('pauseBtn').onclick = () => back();
+  $('pauseBtn').onclick = () => { sfx('click'); back(); };
+  $('mapSound').onclick = () => soundCycle();
 
   // ---------- drawing ----------
   function draw(dt, now) {
