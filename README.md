@@ -30,3 +30,14 @@ A family match-3 garden game that lives in its own folder and installs as its ow
 - Saves are under `ss-` keys for now; the prefix becomes the studio name later (one constant in `game.js`).
 - Font: Lilita One (`sprout-swap/fonts/LILITA-OFL.txt`).
 - Tests: `node tools/sprout-rules.mjs` (rules never break), `node tools/sprout-sim.mjs [runs] [level]` (bot win rates per level).
+
+## Leap Street (leap-street/)
+
+A one-button endless hopping game in a blocky 3D style that lives in its own folder and installs as its own app. It does not touch House Horde's files.
+
+- `game.js` is the whole game (Three.js r160 module, `three.module.min.js`, MIT, see `three-LICENSE.txt`); `index.html` has the styles and HUD.
+- One button: tap or click anywhere, or Space, Enter, Up or any gamepad button. The TV app may call `window.onRemoteKey(player, key, down)` (any press but Back hops) and `window.lsBack()` (always false, so the app can close).
+- Lanes are grass, roads, rivers with logs and rails with a flashing signal before each train. Standing still too long ends the run.
+- Each object is one merged vertex-coloured mesh (about 60 draw calls) and the pixel ratio is capped near 1.6 million pixels.
+- `#bot` plays by itself and `#fps` shows fps, draw time and draw calls (also in `window.__stats`), for testing.
+- The best score is saved under `ls-best`.

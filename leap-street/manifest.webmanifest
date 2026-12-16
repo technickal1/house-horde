@@ -1,0 +1,16 @@
+{
+  "name": "Leap Street",
+  "short_name": "Leap Street",
+  "description": "Hop forward across roads, rivers and rails with one button.",
+  "id": "/house-horde/leap-street/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#7ec850",
+  "theme_color": "#7ec850",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
