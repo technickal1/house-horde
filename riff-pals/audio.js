@@ -64,7 +64,7 @@
   const click = (t, accent) => osc('sine', accent ? 1760 : 1175, t, 0.05, accent ? 0.5 : 0.32, fx, 0.001);
 
   // The three shape sounds. Each has its own kind of sound, not just its own note, so ears can tell them apart too.
-  // Star: a bright bell. Heart: a round wooden boop. Bolt: a punchy zap.
+  // Left: a bright bell. Up: a round wooden boop. Right: a punchy zap.
   const SHAPE_NOTE = [79, 72, 60]; // G5, C5, C4
   function shape(s, t, v = 1, transpose = 0) {
     const m = SHAPE_NOTE[s] + transpose;

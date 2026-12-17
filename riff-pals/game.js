@@ -122,13 +122,13 @@
   function title() {
     mode = 'title'; stopRun(); startLoop();
     showCard(`<div class="logo" aria-label="Riff Pals">${[...'Riff'].map(ch => `<b>${ch}</b>`).join('')}<i></i>${[...'Pals'].map(ch => `<b>${ch}</b>`).join('')}</div>
-      <p class="tag">Hit the shapes on the beat!</p>
+      <p class="tag">Hit the arrows on the beat!</p>
       <div class="col">
         <button data-nav data-act="songs" class="big first">Play</button>
         <div class="row"><button data-nav data-act="practice">Practice</button><button data-nav data-act="calib">Timing</button></div>
         <div class="row">${styleBtn()}${diffBtn()}${soundBtn()}</div>
       </div>
-      <p class="keys">${TV ? '◀ Star &nbsp; OK Heart &nbsp; Bolt ▶' : TOUCH ? 'Tap the three shapes' : 'Keys: A or ← Star, S or Space Heart, D or → Bolt'}</p>`, 'title');
+      <p class="keys">${TV ? '◀ Left &nbsp; ▲ or OK Up &nbsp; Right ▶' : TOUCH ? 'Tap the three arrows' : 'Keys: ← or A, ↑ or W, → or D'}</p>`, 'title');
   }
   function songsCard() {
     mode = 'songs';
@@ -407,7 +407,7 @@
     drawBursts((s) => [L.btnX[s], F.hitY], F.shape);
     cx.restore();
     drawCount(t, F.x + F.w / 2, F.y + F.h * 0.3, F.lane * 0.5);
-    if (!TOUCH) { const keys = TV ? ['◀', 'OK', '▶'] : ['A ←', 'S', 'D →']; keys.forEach((k, i) => text(k, L.btnX[i], F.hitY + F.shape * 0.95, Math.round(F.shape * 0.32))); }
+    if (!TOUCH) { const keys = TV ? ['◀', '▲ OK', '▶'] : ['← A', '↑ W', '→ D']; keys.forEach((k, i) => text(k, L.btnX[i], F.hitY + F.shape * 0.95, Math.round(F.shape * 0.32))); }
   }
   // Slide: one track across the top; shapes slide in from the right into the ring at the left
   function drawSlide(t) {
@@ -645,7 +645,7 @@
   }
 
   // ---------- input ----------
-  const KEYMAP = { ArrowLeft: 0, a: 0, A: 0, j: 0, 1: 0, ' ': 1, Enter: 1, s: 1, S: 1, k: 1, ArrowDown: 1, ArrowUp: 1, 2: 1, ArrowRight: 2, d: 2, D: 2, l: 2, 3: 2 };
+  const KEYMAP = { ArrowLeft: 0, a: 0, A: 0, j: 0, 1: 0, ' ': 1, Enter: 1, s: 1, S: 1, w: 1, W: 1, k: 1, i: 1, ArrowDown: 1, ArrowUp: 1, 2: 1, ArrowRight: 2, d: 2, D: 2, l: 2, 3: 2 };
   function key(k, evMs) {
     if (k === 'Back' || k === 'Escape' || k === 'Backspace' || k === 'p') {
       if (!card.hidden && paused) return resume();
