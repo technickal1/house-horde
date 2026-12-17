@@ -34,6 +34,18 @@ A family match-3 garden game that lives in its own folder and installs as its ow
 - Messages: phone to TV `W a b` swap, `C i` / `C -1` finger down on a cell / lifted, `M a <action>` / `M lv <k>` / `M mode` / `M back` taps on the copy of the screen, `F i` / `N i what value` who you are, `K key 0|1`, `P t` ping. TV to phone: a JSON state (`v` = link version 1, `menu` or `board`), `B {c, m, s, g, st, n}` the board (two characters a cell) and HUD, `H kind` buzz (`swap bad made boom win lose`).
 - Tests: `node tools/sprout-rules.mjs` (rules never break), `node tools/sprout-sim.mjs [runs] [level]` (bot win rates per level), `node tools/sprout-party.mjs` (a TV page and real phone pages on a pretend link: Teamwork, grab lock, badges, Rivals, leaving, full house; serve the repo on port 8765 first).
 
+## Riff Pals (riff-pals/)
+
+A call-and-response rhythm game in House Horde's paper style: a paper frog teacher plays a line of shapes (Star, Heart, Bolt) on the beat, then you play it back in time. It lives in its own folder and installs as its own app. It does not touch House Horde's files.
+
+- `chart.js` the rules (songs, lines, timing windows, scoring, freestyle, groove meter; no drawing, so tests use it too), `audio.js` all sound made with Web Audio (the band, the three shape sounds, clicks) plus song files and a tempo guess, `art.js` the paper art drawn in code, `game.js` the page, `index.html` styles and menus.
+- Timing runs on the audio clock. A press is placed on it from the event's timeStamp and moved back by the player's measured delay (the Timing screen: tap with 12 clicks). The picture uses the same delayed time.
+- Songs: one made in code ("Pancake Jam") and three Pixabay tracks in `music/` (see `CREDITS.txt`), each with its BPM and the time of beat 1 in `SONGS` in `game.js`. Lines are generated from a seed, so a song is the same every time.
+- Practice: lines loop to a click, the band, any song, or your own MP3 (the game guesses its tempo; nudge the tempo and beat 1, or tap the tempo). Turn the click on to check a song lines up.
+- `index.html?tv` is the TV view: Left = Star, OK = Heart, Right = Bolt, Back pauses; arrows and OK work the menus. The TV app may call `window.onRemoteKey(player, key, down)` and `window.rpBack()` (false on the title screen, so the app can close).
+- Saves are under `rp-` keys for now. Not built yet: phones as controllers, Teamwork/Rivals, face-to-face mode (see the plan).
+- Tests: `node tools/riff-rules.mjs` (rules), `node tools/riff-smoke.mjs` (a bot plays on time in a browser: 3 stars, a song file, pause, practice, the Timing screen; serve the repo on port 8765 first). `node tools/riff-icons.mjs` draws the icons. `node tools/riff-artifact.mjs > riff.html` builds a single-file copy.
+
 ## Leap Street (leap-street/)
 
 A one-button endless hopping game in a blocky 3D style that lives in its own folder and installs as its own app. It does not touch House Horde's files.
