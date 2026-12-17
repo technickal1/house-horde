@@ -14,14 +14,20 @@
   document.documentElement.classList.toggle('tv', TV);
   document.documentElement.classList.toggle('touch', TOUCH);
 
+  // How the notes reach the player. Fall: shapes drop down three lanes onto a line. Slide: shapes slide along the top
+  // strip into a ring. Copy me: the teacher plays the line first, then you copy it from memory. In Fall and Slide each
+  // shape appears the moment the teacher plays it and reaches you one bar later.
+  const STYLES = { fall: 'Falling', slide: 'Sliding', copy: 'Copy me' };
+
   // ---------- save ----------
   const SAVE_KEY = 'rp-save';
   const save = (() => {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { s = {}; }
-    const d = { diff: 'normal', lat: null, sound: 2, best: {}, stars: {}, prac: { back: 'click', bpm: 90, diff: 'easy', click: true } };
+    const d = { diff: 'normal', style: 'fall', lat: null, sound: 2, best: {}, stars: {}, prac: { back: 'click', bpm: 90, diff: 'easy', click: true } };
     const o = Object.assign(d, s);
     if (!C.DIFF[o.diff]) o.diff = 'normal';
+    if (!STYLES[o.style]) o.style = 'fall';
     o.prac = Object.assign({}, d.prac, s.prac || {});
     return o;
   })();
@@ -55,8 +61,23 @@
     const charH = land ? H * (TOUCH ? 0.38 : 0.46) : Math.min(H * 0.32, W * 0.62);
     const btnR = land ? Math.min(H * 0.1, W * 0.07) : Math.min(W * 0.13, H * 0.075);
     L = { land, strip, head, x0, x1, tw: x1 - x0, info, floorY, charH, btnR, btnY: land ? H - btnR * 1.25 : H - btnR * 1.35 - 8,
-      teacherX: W * (land ? 0.27 : 0.27), pupX: W * (land ? 0.73 : 0.73), shape: Math.min(strip.h * 0.56, (x1 - x0) / 8 * 0.95), u: Math.min(W, H) / 100 };
-    bg = ART.kitchen(Math.round(W * DPR), Math.round(H * DPR), Math.round(floorY * DPR));
+      teacherX: W * 0.5, panX: W * 0.78, shape: Math.min(strip.h * 0.56, (x1 - x0) / 8 * 0.95), u: Math.min(W, H) / 100 };
+    L.btnX = [0, 1, 2].map(i => W / 2 + (i - 1) * btnR * 2.5);
+    // Slide: the ring the shapes slide into; phones skip the face and look half a bar ahead so the shapes stay big
+    L.hitX = land ? x0 + L.shape * 0.75 : strip.x + strip.h * 0.5; L.slideBeats = land ? 4 : 2; L.slideShape = land ? L.shape : strip.h * 0.5;
+    // Fall: a paper board with three lanes; on touch screens the buttons sit right under the lanes
+    if (save.style === 'fall') {
+      const top = land ? H * 0.04 : H * 0.17;
+      const bx = land ? W * 0.4 : W * 0.03, bw = land ? W * 0.55 : W * 0.94;
+      const lane = bw / 3, r = Math.min(btnR, lane * 0.4);
+      const hitY = TOUCH ? H - r * 2.9 - 8 : H * (land ? 0.84 : 0.86);
+      L.fall = { x: bx, y: top, w: bw, h: hitY + r * 0.9 - top, lane, hitY, shape: Math.min(lane * 0.62, H * 0.13) };
+      L.btnR = r; L.btnY = H - r * 1.25 - 8; L.btnX = [0, 1, 2].map(i => bx + lane * (i + 0.5));
+      if (land) { L.teacherX = W * 0.2; L.panX = -W; L.floorY = H * 0.93; L.charH = H * 0.5; L.info = { x: W * 0.03, y: H * 0.05, w: W * 0.34, h: H * 0.075 }; }
+      else { L.teacherX = W * 0.14; L.panX = -W; L.floorY = H * 0.165; L.charH = H * 0.13; L.info = { x: W * 0.28, y: H * 0.05, w: W * 0.69, h: H * 0.05 }; }
+    }
+    if (!L.info.w) { L.info.x = strip.x; L.info.w = strip.w; }
+    bg = ART.kitchen(Math.round(W * DPR), Math.round(H * DPR), Math.round(L.floorY * DPR));
   }
   addEventListener('resize', () => { layout(); });
   layout();
@@ -95,16 +116,17 @@
   const STAR = '<svg viewBox="-1.2 -1.2 2.4 2.4"><path d="M0 -1 L.29 -.4 .95 -.31 .47 .15 .59 .81 0 .5 -.59 .81 -.47 .15 -.95 -.31 -.29 -.4Z"/></svg>';
   const starRow = n => `<span class="stars">${[0, 1, 2].map(i => `<span class="${i < n ? 'on' : ''}">${STAR}</span>`).join('')}</span>`;
   const diffBtn = () => `<button data-nav data-act="diff" class="pill">${C.DIFF[save.diff].name}</button>`;
+  const styleBtn = () => `<button data-nav data-act="style" class="pill">${STYLES[save.style]}</button>`;
   const soundBtn = () => `<button data-nav data-act="sound" class="pill">${['Sound off', 'Effects only', 'Music on'][save.sound]}</button>`;
 
   function title() {
     mode = 'title'; stopRun(); startLoop();
     showCard(`<div class="logo" aria-label="Riff Pals">${[...'Riff'].map(ch => `<b>${ch}</b>`).join('')}<i></i>${[...'Pals'].map(ch => `<b>${ch}</b>`).join('')}</div>
-      <p class="tag">Listen to the teacher, then play it back!</p>
+      <p class="tag">Hit the shapes on the beat!</p>
       <div class="col">
         <button data-nav data-act="songs" class="big first">Play</button>
         <div class="row"><button data-nav data-act="practice">Practice</button><button data-nav data-act="calib">Timing</button></div>
-        <div class="row">${diffBtn()}${soundBtn()}</div>
+        <div class="row">${styleBtn()}${diffBtn()}${soundBtn()}</div>
       </div>
       <p class="keys">${TV ? '◀ Star &nbsp; OK Heart &nbsp; Bolt ▶' : TOUCH ? 'Tap the three shapes' : 'Keys: A or ← Star, S or Space Heart, D or → Bolt'}</p>`, 'title');
   }
@@ -113,7 +135,7 @@
     showCard(`<h2>Pick a song</h2><div class="songs">${SONGS.map((s, i) => {
       const k = s.id + '-' + save.diff, st = save.stars[k] || 0, best = save.best[k];
       return `<button data-nav data-act="song" data-i="${i}" class="song${i === 0 ? ' first' : ''}"><b>${esc(s.name)}</b><small>${esc(s.by)} · ${s.bpm} BPM</small>${starRow(st)}<small>${best ? 'Best ' + best.toLocaleString() : 'New'}</small></button>`;
-    }).join('')}</div><div class="row">${diffBtn()}<button data-nav data-act="title">Back</button></div>`, 'wide');
+    }).join('')}</div><div class="row">${styleBtn()}${diffBtn()}<button data-nav data-act="title">Back</button></div>`, 'wide');
   }
 
   function act(a, b) {
@@ -122,6 +144,7 @@
     if (a === 'title') return title();
     if (a === 'song') return startSong(SONGS[Number(b.dataset.i)]);
     if (a === 'diff') { const ks = Object.keys(C.DIFF); save.diff = ks[(ks.indexOf(save.diff) + 1) % ks.length]; store(); document.querySelectorAll('[data-act="diff"]').forEach(x => { x.textContent = C.DIFF[save.diff].name; }); if (mode === 'songs') { const s = navSel; songsCard(); navSel = s; markNav(); } return; }
+    if (a === 'style') { const ks = Object.keys(STYLES); save.style = ks[(ks.indexOf(save.style) + 1) % ks.length]; store(); layout(); document.querySelectorAll('[data-act="style"]').forEach(x => { x.textContent = STYLES[save.style]; }); return; }
     if (a === 'sound') { save.sound = (save.sound + 2) % 3; store(); applySound(); b.textContent = ['Sound off', 'Effects only', 'Music on'][save.sound]; return; }
     if (a === 'again') return run && run.kind === 'song' ? startSong(run.def) : title();
     if (a === 'resume') return resume();
@@ -203,11 +226,22 @@
     sfx(t => A.shape(shape, t, hot));
     btnFlash[shape] = performance.now();
     if (r.kind === 'hit') {
-      pop(C.GRADES[r.grade] + (r.grade === 0 ? '!' : ''), beatX(r.note.b), L.strip.y + L.strip.h * 1.02, ['#ffc83d', '#7dff6a', '#8fd3ff'][r.grade], 0.9);
+      const [px, py] = gradeAt(r.note);
+      pop(C.GRADES[r.grade] + (r.grade === 0 ? '!' : ''), px, py, ['#ffc83d', '#7dff6a', '#8fd3ff'][r.grade], 0.9);
+      burst(r.note, r.grade);
       if (r.grade === 0) buzz(18); else buzz(10);
-    } else if (r.kind === 'free') { pop('+' + C.FREE_POINTS, beatX(r.slot), L.strip.y + L.strip.h * 0.3, '#ffc83d', 0.8); sfx(A.sparkle); buzz(12); }
+    } else if (r.kind === 'free') { const [px, py] = save.style === 'copy' ? [beatX(r.slot), L.strip.y + L.strip.h * 0.3] : gradeAt({ s: shape }); pop('+' + C.FREE_POINTS, px, py - L.u * 4, '#ffc83d', 0.8); sfx(A.sparkle); buzz(12); }
   }
   const buzz = ms => { if (navigator.vibrate && TOUCH) try { navigator.vibrate(ms); } catch (e) { /* not allowed */ } };
+  // where a note's grade word shows: under its beat (Copy me), at its lane's line (Fall), above the ring (Slide)
+  function gradeAt(n) {
+    if (save.style === 'fall') return [L.btnX[n.s], L.fall.hitY - L.fall.shape * 0.95];
+    if (save.style === 'slide') return [L.hitX, L.strip.y + L.strip.h * 1.02];
+    return [beatX(n.b), L.strip.y + L.strip.h * 1.02];
+  }
+  const midAt = () => save.style === 'fall' ? [L.fall.x + L.fall.w / 2, L.fall.y + L.fall.h * 0.35] : [W / 2, L.strip.y + L.strip.h / 2];
+  const bursts = [];
+  function burst(n, g) { if (save.style !== 'copy') bursts.push({ s: n.s, g, t: performance.now() }); if (bursts.length > 12) bursts.shift(); }
   function pop(text, x, y, color, size = 1) { pops.push({ text, x, y, color, size, t: performance.now() }); if (pops.length > 24) pops.shift(); }
 
   // ---------- each frame ----------
@@ -217,10 +251,10 @@
     const t = songTime();
     if (run && !paused) {
       for (const e of run.round.tick(t)) {
-        if (e.kind === 'miss') { pop('Miss', beatX(e.note.b), L.strip.y + L.strip.h * 1.02, '#c9c2d6', 0.75); pupState.worryUntil = t + 0.5; }
+        if (e.kind === 'miss') { const [px, py] = gradeAt(e.note); pop('Miss', px, py, '#c9c2d6', 0.75); pupState.worryUntil = t + 0.5; }
         else if (e.kind === 'line') {
           const words = e.q >= 0.85 ? 'Super!' : e.q >= 0.6 ? 'Nice!' : e.q >= 0.35 ? 'Keep going!' : 'Try again!';
-          pop(words, W / 2, L.strip.y + L.strip.h / 2, e.q >= 0.6 ? '#ffc83d' : '#ff9f7a', 1.5);
+          pop(words, ...midAt(), e.q >= 0.6 ? '#ffc83d' : '#ff9f7a', 1.5);
           if (e.glow) setTimeout(() => pop('Freestyle on!', W / 2, L.info.y + L.info.h * 2, '#7dff6a', 1.1), 300);
           if (e.q < 0.35) teach.worryUntil = t + 2 * run.spb;
         } else if (e.kind === 'end' && run.kind === 'song') { run.ended = performance.now(); }
@@ -248,9 +282,12 @@
     const beat = run ? t / spb : loop ? (A.now() - loop.t0) / spb : performance.now() / 1000 / spb;
     // pan + pancake on the counter: a flip on every downbeat
     const ph = ((beat % 4) + 4) % 4;
-    ART.pan(cx, W * 0.5, L.floorY - H * 0.2, L.charH * 0.32, ph < 1 ? ph : 0);
+    if (L.panX > 0) ART.pan(cx, L.panX, L.floorY - H * 0.2, Math.min(L.charH * 0.32, W * 0.08), ph < 1 ? ph : 0);
     drawChars(t, beat);
-    if (mode === 'play' || mode === 'practice' || mode === 'end') { drawStrip(t); drawInfo(); }
+    if (mode === 'play' || mode === 'practice' || mode === 'end') {
+      if (save.style === 'fall') drawFall(t); else if (save.style === 'slide') drawSlide(t); else drawStrip(t);
+      drawInfo();
+    }
     if (mode === 'calib') drawCalib();
     if ((mode === 'play' || mode === 'practice' || mode === 'calib') && TOUCH) drawButtons();
     if (mode === 'play' || mode === 'practice') drawPause();
@@ -265,13 +302,12 @@
     if (run) {
       const s = run.song, bar = Math.floor(t / (4 * run.spb)), i = (bar - s.introBars) / 2;
       if (Number.isInteger(i) && i >= 0 && i < s.lines.length) { const bb = t / run.spb - bar * 4; if (s.lines[i].some(n => bb >= n.b && bb < n.b + 0.3)) tFace = 'sing'; }
-      if (tFace === 'idle' && (t < teach.worryUntil || run.round.groove === 0)) tFace = 'worry';
+      // one character for now: the frog also cheers your hits and worries at misses
+      if (t < pupState.singUntil) tFace = 'sing';
+      if (tFace === 'idle' && (t < teach.worryUntil || t < pupState.worryUntil || run.round.groove === 0)) tFace = 'worry';
     }
     const fy = L.floorY + L.charH * 0.02;
     drawCard(ART.character('frog', tFace, L.charH * DPR), L.teacherX, fy, k, tFace === 'sing');
-    let pFace = 'idle';
-    if (run) { if (t < pupState.singUntil) pFace = 'sing'; else if (t < pupState.worryUntil) pFace = 'worry'; }
-    drawCard(ART.character('pup', pFace, L.charH * 0.9 * DPR, '#ff5a5f'), L.pupX, fy, k, pFace === 'sing');
   }
   // a paper card that hops and squashes on the beat
   function drawCard(img, x, floor, k, singing) {
@@ -297,8 +333,8 @@
     cx.fillStyle = call ? '#c9f07a' : resp ? '#ffd1dc' : '#ffe9a8';
     cx.beginPath(); cx.roundRect(S.x + u * 0.8, S.y + u * 0.8, L.head - u * 0.8, S.h - u * 1.6, u * 2.4); cx.fill();
     const fpx = Math.min(S.h * 0.6, L.head * 0.62), fdev = Math.round(fpx * DPR);
-    const face = call ? ART.face('frog', fdev) : ART.face('pup', fdev, '#ff5a5f');
-    cx.drawImage(face, hx - fpx * 0.65, S.y + S.h * 0.02, fpx * 1.3, fpx * 1.3);
+    if (call || bar < song.introBars) { const face = ART.face('frog', fdev); cx.drawImage(face, hx - fpx * 0.65, S.y + S.h * 0.02, fpx * 1.3, fpx * 1.3); }
+    else if (resp) { const im = ART.shape(1, fdev * 0.8); cx.drawImage(im, hx - fpx * 0.5, S.y + S.h * 0.1, fpx, fpx); }
     text(call ? 'Listen' : resp ? 'You!' : bar < song.introBars ? 'Ready' : 'Done', hx, S.y + S.h * 0.86, Math.round(Math.min(S.h * 0.17, L.head * 0.2)));
     // beat lines: solid on beats, little ticks on half beats
     cx.strokeStyle = 'rgba(27,18,48,.25)'; cx.lineWidth = Math.max(1, u * 0.3);
@@ -336,18 +372,110 @@
     }
   }
 
+  // Fall: three lanes; a shape enters at the top when the teacher plays it and reaches the line one bar later
+  function drawFall(t) {
+    const F = L.fall, u = L.u, now = performance.now();
+    if (!run) return;
+    const barT = 4 * run.spb, sp = (F.hitY - F.y) / barT; // pixels per second
+    cx.fillStyle = 'rgba(27,18,48,.3)'; cx.beginPath(); cx.roundRect(F.x + u * 0.6, F.y + u * 0.9, F.w, F.h, u * 3); cx.fill();
+    rr(F.x, F.y, F.w, F.h, u * 3, '#fff4e0', u * 0.8);
+    const tint = ['rgba(255,200,61,.16)', 'rgba(255,111,145,.14)', 'rgba(79,163,255,.14)'];
+    for (let i = 0; i < 3; i++) {
+      const x = F.x + i * F.lane, f = Math.max(0, 1 - (now - btnFlash[i]) / 200);
+      cx.fillStyle = tint[i]; cx.fillRect(x + u * 0.6, F.y + u * 0.6, F.lane - u * 1.2, F.h - u * 1.2);
+      if (f) { cx.fillStyle = `rgba(255,255,255,${0.55 * f})`; cx.fillRect(x + u * 0.6, F.hitY - F.shape, F.lane - u * 1.2, F.shape * 2); }
+      if (i) { cx.fillStyle = 'rgba(27,18,48,.18)'; cx.fillRect(x - u * 0.15, F.y + u, u * 0.3, F.h - u * 2); }
+    }
+    // beat lines moving down with the notes, a thicker one at each bar
+    cx.save(); cx.beginPath(); cx.roundRect(F.x, F.y, F.w, F.h, u * 3); cx.clip();
+    const b0 = Math.ceil(t / run.spb);
+    for (let b = b0; (b * run.spb - t) * sp < F.hitY - F.y; b++) {
+      const y = F.hitY - (b * run.spb - t) * sp;
+      cx.fillStyle = b % 4 === 0 ? 'rgba(27,18,48,.28)' : 'rgba(27,18,48,.1)'; cx.fillRect(F.x, y - (b % 4 === 0 ? u * 0.3 : u * 0.15), F.w, b % 4 === 0 ? u * 0.6 : u * 0.3);
+    }
+    // the hit line, with a ghost of each shape as the target
+    cx.fillStyle = ART.INK; cx.fillRect(F.x + u, F.hitY - u * 0.4, F.w - u * 2, u * 0.8);
+    for (let i = 0; i < 3; i++) { const im = ART.shape(i, F.shape * DPR, 'ghost'), w = F.shape * 1.32; cx.globalAlpha = 0.75; cx.drawImage(im, L.btnX[i] - w / 2, F.hitY - w / 2, w, w); cx.globalAlpha = 1; }
+    // the notes
+    for (const n of run.round.notes) {
+      const dt = n.t - t, y = F.hitY - dt * sp;
+      if (y < F.y - F.shape || y > F.y + F.h + F.shape) continue;
+      if (n.g >= 0 && n.g < 3) continue; // hit: gone (a burst shows)
+      const im = ART.shape(n.s, F.shape * DPR, n.g === 3 ? 'dim' : 'full'), w = F.shape * 1.32;
+      cx.globalAlpha = n.g === 3 ? 0.6 : 1; cx.drawImage(im, L.btnX[n.s] - w / 2, y - w / 2, w, w); cx.globalAlpha = 1;
+    }
+    drawBursts((s) => [L.btnX[s], F.hitY], F.shape);
+    cx.restore();
+    drawCount(t, F.x + F.w / 2, F.y + F.h * 0.3, F.lane * 0.5);
+    if (!TOUCH) { const keys = TV ? ['◀', 'OK', '▶'] : ['A ←', 'S', 'D →']; keys.forEach((k, i) => text(k, L.btnX[i], F.hitY + F.shape * 0.95, Math.round(F.shape * 0.32))); }
+  }
+  // Slide: one track across the top; shapes slide in from the right into the ring at the left
+  function drawSlide(t) {
+    const S = L.strip, u = L.u, now = performance.now();
+    if (!run) return;
+    const span = L.x1 - L.hitX, sp = span / (L.slideBeats * run.spb), hy = S.y + S.h / 2, sz = L.slideShape;
+    cx.fillStyle = 'rgba(27,18,48,.3)'; cx.beginPath(); cx.roundRect(S.x + u * 0.6, S.y + u * 0.9, S.w, S.h, u * 3); cx.fill();
+    rr(S.x, S.y, S.w, S.h, u * 3, '#fff4e0', u * 0.8);
+    // header: the teacher (big screens)
+    if (L.land) {
+    const fpx = Math.min(S.h * 0.6, L.head * 0.62), face = ART.face('frog', Math.round(fpx * DPR));
+    cx.fillStyle = '#c9f07a'; cx.beginPath(); cx.roundRect(S.x + u * 0.8, S.y + u * 0.8, L.head - u * 0.8, S.h - u * 1.6, u * 2.4); cx.fill();
+    cx.drawImage(face, S.x + L.head / 2 - fpx * 0.65, S.y + S.h * 0.08, fpx * 1.3, fpx * 1.3);
+    }
+    const left = L.land ? S.x + L.head : S.x + u;
+    cx.save(); cx.beginPath(); cx.rect(left, S.y, S.x + S.w - left, S.h); cx.clip();
+    // beat lines sliding left
+    for (let b = Math.ceil(t / run.spb); (b * run.spb - t) * sp < span + L.u * 4; b++) {
+      const x = L.hitX + (b * run.spb - t) * sp;
+      cx.fillStyle = b % 4 === 0 ? 'rgba(27,18,48,.28)' : 'rgba(27,18,48,.12)'; cx.fillRect(x - u * 0.2, S.y + S.h * (b % 4 === 0 ? 0.12 : 0.3), u * 0.4, S.h * (b % 4 === 0 ? 0.76 : 0.4));
+    }
+    // the ring
+    const f = Math.max(0, 1 - (now - Math.max(...btnFlash)) / 200), rad = sz * 0.78;
+    cx.beginPath(); cx.arc(L.hitX, hy, rad * (1 + f * 0.12), 0, Math.PI * 2); cx.fillStyle = f ? `rgba(255,200,61,${0.35 * f + 0.15})` : 'rgba(255,200,61,.15)'; cx.fill();
+    cx.lineWidth = u * 0.8; cx.strokeStyle = ART.INK; cx.stroke();
+    const notes = run.round.notes;
+    for (let i = notes.length - 1; i >= 0; i--) {
+      const n = notes[i], x = L.hitX + (n.t - t) * sp;
+      if (x > L.x1 + sz || x < left - sz) continue;
+      if (n.g >= 0 && n.g < 3) continue;
+      const im = ART.shape(n.s, sz * DPR, n.g === 3 ? 'dim' : 'full'), w = sz * 1.32;
+      cx.globalAlpha = n.g === 3 ? 0.6 : 1; cx.drawImage(im, x - w / 2, hy - w / 2, w, w); cx.globalAlpha = 1;
+    }
+    drawBursts(() => [L.hitX, hy], sz);
+    cx.restore();
+    drawCount(t, (L.x0 + L.x1) / 2, hy, S.h * 0.5);
+  }
+  // the count-in, 1 2 3 4 then "Get ready"
+  function drawCount(t, x, y, px) {
+    const bar = Math.floor(t / (4 * run.spb)), bb = t / run.spb - bar * 4;
+    if (bar === 0 && bb >= 0) text(String(Math.min(4, Math.floor(bb) + 1)), x, y, Math.round(px), '#ffc83d');
+    else if (bar === 1 && bb < 2) text('Get ready…', x, y, Math.round(px * 0.6), '#8fd3ff');
+  }
+  function drawBursts(at, size) {
+    const now = performance.now();
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i], a = (now - b.t) / 260;
+      if (a >= 1) { bursts.splice(i, 1); continue; }
+      const [x, y] = at(b.s), w = size * 1.32 * (1 + a * 0.6);
+      cx.globalAlpha = 1 - a; cx.drawImage(ART.shape(b.s, size * DPR, 'full'), x - w / 2, y - w / 2, w, w);
+      cx.beginPath(); cx.arc(x, y, size * (0.7 + a * 0.8), 0, Math.PI * 2); cx.lineWidth = L.u * (1 - a) * 1.2; cx.strokeStyle = ['#ffc83d', '#7dff6a', '#8fd3ff'][b.g]; cx.stroke();
+      cx.globalAlpha = 1;
+    }
+  }
+
   function drawInfo() {
     if (!run) return;
     const I = L.info, u = L.u, r = run.round, px = Math.round(I.h * 0.5);
     // score
-    const sw = Math.max(I.h * 3.4, px * 6.2);
-    rr(L.strip.x, I.y, sw, I.h, I.h / 2, '#fff4e0');
-    text(r.score.toLocaleString(), L.strip.x + sw / 2, I.y + I.h / 2, px, '#fff');
-    if (r.combo >= 4) text(r.combo + ' in a row', L.strip.x + sw + u * 2, I.y + I.h / 2, Math.round(px * 0.8), '#ffc83d', 'left');
-    if (run.kind === 'practice') { text(Math.round(r.acc() * 100) + '%', L.strip.x + L.strip.w - u, I.y + I.h / 2, px, '#7dff6a', 'right'); return; }
+    const sw = Math.min(I.w * 0.36, Math.max(I.h * 3.4, px * 6.2));
+    rr(I.x, I.y, sw, I.h, I.h / 2, '#fff4e0');
+    text(r.score.toLocaleString(), I.x + sw / 2, I.y + I.h / 2, px, '#fff');
+    if (r.combo >= 4) text(r.combo + ' in a row', I.x + (save.style === 'fall' ? sw / 2 : sw + u * 2), I.y + I.h * (save.style === 'fall' ? 1.6 : 0.5), Math.round(px * 0.8), '#ffc83d', save.style === 'fall' ? 'center' : 'left');
+    if (run.kind === 'practice') { text(Math.round(r.acc() * 100) + '%', I.x + I.w - u, I.y + I.h / 2, px, '#7dff6a', 'right'); return; }
     // groove meter: four stickers, the current one big and bright
     const names = C.GROOVE, cols = ['#b9b3c4', '#ff9f7a', '#7fd6b5', '#ffc83d'];
-    const gw = Math.min(L.strip.w * 0.5, I.h * 9), cw = gw / 4, gx = L.strip.x + L.strip.w - gw;
+    const gw = Math.min(I.w * 0.6, I.h * 9), cw = gw / 4, gx = I.x + I.w - gw;
+    if (!L.land) { const nm = names[r.groove], w = Math.min(I.w * 0.45, I.h * 4.2); rr(I.x + I.w - w, I.y, w, I.h, I.h / 2.5, cols[r.groove], u * 0.6); text(nm, I.x + I.w - w / 2, I.y + I.h / 2, Math.round(I.h * 0.45), '#fff'); return; }
     names.forEach((nm, i) => {
       const on = i === r.groove, h = on ? I.h : I.h * 0.72, y = I.y + (I.h - h) / 2;
       cx.globalAlpha = on ? 1 : 0.55;
@@ -360,14 +488,14 @@
   function drawButtons() {
     const r = L.btnR, now = performance.now();
     for (let s = 0; s < 3; s++) {
-      const x = W / 2 + (s - 1) * r * 2.5, y = L.btnY, f = Math.max(0, 1 - (now - btnFlash[s]) / 160);
+      const x = L.btnX[s], y = L.btnY, f = Math.max(0, 1 - (now - btnFlash[s]) / 160);
       cx.fillStyle = 'rgba(27,18,48,.3)'; cx.beginPath(); cx.arc(x + r * 0.04, y + r * 0.1, r, 0, Math.PI * 2); cx.fill();
       cx.beginPath(); cx.arc(x, y + f * r * 0.06, r, 0, Math.PI * 2); cx.fillStyle = f ? '#ffffff' : '#fff4e0'; cx.fill(); cx.lineWidth = Math.max(3, L.u * 0.8); cx.strokeStyle = ART.INK; cx.stroke();
       const img = ART.shape(s, r * 1.25 * DPR, 'full'), w = r * 1.25 * 1.32 * (1 + f * 0.1);
       cx.drawImage(img, x - w / 2, y + f * r * 0.06 - w / 2, w, w);
     }
   }
-  const pauseBtn = () => ({ x: W - L.u * 7, y: L.land ? L.info.y + L.info.h * 2.2 : L.info.y + L.info.h * 2, r: L.u * 4.2 });
+  const pauseBtn = () => save.style === 'fall' ? (L.land ? { x: L.info.x + L.u * 4.2, y: L.info.y + L.info.h * 2.6, r: L.u * 4.2 } : { x: W - L.u * 6, y: H * 0.13, r: L.u * 3.6 }) : { x: W - L.u * 7, y: L.land ? L.info.y + L.info.h * 2.2 : L.info.y + L.info.h * 2, r: L.u * 4.2 };
   function drawPause() {
     if (TV) return;
     const p = pauseBtn();
@@ -428,6 +556,7 @@
         <label>Music</label><div class="row"><button data-nav data-act="p-back" class="pill wide">${esc(backName)}</button></div>
         <label>Tempo</label><div class="row">${fileSong ? `<span class="val">${bpm} BPM</span>` : `<button data-nav data-act="p-slower" class="pill">−</button><span class="val">${bpm} BPM</span><button data-nav data-act="p-faster" class="pill">+</button>`}${P.back === 'mine' ? '<button data-nav data-act="p-tap" class="pill">Tap</button>' : ''}</div>
         ${P.back === 'mine' ? `<label>Beat 1</label><div class="row"><button data-nav data-act="p-early" class="pill">−</button><span class="val">${mine.offset.toFixed(2)} s</span><button data-nav data-act="p-late" class="pill">+</button></div>` : ''}
+        <label>Style</label><div class="row">${styleBtn()}</div>
         <label>Lines</label><div class="row"><button data-nav data-act="p-diff" class="pill">${C.DIFF[P.diff].name}</button><button data-nav data-act="p-click" class="pill">${P.click || P.back === 'click' ? 'Click on' : 'Click off'}</button></div>
         ${TV ? '' : `<label>Your song</label><div class="row"><button data-nav data-act="p-load" class="pill wide">${mine ? esc(mine.name.slice(0, 22)) : 'Load an MP3…'}</button></div>`}
       </div>
@@ -435,7 +564,7 @@
       <p class="keys">Turn the click on to check the song lines up with the beat.</p>`, 'wide');
   }
   const taps = [];
-  function pracAct(a) {
+  function pracAct(a, b) {
     const P = save.prac;
     if (a === 'back') { const i = PBACK.findIndex(b => b[0] === P.back); let j = (i + 1) % PBACK.length; if (PBACK[j][0] === 'mine' && !mine) j = (j + 1) % PBACK.length; P.back = PBACK[j][0]; }
     else if (a === 'slower' || a === 'faster') { const d = a === 'slower' ? -1 : 1; if (P.back === 'mine') mine.bpm = Math.round((mine.bpm + d * 0.5) * 10) / 10; else P.bpm = Math.max(60, Math.min(160, P.bpm + d * 5)); }
@@ -445,6 +574,7 @@
     else if (a === 'click') P.click = !P.click;
     else if (a === 'load') return $('file').click();
     else if (a === 'go') return startPractice();
+    else if (a === 'style') return act('style', b);
     store();
     const s = navSel; practiceCard(); navSel = s; markNav();
   }
@@ -545,7 +675,9 @@
     if (!TV && (mode === 'play' || mode === 'practice') && Math.hypot(e.clientX - p.x, e.clientY - p.y) < p.r * 1.3) return pause();
     if (!TOUCH && e.pointerType === 'mouse') { if (mode === 'calib') press(1, e.timeStamp); return; }
     const r = L.btnR;
-    for (let s = 0; s < 3; s++) { const x = W / 2 + (s - 1) * r * 2.5; if (Math.hypot(e.clientX - x, e.clientY - L.btnY) < r * 1.25) return press(s, e.timeStamp); }
+    for (let s = 0; s < 3; s++) { const x = L.btnX[s]; if (Math.hypot(e.clientX - x, e.clientY - L.btnY) < r * 1.25) return press(s, e.timeStamp); }
+    // Fall: a tap anywhere in a lane counts for that lane
+    if (save.style === 'fall' && (mode === 'play' || mode === 'practice') && e.clientY > L.fall.y) { const i = Math.floor((e.clientX - L.fall.x) / L.fall.lane); if (i >= 0 && i < 3) return press(i, e.timeStamp); }
     if (mode === 'calib') press(1, e.timeStamp);
   });
   // the TV app sends remote presses here (no DOM key events)
@@ -553,7 +685,7 @@
   window.rpBack = () => { soundStart(); if (mode === 'title') return false; key('Back'); return true; };
 
   // ---------- test hooks ----------
-  window.rpDebug = { startSong, KITCHEN, get mode() { return mode; }, get run() { return run; }, get save() { return save; }, press, key, SONGS, songTime, get L() { return L; } };
+  window.rpDebug = { startSong, setStyle: st => { save.style = st; layout(); }, KITCHEN, get mode() { return mode; }, get run() { return run; }, get save() { return save; }, press, key, SONGS, songTime, get L() { return L; } };
 
   if ('serviceWorker' in navigator && !window.RP_SOLO && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js').catch(() => {});
   title();
