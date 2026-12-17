@@ -28,7 +28,15 @@ assert.equal(await tv.evaluate(() => rpDebug.mode), 'songs');
 await tv.evaluate(() => { onRemoteKey(0, 'Back', true); });
 assert.equal(await tv.evaluate(() => rpDebug.mode), 'title');
 await tv.evaluate(bot);
-await tv.evaluate(() => rpDebug.startSong({ id: 'test', name: 'Test', by: 'bot', bpm: 180, lines: 4, seed: 7, style: rpDebug.KITCHEN }));
+// the three play styles (Falling, Sliding, Copy me) share the rules; the bot gets every note in each
+for (const style of ['fall', 'slide']) {
+  await tv.evaluate(s => { rpDebug.setStyle(s); rpDebug.startSong({ id: 'test', name: 'Test', by: 'bot', bpm: 180, lines: 2, seed: 3, style: rpDebug.KITCHEN }); }, style);
+  await tv.waitForTimeout(5200);
+  await tv.screenshot({ path: `/tmp/riff-tv-${style}.png` });
+  await tv.waitForFunction(() => rpDebug.mode === 'end', null, { timeout: 30000 });
+  const c = await tv.evaluate(() => rpDebug.run.round.counts); console.log(style, c); assert.equal(c[3], 0);
+}
+await tv.evaluate(() => { rpDebug.setStyle('copy'); rpDebug.startSong({ id: 'test', name: 'Test', by: 'bot', bpm: 180, lines: 4, seed: 7, style: rpDebug.KITCHEN }); });
 await tv.waitForTimeout(9000);
 await tv.screenshot({ path: '/tmp/riff-tv-play.png' });
 await tv.waitForFunction(() => rpDebug.mode === 'end', null, { timeout: 30000 });
