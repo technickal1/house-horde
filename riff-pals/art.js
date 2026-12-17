@@ -8,30 +8,19 @@
 
   // Shape colours, each with its own pattern so colour is never the only clue (works in greyscale too).
   const SHAPE_STYLE = [
-    { name: 'Star', fill: '#ffc83d', pat: 'stripes', ink2: '#e08a00' },
-    { name: 'Heart', fill: '#ff6f91', pat: 'dots', ink2: '#ffe3ea' },
-    { name: 'Bolt', fill: '#4fa3ff', pat: 'waves', ink2: '#d6ecff' },
+    { name: 'Left', fill: '#ffc83d', pat: 'stripes', ink2: '#e08a00' },
+    { name: 'Up', fill: '#ff6f91', pat: 'dots', ink2: '#ffe3ea' },
+    { name: 'Right', fill: '#4fa3ff', pat: 'waves', ink2: '#d6ecff' },
   ];
 
   // ---------- paths in a unit box (centre 0,0, about -1..1) ----------
-  function starPath(x) {
-    x.beginPath();
-    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.48 : 1; x.lineTo(Math.cos(a) * r, Math.sin(a) * r + 0.06); }
-    x.closePath();
-  }
-  function heartPath(x) {
-    x.beginPath(); x.moveTo(0, 0.92);
-    x.bezierCurveTo(-0.35, 0.62, -1.02, 0.2, -0.96, -0.3);
-    x.bezierCurveTo(-0.9, -0.82, -0.25, -0.98, 0, -0.5);
-    x.bezierCurveTo(0.25, -0.98, 0.9, -0.82, 0.96, -0.3);
-    x.bezierCurveTo(1.02, 0.2, 0.35, 0.62, 0, 0.92);
-    x.closePath();
-  }
-  function boltPath(x) {
-    const p = [[0.22, -1], [-0.62, 0.12], [-0.06, 0.12], [-0.3, 1], [0.66, -0.22], [0.08, -0.22], [0.42, -1]];
-    x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath();
-  }
-  const PATHS = [starPath, heartPath, boltPath];
+  // One chunky arrow pointing up (a wide head over a short thick stem), turned for left and right.
+  const ARROW = [[0, -1], [0.98, 0.02], [0.42, 0.02], [0.42, 0.96], [-0.42, 0.96], [-0.42, 0.02], [-0.98, 0.02]];
+  const arrowPath = turn => x => {
+    x.save(); x.rotate(turn); x.beginPath(); ARROW.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.restore();
+  };
+  const PATHS = [arrowPath(-Math.PI / 2), arrowPath(0), arrowPath(Math.PI / 2)];
+  const SHINE = [[-0.42, -0.3], [-0.34, -0.42], [-0.5, -0.22]]; // a small paper shine on each arrow's upper left
 
   function pattern(x, kind, color, k) {
     x.save(); x.strokeStyle = color; x.fillStyle = color;
@@ -62,7 +51,7 @@
       path(); x.fillStyle = look === 'dim' ? '#b9b3c4' : st.fill; x.fill();
       x.save(); path(); x.clip(); x.scale(k, k); pattern(x, st.pat, look === 'dim' ? '#d9d4e0' : st.ink2, k); x.restore();
       path(); x.lineWidth = inkW; x.strokeStyle = INK; x.stroke();
-      if (look === 'full') { x.save(); x.scale(k, k); x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(s === 2 ? 0.1 : -0.42, s === 2 ? -0.62 : -0.38, 0.14, 0.09, -0.6, 0, TAU); x.fill(); x.restore(); }
+      if (look === 'full') { x.save(); x.scale(k, k); x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.ellipse(SHINE[s][0], SHINE[s][1], 0.14, 0.09, -0.6, 0, TAU); x.fill(); x.restore(); }
     }
     shapeCache.set(key, c);
     return c;

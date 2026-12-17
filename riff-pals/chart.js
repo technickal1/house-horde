@@ -6,7 +6,7 @@
 // Times are in seconds from the song's beat 1 (the game turns the audio clock into these).
 'use strict';
 (function (root) {
-  const SHAPES = ['star', 'heart', 'bolt'];
+  const SHAPES = ['left', 'up', 'right'];
   // Timing windows in ms for Perfect, Great, OK. Easy is wider for the kids, Hard is tighter.
   const DIFF = {
     easy: { name: 'Easy', win: [68, 135, 210] },

@@ -36,14 +36,14 @@ A family match-3 garden game that lives in its own folder and installs as its ow
 
 ## Riff Pals (riff-pals/)
 
-A call-and-response rhythm game in House Horde's paper style: a paper frog teacher plays a line of shapes (Star, Heart, Bolt) on the beat, then you play it back in time. It lives in its own folder and installs as its own app. It does not touch House Horde's files.
+A call-and-response rhythm game in House Horde's paper style: a paper frog teacher plays a line of arrows (Left, Up, Right; each has its own colour, pattern and sound) on the beat, then you play it back in time. It lives in its own folder and installs as its own app. It does not touch House Horde's files.
 
 - `chart.js` the rules (songs, lines, timing windows, scoring, freestyle, groove meter; no drawing, so tests use it too), `audio.js` all sound made with Web Audio (the band, the three shape sounds, clicks) plus song files and a tempo guess, `art.js` the paper art drawn in code, `game.js` the page, `index.html` styles and menus.
 - Three play styles (title screen button, saved): **Falling** (default; shapes drop down three lanes onto a line, buttons under the lanes), **Sliding** (shapes slide along the top strip into a ring), **Copy me** (the teacher plays the line, then you copy it from memory). In Falling and Sliding a shape appears when the teacher plays it and reaches you one bar later (phones held upright look half a bar ahead in Sliding). Only the teacher is on screen for now.
 - Timing runs on the audio clock. A press is placed on it from the event's timeStamp and moved back by the player's measured delay (the Timing screen: tap with 12 clicks). The picture uses the same delayed time.
 - Songs: one made in code ("Pancake Jam") and three Pixabay tracks in `music/` (see `CREDITS.txt`), each with its BPM and the time of beat 1 in `SONGS` in `game.js`. Lines are generated from a seed, so a song is the same every time.
 - Practice: lines loop to a click, the band, any song, or your own MP3 (the game guesses its tempo; nudge the tempo and beat 1, or tap the tempo). Turn the click on to check a song lines up.
-- `index.html?tv` is the TV view: Left = Star, OK = Heart, Right = Bolt, Back pauses; arrows and OK work the menus. The TV app may call `window.onRemoteKey(player, key, down)` and `window.rpBack()` (false on the title screen, so the app can close).
+- `index.html?tv` is the TV view: Left, Up (or OK) and Right play the three arrows, Back pauses; arrows and OK work the menus. The TV app may call `window.onRemoteKey(player, key, down)` and `window.rpBack()` (false on the title screen, so the app can close).
 - Saves are under `rp-` keys for now. Not built yet: phones as controllers, Teamwork/Rivals, face-to-face mode (see the plan).
 - Tests: `node tools/riff-rules.mjs` (rules), `node tools/riff-smoke.mjs` (a bot plays on time in a browser: 3 stars, a song file, pause, practice, the Timing screen; serve the repo on port 8765 first). `node tools/riff-icons.mjs` draws the icons. `node tools/riff-artifact.mjs > riff.html` builds a single-file copy.
 
