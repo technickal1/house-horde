@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2a1b45"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riff Pals">
+<title>Riff Pals</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+/* House Horde's paper fonts: Grandstander for words, Fredoka for numbers, Baloo 2 for the logo */
+@font-face{font-family:"HH Round";src:url(../fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+@font-face{font-family:"HH Round";src:url(../fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039,U+0025,U+002B,U+002C,U+002F,U+00D7,U+00F7,U+2212}
+@font-face{font-family:"RP Logo";src:url(../fonts/baloo2.woff2) format("woff2");font-weight:400 800;font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#2a1b45}
+body{--u:min(1vw,1vh);--ink:#1b1230;font:700 calc(3.6*var(--u))/1.15 "HH Round","Arial Rounded MT Bold",system-ui,sans-serif;color:var(--ink)}
+canvas#cv{position:fixed;left:0;top:0;display:block}
+[hidden]{display:none!important}
+#file{display:none}
+
+/* one paper card for every menu */
+.card{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-.6deg);min-width:calc(48*var(--u));max-width:94vw;max-height:94vh;padding:calc(3.5*var(--u)) calc(5*var(--u));display:grid;justify-items:center;gap:calc(2.2*var(--u));
+  background:#fff4e0;border:calc(.8*var(--u)) solid var(--ink);border-radius:calc(5*var(--u));box-shadow:0 0 0 calc(1.1*var(--u)) #fff7ee,0 calc(2*var(--u)) 0 calc(1*var(--u)) rgba(27,18,48,.35)}
+.card.title{background:rgba(255,244,224,.96)}
+.card h2{margin:0;font-size:calc(7*var(--u));color:#fff;-webkit-text-stroke:calc(.5*var(--u)) var(--ink);paint-order:stroke fill;text-shadow:0 calc(.6*var(--u)) 0 var(--ink)}
+.card p{margin:0;text-align:center;max-width:70ch}
+.card .tag{font-size:calc(4*var(--u))}
+.card .keys{font-size:calc(2.8*var(--u));opacity:.75}
+.col{display:grid;gap:calc(2*var(--u));justify-items:center}
+.row{display:flex;gap:calc(2*var(--u));justify-content:center;align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:#c9b8ff;border:calc(.6*var(--u)) solid var(--ink);border-radius:calc(3*var(--u));padding:calc(1.2*var(--u)) calc(3.5*var(--u));box-shadow:0 calc(.9*var(--u)) 0 var(--ink);cursor:pointer;min-height:calc(9*var(--u))}
+button:active{transform:translateY(calc(.6*var(--u)));box-shadow:0 calc(.3*var(--u)) 0 var(--ink)}
+button.big{background:#7fd6b5;font-size:calc(6*var(--u));padding:calc(1.4*var(--u)) calc(10*var(--u))}
+button.pill{background:#ffe9a8;border-radius:999px;font-size:calc(3.2*var(--u));min-height:calc(7.5*var(--u))}
+button.pill.wide{min-width:calc(34*var(--u))}
+button.sel{outline:calc(.9*var(--u)) solid #ffc83d;outline-offset:calc(.6*var(--u))}
+html:not(.tv) button.sel:not(:focus-visible){outline:none}
+.tv button.sel{transform:scale(1.06)}
+
+/* the logo: paper letters, each its own colour and tilt */
+.logo{display:flex;align-items:flex-end;font:800 calc(15*var(--u))/1 "RP Logo","HH Round",system-ui,sans-serif;letter-spacing:.02em}
+.logo b{display:inline-block;color:#fff;-webkit-text-stroke:calc(.9*var(--u)) var(--ink);paint-order:stroke fill;text-shadow:0 calc(1*var(--u)) 0 var(--ink);animation:bop 1.33s ease-in-out infinite}
+.logo i{width:calc(4*var(--u))}
+.logo b:nth-child(9n+1){color:#ffc83d;transform:rotate(-6deg)}.logo b:nth-child(9n+2){color:#ff6f91;transform:rotate(4deg);animation-delay:.08s}
+.logo b:nth-child(9n+3){color:#4fa3ff;transform:rotate(-3deg);animation-delay:.16s}.logo b:nth-child(9n+4){color:#7fd6b5;transform:rotate(5deg);animation-delay:.24s}
+.logo b:nth-child(9n+6){color:#c7a6ff;transform:rotate(-4deg);animation-delay:.32s}.logo b:nth-child(9n+7){color:#ffc83d;transform:rotate(3deg);animation-delay:.4s}
+.logo b:nth-child(9n+8){color:#ff6f91;transform:rotate(-5deg);animation-delay:.48s}.logo b:nth-child(9n+9){color:#4fa3ff;transform:rotate(4deg);animation-delay:.56s}
+@keyframes bop{50%{translate:0 calc(-1.2*var(--u))}}
+
+/* song pick */
+.card.wide{min-width:min(94vw,calc(120*var(--u)))}
+.songs{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(2*var(--u));width:100%}
+.song{display:grid;gap:calc(.6*var(--u));justify-items:center;background:#fff;padding:calc(2*var(--u))}
+.song:nth-child(4n+1){background:#ffe0a3}.song:nth-child(4n+2){background:#ffd1dc}.song:nth-child(4n+3){background:#cde6ff}.song:nth-child(4n+4){background:#d4f5e6}
+.song b{font-size:calc(4.2*var(--u))}.song small{font-size:calc(2.6*var(--u));opacity:.8}
+.stars{display:flex;gap:calc(.8*var(--u));--s:calc(5*var(--u))}
+.stars span{display:block;width:var(--s);height:var(--s)}
+.stars svg{width:100%;height:100%;fill:#e5dccb;stroke:var(--ink);stroke-width:.14;stroke-linejoin:round;overflow:visible}
+.stars span.on svg{fill:#ffc83d}
+.card > .stars{--s:calc(13*var(--u))}
+.card > .stars span.on{animation:pop .5s cubic-bezier(.3,1.8,.5,1) backwards}
+.card > .stars span.on:nth-child(2){animation-delay:.25s}.card > .stars span.on:nth-child(3){animation-delay:.5s}
+@keyframes pop{from{transform:scale(0)}}
+.score{font-size:calc(10*var(--u));color:#fff;-webkit-text-stroke:calc(.6*var(--u)) var(--ink);paint-order:stroke fill;text-shadow:0 calc(.7*var(--u)) 0 var(--ink)}
+.badge{background:#ffc83d;border:calc(.5*var(--u)) solid var(--ink);border-radius:999px;padding:calc(.4*var(--u)) calc(3*var(--u))}
+.counts{display:flex;gap:calc(1.5*var(--u));flex-wrap:wrap;justify-content:center;font-size:calc(3*var(--u))}
+.counts span{border:calc(.4*var(--u)) solid var(--ink);border-radius:999px;padding:calc(.3*var(--u)) calc(2*var(--u))}
+.g0{background:#ffe08a}.g1{background:#bff5b0}.g2{background:#cde6ff}.g3{background:#e5e0ec}
+
+/* practice options */
+.opts{display:grid;grid-template-columns:auto auto;gap:calc(1.6*var(--u)) calc(3*var(--u));align-items:center}
+.opts label{justify-self:end;font-size:calc(3.4*var(--u))}
+.opts .row{justify-content:flex-start}
+.val{min-width:calc(16*var(--u));text-align:center;font-size:calc(4*var(--u))}
+
+/* phones held upright: menus stack */
+@media (orientation:portrait){
+  body{--u:min(1.25vw,.7vh)}
+  .songs{grid-template-columns:repeat(2,1fr)}
+  .logo{font-size:calc(17*var(--u))}
+  .card.title{top:calc(2*var(--u) + env(safe-area-inset-top));transform:translateX(-50%) rotate(-.6deg)}
+}
+/* TV: bigger, Switch-sized text */
+.tv body{--u:min(1.05vw,1.05vh)}
+</style>
+</head><body>
+<canvas id="cv"></canvas>
+<div id="card" class="card" hidden></div>
+<input type="file" id="file" accept="audio/*,.mp3,.m4a,.ogg,.wav">
+<script src="chart.js"></script>
+<script src="audio.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body></html>

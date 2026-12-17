@@ -1,0 +1,13 @@
+Riff Pals credits
+
+Music (all under the Pixabay Content License, https://pixabay.com/service/license-summary/ : free to use in a game,
+no attribution required, not to be sold or shared as music on its own):
+- music/holiday-bells-mickeyscat.mp3 - "Christmas Magic Bells - Background Music No Copyright" by MickeysCat
+  https://pixabay.com/music/christmas-magic-bells-background-music-no-copyright-642671/
+- music/funk-sub-clair.mp3 - "No Copyright Music" (upbeat funk) by Sub_Clair
+  https://pixabay.com/music/no-copyright-music-635978/  (registered with YouTube Content ID)
+- music/vibe-vibemode.mp3 - "No Copyright Music" by vibemode
+  https://pixabay.com/music/no-copyright-music-581670/  (tagged AI generated on Pixabay)
+
+"Pancake Jam", the shape sounds and all other sounds are made in code (audio.js).
+Art is drawn in code (art.js). Fonts are House Horde's (../fonts): Grandstander, Fredoka and Baloo 2 (SIL Open Font License).
