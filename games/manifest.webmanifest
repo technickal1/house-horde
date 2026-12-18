@@ -1,6 +1,6 @@
 {
-  "name": "Game Room",
-  "short_name": "Game Room",
+  "name": "The Henry Story",
+  "short_name": "Henry Story",
   "description": "Pick a game: House Horde, Sprout Swap, Leap Street or Riff Pals.",
   "id": "/house-horde/games/",
   "start_url": "./",
