@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a1b45"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Game Room">
+<title>Game Room</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/* The game picker: every game in this repo on one paper title screen. Works by touch, mouse, keyboard and a TV remote (arrows + OK). */
+@font-face{font-family:"HH Round";src:url(../fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+@font-face{font-family:"HH Round";src:url(../fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039,U+0025,U+002B,U+002C,U+002F,U+00D7,U+00F7,U+2212}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{--u:clamp(1px,.3vmin,2.2px);--ik:#1b1230;--pp:#fff4e0;--pk:#ffc83d;height:100dvh;background:#2a1b45;color:var(--ik);
+font:700 calc(24*var(--u))/1.15 "HH Round","Arial Rounded MT Bold",system-ui,sans-serif;
+display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:calc(28*var(--u));
+/* TV safe zone: 5% on every side, plus the notch on phones */
+padding:max(5vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
+background-image:radial-gradient(#ffffff0d calc(3*var(--u)),transparent calc(3.5*var(--u)));background-size:calc(44*var(--u)) calc(44*var(--u))}
+h1{margin:0;line-height:1;text-align:center}
+h1 span{display:inline-block;background:var(--pp);border:calc(5*var(--u)) solid var(--ik);box-shadow:0 calc(8*var(--u)) 0 var(--ik);border-radius:calc(26*var(--u));
+padding:calc(12*var(--u)) calc(34*var(--u)) calc(16*var(--u));font-size:calc(64*var(--u));font-weight:900;transform:rotate(-1.5deg)}
+p.hint{margin:0;color:var(--pp);font-size:calc(24*var(--u));text-align:center;opacity:.85}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(30*var(--u));width:min(100%,calc(1280*var(--u)))}
+a{--c:#fff;--e:var(--ik);display:grid;grid-template-rows:auto auto 1fr;justify-items:center;gap:calc(10*var(--u));text-align:center;color:var(--ik);text-decoration:none;
+background:var(--c);border:calc(5*var(--u)) solid var(--e);box-shadow:0 calc(8*var(--u)) 0 var(--e);border-radius:calc(30*var(--u));padding:calc(18*var(--u)) calc(14*var(--u)) calc(20*var(--u));
+transition:transform .12s,box-shadow .12s;outline:none}
+a img{width:calc(200*var(--u));max-width:100%;aspect-ratio:1;border-radius:calc(24*var(--u));border:calc(4*var(--u)) solid var(--ik);background:var(--pp);display:block}
+a b{font-size:calc(40*var(--u));font-weight:900;line-height:1.05}
+a span{font-size:calc(21*var(--u));font-weight:700;line-height:1.2;color:var(--ik)}
+/* colour-blind friendly: each card also carries its own pattern stripe along the top */
+a{position:relative;overflow:visible}
+a i{position:absolute;inset:calc(-5*var(--u)) calc(-5*var(--u)) auto;height:calc(14*var(--u));border-radius:calc(30*var(--u)) calc(30*var(--u)) 0 0;border:calc(5*var(--u)) solid var(--e);border-bottom:0;background:var(--p)}
+.hh{--c:#ff5a5f;--e:#c42b34;--p:repeating-linear-gradient(90deg,#c42b34 0 calc(10*var(--u)),transparent 0 calc(20*var(--u)))}
+.ss{--c:#1fc7a9;--e:#0e8a74;--p:radial-gradient(circle,#0e8a74 calc(3*var(--u)),transparent calc(3.5*var(--u))) 0 50%/calc(14*var(--u)) 100%}
+.ls{--c:#ffc83d;--e:#b07a00;--p:repeating-linear-gradient(45deg,#b07a00 0 calc(5*var(--u)),transparent 0 calc(12*var(--u)))}
+.rp{--c:#c9b8ff;--e:#6b4fc4;--p:repeating-linear-gradient(-45deg,#6b4fc4 0 calc(5*var(--u)),transparent 0 calc(12*var(--u)))}
+/* the picked card: lifted, with a thick cream ring a TV can show from the couch */
+a:focus-visible,a.on{transform:translateY(calc(-10*var(--u))) scale(1.04);box-shadow:0 calc(16*var(--u)) 0 var(--e);outline:calc(8*var(--u)) solid var(--pp);outline-offset:calc(7*var(--u))}
+a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 var(--e)}
+@media(hover:hover){a:hover{transform:translateY(calc(-6*var(--u)))}}
+/* tall screens (phones, an iPad held upright): two by two */
+@media(max-aspect-ratio:5/4){nav{grid-template-columns:1fr 1fr;width:min(100%,calc(760*var(--u)))}a img{width:calc(230*var(--u))}}
+@media(hover:none){p.hint{display:none}}
+/* small phones: shorter blurbs so the cards stay big enough to tap */
+@media(max-width:500px),(max-height:500px){a span{display:none}}
+</style></head><body>
+<h1><span>Game Room</span></h1>
+<nav id="games">
+<a class="hh" href="../start.html" data-k="hh"><i></i><img src="../icons/icon-192.png" alt=""><b>House Horde</b><span>Blast the sock army with the whole family</span></a>
+<a class="ss" href="../sprout-swap/" data-k="ss"><i></i><img src="../sprout-swap/icons/icon-192.png" alt=""><b>Sprout Swap</b><span>Swap garden pieces to grow the backyard</span></a>
+<a class="ls" href="../leap-street/" data-k="ls"><i></i><img src="../leap-street/icons/icon-192.png" alt=""><b>Leap Street</b><span>Hop across roads, rivers and rails</span></a>
+<a class="rp" href="../riff-pals/" data-k="rp"><i></i><img src="../riff-pals/icons/icon-192.png" alt=""><b>Riff Pals</b><span>Play back the frog's tune on the beat</span></a>
+</nav>
+<p class="hint">Arrows to pick, OK to play</p>
+<script>
+// The page fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls.
+const B=document.body,fit=()=>{B.style.removeProperty('--u');const b=parseFloat(getComputedStyle(B).getPropertyValue('--u'))||2;
+  for(let u=b;u>b*.2&&(B.scrollHeight>B.clientHeight+1||B.scrollWidth>B.clientWidth+1);)B.style.setProperty('--u',(u*=.95)+'px')};
+addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);fit();
+// Remote and keyboard: arrows move to the nearest card that way, OK/Enter plays it. The last game played starts picked.
+const cards=[...document.querySelectorAll('#games a')],KEY='gr-last';
+let cur=Math.max(0,cards.findIndex(a=>a.dataset.k===(()=>{try{return localStorage.getItem(KEY)}catch(e){}})()));
+const pick=(i,focus)=>{cards.forEach(a=>a.classList.remove('on'));cur=i;if(focus){cards[i].classList.add('on');cards[i].focus({preventScroll:true})}};
+const move=(dx,dy)=>{const r=cards[cur].getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;let best=-1,bd=1e9;
+  cards.forEach((a,i)=>{if(i===cur)return;const q=a.getBoundingClientRect(),x=q.x+q.width/2-cx,y=q.y+q.height/2-cy,along=x*dx+y*dy,side=Math.abs(x*dy)+Math.abs(y*dx);
+    if(along<=4)return;const d=along+side*2;if(d<bd){bd=d;best=i}});if(best>=0)pick(best,true)};
+const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+addEventListener('keydown',e=>{const k=keys[e.key];
+  if(k){e.preventDefault();if(!cards.some(a=>a.classList.contains('on')))pick(cur,true);else move(...k)}
+  else if(e.key==='Enter'||e.key===' '||e.key==='Select'){e.preventDefault();pick(cur,true);cards[cur].click()}});
+cards.forEach((a,i)=>{a.addEventListener('focus',()=>{cur=i});a.addEventListener('click',()=>{try{localStorage.setItem(KEY,a.dataset.k)}catch(e){}})});
+// A TV or a keyboard shows the picked card right away; touch screens just tap.
+if(matchMedia('(hover:hover)').matches||/\bTV\b|CrKey|AFT|BRAVIA|GoogleTV/i.test(navigator.userAgent))pick(cur,true);
+addEventListener('pointerdown',()=>cards.forEach(a=>a.classList.remove('on')));
+</script></body></html>

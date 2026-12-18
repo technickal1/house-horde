@@ -58,3 +58,11 @@ A one-button endless hopping game in a blocky 3D style that lives in its own fol
 - Sounds: `sfx/` holds trimmed recordings (train, whistle, three horns, road hum loop); see `CREDITS.txt`.
 - `#bot` plays by itself and `#fps` shows fps, draw time and draw calls (also in `window.__stats`), for testing.
 - The best score is saved under `ls-best`; the save prefix is `SAVE` in `game.js`.
+
+## Game Room (games/)
+
+The title screen that lists every game in this repo: `https://technickal1.github.io/house-horde/games/`. One page, no build step, nothing cached by a service worker.
+
+- Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`). Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
+- Remote and keyboard: arrows move to the nearest card, OK/Enter plays it. The last game played (`gr-last`) starts picked. Touch screens just tap.
+- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); four across on wide screens, two by two on tall ones; blurbs hide on small phones.
