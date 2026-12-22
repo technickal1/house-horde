@@ -2,7 +2,7 @@
 import * as THREE from './three.module.min.js';
 import { Run, Bot, LANE, HOP_AT, PLAT_H, YARDS, SKILLS } from './run.js';
 import * as ART from './art.js';
-import { wake, nextTune, setSound, duck, tempo, mowerNear, suspend, fx, sound } from './audio.js';
+import { wake, nextTune, nightTune, setSound, duck, tempo, mowerNear, suspend, fx, sound } from './audio.js';
 
 const MAX = 6;
 const $ = i => document.getElementById(i);
@@ -235,6 +235,7 @@ function draw(dt, show = true) {
   }
   ART.bend.value.x = Math.sin(d * 0.0045) * 0.0011;
   const wantDay = R.fences / 6; day += (wantDay - day) * Math.min(1, dt * 0.6); const mn = now && now.yard === 'moon' && !R.big ? 1 : 0; view.moon = Math.max(0, Math.min(1, view.moon + (mn ? dt : -dt) * 1.4)); if (Math.abs(day - dayShown) > 0.01 || view.moon !== view.moonShown) { dayShown = day; view.moonShown = view.moon; setDay(day, view.moon * view.moon * (3 - 2 * view.moon)); }
+  if (mode === 'play') { const dark = day % 4 > 2.5 && day % 4 < 3.7; if (dark !== view.dark) { if (view.dark !== undefined || dark) nightTune(dark); view.dark = dark; } }
   // the hop mat
   const f = R.sections.find(s => s.choices && !s.passed), tau = f ? (f.b - d) / Math.max(1, v) : 9, showMat = f && !R.big && f.b < d + SEE; hopMat.visible = hopGood.visible = !!showMat;
   if (showMat) { const S = R.S, l = Math.max(1.3, 2 * S.perfect * v); hopMat.position.set(0, 0.03, -(f.b - HOP_AT * v)); hopMat.scale.z = l; hopGood.position.set(0, 0.02, hopMat.position.z); hopGood.scale.z = 2 * S.good * v; hopMat.material.color.set(f.golden ? 0xffdf6a : 0xffffff); }

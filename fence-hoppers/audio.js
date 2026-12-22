@@ -1,6 +1,6 @@
-// Fence Hoppers: all sound. The effects are made here in code. The two tunes are our own too: a bouncy backyard band
-// written in tools/fence-band.js and saved as music-1.mp3 and music-2.mp3 by tools/fence-music.mjs.
-let tunes = [], which = 0;
+// Fence Hoppers: all sound. The effects are made here in code. The three tunes are our own too: a bouncy backyard band, the third for after dark,
+// written in tools/fence-band.js and saved as music-1.mp3 to music-3.mp3 by tools/fence-music.mjs.
+let tunes = [], which = 0, day = 0; // day: whose turn it is by daylight
 let ax = null, master, musicBus, fxBus, tune = null, src = null, mower = null, on = { music: true, fx: true }, wantRate = 1;
 export const sound = { get ready() { return !!ax && ax.state === 'running'; }, get ctx() { return ax; } };
 const hz = n => 440 * 2 ** ((n - 69) / 12);
@@ -11,7 +11,7 @@ export function wake() {
     master = ax.createDynamicsCompressor(); master.threshold.value = -14; master.connect(ax.destination);
     musicBus = ax.createGain(); musicBus.gain.value = on.music ? 0.42 : 0; musicBus.connect(master);
     fxBus = ax.createGain(); fxBus.gain.value = on.fx ? 0.8 : 0; fxBus.connect(master);
-    fetchTune(1).then(b => { tunes[0] = tune = b; startTune(); return fetchTune(2); }).then(b => { tunes[1] = b; }).catch(() => {});
+    const k = which; fetchTune(k + 1).then(b => { if (which === k) { tunes[k] = tune = b; startTune(); } }).catch(() => {});
     // the mower's rumble: always running, louder as it gets closer
     const o = ax.createOscillator(), o2 = ax.createOscillator(), lp = ax.createBiquadFilter(); mower = ax.createGain(); mower.gain.value = 0;
     o.type = 'sawtooth'; o.frequency.value = 52; o2.type = 'square'; o2.frequency.value = 78.5; lp.frequency.value = 520; o.connect(lp); o2.connect(lp); lp.connect(mower); mower.connect(fxBus); o.start(); o2.start(); mower.osc = o;
@@ -23,9 +23,15 @@ export function duck(v) { if (ax && on.music) musicBus.gain.setTargetAtTime(0.42
 export function tempo(r) { if (Math.abs(r - wantRate) < 0.004) return; wantRate = r; if (src) src.playbackRate.setTargetAtTime(r, ax.currentTime, 0.8); }
 export function mowerNear(k) { if (mower) { mower.gain.setTargetAtTime(k * 0.16, ax.currentTime, 0.1); mower.osc.frequency.setTargetAtTime(48 + k * 26, ax.currentTime, 0.1); } }
 const fetchTune = n => fetch(`music-${n}.mp3`).then(r => { if (!r.ok) throw new Error('music'); return r.arrayBuffer(); }).then(b => ax.decodeAudioData(b));
-const BARS = 32, LOOP = [BARS * 4 * 60 / 138, BARS * 4 * 60 / 126]; // seconds in each loop; the files run a little over, so any stretch this long joins up
-export function nextTune() { // the other tune, faded in
-  const b = tunes[which ^ 1]; if (!b || !src) return; which ^= 1; const old = src; musicBus.gain.setTargetAtTime(0, ax.currentTime, 0.08); setTimeout(() => { try { old.stop(); } catch (e) {} old.disconnect(); src = null; tune = b; startTune(); musicBus.gain.setTargetAtTime(on.music ? 0.42 : 0, ax.currentTime, 0.1); }, 260);
+const BARS = 32, LOOP = [138, 126, 116].map(bpm => BARS * 4 * 60 / bpm); // seconds in each loop; the files run a little over, so any stretch this long joins up
+export function nextTune() { day ^= 1; playTune(day); } // a new run gets the other daytime tune
+export function nightTune(v) { playTune(v ? 2 : day); } // and once it's dark, the night one
+function playTune(k) { // faded in; only the tune that's playing and the one before it stay unpacked, they're big
+  if (k === which || !ax) return; const was = which; which = k;
+  (tunes[k] ? Promise.resolve(tunes[k]) : fetchTune(k + 1)).then(b => {
+    if (which !== k) return; tunes = tunes.map((q, i) => i === was ? q : null); tunes[k] = tune = b; const old = src; musicBus.gain.setTargetAtTime(0, ax.currentTime, 0.08);
+    setTimeout(() => { if (tune !== b) return; if (old) { try { old.stop(); } catch (e) {} old.disconnect(); } if (src === old) src = null; startTune(); musicBus.gain.setTargetAtTime(on.music ? 0.42 : 0, ax.currentTime, 0.1); }, 260);
+  }).catch(() => { if (which === k) which = was; });
 }
 function startTune() { if (!tune || src) return; src = ax.createBufferSource(); src.buffer = tune; src.loop = true; src.loopStart = 0.3; src.loopEnd = 0.3 + LOOP[which]; src.playbackRate.value = wantRate; src.connect(musicBus); src.start(0, 0.3); }
 export function suspend(v) { if (ax) (v ? ax.suspend() : ax.resume()).catch(() => {}); }
