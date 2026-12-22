@@ -8,6 +8,7 @@ const MAX = 6;
 const $ = i => document.getElementById(i);
 const flags = new Set(location.hash.slice(1).split(/[,&]/)), query = new URLSearchParams(location.search);
 const LOOK = ['code', 'test'].find(k => k === query.get('look')) || 'blocks', SAVE = LOOK === 'test' ? 'fh-try-' : flags.has('bot') ? 'fh-bot-' : 'fh-'; // the speed test and the bots keep their own saves
+const BLOCKY = query.get('scenery') === 'blocks'; // the Front Lawn in the runners' block style, to look at before every yard changes
 const TV = query.has('tv') || flags.has('tv') || window.FH_TV === true, BOT = flags.has('bot'), STILL = flags.has('still');
 const TOUCH = !TV && matchMedia('(pointer:coarse)').matches;
 const store = { get(k, d) { try { const v = localStorage.getItem(SAVE + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SAVE + k, JSON.stringify(v)); } catch (e) {} } };
@@ -32,7 +33,7 @@ scene.fog = new THREE.Fog(0xbfe9ff, 48, 112);
 const hemi = new THREE.HemisphereLight(0xffffff, 0xb4bfc4, 1.95), sun = new THREE.DirectionalLight(0xfffaf0, 2.1); scene.add(hemi, sun, sun.target);
 sun.position.set(-7, 14, 6); sun.target.position.set(0, 0, -7);
 sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 24, bottom: -12, near: 1, far: 50 });
-const pools = ART.makePools(world);
+const pools = ART.makePools(world, BLOCKY);
 let tall = false;
 function resize() {
   const w = innerWidth, h = innerHeight; tall = w / h < 0.9;
@@ -43,11 +44,11 @@ let baseFov = 56;
 function quality(hi) { HQ = hi; renderer.shadowMap.enabled = hi; sun.castShadow = hi; blobs.visible = !hi; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); resize(); }
 
 // the ground: one wide lawn that slides along, with a strip for each yard's three lanes on top
-const lawnTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#e6eed8'; g.fillRect(0, 0, 128, 64); for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? '#d6e2c4' : '#ffffff'; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 5); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 20); return t; })();
+const lawnTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#e6eed8'; g.fillRect(0, 0, 128, 64); for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? '#d6e2c4' : '#ffffff'; if (BLOCKY) g.fillRect((Math.random() * 32 | 0) * 4, (Math.random() * 32 | 0) * 4, 4, 4); else g.fillRect(Math.random() * 128, Math.random() * 128, 2, 5); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 20); return t; })();
 const lawnMat = ART.curved(new THREE.MeshLambertMaterial({ map: lawnTex })), lawn = new THREE.Mesh(new THREE.PlaneGeometry(128, 160, 1, 50).rotateX(-Math.PI / 2), lawnMat);
 lawn.position.set(0, -0.03, -64); lawn.receiveShadow = true; lawn.frustumCulled = false; scene.add(lawn);
 const trackMats = {}, signMats = {};
-for (const k of Object.keys(YARDS)) trackMats[k] = ART.curved(new THREE.MeshLambertMaterial({ map: ART.trackTexture(k) }));
+for (const k of Object.keys(YARDS)) trackMats[k] = ART.curved(new THREE.MeshLambertMaterial({ map: ART.trackTexture(k, BLOCKY && k === 'lawn') }));
 let fans = {}; // yard: the faces of today's runners who love it
 const makeSigns = () => { for (const k of Object.keys(YARDS)) { const t = ART.signTexture(k, YARDS[k].pay, fans[k]); if (signMats[k]) { signMats[k].map.dispose(); signMats[k].map = t; signMats[k].needsUpdate = true; } else signMats[k] = ART.curved(new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: true })); } };
 makeSigns();

@@ -3,6 +3,7 @@
 import * as THREE from './three.module.min.js';
 import { KIT } from './kit.js';
 import { readGlb } from './glb.js';
+import { BLOCKS } from './blocks.js';
 
 export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 }, night = { value: 0 };
 const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
@@ -50,10 +51,24 @@ function rbox(w, h, d, r) { // a box with rounded edges
   }
   return g;
 }
+// a block with softened edges, like the runners': flat sides joined by one narrow slope that is shaded as if it were round.
+// 24 points and 44 triangles at most. hide: sides nobody sees (d: underneath, n: the back)
+function block(w, h, d, r = 0.05, hide = '') {
+  const H = [w / 2, h / 2, d / 2], pos = [], nor = [], idx = [], S = [-1, 1]; r = Math.min(r, w * 0.3, h * 0.3, d * 0.3);
+  const at = (axis, s) => (s[0] > 0 ? 12 : 0) + (s[1] > 0 ? 6 : 0) + (s[2] > 0 ? 3 : 0) + axis, seen = (axis, sign) => !(sign < 0 && ((axis === 1 && hide.includes('d')) || (axis === 2 && hide.includes('n'))));
+  for (const x of S) for (const y of S) for (const z of S) for (let axis = 0; axis < 3; axis++) [x, y, z].forEach((v, k) => { pos.push(v * (k === axis ? H[k] : H[k] - r)); nor.push(k === axis ? v : 0); });
+  const face = (...v) => { const P = v.map(i => pos.slice(i * 3, i * 3 + 3)), [a, b] = [1, 2].map(k => P[k].map((c, j) => c - P[0][j])); // facing outwards
+    if ((a[1] * b[2] - a[2] * b[1]) * P[0][0] + (a[2] * b[0] - a[0] * b[2]) * P[0][1] + (a[0] * b[1] - a[1] * b[0]) * P[0][2] < 0) v.reverse(); for (let k = 2; k < v.length; k++) idx.push(v[0], v[k - 1], v[k]); };
+  const sign = (a, u, b, v, c, t) => { const s = [0, 0, 0]; s[a] = u; s[b] = v; s[c] = t; return s; };
+  for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, c = (a + 2) % 3; for (const u of S) { if (seen(a, u)) face(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([v, t]) => at(a, sign(a, u, b, v, c, t)))); for (const v of S) if (seen(a, u) && seen(b, v)) face(at(a, sign(a, u, b, v, c, -1)), at(a, sign(a, u, b, v, c, 1)), at(b, sign(a, u, b, v, c, 1)), at(b, sign(a, u, b, v, c, -1))); } }
+  for (const x of S) for (const y of S) for (const z of S) if (seen(0, x) && seen(1, y) && seen(2, z)) face(at(0, [x, y, z]), at(1, [x, y, z]), at(2, [x, y, z]));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+}
 let fine = true; // big smooth runners, or lighter ones for a slow screen: set before the first runner is made
 export const fineRunners = on => { fine = on; };
 const shapes = {
   b: (w, h, d) => new THREE.BoxGeometry(w, h, d),
+  q: block,
   r: (w, h, d, r = 0.12) => Math.min(w, h, d) < 0.21 ? new THREE.BoxGeometry(w, h, d) : rbox(w, h, d, r), // nobody sees the rounding on thin things
   s: (w, h, d, q = 12) => { const big = Math.max(w, h, d); q = Math.min(q, big < 0.2 ? 5 : big < 0.42 ? 7 : big < 0.7 ? 9 : 14); return new THREE.SphereGeometry(0.5, q, Math.max(4, q * 0.62 | 0)).scale(w, h, d); },
   S: (w, h, d) => new THREE.SphereGeometry(0.5, fine ? 20 : 14, fine ? 14 : 10).scale(w, h, d), // the runners' heads and bodies, which people look at closely
@@ -387,7 +402,8 @@ const FROM_KIT = {
 };
 export const SCENERY = [...Object.keys(HERO), 'snowpine', 'drift', 'sidefire', 'snowman', 'tent', 'house', 'tree', 'poplar', 'bush', 'flowers', 'rail', 'waterslide', 'corn', 'playset', 'bigbone', 'lampposts', 'crater', 'crystal', 'satdish', 'dome', 'palm', 'sandpile', 'galleon', ...Object.keys(FROM_KIT).slice(4)];
 
-export function makePools(scene) {
+// blocky: the scenery that matches the block runners, for the pieces that have been made that way
+export function makePools(scene, blocky) {
   const out = {};
   for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, () => build(f()), 24, k === 'candlerow' ? matFlame : mat);
   for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, () => build(f()), 40);
@@ -405,6 +421,7 @@ export function makePools(scene) {
   out.digby = new Pool(scene, () => build(digby(), { top: 0.6 }), 2);
   out.bird = new Pool(scene, () => build(birdy(false), { top: 0.5 }), 24); out.birdFly = new Pool(scene, () => build(birdy(true), { top: 0.5 }), 24, mat, false);
   out.picket = new Pool(scene, () => build(picket()), 60); out.post = new Pool(scene, () => build(post()), 16);
+  if (blocky) for (const [k, f] of Object.entries(BLOCKS)) out[k].make = () => build(f(), { top: HERO[k] ? 4 : k === 'house' ? 5 : /^bird/.test(k) ? 0.5 : SIDE[k] || FROM_KIT[k] ? 3 : 1.4 });
   return out;
 }
 
@@ -597,12 +614,13 @@ export class Mower {
 // ---------- drawn textures ----------
 const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const css = h => '#' + new THREE.Color(h).getHexString();
-export function trackTexture(k) { // three lanes with their own stripes, 8 units long
+export function trackTexture(k, blocky) { // three lanes with their own stripes, 8 units long
   const L = YARD_LOOK[k];
   const t = canvas(384, 256, (g, w, h) => {
     let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.fillStyle = css((i + j) % 2 ? L.a : L.b); g.fillRect(i * w / 3, j * h / 2, w / 3 + 1, h / 2 + 1); }
-    if (L.tile) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }
+    if (blocky) for (let i = 0; i < 150; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.2)' : 'rgba(30,20,60,.11)'; g.fillRect((rnd() * w / 8 | 0) * 8, (rnd() * h / 8 | 0) * 8, 8, 8); } // square tufts
+    else if (L.tile) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }
     else for (let i = 0; i < 260; i++) { const x = rnd() * w, y = rnd() * h; g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.16)' : 'rgba(30,20,60,.10)'; if (k === 'lawn' || k === 'dogs') g.fillRect(x, y, 3, 9); else { g.beginPath(); g.arc(x, y, 2 + rnd() * 3, 0, 7); g.fill(); } }
     if (k === 'veggie') for (let y = 0; y < h; y += 32) { g.fillStyle = 'rgba(60,30,10,.22)'; g.fillRect(0, y, w, 10); }
     g.fillStyle = L.dash || 'rgba(255,255,255,.75)'; for (const x of [w / 3, 2 * w / 3]) g.fillRect(x - 3, 20, 6, h * 0.42); // lane dashes, like chalk
