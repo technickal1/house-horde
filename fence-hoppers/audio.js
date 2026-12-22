@@ -56,5 +56,6 @@ export const fx = {
   over: () => { [0, -2, -5, -9].forEach((k, i) => beep(hz(67 + k), hz(66 + k), 0.3, 'triangle', 0.26, i * 0.17)); hush(200, 90, 1.1, 0.5); },
   slip: () => { hush(900, 3400, 0.75, 0.32, 0.7); beep(420, 1250, 0.5, 'sine', 0.2); }, splash: () => { hush(3000, 700, 0.28, 0.45, 0.8); beep(500, 200, 0.14, 'sine', 0.2); },
   birds: n => { for (let i = 0; i < Math.min(5, n + 1); i++) { hush(1500, 2600, 0.05, 0.16, 1.2, i * 0.07); const f = 2300 + Math.random() * 900; beep(f, f * 1.35, 0.06, 'sine', 0.09, 0.03 + i * 0.09); } },
+  cheer: n => { for (let i = 0; i < 6 + n * 2; i++) hush(1500 + Math.random() * 1400, 1100, 0.05, 0.42, 1.6, 0.1 + i * 0.085 + Math.random() * 0.06); for (let i = 0; i < Math.min(4, n + 1); i++) { const f = 430 + i * 95 + Math.random() * 30, w = i * 0.05; beep(f, f * 1.7, 0.2, 'triangle', 0.13, w); beep(f * 1.7, f * 1.35, 0.42, 'triangle', 0.13, w + 0.18); } }, // the team claps and shouts hooray
   click: () => beep(560, 760, 0.07, 'triangle', 0.34), record: () => [0, 4, 7, 12, 16, 12, 16, 19].forEach((k, i) => beep(hz(72 + k), hz(72 + k), 0.2, 'triangle', 0.2, 0.8 + i * 0.1)),
 };
