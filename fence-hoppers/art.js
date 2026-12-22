@@ -8,7 +8,7 @@ export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 
 const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
 
 // window panes are the one dark blue-grey on a house; about three houses in four have somebody home
-const PANE = 'color.b > color.r * 1.8 && color.b < 0.4 && color.b > color.g * 1.3 && color.r < 0.2 && fract(instanceMatrix[3][2] * 0.137) < 0.78', BULB = 'max(color.r, color.g) > 0.3';
+const PANE = 'color.b > color.r * 1.8 && color.b < 0.4 && color.b > color.g * 1.3 && color.r < 0.2 && fract(instanceMatrix[3][2] * 0.137) < 0.78', BULB = 'max(color.r, color.g) > 0.3', FLAME = 'color.r > 0.5 && color.g > 0.38 && color.b < 0.25'; // FLAME: jack-o'-lantern faces and candle flames
 // The world curves away from the camera (down, and gently left or right), like running over a little planet.
 // glow: a GLSL test on the painted colour that picks out what lights up after dark (windows, bulbs). No real lights, so it costs nothing.
 export function curved(mat, spin, glow) {
@@ -27,7 +27,7 @@ export function curved(mat, spin, glow) {
       sh.uniforms.uNight = night;
       sh.vertexShader = 'varying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vGlow = (${glow}) ? 1.0 : 0.0;`);
-      sh.fragmentShader = 'varying float vGlow; uniform float uNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `float lit = vGlow * uNight; diffuseColor.rgb *= 1.0 - lit * ${glow === BULB ? '0.0' : '1.0'}; totalEmissiveRadiance += lit * ${glow === BULB ? 'diffuseColor.rgb * 0.9' : 'vec3(1.0, 0.62, 0.2)'};`);
+      sh.fragmentShader = 'varying float vGlow; uniform float uNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `float lit = vGlow * uNight; diffuseColor.rgb *= 1.0 - lit * ${glow === PANE ? '1.0' : '0.0'}; totalEmissiveRadiance += lit * ${glow === PANE ? 'vec3(1.0, 0.62, 0.2)' : glow === FLAME ? 'vec3(1.0, 0.75, 0.25)' : 'diffuseColor.rgb * 0.9'};`);
     }
   };
   mat.customProgramCacheKey = () => 'curved' + (spin ? 1 : 0) + (glow || '');
@@ -36,7 +36,7 @@ export function curved(mat, spin, glow) {
 export const mat = curved(new THREE.MeshLambertMaterial({ vertexColors: true }));
 export const matSpin = curved(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x5c4210 }), true); // caps glow a little, so they never look brown
 
-const matPane = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, PANE), matBulb = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, BULB);
+const matPane = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, PANE), matFlame = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, FLAME), matBulb = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, BULB);
 
 // ---------- shapes ----------
 function rbox(w, h, d, r) { // a box with rounded edges
@@ -140,6 +140,7 @@ const WOOD = 0xb9793f, WOOD2 = 0x935a2b, WHITE = 0xfff6e6, INK = 0x2a1b45, RED =
 const posts = (c, h = 2.5) => [['c', [0.09, 0.11, h, 8], [-1.05, h / 2, 0], c], ['c', [0.09, 0.11, h, 8], [1.05, h / 2, 0], c], ['s', [0.28, 0.28, 0.28, 8], [-1.05, h, 0], c], ['s', [0.28, 0.28, 0.28, 8], [1.05, h, 0], c]];
 const stripes = (a, b, w = 0.3, ax = 0) => bands([b, a], w, ax);
 const bands = (cols, w, ax = 1) => Object.assign((...at) => cols[Math.floor((at[ax] + 10) / w) % cols.length], { cut: [ax, w] });
+const ghosty = y => [['s', [1.5, 1.6, 1.4], [0, y + 1.55, 0], 0xf4f0ff], ['c', [0.695, 0.92, 1.24, 14], [0, y + 0.9, 0], 0xf4f0ff], ...Array.from({ length: 8 }, (_, i) => ['s', [0.6, 0.5, 0.6, 7], [Math.cos(i * 0.785) * 0.66, y + 0.3, Math.sin(i * 0.785) * 0.62], i % 2 ? 0xf4f0ff : 0xdcd4f5]), ...[-1, 1].flatMap(x => [['s', [0.24, 0.36, 0.12], [x * 0.24, y + 1.72, 0.66], INK], ['s', [0.08, 0.1, 0.05], [x * 0.24 + 0.04, y + 1.8, 0.72], WHITE], ['s', [0.24, 0.15, 0.08], [x * 0.46, y + 1.48, 0.6], 0xffa3c4], ['s', [0.42, 0.34, 0.36], [x * 0.88, y + 1.25, 0.25], 0xf4f0ff, [0, 0, x * 0.5]]]), ['s', [0.22, 0.26, 0.12], [0, y + 1.38, 0.72], INK]];
 const P = {
   // jump over these
   gnomes: () => [-0.65, 0, 0.65].flatMap((x, i) => { const c = [RED, TEAL, PUR][i]; return [['c', [0.2, 0.27, 0.4, 10], [x, 0.2, 0], [BLUE, YEL, ORG][i]], ['s', [0.34, 0.3, 0.32, 10], [x, 0.46, 0], 0xf2b48a], ['s', [0.36, 0.34, 0.2, 10], [x, 0.38, 0.12], WHITE], ['k', [0.2, 0.46], [x, 0.78, 0], c, [0.1, 0, 0]], ['b', [0.44, 0.07, 0.3], [x, 0.04, 0.03], INK]]; }),
@@ -191,6 +192,14 @@ const P = {
   limbo: () => [...posts(PUR, 2.2), ['c', [0.09, 0.09, 2.3, 10], [0, 1.3, 0.1], stripes(RED, WHITE, 0.23), [0, 0, Math.PI / 2]], ['b', [2.1, 0.05, 0.05], [0, 2.12, 0], INK], ...[-0.84, -0.42, 0, 0.42, 0.84].map((x, i) => ['y', [0.36, 0.56, 0.05], [x, 2.12, 0], [YEL, TEAL, PINK, ORG, BLUE][i], [0, 0, Math.PI]])],
   icebranch: () => [['c', [0.16, 0.26, 2.7, 8], [-1.05, 1.35, 0], WOOD2], ['c', [0.09, 0.13, 2.6, 7], [0.12, 2.35, 0], WOOD2, [0, 0, Math.PI / 2 - 0.09]], ['s', [2.3, 0.3, 0.42, 10], [0.1, 2.5, 0], 0xffffff, [0, 0, -0.09]], ['s', [0.7, 0.4, 0.6, 9], [-1.05, 2.75, 0], 0xffffff], ...[[-0.7, 1.0], [-0.35, 0.7], [0, 1.05], [0.35, 0.75], [0.7, 0.95], [1.05, 0.6]].map(([x, h]) => ['k', [0.13, h, 6], [x, 2.36 - h / 2 - x * 0.09, 0], 0x9fd8fa, [Math.PI, 0, 0]])],
   tarp: () => [...posts(WOOD2, 2.4), ['b', [2.1, 0.06, 1.5], [0, 1.95, 0], bands([ORG, 0xffb35a], 0.42, 0), [0.62, 0, 0]], ['b', [2.1, 0.3, 0.05], [0, 1.4, 0.62], ORG], ['s', [0.36, 0.42, 0.36, 9], [0.5, 1.5, 0.1], YEL], ['c', [0.13, 0.13, 0.09, 8], [0.5, 1.74, 0.1], INK], ['c', [0.13, 0.13, 0.09, 8], [0.5, 1.28, 0.1], INK]],
+  // the spooky yard: friendly, not scary
+  webarch: () => [...posts(0x5a3a78, 2.8), ['r', [2.6, 0.24, 0.3, 0.08], [0, 2.7, 0], 0x5a3a78], ...[[0.95, 0], [0.62, 0.5], [0.62, -0.5], [0, 0.72], [0, -0.72], [1.02, 0.78], [1.02, -0.78]].map(([l, a]) => ['b', [l > 1 ? 1.02 : 2.0, 0.035, 0.035], [l > 1 ? Math.sign(a) * 0.55 : 0, l > 1 ? 2.3 : 2.05, 0], WHITE, [0, 0, l > 1 ? a : a]]), ...[0.28, 0.52].map(q => ['t', [q, 0.02, Math.PI * 2, 8], [0, 2.02, 0], WHITE]), ['b', [0.03, 0.5, 0.03], [0.1, 1.72, 0.12], WHITE], ['s', [0.52, 0.46, 0.46], [0.1, 1.42, 0.14], 0x3a2a5a], ...[-1, 1].flatMap(x => [['s', [0.17, 0.19, 0.1], [0.1 + x * 0.1, 1.48, 0.36], WHITE], ['s', [0.08, 0.1, 0.05], [0.1 + x * 0.09, 1.47, 0.41], INK], ...[0.35, 0, -0.35].map(a => ['b', [0.42, 0.05, 0.05], [0.1 + x * 0.38, 1.42 + a * 0.4, 0.14], 0x3a2a5a, [0, 0, x * a * 1.6]])])],
+  batline: () => [...posts(ORG, 2.6), ['b', [2.1, 0.05, 0.05], [0, 2.42, 0], INK], ...[-0.7, 0, 0.7].flatMap((x, i) => { const y = [1.72, 1.5, 1.72][i], c = [0x7a55c8, 0x4a3a78, 0x7a55c8][i]; return [['b', [0.03, 2.4 - y, 0.03], [x, (2.4 + y) / 2, 0], INK], ['s', [0.36, 0.4, 0.34, 9], [x, y, 0.05], c], ...[-1, 1].flatMap(q => [['k', [0.09, 0.2, 4], [x + q * 0.1, y + 0.23, 0.05], c], ['b', [0.3, 0.2, 0.04], [x + q * 0.27, y + 0.05, 0], c, [0, 0, q * 0.45]], ['b', [0.17, 0.13, 0.04], [x + q * 0.42, y + 0.02, 0], c, [0, 0, -q * 0.5]], ['s', [0.11, 0.13, 0.06], [x + q * 0.08, y + 0.05, 0.21], WHITE], ['s', [0.05, 0.07, 0.04], [x + q * 0.07, y + 0.04, 0.245], INK]])]; })],
+  candlerow: () => [[-0.86, 0.42, 0.05], [-0.55, 0.62, -0.1], [-0.15, 0.36, 0.12], [0.14, 0.66, -0.08], [0.52, 0.44, 0.1], [0.84, 0.58, -0.06]].flatMap(([x, h, z], i) => [['c', [0.13, 0.17, h, 9], [x, h / 2, z], i % 2 ? 0xfff4e0 : 0xe9d9ff], ['s', [0.2, 0.34, 0.2, 7], [x, h + 0.14, z], ORG], ['s', [0.1, 0.18, 0.12, 6], [x, h + 0.12, z + 0.06], YEL]]),
+  slime: () => [['s', [2.1, 0.22, 1.3], [0, 0.06, 0], 0x5fc43a], ['s', [1.3, 0.95, 0.95], [-0.1, 0.32, 0], 0x86e04a], ['s', [0.62, 0.5, 0.55], [0.68, 0.18, 0.12], 0x86e04a], ...[-1, 1].flatMap(x => [['s', [0.3, 0.34, 0.16], [-0.1 + x * 0.2, 0.52, 0.4], WHITE], ['s', [0.14, 0.18, 0.08], [-0.1 + x * 0.18, 0.51, 0.475], INK]]), ['s', [0.3, 0.08, 0.08], [-0.1, 0.26, 0.47], INK], ['s', [0.2, 0.2, 0.2], [-0.62, 0.62, 0.05], 0xb8f27a]],
+  ghost: () => ghosty(0),
+  cauldron: () => [['s', [1.9, 1.7, 1.8], [0, 0.95, 0], 0x3d3560], ['t', [0.74, 0.14, Math.PI * 2, 18], [0, 1.62, 0], 0x554a80, [Math.PI / 2, 0, 0]], ['c', [0.7, 0.7, 0.14, 16], [0, 1.76, 0], 0x86e04a], ...[[0.2, 1.86, 0.1, 0.42], [-0.28, 1.84, 0.12, 0.32], [0, 2.15, -0.1, 0.24], [0.42, 1.8, -0.25, 0.26]].map(([x, y, z, k]) => ['s', [k, k, k, 8], [x, y, z], 0xb8f27a]), ['s', [0.24, 0.62, 0.12], [0.62, 1.4, 0.55], 0x86e04a], ...[-0.55, 0.55].map(x => ['c', [0.1, 0.13, 0.4, 7], [x, 0.18, 0.4], 0x3d3560]), ...[-0.4, 0, 0.4].map((x, i) => ['k', [0.2, 0.55, 6], [x, 0.25, 0.5 - (i % 2) * 0.1], i % 2 ? YEL : ORG]), ...[-1, 1].map(x => ['t', [0.2, 0.05, Math.PI * 2, 10], [x * 0.95, 1.2, 0], YEL, [0, Math.PI / 2, 0]])],
+  spook: () => [...ghosty(0.3), ['r', [1.5, 0.12, 0.8, 0.06], [0, 0.3, 0], RED], ...[-0.5, 0.5].map(x => ['c', [0.15, 0.15, 0.9, 10], [x, 0.15, 0], YEL, [Math.PI / 2, 0, 0]])],
   // and a third thing to jump
   flowerpots: () => [-0.65, 0, 0.65].flatMap((x, i) => [['c', [0.27, 0.2, 0.36, 10], [x, 0.18, 0], 0xd9703c], ['c', [0.3, 0.3, 0.09, 10], [x, 0.38, 0], 0xe98a52], ['s', [0.46, 0.4, 0.46, 8], [x, 0.55, 0], 0x55b548], ...[[-0.1, 0.12], [0.12, 0.05], [0, -0.1]].map(([a, b]) => ['s', [0.17, 0.15, 0.17, 6], [x + a, 0.72, b], [RED, YEL, PINK][i]])]),
   flamingo: () => [['t', [0.6, 0.24, Math.PI * 2, 18], [0, 0.26, 0], 0xff9ecb, [Math.PI / 2, 0, 0]], ...[-1, 1].map(x => ['s', [0.24, 0.4, 0.62, 8], [x * 0.78, 0.44, -0.05], 0xff7fb4, [0.4, 0, -x * 0.3]]), ['c', [0.1, 0.14, 0.6, 8], [-0.5, 0.66, 0.35], 0xff8fc0], ['t', [0.2, 0.1, Math.PI, 9], [-0.3, 0.95, 0.35], 0xff8fc0], ['s', [0.32, 0.3, 0.3, 9], [-0.08, 0.93, 0.35], 0xff8fc0], ['k', [0.1, 0.26, 7], [0.1, 0.82, 0.35], INK, [0, 0, -2.4]], ['s', [0.07, 0.08, 0.05, 6], [-0.03, 0.99, 0.5], INK]],
@@ -218,6 +227,7 @@ const LONG = {
   buffet: () => [['r', [2.1, 1.35, 2.96, 0.05], [0, 0.68, 0], bands([PUR, 0x7f52e0], 0.37, 2)], ['r', [2.22, 0.14, 3.0, 0.05], [0, 1.43, 0], WHITE], ...[-1.1, 1.1].flatMap(x => [-1, 0, 1].map(z => ['s', [0.1, 0.5, 0.7, 8], [x, 1.2, z], YEL]))],
 };
 LONG.snowwall = () => [['r', [2.1, 1.4, 2.96, 0.14], [0, 0.7, 0], bands([0xd6e8fb, 0xb9d6f2], 0.36)], ['r', [2.24, 0.22, 3.0, 0.1], [0, 1.4, 0], 0xffffff]];
+LONG.haybales = () => [['r', [2.1, 1.36, 2.92, 0.12], [0, 0.68, 0], bands([0xf0c04a, 0xe3ae38], 0.34)], ...[-0.75, 0.75].map(z => ['b', [2.16, 1.42, 0.12], [0, 0.69, z], RED]), ['r', [2.2, 0.14, 2.98, 0.05], [0, 1.4, 0], 0xf8d66a]];
 LONG.biglog = () => [['c', [0.95, 0.95, 3.0, 14], [0, 0.55, 0], (x, y, z) => Math.floor((Math.atan2(y - 0.55, x) + 9.42) / 0.28) % 2 ? WOOD2 : 0x7d4a22, [Math.PI / 2, 0, 0]], ['c', [0.8, 0.8, 3.04, 14], [0, 0.55, 0], 0xf0cf9a, [Math.PI / 2, 0, 0]], ['b', [1.5, 0.1, 3.0], [0, 1.46, 0], 0x6fbf4a]];
 const ramp = (a, b) => [['b', [2.0, 0.16, 3.36], [0, 0.72, 0], stripes(a, b, 0.4), [0.4636, 0, 0]], ['b', [0.14, 1.3, 0.14], [-0.85, 0.65, -1.3], a], ['b', [0.14, 1.3, 0.14], [0.85, 0.65, -1.3], a], ...[-0.9, -0.2, 0.5, 1.15].map(z => ['b', [1.8, 0.06, 0.12], [0, 0.86 - z * 0.5, z], WHITE, [0.4636, 0, 0]])];
 
@@ -251,6 +261,7 @@ export const YARD_LOOK = {
   dogs: { a: 0xc9b06a, b: 0xb99f58, side: 0x8fae4a, side2: ['bush', 'bush'], big: ['bigbone'], rail: 0xc98a56 },
   snow: { a: 0xe2f1ff, b: 0xbfdaf8, side: 0xcfe5fc, side2: ['drift', 'snowpine'], big: ['snowpine', 'snowman'], rail: 0xffffff, dash: 'rgba(70,120,190,.45)' },
   camp: { a: 0x8fbf5a, b: 0x7fae4c, side: 0x4f9440, side2: ['bush', 'sidefire'], big: ['pinesS', 'tent', 'sidefire'], rail: 0xb9793f },
+  spooky: { a: 0xe0a05a, b: 0xcf8d48, side: 0x8a9440, side2: ['jackS', 'bareTree'], big: ['autumn', 'lamp', 'jackS'], rail: 0x7a5aa8, dash: 'rgba(90,40,90,.5)' },
   party: { a: 0xb49aff, b: 0x9f82f5, side: 0x5f9a5a, side2: ['flowers', 'bush'], big: ['lampposts', 'lamp', 'picnic'], rail: 0xffd76a },
 };
 
@@ -276,20 +287,21 @@ function kit(...list) { // [name, x, y, z, turn, size]
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g;
 }
 const FROM_KIT = {
-  pumpkin: [['giantPumpkin']], burger: [['burger']], // in the lanes
+  pumpkin: [['giantPumpkin']], burger: [['burger']], jacks: [['jack', -0.72, 0, 0.05, 0.3, 0.48], ['jack', 0.02, 0, -0.05, -0.1, 0.58], ['jack', 0.75, 0, 0.05, -0.35, 0.46]], bigjack: [['jack', 0, 0, 0, 0, 1.42]], // in the lanes
   shopA: [['shopA']], shopB: [['shopB']], shopD: [['shopD']], garage: [['garage']], pines: [['pines']], pinesTall: [['pinesTall']], wagon: [['wagon']], // behind the houses
+  jackS: [['jack', 0, 0, 0, 0.2, 0.75], ['jack', 1.0, 0, 0.4, -0.4, 0.5]], bareTree: [['bareTree']], autumn: [['autumn']],
   pinesS: [['pines', 0, 0, 0, 0, 0.42]], fountain: [['fountain']], lamp: [['lamp']], crates: [['crateCarrots', 0, 0, 0, 0.3], ['giantPumpkin', 1.3, 0, 0.5, 1, 0.4], ['giantPumpkin', 1.1, 0, -0.4, 2, 0.3]], picnic: [['roundTable'], ['burger', 0, 0.87, 0, 0, 0.3], ['chair', -1.7, 0, 0.1, Math.PI / 2], ['chair', 1.7, 0, -0.1, -Math.PI / 2]], // in the yards
 };
-export const SCENERY = ['snowpine', 'drift', 'sidefire', 'snowman', 'tent', 'house', 'tree', 'poplar', 'bush', 'flowers', 'rail', 'waterslide', 'corn', 'playset', 'bigbone', 'lampposts', ...Object.keys(FROM_KIT).slice(2)];
+export const SCENERY = ['snowpine', 'drift', 'sidefire', 'snowman', 'tent', 'house', 'tree', 'poplar', 'bush', 'flowers', 'rail', 'waterslide', 'corn', 'playset', 'bigbone', 'lampposts', ...Object.keys(FROM_KIT).slice(4)];
 
 export function makePools(scene) {
   const out = {};
-  for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, build(f()), 24);
+  for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, build(f()), 24, k === 'candlerow' ? matFlame : mat);
   for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, build(f()), 40);
   out.tramp = new Pool(scene, build(tramp()), 8);
   out.ramp = new Pool(scene, build(ramp(WOOD, 0xd2955a)), 10);
   for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, k === 'house' ? matPane : k === 'lampposts' ? matBulb : mat, k !== 'rail' && k !== 'cloud');
-  for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, kit(...l), 16);
+  for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, kit(...l), 16, /jack/.test(k) ? matFlame : mat);
   out.cap = new Pool(scene, build(cap(), { ao: 1 }), 260, matSpin, false);
   out.jam = new Pool(scene, build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, build(bubble(), { ao: 1 }), 6, matSpin, false);
   out.soda = new Pool(scene, build(soda(), { ao: 1 }), 6, matSpin, false); out.springs = new Pool(scene, build(springs(), { ao: 1 }), 6, matSpin, false);
@@ -453,6 +465,7 @@ export function trackTexture(k) { // three lanes with their own stripes, 8 units
 }
 // the signs over a fence: what's in the yard behind this lane
 const SIGN = {
+  spooky(g) { g.strokeStyle = '#1b1230'; g.lineWidth = 6; g.fillStyle = '#46a83c'; g.beginPath(); g.roundRect(-9, -62, 18, 28, 5); g.fill(); g.stroke(); g.fillStyle = '#ff8a2a'; for (const x of [-34, 34, 0]) { g.beginPath(); g.ellipse(x, 6, 34, 44, 0, 0, 7); g.fill(); g.stroke(); } g.fillStyle = '#1b1230'; for (const x of [-26, 26]) { g.beginPath(); g.moveTo(x - 14, 2); g.lineTo(x, -20); g.lineTo(x + 14, 2); g.fill(); } g.beginPath(); g.moveTo(-40, 14); g.quadraticCurveTo(0, 26, 40, 14); g.quadraticCurveTo(26, 42, 0, 42); g.quadraticCurveTo(-26, 42, -40, 14); g.fill(); g.fillStyle = '#ff8a2a'; g.fillRect(-14, 16, 11, 9); g.fillRect(6, 32, 11, 11); },
   snow(g) { g.strokeStyle = '#3d8bff'; g.lineWidth = 11; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -58); g.moveTo(-17, -50); g.lineTo(0, -34); g.lineTo(17, -50); g.stroke(); g.restore(); } g.lineCap = 'butt'; },
   camp(g) { g.strokeStyle = '#1b1230'; g.lineWidth = 6; g.lineJoin = 'round'; g.fillStyle = '#ff8a2a'; g.beginPath(); g.moveTo(-64, 46); g.lineTo(0, -52); g.lineTo(64, 46); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#5a3a2a'; g.beginPath(); g.moveTo(-22, 46); g.lineTo(0, -8); g.lineTo(22, 46); g.closePath(); g.fill(); g.stroke(); },
   lawn(g) { g.fillStyle = '#46a83c'; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(-70 + i * 20, 50); g.lineTo(-60 + i * 20 + (i % 2 ? 6 : -6), -20 - (i % 3) * 14); g.lineTo(-48 + i * 20, 50); g.fill(); } g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(44, -44, 22, 0, 7); g.fill(); },

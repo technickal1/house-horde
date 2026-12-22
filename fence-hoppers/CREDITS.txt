@@ -8,7 +8,7 @@ Outside models, all CC0 (https://creativecommons.org/publicdomain/zero/1.0/), pa
 with brighter colours and changed sizes. Anything added later must also be CC0 and listed here.
 - Kenney (kenney.nl), Starter Kit City Builder: three shops, garage, pine trees, fountain.
 - Kay Lousberg (kaylousberg.com), KayKit City Builder Bits 1.0: station wagon.
-- Kay Lousberg, KayKit Halloween Bits 1.0: pumpkin, lantern post.
+- Kay Lousberg, KayKit Halloween Bits 1.0: pumpkin, jack-o'-lantern, bare tree, autumn tree, lantern post.
 - Kay Lousberg, KayKit Restaurant Bits 1.0: crate of carrots, burger, round table, chair.
 
 Three.js r160 (MIT): three.module.min.js, license in three-LICENSE.txt.
