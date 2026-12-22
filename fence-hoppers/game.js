@@ -194,7 +194,7 @@ function scenery() {
       if (Math.random() < 0.8) pools[treeAt(d + 5.5)].add(x * (10.5 + Math.random() * 3), 0, -d - 5.5, { s: 0.8 + Math.random() * 0.6, ry: Math.random() * 6 }); }
   }
   while (view.side < run.dist + SEE) {
-    const d = view.side, s = sideAt(d); if (!s) break; view.side += 4; const L = ART.YARD_LOOK[s.yard], fresh = s.born !== undefined && time - s.born < 1.2 ? Math.max(0, d - run.dist) / 130 : -1, put = (k, x, z, o) => { const it = pools[k].add(x, 0, z, o); if (fresh >= 0) popIn(it, fresh); };
+    const d = view.side, s = sideAt(d); if (!s) break; view.side += 4; const L = ART.YARD_LOOK[s.yard], fresh = s.born !== undefined && time - s.born < 1.2 ? Math.max(0, d - run.dist) / 130 : -1, put = (k, x, z, o) => { if ((k === 'crates' || k === 'picnic') && pools[k].list.length > (HQ ? 9 : 3)) k = 'bush'; const it = pools[k].add(x, 0, z, o); if (fresh >= 0) popIn(it, fresh); };
     if (!s.hero && d > s.a + 16) { // each yard's landmark, one on each side, with the trees and houses cleared out of its way
       s.hero = [Math.random() < 0.5 ? -1 : 1, 0]; const at = [d + 14, d + 14 + Math.min(46, (s.b - d) * 0.45)];
       at.forEach((q, i) => { const x = i ? -s.hero[0] : s.hero[0]; if (q > s.b - 9) return; for (const k of CLEAR) for (const it of [...pools[k].list]) if (it.x * x > 0 && Math.abs(it.z + q) < 7.5) pools[k].remove(it); put(ART.YARD_HERO[s.yard], x * 13.2, -q, { ry: -x * 0.75, s: 1 }); });
