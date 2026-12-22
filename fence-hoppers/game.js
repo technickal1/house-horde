@@ -98,15 +98,18 @@ function stepParts(dt, v) {
 
 // a ribbon behind anyone on a perfect hop, a boost or a Big Hop
 const TRAIL = 9;
+const ribbonT = cols => { const c = document.createElement('canvas'); c.width = cols.length * 8; c.height = 2; const g = c.getContext('2d'); cols.forEach((q, i) => { g.fillStyle = q; g.fillRect(i * 8, 0, 8, 2); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+const plainT = ribbonT(['#fff']), rainbowT = ribbonT(['#ff5a5f', '#ff9a3d', '#ffd84a', '#5fd06a', '#3d9bff', '#9a6bff']); renderer.initTexture(rainbowT); // on a Big Hop everybody's ribbon is a rainbow
 function newTrail(color) {
   const g = new THREE.BufferGeometry(), pos = new Float32Array((TRAIL + 1) * 6), idx = []; for (let i = 0; i < TRAIL; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
-  const m = new THREE.Mesh(g, ART.curved(new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }))); m.frustumCulled = false; m.visible = false; scene.add(m); return { m, pts: [], w: 0 };
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: (TRAIL + 1) * 4 }, (_, i) => i % 4 === 2 ? 1 : 0), 2));
+  const m = new THREE.Mesh(g, ART.curved(new THREE.MeshBasicMaterial({ color, map: plainT, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }))); m.frustumCulled = false; m.visible = false; scene.add(m); return { m, pts: [], w: 0, color, big: false };
 }
 function stepTrail(t, on, x, y, d, off, dt) {
+  const big = !!run.big; if (big !== t.big && (big || t.w < 0.1)) { t.big = big; t.m.material.map = big ? rainbowT : plainT; t.m.material.color.set(big ? 0xffffff : t.color); }
   t.w += ((on ? 1 : 0) - t.w) * Math.min(1, dt * (on ? 12 : 5)); if (t.w < 0.03) { t.m.visible = false; t.pts.length = 0; return; }
   const p = t.pts; if (!p.length || d + off - p[0][2] > 0.55) p.unshift([x, y, d + off]); else p[0] = [x, y, d + off]; if (p.length > TRAIL + 1) p.length = TRAIL + 1;
-  const a = t.m.geometry.attributes.position; for (let i = 0; i <= TRAIL; i++) { const q = p[Math.min(i, p.length - 1)], w = 0.34 * t.w * (1 - i / TRAIL); a.setXYZ(i * 2, q[0] - w, q[1] + 0.62, d - q[2]); a.setXYZ(i * 2 + 1, q[0] + w, q[1] + 0.62, d - q[2]); } a.needsUpdate = true; t.m.visible = true;
+  const a = t.m.geometry.attributes.position; for (let i = 0; i <= TRAIL; i++) { const q = p[Math.min(i, p.length - 1)], w = (t.big && run.players.length < 4 ? 0.62 : 0.34) * t.w * (1 - i / TRAIL); a.setXYZ(i * 2, q[0] - w, q[1] + 0.62, d - q[2]); a.setXYZ(i * 2 + 1, q[0] + w, q[1] + 0.62, d - q[2]); } a.needsUpdate = true; t.m.visible = true;
 }
 
 // ---------- the time of day: it gets later as you go ----------
@@ -224,6 +227,7 @@ function draw(dt, show = true) {
     else if (o.d - o.len / 2 < d - tail) for (const it of o.m) { const w = it.z + d - tail - (o.t === 'plat' || o.t === 'slick' ? 1.7 : 0.8), k = Math.min(1, w / 1.6); if (k > 0 && it.sunk !== 1) { it.sunk = k; it.sy = Math.max(0.03, 1 - k * k); it.pool.put(it); } } // once everyone is past it, it folds flat, so it never stands between them and the camera
     }
   for (const c of R.coins) { if (c.d > d + 74) break; if (!c.m && !c.got) c.m = pools.cap.add(c.x, c.y, -c.d) || null; if (c.got && c.m) { pools.cap.remove(c.m); c.m = null; } else if (c.m && c.d < d - 2.5) { c.m.pop = Math.max(0, 1 - (d - 2.5 - c.d) / 2.5); pools.cap.put(c.m); } } // missed ones shrink away before they fill the screen
+  for (const h of R.hoops) { if (!h.m && !h.done && h.d < d + SEE) { h.m = pools.hoop.add(h.lane * LANE, h.y, -h.d) || null; if (h.m && h.d > d + 30) popIn(h.m, 0.1); } if (h.m) { const g = h.got ? (h.t = (h.t || 0) + dt) : 0; h.m.rz = time * 1.3 + h.d; h.m.sx = h.m.sy = h.m.sz = 1 + g * 5; if (g > 0.16 || h.d < d - 4) { pools.hoop.remove(h.m); h.m = null; h.done = true; } else pools.hoop.put(h.m); } }
   for (const o of R.items) { if (o.d > d + SEE) break; if (!o.m && !o.got) o.m = pools[o.kind].add(o.lane * LANE, 1.1, -o.d, { s: 1.35 }); if (o.got && o.m) { pools[o.kind].remove(o.m); o.m = null; } }
   scenery();
   for (let i = view.pops.length - 1; i >= 0; i--) { const q = view.pops[i]; q.t += dt; if (q.t < 0) continue; const k = Math.min(1, q.t / 0.38); q.it.pop = k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; if (!q.it.gone) q.it.pool.put(q.it); if (k >= 1 || q.it.gone) view.pops.splice(i, 1); }
@@ -332,6 +336,7 @@ function events() {
     else if (e.k === 'fence') { const w = view.secs.find(q => q.s === e.s); if (w) { for (const m of w.peek || []) drop(m); w.peek = []; for (const m of w.signs || []) m.visible = false; } $('fenceN').textContent = run.fences; if (live && run.bestWas > 1 && run.fences === run.bestWas + 1) { setTimeout(() => { if (mode === 'play') { shout('New record!', 'perfect', 1200); fx.record(); burst(0, 3, -4, FACE_UP, 50, 9, 9); } }, 500); } if (live && e.sky) { fx.good(); } }
     else if (e.k === 'mile') { const n = run.fences; if (live && n !== run.bestWas + 1) setTimeout(() => { if (mode === 'play') { shout(`${n} fences!<small>+${e.n} caps</small>`, 'perfect', 1500); fx.record(); burst(0, 3, -4, FACE_UP, 50, 9, 9); } }, 500); }
     else if (e.k === 'together') { for (const q of run.players) { const w = at(q); burst(w.x, w.y + 1.6, w.z, [ART.RUNNERS[view.crit[q.i].i].color, 0xffc83d, 0xffffff], 9, 4, 6); } if (live) { fx.together(e.row); shout(`${e.all ? 'All perfect!' : 'All together!'}<small>${e.row > 1 ? e.row + ' in a row &nbsp; ' : ''}+${e.n} caps</small>`, 'perfect', 1300); } }
+    else if (e.k === 'hoop') { if (live) { fx.hoop(e.row); buzz('good'); burst(a.x, a.y + 0.9, a.z - 1, [0xffc83d, 0xff5a5f, 0x1fc7a9, 0xffffff], 16, 7, 4); if (e.all) setTimeout(() => { if (mode === 'play') { shout('Every hoop!', 'good', 1100); fx.record(); } }, 200); } }
     else if (e.k === 'dug') { if (live) setTimeout(() => { if (mode === 'play') { shout(`Digby’s treasure!<small>+${e.n} caps</small>`, 'good', 1300); fx.star(); burst(0, 3, -4, [0xffc83d, 0xffe08a], 40, 8, 9); } }, 550); }
     else if (e.k === 'golden') { const w = view.secs.find(q => q.s === e.s); if (w) for (const i of w.pick || []) if (i.pool === pools.picket) { i.color = 0xffc83d; i.pool.mesh.setColorAt(i.i, tc.set(0xffc83d)); i.pool.mesh.instanceColor.needsUpdate = true; } if (live) { fx.golden(); shout(solo ? 'BIG HOP next!' : 'BIG HOP next!<small>Everyone hop together</small>', 'good', 1700); } }
     else if (e.k === 'drop') { const o = e.o; if (o.m) for (const i of [].concat(o.m)) i.pool.remove(i); }

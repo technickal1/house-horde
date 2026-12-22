@@ -53,7 +53,7 @@ export class Run {
     this.dist = 0; this.time = 0; this.v = 0; this.boost = 0; this.slow = 0;
     this.fences = 0; this.caps = 0; this.score = 0; this.gap = 75; this.stars = 0; this.tog = this.togN = 0; this.big = null; this.over = false; this.overT = 0;
     this.magnet = 0; this.fizz = 0; this.charge = null; // power-ups the whole team shares, seconds left
-    this.obs = []; this.coins = []; this.items = []; this.sections = []; this.events = [];
+    this.obs = []; this.coins = []; this.items = []; this.hoops = []; this.sections = []; this.events = [];
     this.players = seats.map((id, i) => this.newPlayer(id, i, seats.length));
     this.lastYard = 'lawn'; this.recent = ['lawn'];
     this.addYard('lawn', -14, 9.6 * this.S.v0 + 14, { first: true });
@@ -408,7 +408,8 @@ export class Run {
       for (const p of this.players) { p.act = 'big'; p.stats.big++; p.arc = null; p.t = 0; p.hop = null; }
       this.addYard(yard, s.b, L, { sky: true });
       this.addYard(others[this.r() * others.length | 0], s.b + L, L, { sky: true });
-      let lane2 = 0; for (let d = s.b + v * 1.9 * 0.9, k = 0; d < s.b + L * 3 - v * 1.6; d += 2.6, k++) { if (k % 9 === 8) { lane2 = Math.max(-1, Math.min(1, lane2 + (this.r() < 0.5 ? -1 : 1))); d += 3; } this.coin(d, lane2, 8.6, 1, true); }
+      this.hoops = []; this.hoopRow = 0; // star hoops to fly through, worth more each time in a row
+      let lane2 = 0; for (let d = s.b + v * 1.9 * 0.9, k = 0; d < s.b + L * 3 - v * 1.6; d += 2.6, k++) { if (k % 9 === 8) { lane2 = Math.max(-1, Math.min(1, lane2 + (this.r() < 0.5 ? -1 : 1))); d += 3; } if (k % 9 === 5) this.hoops.push({ d, lane: lane2, y: 8.6, got: false, by: false }); this.coin(d, lane2, 8.6, 1, true); }
       const last = others.filter(y => y !== this.lastYard); this.addYard(last[this.r() * last.length | 0], s.b + L * 2, L + v * YARD_T, {});
       this.obs = this.obs.filter(o => o.d - o.len / 2 > s.b + L * 3 + v * 1.4 || o.d < this.dist);
       this.emit('big', {});
@@ -435,6 +436,12 @@ export class Run {
         if (!ok && !(reach && !rider && dd < reach && dy < 3.5)) continue;
         c.got = true; if (c.dig) c.dig.got++; const n = c.n * pay * (this.loves(p) ? 2 : 1); this.caps += n; this.score += 5 * n; p.stats.caps += n; if (rider) p.stats.grabs++; this.emit('cap', { c, p, n }); break;
       }
+    }
+    for (const h of this.hoops) {
+      if (h.got || h.by) continue; if (h.d > this.dist + 4) break;
+      const p = this.players.find(p => p.act === 'big' && Math.abs(h.d - this.dist - p.off) < 0.9 && Math.abs(h.lane * LANE - p.x) < 1.25);
+      if (p) { h.got = true; this.hoopRow++; const n = 2 * Math.min(6, this.hoopRow) * pay; this.caps += n; p.stats.caps += n; this.score += 30 * this.hoopRow; this.emit('hoop', { h, p, n, row: this.hoopRow, all: h === this.hoops[this.hoops.length - 1] && this.hoops.every(q => q.got) }); }
+      else if (h.d < this.dist - 3) { h.by = true; this.hoopRow = 0; }
     }
     for (const o of this.items) {
       if (o.got) continue; if (o.d > this.dist + 4) break;
