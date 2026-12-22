@@ -1,20 +1,20 @@
 // ?look=test: times the same yards with six of each kind of runner, by itself, and shows the results. Add #hi or #lo to force the drawing quality,
-// ?secs=8 for a quicker look. Every kind is timed twice, in the opposite order the second time, so a device warming up doesn't favour one.
+// ?secs=8 for a quicker look. For later, faster yards: ?look=test&kinds=blender&skill=normal&secs=120 (kinds is a list with commas). Every kind is timed twice, in the opposite order the second time, so a device warming up doesn't favour one.
 // Prints LOOKTEST lines, then LOOKTEST-DONE.
-const KINDS = [['code', "Today's runners"], ['blender', 'Blender, full'], ['blender-light', 'Blender, light'], ['blockbench', 'Blockbench']];
+const ASK = new URLSearchParams(location.search), ALL = [['code', "Today's runners"], ['blender', 'Blender, full'], ['blender-light', 'Blender, light'], ['blockbench', 'Blockbench']], KINDS = ALL.filter(([k]) => !ASK.get('kinds') || ASK.get('kinds').split(',').includes(k));
 const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export default async function test(D, ART) {
-  const secs = +new URLSearchParams(location.search).get('secs') || 20, el = document.createElement('div'), real = Math.random, all = [];
+  const secs = +ASK.get('secs') || 20, el = document.createElement('div'), real = Math.random, all = [];
   el.style.cssText = 'position:fixed;z-index:99;left:5vw;bottom:6vh;background:#2a1c18;color:#fff;font:700 max(20px,3.4vh)/1.35 Grandstander,system-ui,sans-serif;padding:.5em .9em;border-radius:.6em;pointer-events:none'; document.body.append(el);
   while (D.seats.length < 6) D.newSeat();
   const load = async k => { ART.dropModels(); if (k !== 'code') await Promise.all([0, 1, 2, 3, 4, 5].map(i => ART.loadModel(i, `models/biscuit-${k}.glb`))); };
   const time = async (k, name, round) => {
-    el.textContent = `${name} (${all.length + 1} of ${KINDS.length * 2})`; await load(k); Math.random = rng(11); D.save.skill = 'easy'; D.begin(); D.setBots({ slip: 0, wob: 0 }); await wait(4000); // the first seconds settle
+    el.textContent = `${name} (${all.length + 1} of ${KINDS.length * 2})`; await load(k); Math.random = rng(11); D.save.skill = ASK.get('skill') || 'easy'; D.begin(); D.setBots({ slip: 0, wob: 0 }); await wait(4000); // the first seconds settle
     const gaps = [], end = performance.now() + secs * 1000; let last = performance.now(), calls = 0, tris = 0;
     await new Promise(done => requestAnimationFrame(function f() { const now = performance.now(), i = D.info(); gaps.push(now - last); last = now; calls += i.calls; tris += i.tris; if (now < end && D.mode === 'play') requestAnimationFrame(f); else done(); }));
-    const n = gaps.length, sum = gaps.reduce((a, b) => a + b, 0), order = gaps.slice().sort((a, b) => a - b), r = { kind: k, round, fps: +(n * 1000 / sum).toFixed(1), slow95: +order[n * 0.95 | 0].toFixed(1), late: +(gaps.filter(g => g > 25).length / n * 100).toFixed(1), work: window.__stats ? window.__stats.ms : 0, calls: Math.round(calls / n), tris: Math.round(tris / n), secs: +(sum / 1000).toFixed(1), players: D.run.players.length };
+    const n = gaps.length, sum = gaps.reduce((a, b) => a + b, 0), order = gaps.slice().sort((a, b) => a - b), r = { kind: k, round, fps: +(n * 1000 / sum).toFixed(1), slow95: +order[n * 0.95 | 0].toFixed(1), late: +(gaps.filter(g => g > 25).length / n * 100).toFixed(1), work: window.__stats ? window.__stats.ms : 0, calls: Math.round(calls / n), tris: Math.round(tris / n), secs: +(sum / 1000).toFixed(1), fences: D.run.fences, speed: +D.run.baseSpeed().toFixed(1), players: D.run.players.length };
     console.log('LOOKTEST ' + JSON.stringify(r)); all.push(r);
   };
   await wait(1500); for (const [k, n] of KINDS) await time(k, n, 1); for (const [k, n] of KINDS.slice().reverse()) await time(k, n, 2);
