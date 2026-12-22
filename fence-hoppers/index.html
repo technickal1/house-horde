@@ -53,7 +53,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 /* what just happened */
 #shout{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;font-weight:900;color:#fff;line-height:1}
 body.note #shout{top:34%}body #shout.low{top:67%}
-#shout div{font-size:calc(13*var(--u));-webkit-text-stroke:calc(2*var(--u)) var(--ik);paint-order:stroke fill;animation:shout 1s both cubic-bezier(.2,1.6,.4,1)}
+#shout div{width:fit-content;margin:0 auto;font-size:calc(13*var(--u));-webkit-text-stroke:calc(2*var(--u)) var(--ik);paint-order:stroke fill;animation:shout 1s both cubic-bezier(.2,1.6,.4,1)}
 #shout small{display:block;font-size:.42em;margin-top:.15em;-webkit-text-stroke-width:calc(1.2*var(--u))}
 #shout .perfect{color:#ffd84a}#shout .good{color:#b9f27c;font-size:calc(9*var(--u))}#shout .bad{color:#ffb0a4;font-size:calc(8*var(--u))}#shout .love{color:#ff9cc4;font-size:calc(7.4*var(--u))}#shout .close{color:#9fe8ff;font-size:calc(7*var(--u));animation-duration:.65s}#shout .big{color:#ffd84a;font-size:calc(19*var(--u));animation-duration:1.8s}
 @keyframes shout{0%{transform:scale(.3) rotate(-6deg);opacity:0}18%{transform:scale(1.12) rotate(2deg);opacity:1}30%,72%{transform:scale(1) rotate(-1deg);opacity:1}100%{transform:scale(1.05) translateY(-18%);opacity:0}}
