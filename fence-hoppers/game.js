@@ -7,7 +7,7 @@ import { wake, nextTune, setSound, duck, tempo, mowerNear, suspend, fx, sound } 
 const MAX = 6;
 const $ = i => document.getElementById(i);
 const flags = new Set(location.hash.slice(1).split(/[,&]/)), query = new URLSearchParams(location.search);
-const LOOK = query.get('look') || 'code', TRYOUT = LOOK === 'both' || LOOK === 'test', SAVE = TRYOUT ? 'fh-try-' : 'fh-'; // the tryouts keep their own saves
+const LOOK = query.get('look') || 'code', TRYOUT = LOOK === 'both' || LOOK === 'test', SAVE = TRYOUT ? 'fh-try-' : flags.has('bot') ? 'fh-bot-' : 'fh-'; // the tryouts and the bots keep their own saves
 const TV = query.has('tv') || flags.has('tv') || window.FH_TV === true, BOT = flags.has('bot'), STILL = flags.has('still');
 const TOUCH = !TV && matchMedia('(pointer:coarse)').matches;
 const store = { get(k, d) { try { const v = localStorage.getItem(SAVE + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SAVE + k, JSON.stringify(v)); } catch (e) {} } };
@@ -397,7 +397,7 @@ function sharpen() { // between runs, where a hiccup doesn't matter
 }
 function finish() {
   checkChores(true); sharpen(); mode = 'end'; menuAt = 0; mowerNear(0); $('shout').innerHTML = ''; $('tip').hidden = $('toast').hidden = true; duck(0.6); const key = run.skill + (run.players.length > 1 ? '-team' : ''); run.record = run.fences > (save.best[key] || 0); run.bestWas = save.best[key] || 0;
-  if (run.record) { save.best[key] = run.fences; keep('best'); fx.record(); } save.caps += run.caps; keep('caps'); showMenu();
+  if (run.record) { save.best[key] = run.fences; keep('best'); fx.record(); } save.caps += run.caps; keep('caps'); showMenu(); if (BOT) setTimeout(begin, 4000); // #bot plays on by itself; ?players=6 for a full garden
 }
 function badges() { // something good to say about everyone
   const ps = run.players, out = new Map(), left = new Set(ps); const give = (f, t) => { const b = [...left].sort((a, c) => f(c) - f(a))[0]; if (b && f(b) > 0) { out.set(b, t(b)); left.delete(b); } };
@@ -605,7 +605,8 @@ const modelFile = k => `models/biscuit-${k === 'blender' && TV ? 'blender-light'
 const looks = (LOOK === 'code' || LOOK === 'test' ? Promise.resolve() : LOOK === 'both' ? Promise.all(['blender', 'blockbench'].map((k, i) => ART.loadModel(i, modelFile(k)))).then(() => {
   ['Blender', 'Blockbench'].forEach((name, i) => Object.assign(ART.RUNNERS[i], { name, kind: 'Hare', icon: '🐰' })); seats[0].m = 0; newSeat({ m: 1, bot: true }); showMenu();
 }) : ART.loadModel(0, modelFile(LOOK))).then(() => { if (mode === 'title' && LOOK !== 'code') newViewCrit(); }).catch(e => console.warn('runner model', e));
-if (BOT) begin();
+console.log('READY ' + Math.round(performance.now())); // milliseconds from opening the page to a title screen you can use
+if (BOT) { while (seats.length < Math.min(MAX, +query.get('players') || 1)) newSeat(); begin(); }
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hooks (tools/fence-*.mjs)
