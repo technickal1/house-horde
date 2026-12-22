@@ -487,20 +487,23 @@ export class Critter {
   }
 }
 
-// Runners modelled in Blender or Blockbench (tools/3d): feet at 0, facing +z, clips named after what they do, and a part
-// called 'team' that takes the player's colour and pattern. They stand in for a code-built runner once they've loaded.
+// The block runners, made in Blockbench and rounded a little in Blender (tools/3d/team.js): feet at 0, facing +z, moves named after what they do and shared
+// by the whole team, and a part called 'team' that takes the player's colour and pattern. A code-built runner stands in until its model has loaded.
 const MODELS = {}, CLIP = { run: 'run', air: 'hop', star: 'cheer', fly: 'fly', belly: 'fly', slide: 'slide', ride: 'ride', dizzy: 'stumble', idle: 'idle', cheer: 'cheer' };
 export const dropModels = () => { for (const i in MODELS) delete MODELS[i]; };
-export async function loadModel(i, url) { const f = await fetch(url); if (!f.ok) throw new Error(url); MODELS[i] = await readGlb(await f.arrayBuffer()); }
+const getGlb = async url => { const f = await fetch(url); if (!f.ok) throw new Error(url); return readGlb(await f.arrayBuffer()); }; let moves = null;
+export async function loadModel(i) { const [m, q] = await Promise.all([getGlb(`models/${RUNNERS[i].name.toLowerCase()}.glb`), moves || (moves = getGlb('models/moves.glb').catch(e => { moves = null; throw e; }))]); m.clips = q.clips; MODELS[i] = m; }
+export const isModel = c => c instanceof ModelCritter;
+export const retire = c => { if (c.bones) c.bones.dispose(); }; // a model's pose lives on the graphics chip: give it back with the runner
 const patternTex = i => { const R = RUNNERS[i], pat = inPattern[R.p]; const t = canvas(140, 140, g => { g.fillStyle = R.color; g.fillRect(0, 0, 140, 140); g.fillStyle = '#fff'; for (let u = 0; u < 7; u++) for (let v = 0; v < 7; v++) if (pat(u, v)) g.fillRect(u * 20, v * 20, 20, 20); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 export class ModelCritter {
   constructor(i) {
     const M3 = MODELS[i], n = M3.nodes(); this.i = i; this.sq = this.sqv = 0; this.root = new THREE.Group(); this.hips = new THREE.Group(); this.hips.position.y = 0.42; this.root.add(this.hips);
     this.body = new THREE.Group(); this.body.rotation.y = Math.PI; this.body.position.y = -0.42; this.body.scale.setScalar(1.72); this.hips.add(this.body); this.body.add(n.root); n.root.updateMatrixWorld(true);
     for (const p of M3.parts) {
-      const team = p.name === 'team'; if (team && !p.uvs) { const a = p.g.attributes.position, uv = new Float32Array(a.count * 2); for (let k = 0; k < a.count; k++) { uv[k * 2] = a.getX(k) * 2 + 0.5; uv[k * 2 + 1] = a.getY(k) * 2; } p.g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); p.uvs = true; }
+      const team = p.name === 'team'; if (team && !p.uvs) /* one whole pattern across the cape */ { const a = p.g.attributes.position, uv = new Float32Array(a.count * 2); for (let k = 0; k < a.count; k++) { uv[k * 2] = a.getX(k) * 2.5 + 0.5; uv[k * 2 + 1] = (a.getY(k) - 0.48) * 2.5 + 0.5; } p.g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); p.uvs = true; }
       const m = p.mat || (p.mat = curved(new THREE.MeshLambertMaterial({ vertexColors: !!p.g.attributes.color && !team, map: team ? patternTex(i) : p.map, side: team ? THREE.DoubleSide : THREE.FrontSide }))), s = new THREE.SkinnedMesh(p.g, m);
-      s.bind(n.skeleton, new THREE.Matrix4()); s.castShadow = true; s.frustumCulled = false; this.body.add(s);
+      this.bones = n.skeleton; s.bind(n.skeleton, new THREE.Matrix4()); s.castShadow = true; s.frustumCulled = false; this.body.add(s);
     }
     this.mixer = new THREE.AnimationMixer(n.root); this.acts = {}; for (const k in M3.clips) { const a = this.mixer.clipAction(M3.clips[k]); a.play(); a.weight = 0; this.acts[k] = a; }
   }
@@ -537,6 +540,8 @@ export const HATS = [
 ];
 const hatGeo = [];
 // how high each head goes, and how much to shrink the hat to sit between the ears
+// the same for a block runner, in metres above the ground and forward of the middle of its flat head
+const BLOCK_CROWN = { Hare: [1.03, 0, 0.84], Frog: [1.03, -0.05, 0.84], Fox: [1.03, 0, 0.84], Hen: [1.04, 0, 0.92], Raccoon: [1.03, 0, 0.86], Hedgehog: [1.09, -0.03, 0.98], Duck: [1.03, 0.01, 0.92], Goat: [1.05, 0.05, 0.84], Panda: [1.03, 0, 0.88], Dino: [1.05, 0.03, 0.94], Unicorn: [1.05, -0.02, 0.88] };
 const CROWN = { Dino: [0.74, 1, 0.02], Unicorn: [0.76, 0.86, 0.14], Hare: [0.7, 0.86, -0.06], Frog: [0.8, 0.8, 0.12], Goat: [0.7, 0.84, -0.1], Hen: [0.76, 0.9, 0.02], Hedgehog: [0.76, 1, -0.02] };
 export function wearHat(c, k) { // on either kind of runner
   if (c.hat) { c.hat.parent.remove(c.hat); c.hat = null; } const H = HATS[k]; if (!H || !H.parts) return;
@@ -544,7 +549,7 @@ export function wearHat(c, k) { // on either kind of runner
   o.slow = H.turn ? 0.12 : 1; if (H.turn) o.spin = m;
   if (H.spin) { const q = c.hat.spin = new THREE.Mesh(hatGeo.spin || (hatGeo.spin = build([['s', [0.72, 0.03, 0.13, 10], [0, 0, 0], YEL], ['s', [0.09, 0.09, 0.09, 6], [0, 0.02, 0], RED]], { ao: 1 })), mat); q.position.y = 0.4; q.frustumCulled = false; o.add(q); }
   const bone = c.body.getObjectByName && c.body.getObjectByName('head');
-  if (bone) { o.position.set(0, y / 1.72 - 0.05, 0.01); o.rotation.y = Math.PI; o.scale.setScalar(s / 1.72); bone.add(o); } else if (c.head) { o.position.set(0, y, z); o.rotation.x = z * 0.8; o.scale.setScalar(s); c.head.add(o); }
+  if (bone) { const [h, f, k] = BLOCK_CROWN[RUNNERS[c.i].kind] || [1.03, 0, 0.9]; o.position.set(0, h - 0.665, f); o.rotation.y = Math.PI; o.scale.setScalar(k / 1.72); bone.add(o); } else if (c.head) { o.position.set(0, y, z); o.rotation.x = z * 0.8; o.scale.setScalar(s); c.head.add(o); }
 }
 
 // ---------- Clipper, the runaway robot mower ----------

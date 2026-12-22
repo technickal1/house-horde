@@ -1,7 +1,7 @@
 // ?look=test: times the same yards with six of each kind of runner, by itself, and shows the results. Add #hi or #lo to force the drawing quality,
-// ?secs=8 for a quicker look. For later, faster yards: ?look=test&kinds=blender&skill=normal&secs=120 (kinds is a list with commas). Every kind is timed twice, in the opposite order the second time, so a device warming up doesn't favour one.
+// ?secs=8 for a quicker look. For later, faster yards: ?look=test&kinds=blocks&skill=normal&secs=120 (kinds is a list with commas). Every kind is timed twice, in the opposite order the second time, so a device warming up doesn't favour one.
 // Prints LOOKTEST lines, then LOOKTEST-DONE.
-const ASK = new URLSearchParams(location.search), ALL = [['code', "Today's runners"], ['blender', 'Blender, full'], ['rounded', 'Blockbench, rounded'], ['blockbench', 'Blockbench']], KINDS = ALL.filter(([k]) => !ASK.get('kinds') || ASK.get('kinds').split(',').includes(k));
+const ASK = new URLSearchParams(location.search), ALL = [['code', 'Runners built in code'], ['blocks', 'Block runners']], KINDS = ALL.filter(([k]) => !ASK.get('kinds') || ASK.get('kinds').split(',').includes(k));
 const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -9,7 +9,7 @@ export default async function test(D, ART) {
   const secs = +ASK.get('secs') || 20, el = document.createElement('div'), real = Math.random, all = [];
   el.style.cssText = 'position:fixed;z-index:99;left:5vw;bottom:6vh;background:#2a1c18;color:#fff;font:700 max(20px,3.4vh)/1.35 Grandstander,system-ui,sans-serif;padding:.5em .9em;border-radius:.6em;pointer-events:none'; document.body.append(el);
   while (D.seats.length < 6) D.newSeat();
-  const load = async k => { ART.dropModels(); if (k !== 'code') await Promise.all([0, 1, 2, 3, 4, 5].map(i => ART.loadModel(i, `models/biscuit-${k}.glb`))); };
+  const load = async k => { ART.dropModels(); if (k !== 'code') await Promise.all([0, 1, 2, 3, 4, 5].map(i => ART.loadModel(i))); };
   const time = async (k, name, round) => {
     el.textContent = `${name} (${all.length + 1} of ${KINDS.length * 2})`; await load(k); Math.random = rng(11); D.save.skill = ASK.get('skill') || 'easy'; D.begin(); D.setBots({ slip: 0, wob: 0 }); await wait(4000); // the first seconds settle
     const gaps = [], end = performance.now() + secs * 1000; let last = performance.now(), calls = 0, tris = 0;

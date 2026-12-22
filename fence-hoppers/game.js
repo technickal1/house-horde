@@ -7,7 +7,7 @@ import { wake, nextTune, nightTune, setSound, duck, tempo, mowerNear, suspend, f
 const MAX = 6;
 const $ = i => document.getElementById(i);
 const flags = new Set(location.hash.slice(1).split(/[,&]/)), query = new URLSearchParams(location.search);
-const LOOK = query.get('look') || 'code', TRYOUT = LOOK === 'both' || LOOK === 'test', SAVE = TRYOUT ? 'fh-try-' : flags.has('bot') ? 'fh-bot-' : 'fh-'; // the tryouts and the bots keep their own saves
+const LOOK = ['code', 'test'].find(k => k === query.get('look')) || 'blocks', SAVE = LOOK === 'test' ? 'fh-try-' : flags.has('bot') ? 'fh-bot-' : 'fh-'; // the speed test and the bots keep their own saves
 const TV = query.has('tv') || flags.has('tv') || window.FH_TV === true, BOT = flags.has('bot'), STILL = flags.has('still');
 const TOUCH = !TV && matchMedia('(pointer:coarse)').matches;
 const store = { get(k, d) { try { const v = localStorage.getItem(SAVE + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SAVE + k, JSON.stringify(v)); } catch (e) {} } };
@@ -137,6 +137,7 @@ function setDay(f, m = 0) { // m: how far into the Moon Yard's own sky
 
 // ---------- the run on screen ----------
 let run = null, bots = [], view = null, mode = 'title', time = 0;
+let awaiting = LOOK === 'blocks', coldRunners = []; // the title keeps the garden empty for the moment it takes your runner to load
 const mowerArt = new ART.Mower(), mowerTwin = new ART.Mower(); scene.add(mowerArt.root, mowerTwin.root); mowerTwin.root.visible = false;
 const warnTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#ff5a5f'; g.fillRect(0, 0, 64, 128); g.fillStyle = '#fff'; for (const y of [0, 64]) { g.beginPath(); g.moveTo(8, y + 48); g.lineTo(32, y + 16); g.lineTo(56, y + 48); g.lineTo(56, y + 60); g.lineTo(32, y + 30); g.lineTo(8, y + 60); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 9); return t; })();
 const warnLanes = [-1, 0, 1].map(L => { const m = new THREE.Mesh(new THREE.PlaneGeometry(LANE - 0.15, 48, 1, 16).rotateX(-Math.PI / 2), ART.curved(new THREE.MeshBasicMaterial({ map: warnTex, transparent: true, opacity: 0.75, depthWrite: false }))); m.position.set(L * LANE, 0.045, -18); m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
@@ -149,7 +150,7 @@ function newView() {
   for (const p of run.players) addCrit(p);
 }
 function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(mode === 'title' && s === seats[0] && title.show !== undefined ? title.show : s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; ART.wearHat(c, mode === 'title' && s === seats[0] && title.hat !== undefined ? title.hat : save.hat[c.i] || 0); c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
-const dropCrit = c => { scene.remove(c.root); scene.remove(c.trail.m); c.trail.m.geometry.dispose(); c.trail.m.material.dispose(); };
+const dropCrit = c => { ART.retire(c); scene.remove(c.root); scene.remove(c.trail.m); c.trail.m.geometry.dispose(); c.trail.m.material.dispose(); };
 function clearSec(v) { drop(v.track); for (const m of v.peek || []) drop(m); for (const m of v.signs || []) world.remove(m); for (const i of v.pick || []) i.pool.remove(i); for (const i of v.birds || []) i.pool.remove(i); v.birds = null; }
 const popIn = (it, delay) => { if (!it) return it; it.pop = 0.001; it.pool.put(it); view.pops.push({ it, t: -delay }); return it; };
 function spawn(o) { // a thing in the yard
@@ -318,7 +319,7 @@ function lineup(dt) { // waving on the title screen: someone new does a jump for
   cs.forEach((c, i) => {
     if (c.joy === undefined) c.joy = i === 0 || c.fresh ? 1.3 : 0; if (c.joy <= 0 && Math.random() < dt * 0.09) c.joy = 1.3; c.joy -= dt; const [x, z] = at[i], up = c.joy > 0;
     if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (up ? 30 : 5) * c.hat.slow;
-    c.pose(up ? 'cheer' : 'idle', time + i, dt, {}); c.root.position.set(x, z < -1 ? 1.45 : 0, z); c.root.rotation.y = Math.PI + Math.sin(time * 0.9 + i * 2) * 0.22 - x * 0.05; c.root.visible = true;
+    c.pose(up ? 'cheer' : 'idle', time + i, dt, {}); c.root.position.set(x, z < -1 ? 1.45 : 0, z); c.root.rotation.y = Math.PI + Math.sin(time * 0.9 + i * 2) * 0.22 - x * 0.05; c.root.visible = !awaiting || ART.isModel(c) || performance.now() > 4000;
     if (!HQ) rings.add(x, z < -1 ? 1.48 : 0.05, z, { color: 0x3f7a2c, s: 0.5 });
   });
   mowerArt.root.visible = true; mowerArt.root.rotation.y = -0.45; mowerArt.root.position.set(cs.length > 3 ? 4.8 : 3.3, Math.abs(Math.sin(time * 30)) * 0.03, -7.5); mowerArt.update(time, 3, dt);
@@ -432,7 +433,7 @@ function attract() { // the title: the team lined up in the garden, facing you, 
   bots = []; if (view && run && run.lineup) { run.players = seats.map((s, i) => run.newPlayer(s.n, i, seats.length)); newViewCrit(); return; }
   run = new Run({ seats: seats.map(s => s.n), skill: 'easy', seed: Math.random() * 1e9 | 0 }); run.lineup = true; run.sections[0].b = 21; run.obs = []; run.coins = []; run.items = []; newView(); day = dayShown = 0; setDay(0);
 }
-function title() { mode = 'title'; title.show = title.hat = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
+function title() { mode = 'title'; warmRunners(coldRunners.splice(0)); title.show = title.hat = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
   preload(true);
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
@@ -668,6 +669,10 @@ function warm() { // draw one of everything, far below, so nothing has to be upl
   renderer.render(scene, camera); for (const [o, v, f] of hid) { o.visible = v; o.frustumCulled = f; }
   for (const q of g) scene.remove(q); ms.forEach((m, i) => { [m.count, m.visible] = was[i]; });
 }
+function warmRunners(list) { // the same for block runners: their shapes and pictures go to the graphics chip now, not when somebody first picks them
+  const cs = list.map(i => { const c = ART.makeCritter(i); c.root.position.set(0, -60, -30); scene.add(c.root); return c; }); if (!cs.length) return;
+  renderer.render(scene, camera); for (const c of cs) { ART.retire(c); scene.remove(c.root); }
+}
 let fresh = null; const cold = Object.values(pools).filter(p => p.cold); // models still to build: one per frame on the title screen, or all that are left when a run starts
 function preload(all) {
   if (fresh) { fresh.preload(false); fresh = null; } if (!cold.length) return;
@@ -676,11 +681,14 @@ function preload(all) {
 }
 quality(HQ); title(); warm(); if (TV) wake();
 if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); warm(); }).catch(() => {});
-// ?look=blender, blender-light, blockbench, rounded (Blockbench's, with small round corners from Blender) or soft (with big ones) tries the modelled Biscuit (tools/3d); ?look=both races the last three; ?look=test times them all
-const modelFile = k => `models/biscuit-${k}.glb`;
-const looks = (LOOK === 'code' || LOOK === 'test' ? Promise.resolve() : LOOK === 'both' ? Promise.all(['rounded', 'blockbench', 'soft'].map((k, i) => ART.loadModel(i, modelFile(k)))).then(() => {
-  ['Slight', 'Sharp', 'Soft'].forEach((name, i) => Object.assign(ART.RUNNERS[i], { name, kind: 'Hare', icon: '🐰' })); seats[0].m = 0; for (const m of [1, 2]) newSeat({ m, bot: true }); showMenu();
-}) : ART.loadModel(0, modelFile(LOOK))).then(() => { if (mode === 'title' && LOOK !== 'code') newViewCrit(); }).catch(e => console.warn('runner model', e));
+// the block runners load after the title is up: yours first, then everyone else's. ?look=code keeps the plain ones built in code; ?look=test times both kinds
+const looks = LOOK !== 'blocks' ? Promise.resolve() : (async () => {
+  const mine = seats.map(s => s.m), list = [...new Set([...mine, ...save.own, ...ART.RUNNERS.keys()])], got = coldRunners;
+  const show = () => { if (mode !== 'title') return; warmRunners(got.splice(0)); if (view.crit.some(c => c && !ART.isModel(c))) newViewCrit(); };
+  await Promise.all(list.slice(0, mine.length).map(i => ART.loadModel(i).then(() => got.push(i)))); awaiting = false; show();
+  for (let k = mine.length; k < list.length; k += 3) await Promise.all(list.slice(k, k + 3).map(i => ART.loadModel(i).then(() => got.push(i))));
+  show();
+})().catch(e => { awaiting = false; console.warn('runner model', e); });
 try { sessionStorage.removeItem('fh-retry'); } catch (e) {}
 console.log('READY ' + Math.round(performance.now())); // milliseconds from opening the page to a title screen you can use
 if (BOT) { while (seats.length < Math.min(MAX, +query.get('players') || 1)) newSeat(); begin(); }

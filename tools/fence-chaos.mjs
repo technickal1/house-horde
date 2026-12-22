@@ -1,7 +1,7 @@
 // Fence Hoppers chaos test: people join and leave mid-run, pause, change runners, press everything, in both modes, solo and team.
 // Fails on page errors, broken positions, or a run that stops moving. Serve the repo on 8765 first. node tools/fence-chaos.mjs [seed] [rounds]
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
-const [,, seed = '1', rounds = '400', look = 'code'] = process.argv, b = await chromium.launch(), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
+const [,, seed = '1', rounds = '400', look = 'blocks'] = process.argv, b = await chromium.launch(), p = await b.newPage({ viewport: { width: 480, height: 270 } }), errs = [];
 p.on('pageerror', e => errs.push(e.stack.slice(0, 400))); await p.goto(`http://localhost:8765/fence-hoppers/index.html?play&look=${look}#still,lo`); await p.waitForFunction(() => window.fhDebug);
 const out = await p.evaluate(async ([seed, rounds]) => {
   let a = seed * 7919; const r = n => { a = a * 48271 % 2147483647; return a % n; }, D = fhDebug, log = {}, bad = [], did = k => { log[k] = (log[k] || 0) + 1; }; await D.looks; let ph = 100, on = [];
