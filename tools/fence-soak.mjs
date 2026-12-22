@@ -1,9 +1,9 @@
 // Fence Hoppers soak: bots and random button mashing play long runs in a browser (logic and scene, few frames drawn).
 // Looks for page errors, NaN positions, leaked objects, and reports draw calls and triangles. Serve the repo on 8765 first.
-// node tools/fence-soak.mjs [players] [seconds of play] [hi|lo]
+// node tools/fence-soak.mjs [players] [seconds of play] [hi|lo] [blocks|paper]
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
-const [,, n = '6', secs = '240', q = 'lo'] = process.argv, b = await chromium.launch(), p = await b.newPage({ viewport: { width: 640, height: 360 } }), errs = [];
-p.on('pageerror', e => errs.push(e.stack.slice(0, 300))); await p.goto(`http://localhost:8765/fence-hoppers/index.html?play&seed=5#still,${q}`); await p.waitForFunction(() => window.fhDebug);
+const [,, n = '6', secs = '240', q = 'lo', look = 'blocks'] = process.argv, b = await chromium.launch(), p = await b.newPage({ viewport: { width: 640, height: 360 } }), errs = [];
+p.on('pageerror', e => errs.push(e.stack.slice(0, 300))); await p.goto(`http://localhost:8765/fence-hoppers/index.html?play&seed=5&look=${look}#still,${q}`); await p.waitForFunction(() => window.fhDebug);
 const r = await p.evaluate(async ([n, secs]) => {
   const D = fhDebug, out = { runs: 0, calls: 0, tris: 0, sumC: 0, sumT: 0, k: 0, nan: 0, yards: {}, fences: 0, ms: 0 }; for (let i = 1; i < n; i++) D.newSeat(); D.save.skill = 'normal'; D.begin(); D.setBots({ slip: 0.05, wob: 0.1 });
   for (let t = 0; t < secs; t += 0.5) {

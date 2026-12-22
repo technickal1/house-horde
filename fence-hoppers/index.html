@@ -92,7 +92,7 @@ body.many #tip{bottom:calc(max(5vh,env(safe-area-inset-bottom)) + 11*var(--u))}@
 /* the title on an upright tablet: choices two by two, so the card stays low and the team stays in view */
 @media(orientation:portrait) and (min-width:700px){body.home #menu{--u:min(1vmin,.54vh)}.home #card.mid{width:min(100%,calc(112*var(--u)));grid-template-columns:repeat(2,minmax(0,1fr))}.home #head,.home .row.go,.won .row{grid-column:1/-1}.home .row:not(.go){font-size:calc(4.6*var(--u));grid-template-columns:auto minmax(0,1fr) auto}.home .row em{display:block}}
 /* the title, sideways: the team on the left, the menu down the right */
-@media(orientation:landscape){.home #bottom{--u:min(1vh,.56vw)}.home #logo{position:absolute;left:max(5vw,env(safe-area-inset-left));top:max(5vh,env(safe-area-inset-top));width:42vw;font-size:min(calc(15*var(--u)),7.4vw)}body.home.many #logo br{display:none}body.home.many #logo{font-size:min(calc(11*var(--u)),5.4vw)}
+@media(orientation:landscape){.home #bottom{--u:calc(min(1vh,.56vw)*var(--fit,1))}.home #logo{position:absolute;left:max(5vw,env(safe-area-inset-left));top:max(5vh,env(safe-area-inset-top));width:42vw;font-size:min(calc(15*var(--u)),7.4vw)}body.home.many #logo br{display:none}body.home.many #logo{font-size:min(calc(11*var(--u)),5.4vw)}
 .home #bottom{position:absolute;right:max(5vw,env(safe-area-inset-right));top:max(5vh,env(safe-area-inset-top));bottom:max(5vh,env(safe-area-inset-bottom));width:44vw;margin:0!important;flex-direction:column;align-items:stretch;justify-content:center;gap:calc(2.6*var(--u))}
 .won #head h2{font-size:calc(7*var(--u))}.won #head p{font-size:calc(3.9*var(--u));margin-top:calc(.5*var(--u))}.won #head .crew{gap:calc(.8*var(--u));margin-top:calc(1*var(--u))}.won #head .res{padding:calc(.4*var(--u)) calc(1.2*var(--u))}.won .chores{font-size:calc(3.7*var(--u));margin-top:calc(1*var(--u));gap:calc(.5*var(--u))}
 .home #card.mid{width:100%;padding:calc(1.8*var(--u));gap:calc(1.3*var(--u))}.home .row{padding:calc(.9*var(--u)) calc(1.2*var(--u))}
@@ -126,7 +126,7 @@ addEventListener('error', e => { const w = document.getElementById('wait'); if (
 // if the game can't start because an update left a mix of old and new files behind, fetch them all afresh and try once more
 addEventListener('error', () => {
   if (window.fhDebug || window.FH_SOLO) return; try { if (sessionStorage.getItem('fh-retry')) return; sessionStorage.setItem('fh-retry', '1'); } catch (e) { return; }
-  Promise.all(['game.js', 'run.js', 'art.js', 'kit.js', 'glb.js', 'audio.js', 'link.js', 'qr.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {}))).then(() => location.reload());
+  Promise.all(['game.js', 'run.js', 'cast.js', 'blocks-view.js', 'paper/view.js', 'art.js', 'blocks.js', 'kit.js', 'glb.js', 'audio.js', 'link.js', 'qr.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {}))).then(() => location.reload());
 }, true);
 </script>
 <script type="module" src="game.js"></script>

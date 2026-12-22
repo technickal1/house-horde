@@ -14,5 +14,7 @@ with brighter colours and changed sizes. Anything added later must also be CC0 a
 - Kay Lousberg, KayKit Halloween Bits 1.0: pumpkin, jack-o'-lantern, bare tree, autumn tree, lantern post.
 - Kay Lousberg, KayKit Restaurant Bits 1.0: crate of carrots, burger, round table, chair.
 
+The paper look (paper/*.webp) is our own drawing, made by tools/paper/ and tools/fence-paper.mjs.
+
 Three.js r160 (MIT): three.module.min.js, license in three-LICENSE.txt.
 Fonts (SIL Open Font License 1.1): Grandstander (fonts/grandstander.woff2) and Fredoka (fonts/fredoka-numbers.woff2), both cut down.

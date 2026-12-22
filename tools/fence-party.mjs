@@ -19,8 +19,10 @@ const p1 = await phone(1); await p1.waitForSelector('#who:not([hidden])'); await
 await on(() => localStorage.removeItem('fh-c-me')); // (the pages share one browser's storage)
 const p2 = await phone(2, 780, 390); await p2.waitForSelector('#who:not([hidden])'); await p2.waitForSelector('.mem[data-f="2"]:disabled'); await p2.click('.mem[data-f="4"]'); await p2.click('#whoDone');
 await tv.waitForFunction(() => fhDebug.seats.map(s => s.m).join() === '2,4'); await flush();
-await p1.waitForFunction(() => document.querySelectorAll('#menu .row').length === 3); await p1.screenshot({ path: '/tmp/fence-phone-menu.png' }); await tv.screenshot({ path: '/tmp/fence-tv-title.png' });
+await p1.waitForFunction(() => document.querySelectorAll('#menu .row').length === 4); await p1.screenshot({ path: '/tmp/fence-phone-menu.png' }); await tv.screenshot({ path: '/tmp/fence-tv-title.png' });
 await p1.click('[data-m="3 1"]'); await tv.waitForFunction(() => fhDebug.save.skill === 'wild'); await p1.click('[data-m="3 -1"]'); await tv.waitForFunction(() => fhDebug.save.skill === 'normal');
+const look = async k => { await p1.click('[data-m="5 1"]'); await tv.waitForFunction(k => fhDebug.look === k && !fhDebug.changing, k); await flush(); await p1.waitForFunction(k => document.querySelector('#menu').textContent.includes(k), k === 'paper' ? 'Paper' : 'Blocks'); await tv.waitForTimeout(300); };
+await look('paper'); await tv.screenshot({ path: '/tmp/fence-tv-paper.png' }); if (process.argv[2] !== 'paper') await look('blocks'); // the phone picks the look; `paper` plays the rest of this in paper
 await p1.click('.m.go'); await tv.waitForFunction(() => fhDebug.mode === 'play'); await flush(); await p1.waitForSelector('#swipe:not([hidden])'); await p2.waitForSelector('#swipe:not([hidden])');
 const swipe = async (p, dx, dy) => { const r = await p.locator('#swipe').boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); };
 await on(() => { fhDebug.run.obs.length = 0; fhDebug.advance(0.5, false); }); const lane = i => on(i => fhDebug.run.players[i].lane, i);
