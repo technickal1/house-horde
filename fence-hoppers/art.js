@@ -42,6 +42,8 @@ const shapes = {
   b: (w, h, d) => new THREE.BoxGeometry(w, h, d),
   r: (w, h, d, r = 0.12) => Math.min(w, h, d) < 0.21 ? new THREE.BoxGeometry(w, h, d) : rbox(w, h, d, r), // nobody sees the rounding on thin things
   s: (w, h, d, q = 12) => { const big = Math.max(w, h, d); q = Math.min(q, big < 0.2 ? 5 : big < 0.42 ? 7 : big < 0.7 ? 9 : 14); return new THREE.SphereGeometry(0.5, q, Math.max(4, q * 0.62 | 0)).scale(w, h, d); },
+  S: (w, h, d) => new THREE.SphereGeometry(0.5, 20, 14).scale(w, h, d), // the runners' heads and bodies, which people look at closely
+  e: (w, h, d) => new THREE.SphereGeometry(0.5, 11, 7).scale(w, h, d), // ears, eyes, muzzles
   c: (r1, r2, h, q = 12) => new THREE.CylinderGeometry(r1, r2, h, q),
   k: (r, h, q = 10) => new THREE.ConeGeometry(r, h, q),
   t: (R, r, arc = Math.PI * 2, q = 16) => new THREE.TorusGeometry(R, r, r < 0.12 ? 4 : 7, q, arc),
@@ -50,16 +52,40 @@ const shapes = {
   y: (w, h, d) => { const s = new THREE.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, h - w * 0.62], [0, h], [-w / 2, h - w * 0.62]].map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); },
   star: (r, d) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, q = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); },
 };
+// Crisp two-tone paint: cut the triangles where one stripe meets the next, so stripes stay sharp whatever shape they're on.
+function cut(g, ax, w) {
+  const P = g.attributes.position, N = g.attributes.normal, ix = g.index, pos = [], nor = [], n = ix ? ix.count : P.count;
+  const lerp = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t), put = v => { pos.push(v[0], v[1], v[2]); nor.push(v[3], v[4], v[5]); };
+  for (let i = 0; i < n; i += 3) {
+    let poly = [0, 1, 2].map(k => { const j = ix ? ix.getX(i + k) : i + k; return [P.getX(j), P.getY(j), P.getZ(j), N.getX(j), N.getY(j), N.getZ(j)]; });
+    const hi = Math.max(...poly.map(v => v[ax])), lo = Math.min(...poly.map(v => v[ax]));
+    for (let at = (Math.floor((lo + 10) / w + 1e-4) + 1) * w - 10; poly.length > 2; at += w) {
+      const last = at > hi - 1e-4, below = [], above = [];
+      if (last) below.push(...poly); else poly.forEach((v, k) => { const u = poly[(k + 1) % poly.length], a = v[ax] - at, b = u[ax] - at; if (a <= 0) below.push(v); if (a >= 0) above.push(v); if (a * b < 0) { const m = lerp(v, u, a / (a - b)); below.push(m); above.push(m); } });
+      for (let k = 2; k < below.length; k++) { put(below[0]); put(below[k - 1]); put(below[k]); }
+      if (last) break; poly = above;
+    }
+  }
+  g.dispose(); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return o;
+}
 // parts: [shape, [size...], [x, y, z], colour, [rx, ry, rz]?]
 export function build(parts, { ao = 0.72, floor = 0, top = 1.4 } = {}) {
   const pos = [], nor = [], col = [], idx = []; let base = 0;
   for (const [k, size, at, color, rot] of parts) {
-    const g = shapes[k](...size);
+    let g = shapes[k](...size); const fn = typeof color === 'function';
     if (rot) g.applyMatrix4(M.makeRotationFromEuler(E.set(...rot)));
     g.translate(...at);
-    const p = g.attributes.position, n = g.attributes.normal, ix = g.index;
+    if (fn) g = color.cut ? cut(g, ...color.cut) : g.index ? g.toNonIndexed() : g;
+    const p = g.attributes.position, n = g.attributes.normal, ix = g.index, paint = [];
+    // painted shapes get one flat colour per face (both triangles of a square alike), so the edges between colours are clean
+    if (fn) for (let i = 0; i < p.count;) {
+      const same = (a, b) => Math.abs(p.getX(a) - p.getX(b)) + Math.abs(p.getY(a) - p.getY(b)) + Math.abs(p.getZ(a) - p.getZ(b)) < 1e-5;
+      const pair = !color.cut && i + 5 < p.count && [3, 4, 5].filter(q => [0, 1, 2].some(t => same(i + q, i + t))).length > 1, m = pair ? 6 : 3; let x = 0, y = 0, z = 0;
+      for (let q = 0; q < m; q++) { x += p.getX(i + q) / m; y += p.getY(i + q) / m; z += p.getZ(i + q) / m; }
+      const c = color(x, y, z); for (let q = 0; q < m; q++) paint.push(c); i += m;
+    }
     for (let i = 0; i < p.count; i++) {
-      const col1 = typeof color === 'function' ? color(p.getX(i), p.getY(i), p.getZ(i)) : color; C.set(col1);
+      C.set(fn ? paint[i] : color);
       // darker near the ground and underneath: cheap baked shading
       const y = p.getY(i), sh = (ao + (1 - ao) * Math.min(1, Math.max(0, (y - floor) / top))) * (n.getY(i) < -0.4 ? 0.8 : 1);
       pos.push(p.getX(i), y, p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(C.r * sh, C.g * sh, C.b * sh);
@@ -101,7 +127,8 @@ export class Pool {
 // ---------- the things in the yards ----------
 const WOOD = 0xb9793f, WOOD2 = 0x935a2b, WHITE = 0xfff6e6, INK = 0x2a1b45, RED = 0xff5a5f, YEL = 0xffc83d, TEAL = 0x1fc7a9, BLUE = 0x3d8bff, GRN = 0x46a83c, PINK = 0xff8fc0, PUR = 0x9a6bff, ORG = 0xff8a2a;
 const posts = (c, h = 2.5) => [['c', [0.09, 0.11, h, 8], [-1.05, h / 2, 0], c], ['c', [0.09, 0.11, h, 8], [1.05, h / 2, 0], c], ['s', [0.28, 0.28, 0.28, 8], [-1.05, h, 0], c], ['s', [0.28, 0.28, 0.28, 8], [1.05, h, 0], c]];
-const stripes = (a, b, w = 0.3, ax = 0) => (x, y, z) => Math.floor(((ax ? y : x) + 10) / w) % 2 ? a : b;
+const stripes = (a, b, w = 0.3, ax = 0) => bands([b, a], w, ax);
+const bands = (cols, w, ax = 1) => Object.assign((...at) => cols[Math.floor((at[ax] + 10) / w) % cols.length], { cut: [ax, w] });
 const P = {
   // jump over these
   gnomes: () => [-0.65, 0, 0.65].flatMap((x, i) => { const c = [RED, TEAL, PUR][i]; return [['c', [0.2, 0.27, 0.4, 10], [x, 0.2, 0], [BLUE, YEL, ORG][i]], ['s', [0.34, 0.3, 0.32, 10], [x, 0.46, 0], 0xf2b48a], ['s', [0.36, 0.34, 0.2, 10], [x, 0.38, 0.12], WHITE], ['k', [0.2, 0.46], [x, 0.78, 0], c, [0.1, 0, 0]], ['b', [0.44, 0.07, 0.3], [x, 0.04, 0.03], INK]]; }),
@@ -137,7 +164,7 @@ const P = {
   tent: () => [['b', [2.3, 0.1, 2.1], [0, 0.05, 0], 0x7a5a3a], ['b', [2.55, 0.12, 2.0], [-0.52, 1.1, 0], stripes(ORG, YEL, 0.5), [0, 0, 1.12]], ['b', [2.55, 0.12, 2.0], [0.52, 1.1, 0], stripes(ORG, YEL, 0.5), [0, 0, -1.12]], ['k', [0.95, 2.0, 3], [0, 1.02, 0.55], 0x5a3a2a, [0, Math.PI, 0]], ['c', [0.05, 0.05, 2.1, 6], [0, 2.26, 0], WOOD, [Math.PI / 2, 0, 0]], ['s', [0.2, 0.2, 0.2], [0, 2.28, 1.05], RED]],
   backpack: () => [['r', [1.7, 2.0, 1.0, 0.4], [0, 1.05, 0], BLUE], ['r', [1.8, 0.7, 1.1, 0.3], [0, 1.95, 0], 0x2a6ad0], ['r', [1.2, 0.8, 0.5, 0.2], [0, 0.75, 0.5], YEL], ['b', [0.3, 0.16, 0.1], [0, 1.1, 0.78], INK], ['c', [0.32, 0.32, 1.9, 12], [0, 2.5, 0], stripes(RED, 0xd6444a, 0.2), [0, 0, Math.PI / 2]], ['b', [0.16, 0.9, 0.1], [-0.5, 1.75, 0.54], WHITE], ['b', [0.16, 0.9, 0.1], [0.5, 1.75, 0.54], WHITE]],
   snowman: () => [['s', [1.9, 1.5, 1.8], [0, 0.65, 0], 0xffffff], ['s', [1.35, 1.2, 1.3], [0, 1.65, 0], 0xffffff], ['s', [0.95, 0.9, 0.95], [0, 2.45, 0], 0xffffff], ['c', [0.42, 0.42, 0.5, 12], [0, 3.05, 0], INK], ['c', [0.7, 0.7, 0.08, 12], [0, 2.82, 0], INK], ['c', [0.44, 0.44, 0.12, 12], [0, 2.92, 0], RED], ['t', [0.46, 0.13, Math.PI * 2, 12], [0, 2.1, 0], RED, [Math.PI / 2, 0, 0]], ['b', [0.22, 0.7, 0.1], [0.25, 1.75, 0.6], RED], ['k', [0.1, 0.6, 6], [0, 2.42, 0.7], ORG, [Math.PI / 2, 0, 0]], ['s', [0.13, 0.15, 0.1], [-0.2, 2.6, 0.42], INK], ['s', [0.13, 0.15, 0.1], [0.2, 2.6, 0.42], INK], ['c', [0.04, 0.05, 1.1, 5], [-1.0, 1.9, 0], WOOD2, [0, 0, 0.9]], ['c', [0.04, 0.05, 1.1, 5], [1.0, 1.9, 0], WOOD2, [0, 0, -0.9]]],
-  igloo: () => [['s', [2.3, 3.6, 2.3], [0, 0.35, 0], (x, y) => Math.floor((y + 9) / 0.42) % 2 ? 0xe2f1ff : 0xc3ddf6], ['c', [0.75, 0.75, 0.5, 14], [0, 0.55, 1.05], 0xffffff, [Math.PI / 2, 0, 0]], ['c', [0.52, 0.52, 0.54, 14], [0, 0.55, 1.06], 0x35507a, [Math.PI / 2, 0, 0]], ['y', [0.7, 0.5, 0.05], [0.5, 2.5, 0], RED, [0, 0, -Math.PI / 2]], ['c', [0.04, 0.04, 1.0, 5], [0.5, 2.4, 0], WOOD2]],
+  igloo: () => [...[0, 1, 2, 3].flatMap(k => { const a = 0.18 + k * 0.36, n = [11, 9, 7, 4][k], R = 1.12 * Math.cos(a), y = 0.12 + 1.75 * Math.sin(a); return Array.from({ length: n }, (_, i) => { const b = (i + k * 0.5) / n * 6.283; return ['r', [6.283 * R / n * 0.95, 0.6, 0.3, 0.09], [Math.sin(b) * R, y, Math.cos(b) * R], (i + k) % 2 ? 0xffffff : 0xcfe4fa, [0, b, 0]]; }); }), ['s', [1.9, 3.7, 1.9, 12], [0, 0, 0], 0xa9c8ea], ['c', [0.68, 0.68, 0.6, 14], [0, 0.55, 1.05], 0xffffff, [Math.PI / 2, 0, 0]], ['c', [0.48, 0.48, 0.64, 14], [0, 0.52, 1.06], 0x35507a, [Math.PI / 2, 0, 0]], ['c', [0.04, 0.04, 1.0, 5], [0, 2.3, 0], WOOD2], ['y', [0.5, 0.7, 0.05], [0.02, 2.55, 0], RED, [0, 0, -Math.PI / 2]]],
   // Snow Day and Campout: jump these, slide under those
   snowballs: () => [[-0.7, 0.34, 0, 0.72], [0, 0.34, 0, 0.72], [0.7, 0.34, 0, 0.72], [-0.35, 0.78, 0, 0.6], [0.35, 0.78, 0, 0.6]].map(([x, y, z, k], i) => ['s', [k, k, k, 9], [x, y, z], i % 2 ? 0xdcecff : 0xffffff]),
   sled: () => [...[-0.38, 0.38].flatMap(z => [['b', [1.9, 0.1, 0.1], [0, 0.08, z], RED], ['c', [0.05, 0.05, 0.5, 5], [1.0, 0.28, z], RED, [0, 0, -0.5]], ['b', [0.08, 0.36, 0.08], [-0.6, 0.26, z], RED], ['b', [0.08, 0.36, 0.08], [0.5, 0.26, z], RED]]), ...[-0.3, 0, 0.3].map(z => ['b', [1.8, 0.09, 0.24], [0, 0.48, z], 0xe0a55a]), ['r', [0.6, 0.4, 0.6, 0.1], [-0.35, 0.72, 0], TEAL], ['b', [0.62, 0.42, 0.14], [-0.35, 0.72, 0], YEL]],
@@ -150,18 +177,18 @@ const P = {
   beachball: () => [['s', [2.0, 2.0, 2.0, 18], [0, 0, 0], (x, y, z) => { const a = Math.floor((Math.atan2(z, y) + 9.42) / (Math.PI / 3)) % 3; return Math.abs(x) > 0.9 ? WHITE : [RED, YEL, BLUE][a]; }]],
   windup: () => [['r', [1.5, 0.8, 2.0, 0.25], [0, 0.65, 0], TEAL], ['r', [1.2, 0.7, 1.0, 0.25], [0, 1.25, -0.1], YEL], ['s', [0.36, 0.36, 0.2], [-0.42, 0.75, 1.0], WHITE], ['s', [0.36, 0.36, 0.2], [0.42, 0.75, 1.0], WHITE], ['r', [0.9, 0.14, 0.1, 0.05], [0, 0.45, 1.0], INK], ...[-0.8, 0.8].flatMap(x => [-0.6, 0.65].map(z => ['c', [0.38, 0.38, 0.24, 12], [x, 0.38, z], INK, [0, 0, Math.PI / 2]])), ['c', [0.05, 0.05, 0.6, 6], [0, 1.85, -0.1], 0x8a8a96], ['t', [0.22, 0.08], [0, 2.3, -0.1], RED]],
   dog: () => [['r', [0.85, 0.8, 1.5, 0.34], [0, 0.95, -0.1], 0xd9a066], ['r', [0.86, 0.5, 0.6, 0.22], [0, 1.1, -0.5], 0x8a5230], ['r', [0.8, 0.76, 0.72, 0.28], [0, 1.65, 0.75], 0xd9a066], ['r', [0.46, 0.4, 0.46, 0.15], [0, 1.5, 1.2], WHITE], ['s', [0.2, 0.16, 0.16, 8], [0, 1.65, 1.42], INK], ['r', [0.2, 0.62, 0.34, 0.09], [-0.48, 1.7, 0.7], 0x8a5230, [0, 0, -0.2]], ['r', [0.2, 0.62, 0.34, 0.09], [0.48, 1.7, 0.7], 0x8a5230, [0, 0, 0.2]], ['s', [0.12, 0.16, 0.08, 8], [-0.2, 1.8, 1.1], INK], ['s', [0.12, 0.16, 0.08, 8], [0.2, 1.8, 1.1], INK], ['r', [0.2, 0.08, 0.34, 0.04], [0, 1.28, 1.34], PINK], ['t', [0.34, 0.08], [0, 1.3, 0.55], RED, [0.5, 0, 0]], ...[-0.27, 0.27].flatMap(x => [-0.6, 0.4].map(z => ['c', [0.13, 0.15, 0.6, 8], [x, 0.32, z], WHITE])), ['p', [0.09, 0.5], [0, 1.5, -0.95], 0xd9a066, [-0.6, 0, 0]]],
-  pinata: () => [['r', [0.95, 0.9, 1.6, 0.2], [0, 1.15, 0], (x, y) => [RED, YEL, TEAL, PINK][Math.floor((y + 9) / 0.2) % 4]], ['r', [0.7, 0.9, 0.6, 0.18], [0, 1.95, 0.75], (x, y) => [PUR, YEL, TEAL, PINK][Math.floor((y + 9) / 0.2) % 4]], ['r', [0.5, 0.42, 0.6, 0.14], [0, 1.85, 1.2], YEL], ['k', [0.13, 0.5], [-0.22, 2.55, 0.65], PINK], ['k', [0.13, 0.5], [0.22, 2.55, 0.65], PINK], ...[-0.3, 0.3].flatMap(x => [-0.55, 0.55].map(z => ['c', [0.15, 0.18, 0.8, 8], [x, 0.42, z], (px, y) => [BLUE, PINK, YEL][Math.floor((y + 9) / 0.2) % 3]])), ['s', [0.12, 0.16, 0.08, 7], [-0.3, 2.1, 1.0], INK], ['s', [0.12, 0.16, 0.08, 7], [0.3, 2.1, 1.0], INK]],
+  pinata: () => [['r', [0.95, 0.9, 1.6, 0.2], [0, 1.15, 0], bands([RED, YEL, TEAL, PINK], 0.2)], ['r', [0.7, 0.9, 0.6, 0.18], [0, 1.95, 0.75], (x, y) => [PUR, YEL, TEAL, PINK][Math.floor((y + 9) / 0.2) % 4]], ['r', [0.5, 0.42, 0.6, 0.14], [0, 1.85, 1.2], YEL], ['k', [0.13, 0.5], [-0.22, 2.55, 0.65], PINK], ['k', [0.13, 0.5], [0.22, 2.55, 0.65], PINK], ...[-0.3, 0.3].flatMap(x => [-0.55, 0.55].map(z => ['c', [0.15, 0.18, 0.8, 8], [x, 0.42, z], (px, y) => [BLUE, PINK, YEL][Math.floor((y + 9) / 0.2) % 3]])), ['s', [0.12, 0.16, 0.08, 7], [-0.3, 2.1, 1.0], INK], ['s', [0.12, 0.16, 0.08, 7], [0.3, 2.1, 1.0], INK]],
 };
 // long things, in pieces 3 long with tops at 1.5, and a ramp to go with each
 const LONG = {
   table: () => [['r', [2.1, 0.16, 3.0, 0.05], [0, 1.42, 0], stripes(WOOD, 0xa86a34, 0.35)], ...[-1.0, 1.0].flatMap(z => [['b', [0.14, 1.5, 0.14], [-0.6, 0.7, z], WOOD2, [0, 0, 0.4]], ['b', [0.14, 1.5, 0.14], [0.6, 0.7, z], WOOD2, [0, 0, -0.4]], ['b', [2.0, 0.1, 0.12], [0, 0.72, z], WOOD2]]), ['b', [0.7, 0.03, 3.0], [0, 1.51, 0], stripes(RED, WHITE, 0.24)]],
   deck: () => [['r', [2.2, 0.2, 3.0, 0.04], [0, 1.4, 0], stripes(0xe0b27a, 0xc99a5f, 0.28)], ['b', [2.1, 1.3, 2.9], [0, 0.65, 0], stripes(0xb98650, 0xa87642, 0.28)], ['b', [2.24, 0.12, 3.0], [0, 1.2, 0], WHITE]],
-  planter: () => [['r', [2.2, 1.3, 2.96, 0.06], [0, 0.65, 0], (x, y) => Math.floor(y / 0.33) % 2 ? WOOD : 0xa86a34], ['b', [1.9, 0.2, 2.9], [0, 1.4, 0], 0x6b4226], ...[-1, 0, 1].flatMap(z => [-0.8, 0.8].map(x => ['s', [0.4, 0.3, 0.4, 7], [x, 1.5, z], 0x5cc251]))],
+  planter: () => [['r', [2.2, 1.3, 2.96, 0.06], [0, 0.65, 0], bands([WOOD, 0xa86a34], 0.33)], ['b', [1.9, 0.2, 2.9], [0, 1.4, 0], 0x6b4226], ...[-1, 0, 1].flatMap(z => [-0.8, 0.8].map(x => ['s', [0.4, 0.3, 0.4, 7], [x, 1.5, z], 0x5cc251]))],
   train: () => [['r', [2.0, 1.0, 2.7, 0.12], [0, 0.95, 0], stripes(RED, 0xe54a50, 0.4)], ['r', [2.14, 0.14, 2.86, 0.05], [0, 1.43, 0], YEL], ...[-0.8, 0.8].flatMap(z => [-0.95, 0.95].map(x => ['c', [0.36, 0.36, 0.2, 14], [x, 0.36, z], BLUE, [0, 0, Math.PI / 2]])), ['b', [0.3, 0.2, 0.5], [0, 0.6, 1.4], INK], ['s', [0.5, 0.5, 0.06], [1.0, 1.0, 0], WHITE, [0, Math.PI / 2, 0]], ['s', [0.5, 0.5, 0.06], [-1.0, 1.0, 0], WHITE, [0, Math.PI / 2, 0]]],
   kennel: () => [['r', [2.1, 1.3, 2.96, 0.05], [0, 0.65, 0], stripes(0x5b8def, 0x4b7bd8, 0.3)], ['r', [2.24, 0.18, 3.0, 0.05], [0, 1.41, 0], WHITE], ['s', [0.1, 1.0, 1.0, 12], [1.05, 0.6, 0], INK], ['s', [0.1, 1.0, 1.0, 12], [-1.05, 0.6, 0], INK]],
-  buffet: () => [['r', [2.1, 1.35, 2.96, 0.05], [0, 0.68, 0], (x, y, z) => Math.floor((z + 9) / 0.37) % 2 ? PUR : 0x7f52e0], ['r', [2.22, 0.14, 3.0, 0.05], [0, 1.43, 0], WHITE], ...[-1.1, 1.1].flatMap(x => [-1, 0, 1].map(z => ['s', [0.1, 0.5, 0.7, 8], [x, 1.2, z], YEL]))],
+  buffet: () => [['r', [2.1, 1.35, 2.96, 0.05], [0, 0.68, 0], bands([PUR, 0x7f52e0], 0.37, 2)], ['r', [2.22, 0.14, 3.0, 0.05], [0, 1.43, 0], WHITE], ...[-1.1, 1.1].flatMap(x => [-1, 0, 1].map(z => ['s', [0.1, 0.5, 0.7, 8], [x, 1.2, z], YEL]))],
 };
-LONG.snowwall = () => [['r', [2.1, 1.4, 2.96, 0.14], [0, 0.7, 0], (x, y) => Math.floor((y + 9) / 0.36) % 2 ? 0xd6e8fb : 0xb9d6f2], ['r', [2.24, 0.22, 3.0, 0.1], [0, 1.4, 0], 0xffffff]];
+LONG.snowwall = () => [['r', [2.1, 1.4, 2.96, 0.14], [0, 0.7, 0], bands([0xd6e8fb, 0xb9d6f2], 0.36)], ['r', [2.24, 0.22, 3.0, 0.1], [0, 1.4, 0], 0xffffff]];
 LONG.biglog = () => [['c', [0.95, 0.95, 3.0, 14], [0, 0.55, 0], (x, y, z) => Math.floor((Math.atan2(y - 0.55, x) + 9.42) / 0.28) % 2 ? WOOD2 : 0x7d4a22, [Math.PI / 2, 0, 0]], ['c', [0.8, 0.8, 3.04, 14], [0, 0.55, 0], 0xf0cf9a, [Math.PI / 2, 0, 0]], ['b', [1.5, 0.1, 3.0], [0, 1.46, 0], 0x6fbf4a]];
 const ramp = (a, b) => [['b', [2.0, 0.16, 3.36], [0, 0.72, 0], stripes(a, b, 0.4), [0.4636, 0, 0]], ['b', [0.14, 1.3, 0.14], [-0.85, 0.65, -1.3], a], ['b', [0.14, 1.3, 0.14], [0.85, 0.65, -1.3], a], ...[-0.9, -0.2, 0.5, 1.15].map(z => ['b', [1.8, 0.06, 0.12], [0, 0.86 - z * 0.5, z], WHITE, [0.4636, 0, 0]])];
 
@@ -255,27 +282,27 @@ export const RUNNERS = [
 function critter(i) {
   const R = RUNNERS[i], F = R.fur, B = R.belly, D = C.set(F).multiplyScalar(0.72).getHex(), col = new THREE.Color(R.color).getHex(), K = R.kind;
   const limb = K === 'Panda' ? INK : K === 'Hen' || K === 'Duck' ? ORG : K === 'Raccoon' ? 0x565c70 : F, hand = K === 'Hen' ? 0xffe0b8 : K === 'Duck' ? 0x2f6f52 : limb;
-  const body = [['s', [0.86, 0.92, 0.74, 14], [0, 0.42, 0], F], ['s', [0.62, 0.7, 0.3, 12], [0, 0.4, -0.27], B], ['t', [0.3, 0.1, Math.PI * 2, 14], [0, 0.8, 0], col, [Math.PI / 2, 0, 0]]];
+  const body = [['S', [0.86, 0.92, 0.74], [0, 0.42, 0], F], ['S', [0.62, 0.7, 0.3], [0, 0.4, -0.27], B], ['t', [0.3, 0.1, Math.PI * 2, 14], [0, 0.8, 0], col, [Math.PI / 2, 0, 0]]];
   // the cape: the player's colour with the player's pattern, on the back where everyone can see it
   const pat = inPattern[R.p], cells = 7, cw = 0.72 / cells;
   for (let u = 0; u < cells; u++) for (let v = 0; v < cells - 1; v++) { const wide = 0.62 + v * 0.045, x = (u - 3) * cw * wide * 1.25, y = 0.82 - v * cw * 0.8, a = x * 0.9; body.push(['b', [cw * wide * 1.3, cw * 0.92, 0.05], [x, y, 0.36 + v * 0.03 - x * x * 0.5], pat(u, v) ? 0xffffff : col, [-0.22, a, 0]]); }
-  const head = [['s', [0.84, 0.76, 0.76, 14], [0, 0.34, 0], F]];
+  const head = [['S', [0.84, 0.76, 0.76], [0, 0.34, 0], F], ...(K === 'Raccoon' || K === 'Panda' ? [] : [-1, 1].map(x => ['s', [0.15, 0.1, 0.06, 7], [x * 0.29, 0.25, -0.24], 0xff9d9d, [0, x * 0.85, 0]]))];
   const eye = (x, y, z, s = 0.13) => { head.push(['s', [s, s * 1.3, s, 8], [x, y, z], INK], ['s', [s * 0.4, s * 0.4, s * 0.4, 6], [x + 0.02, y + 0.04, z - 0.05], 0xffffff]); };
   if (K !== 'Frog') { eye(-0.2, 0.42, -0.34); eye(0.2, 0.42, -0.34); }
   let tail = null;
   if (K === 'Hare') { head.push(['s', [0.2, 0.8, 0.14, 10], [-0.2, 0.98, 0.04], F, [0.15, 0, 0.18]], ['s', [0.2, 0.8, 0.14, 10], [0.2, 0.98, 0.04], F, [0.15, 0, -0.18]], ['s', [0.1, 0.56, 0.05, 8], [-0.2, 0.98, -0.04], PINK, [0.15, 0, 0.18]], ['s', [0.1, 0.56, 0.05, 8], [0.2, 0.98, -0.04], PINK, [0.15, 0, -0.18]], ['s', [0.4, 0.26, 0.24, 9], [0, 0.22, -0.32], B], ['s', [0.1, 0.08, 0.08, 6], [0, 0.3, -0.44], PINK]); tail = [['s', [0.36, 0.36, 0.34, 10], [0, 0, 0.1], 0xffffff]]; }
-  if (K === 'Frog') { for (const x of [-0.25, 0.25]) head.push(['s', [0.32, 0.34, 0.32, 10], [x, 0.7, -0.05], F], ['s', [0.24, 0.26, 0.12, 9], [x, 0.72, -0.19], 0xffffff], ['s', [0.12, 0.15, 0.08, 7], [x, 0.72, -0.25], INK]); head.push(['s', [0.66, 0.3, 0.3, 10], [0, 0.2, -0.26], B]); for (const [x, y] of [[-0.2, 0.5], [0.15, 0.38], [0.26, 0.6]]) head.push(['s', [0.16, 0.16, 0.06, 7], [x, y, 0.35], D]); }
+  if (K === 'Frog') { for (const x of [-0.25, 0.25]) head.push(['s', [0.32, 0.34, 0.32, 10], [x, 0.7, -0.05], F], ['s', [0.24, 0.26, 0.12, 9], [x, 0.72, -0.19], 0xffffff], ['s', [0.12, 0.15, 0.08, 7], [x, 0.72, -0.25], INK]); head.push(['S', [0.62, 0.28, 0.3], [0, 0.2, -0.25], B], ['t', [0.2, 0.018, 2.4, 10], [0, 0.31, -0.375], INK, [0.35, 0, Math.PI + 0.37]]); for (const [x, y] of [[-0.2, 0.5], [0.15, 0.38], [0.26, 0.6]]) head.push(['s', [0.16, 0.16, 0.06, 7], [x, y, 0.35], D]); }
   if (K === 'Fox') { head.push(['k', [0.2, 0.42, 6], [-0.27, 0.76, 0.02], F, [0, 0, 0.2]], ['k', [0.2, 0.42, 6], [0.27, 0.76, 0.02], F, [0, 0, -0.2]], ['k', [0.1, 0.2, 5], [-0.3, 0.92, 0.02], INK, [0, 0, 0.2]], ['k', [0.1, 0.2, 5], [0.3, 0.92, 0.02], INK, [0, 0, -0.2]], ['k', [0.22, 0.42, 9], [0, 0.24, -0.46], B, [-Math.PI / 2, 0, 0]], ['s', [0.12, 0.1, 0.1, 7], [0, 0.26, -0.67], INK]); tail = [['s', [0.4, 0.4, 0.8, 10], [0, 0.1, 0.36], F, [-0.5, 0, 0]], ['s', [0.32, 0.32, 0.4, 9], [0, 0.32, 0.72], 0xffffff, [-0.5, 0, 0]]]; }
   if (K === 'Hen') { head.push(['s', [0.14, 0.26, 0.26, 8], [0, 0.78, -0.12], RED], ['s', [0.14, 0.32, 0.28, 8], [0, 0.8, 0.06], RED], ['s', [0.12, 0.22, 0.24, 8], [0, 0.72, 0.22], RED], ['k', [0.14, 0.3, 6], [0, 0.32, -0.48], ORG, [-Math.PI / 2, 0, 0]], ['s', [0.12, 0.22, 0.1, 7], [0, 0.13, -0.4], RED]); tail = [['s', [0.14, 0.6, 0.34, 8], [0, 0.18, 0.16], F, [0.5, 0, 0]], ['s', [0.14, 0.52, 0.3, 8], [-0.15, 0.14, 0.14], B, [0.5, 0, 0.35]], ['s', [0.14, 0.52, 0.3, 8], [0.15, 0.14, 0.14], B, [0.5, 0, -0.35]]]; }
-  if (K === 'Raccoon') { head.push(['s', [0.26, 0.28, 0.14, 9], [-0.3, 0.7, 0], F], ['s', [0.26, 0.28, 0.14, 9], [0.3, 0.7, 0], F], ['s', [0.14, 0.16, 0.08, 7], [-0.3, 0.7, -0.06], INK], ['s', [0.14, 0.16, 0.08, 7], [0.3, 0.7, -0.06], INK], ['s', [0.72, 0.22, 0.2, 10], [0, 0.42, -0.28], 0x3a3f52], ['s', [0.34, 0.24, 0.3, 9], [0, 0.22, -0.34], 0xffffff], ['s', [0.1, 0.08, 0.08, 6], [0, 0.28, -0.5], INK]); tail = [0, 1, 2, 3, 4].map(k => ['s', [0.34 - k * 0.03, 0.34 - k * 0.03, 0.24, 9], [0, 0.04 + k * 0.1, 0.12 + k * 0.17], k % 2 ? 0x3a3f52 : F]); }
-  if (K === 'Hedgehog') { for (let k = 0; k < 26; k++) { const a = (k * 2.4) % 6.283, q = 0.1 + (k / 26) * 0.9, up = 1 - q; const x = Math.cos(a) * 0.36 * Math.sqrt(1 - up * up * 0.6), y = 0.34 + up * 0.36 + Math.sin(a) * 0.2 * q, z = 0.12 + Math.abs(Math.sin(a * 1.7)) * 0.24; head.push(['k', [0.1, 0.34, 5], [x, y + 0.05, z], k % 2 ? 0x6b4630 : 0x8a5c3e, [0.95, 0, -x * 1.8]]); } head.push(['s', [0.86, 0.72, 0.5, 12], [0, 0.4, 0.16], 0x6b4630], ['k', [0.17, 0.3, 8], [0, 0.26, -0.46], F, [-Math.PI / 2, 0, 0]], ['s', [0.13, 0.12, 0.12, 7], [0, 0.27, -0.62], INK], ['s', [0.2, 0.2, 0.1, 8], [-0.33, 0.62, -0.16], F], ['s', [0.2, 0.2, 0.1, 8], [0.33, 0.62, -0.16], F]); }
-  if (K === 'Duck') { head.push(['r', [0.4, 0.12, 0.34, 0.06], [0, 0.26, -0.46], YEL], ['t', [0.3, 0.05, Math.PI * 2, 12], [0, 0.03, 0], 0xffffff, [Math.PI / 2, 0, 0]], ['s', [0.12, 0.2, 0.2, 7], [0, 0.74, 0.08], F, [0.6, 0, 0]]); tail = [['k', [0.2, 0.44, 7], [0, 0.1, 0.18], 0xffffff, [0.9, 0, 0]]]; }
+  if (K === 'Raccoon') { head.push(['s', [0.26, 0.28, 0.14, 9], [-0.3, 0.7, 0], F], ['s', [0.26, 0.28, 0.14, 9], [0.3, 0.7, 0], F], ['s', [0.14, 0.16, 0.08, 7], [-0.3, 0.7, -0.06], INK], ['s', [0.14, 0.16, 0.08, 7], [0.3, 0.7, -0.06], INK], ['S', [0.78, 0.25, 0.3], [0, 0.42, -0.25], 0x3a3f52], ['s', [0.34, 0.24, 0.3, 9], [0, 0.22, -0.34], 0xffffff], ['s', [0.1, 0.08, 0.08, 6], [0, 0.28, -0.5], INK]); tail = [0, 1, 2, 3, 4].map(k => ['s', [0.34 - k * 0.03, 0.34 - k * 0.03, 0.24, 9], [0, 0.04 + k * 0.1, 0.12 + k * 0.17], k % 2 ? 0x3a3f52 : F]); }
+  if (K === 'Hedgehog') { for (let k = 0; k < 26; k++) { const a = (k * 2.4) % 6.283, q = 0.1 + (k / 26) * 0.9, up = 1 - q; const x = Math.cos(a) * 0.36 * Math.sqrt(1 - up * up * 0.6), y = 0.34 + up * 0.36 + Math.sin(a) * 0.2 * q, z = 0.12 + Math.abs(Math.sin(a * 1.7)) * 0.24; head.push(['k', [0.1, 0.34, 5], [x, y + 0.05, z], k % 2 ? 0x6b4630 : 0x8a5c3e, [0.95, 0, -x * 1.8]]); } head.push(['S', [0.86, 0.72, 0.5], [0, 0.4, 0.16], 0x6b4630], ['k', [0.17, 0.3, 8], [0, 0.26, -0.46], F, [-Math.PI / 2, 0, 0]], ['s', [0.13, 0.12, 0.12, 7], [0, 0.27, -0.62], INK], ['s', [0.2, 0.2, 0.1, 8], [-0.33, 0.62, -0.16], F], ['s', [0.2, 0.2, 0.1, 8], [0.33, 0.62, -0.16], F]); }
+  if (K === 'Duck') { head.push(['S', [0.46, 0.13, 0.46], [0, 0.29, -0.42], YEL], ['S', [0.36, 0.1, 0.34], [0, 0.21, -0.4], 0xe89a1c], ['t', [0.3, 0.05, Math.PI * 2, 12], [0, 0.03, 0], 0xffffff, [Math.PI / 2, 0, 0]], ['s', [0.12, 0.2, 0.2, 7], [0, 0.74, 0.08], F, [0.6, 0, 0]]); tail = [['k', [0.2, 0.44, 7], [0, 0.1, 0.18], 0xffffff, [0.9, 0, 0]]]; }
   if (K === 'Goat') { for (const x of [-1, 1]) head.push(['c', [0.04, 0.09, 0.42, 7], [x * 0.18, 0.84, 0.08], 0xb99a6a, [0.45, 0, -x * 0.25]], ['s', [0.34, 0.14, 0.2, 8], [x * 0.48, 0.5, 0.05], F, [0, 0, -x * 0.35]]); head.push(['s', [0.36, 0.3, 0.34, 9], [0, 0.2, -0.34], B], ['k', [0.09, 0.3, 6], [0, -0.05, -0.34], 0xd8ccb4, [Math.PI, 0, 0]]); tail = [['k', [0.12, 0.34, 6], [0, 0.12, 0.12], F, [0.6, 0, 0]]]; }
   if (K === 'Panda') { for (const x of [-0.31, 0.31]) head.push(['s', [0.3, 0.3, 0.2, 9], [x, 0.68, 0.02], INK], ['s', [0.24, 0.28, 0.12, 8], [x * 0.66, 0.4, -0.31], INK]); head.push(['s', [0.3, 0.2, 0.2, 8], [0, 0.22, -0.34], 0xffffff], ['s', [0.12, 0.08, 0.08, 6], [0, 0.27, -0.44], INK]); tail = [['s', [0.26, 0.26, 0.22, 8], [0, 0, 0.08], INK]]; }
   const leg = [['p', [0.12, 0.14], [0, -0.16, 0], limb], ['s', [0.26, 0.16, 0.42, 9], [0, -0.34, -0.06], K === 'Hen' || K === 'Duck' ? ORG : K === 'Panda' ? INK : D]];
   const arm = [['p', [0.095, 0.2], [0, -0.16, 0], hand], ['s', [0.2, 0.2, 0.2, 8], [0, -0.34, 0], K === 'Hare' || K === 'Fox' ? B : hand]];
   const o = { ao: 0.86, floor: 0, top: 0.8 };
-  return { body: build(body, o), head: build(head, o), leg: build(leg, { ao: 1 }), arm: build(arm, { ao: 1 }), tail: tail && build(tail, { ao: 1 }) };
+  return { body: build(body, o), head: build(head.map(q => q[0] === 's' && Math.max(...q[1].slice(0, 3)) > 0.15 ? ['e', ...q.slice(1)] : q), o), leg: build(leg, { ao: 1 }), arm: build(arm, { ao: 1 }), tail: tail && build(tail, { ao: 1 }) };
 }
 const geoOf = new Map();
 export class Critter {
