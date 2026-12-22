@@ -16,7 +16,7 @@ export function curved(mat, spin, glow) {
   mat.onBeforeCompile = sh => {
     sh.uniforms.uBend = bend; sh.uniforms.uClock = clock;
     sh.vertexShader = 'uniform vec2 uBend; uniform float uClock;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      ${spin === 'sway' ? 'float sw = sin(uClock * 1.7 + instanceMatrix[3][0] * 0.8 + instanceMatrix[3][2] * 0.35) * (transformed.y * 0.022 + min(transformed.y, 1.0) * 0.05); transformed.x += sw; transformed.z += sw * 0.5;' : spin ? 'float sa = uClock * 3.4 + instanceMatrix[3][2] * 0.35, sc = cos(sa), ss = sin(sa); transformed.xz = vec2(transformed.x * sc - transformed.z * ss, transformed.x * ss + transformed.z * sc);' : ''}`)
+      ${spin === 'thin' ? '' : spin === 'sway' ? 'float sw = sin(uClock * 1.7 + instanceMatrix[3][0] * 0.8 + instanceMatrix[3][2] * 0.35) * (transformed.y * 0.022 + min(transformed.y, 1.0) * 0.05); transformed.x += sw; transformed.z += sw * 0.5;' : spin ? 'float sa = uClock * 3.4 + instanceMatrix[3][2] * 0.35, sc = cos(sa), ss = sin(sa); transformed.xz = vec2(transformed.x * sc - transformed.z * ss, transformed.x * ss + transformed.z * sc);' : ''}`)
       .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         mvPosition = instanceMatrix * mvPosition;
@@ -24,6 +24,12 @@ export function curved(mat, spin, glow) {
       mvPosition = modelViewMatrix * mvPosition;
       float bz = max(0.0, -mvPosition.z - 8.0); mvPosition.y -= uBend.y * bz * bz; mvPosition.x += uBend.x * bz * bz;
       gl_Position = projectionMatrix * mvPosition;`);
+    if (spin === 'thin') { // once the front runner is under it, a slide-under piece turns see-through, dot by dot, so it never hides anyone
+      sh.vertexShader = 'varying float vThin;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vThin = smoothstep(0.2, 1.4, (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).z);`);
+      sh.fragmentShader = 'varying float vThin;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `vec2 dq = mod(floor(gl_FragCoord.xy), 2.0);
+        if (vThin * 0.8 > (dq.x == dq.y ? dq.x * 0.25 : 0.5 + dq.x * 0.25) + 0.1) discard;`);
+    }
     if (glow) {
       sh.uniforms.uNight = night;
       sh.vertexShader = 'varying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -31,14 +37,29 @@ export function curved(mat, spin, glow) {
       sh.fragmentShader = 'varying float vGlow; uniform float uNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `float lit = vGlow * uNight; diffuseColor.rgb *= 1.0 - lit * ${glow === PANE ? '1.0' : '0.0'}; totalEmissiveRadiance += lit * ${glow === PANE ? 'vec3(1.0, 0.62, 0.2)' : glow === FLAME ? 'vec3(1.0, 0.75, 0.25)' : 'diffuseColor.rgb * 0.9'};`);
     }
   };
-  mat.customProgramCacheKey = () => 'curved' + (spin === 'sway' ? 2 : spin ? 1 : 0) + (glow || '');
+  mat.customProgramCacheKey = () => 'curved' + (spin === 'thin' ? 3 : spin === 'sway' ? 2 : spin ? 1 : 0) + (glow || '');
   return mat;
 }
 export const mat = curved(new THREE.MeshLambertMaterial({ vertexColors: true }));
+const matThin = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), 'thin'), UNDER = /^(washing|arbor|noodles|volley|beanpoles|sunflowers|swingbar|blockbridge|agility|bonearch|lanterns|limbo|candyarch|icebranch|hammock|tarp|webarch|batline|lasers|solar|pirateflag|wheelarch)$/; // what they slide under
 export const matSpin = curved(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x5c4210 }), true); // caps glow a little, so they never look brown
 
 const matSway = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), 'sway'), SWAYS = /^(tree|poplar|flowers|corn|snowpine|pines|autumn|bareTree|palm)/; // trees and flowers move in the breeze
 const matPane = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, PANE), matFlame = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, FLAME), matBulb = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, BULB);
+
+// The block runners are painted in little squares, a few shades apart. This puts the same paint on the block scenery: one small picture
+// of near-white squares, multiplied over the plain colours, so everything looks made of the same stuff.
+const GRAIN = 32, SQUARE = 0.09, grained = new Map(); let paint = null;
+function grainy(m) { // the same material, with the paint on it
+  if (!paint) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = GRAIN; let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let x = 0; x < GRAIN; x++) for (let y = 0; y < GRAIN; y++) { const v = 255 - [0, 5, 11, 19][rnd() * 4 | 0]; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 1, 1); }
+    paint = new THREE.CanvasTexture(c); paint.colorSpace = THREE.SRGBColorSpace; paint.wrapS = paint.wrapT = THREE.RepeatWrapping; paint.magFilter = THREE.NearestFilter; paint.minFilter = THREE.LinearMipmapNearestFilter; }
+  if (!grained.has(m)) { const q = m.clone(); q.map = paint; q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; grained.set(m, q); }
+  return grained.get(m);
+}
+
+// each side is painted straight on; k moves the paint along by whole squares, so no two blocks look alike
+const squares = (x, y, z, nx, ny, nz, k = 0) => { nx = Math.abs(nx); ny = Math.abs(ny); nz = Math.abs(nz); const side = nx >= ny && nx >= nz, top = !side && ny >= nz; return [((side ? z : x) / SQUARE + k) / GRAIN, ((top ? z : y) / SQUARE + k * 3) / GRAIN]; };
 
 // ---------- shapes ----------
 function rbox(w, h, d, r) { // a box with rounded edges
@@ -102,10 +123,12 @@ function cut(g, ax, w) {
   g.dispose(); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return o;
 }
 // parts: [shape, [size...], [x, y, z], colour, [rx, ry, rz]?]
-export function build(parts, { ao = 0.72, floor = 0, top = 1.4 } = {}) {
-  const pos = [], nor = [], col = [], idx = []; let base = 0;
+// grain: also lay the speckled paint on it (blocks only), in squares of one size everywhere, however big the block is
+export function build(parts, { ao = 0.72, floor = 0, top = 1.4, grain = false } = {}) {
+  const pos = [], nor = [], col = [], idx = [], uv = []; let base = 0;
   for (const [k, size, at, color, rot] of parts) {
     let g = shapes[k](...size); const fn = typeof color === 'function';
+    if (grain) { const p = g.attributes.position, n = g.attributes.normal, k = pos.length * 7 % GRAIN; for (let i = 0; i < p.count; i++) uv.push(...squares(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), k)); }
     if (rot) g.applyMatrix4(M.makeRotationFromEuler(E.set(...rot)));
     g.translate(...at);
     if (fn) g = color.cut ? cut(g, ...color.cut) : g.index ? g.toNonIndexed() : g;
@@ -127,7 +150,7 @@ export function build(parts, { ao = 0.72, floor = 0, top = 1.4 } = {}) {
     base += p.count; g.dispose();
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); if (grain) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeBoundingSphere(); return g;
 }
 
@@ -390,13 +413,13 @@ const digby = () => { const F = 0x7a5a48; return [...[0, 1, 2, 3, 4, 5, 6, 7].ma
 
 // CC0 models packed by tools/fence-kit.py (see CREDITS.txt)
 function kit(...list) { // [name, x, y, z, turn, size]
-  const pos = [], nor = [], col = [], idx = [], un = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), m = new THREE.Matrix4(); let base = 0;
+  const uv = [], pos = [], nor = [], col = [], idx = [], un = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), m = new THREE.Matrix4(); let base = 0;
   for (const [name, x = 0, y = 0, z = 0, ry = 0, size = 1] of list) {
     const k = KIT[name], p = un(k.p, Int16Array), n = un(k.n, Int8Array), c = un(k.c, Uint8Array), t = un(k.i, Uint16Array); m.makeRotationY(ry);
-    for (let i = 0; i < p.length; i += 3) { V.set(p[i], p[i + 1], p[i + 2]).multiplyScalar(k.k * size).applyMatrix4(m); pos.push(V.x + x, V.y + y, V.z + z); V.set(n[i], n[i + 1], n[i + 2]).normalize().applyMatrix4(m); nor.push(V.x, V.y, V.z); C.setRGB(c[i] / 255, c[i + 1] / 255, c[i + 2] / 255, THREE.SRGBColorSpace); col.push(C.r, C.g, C.b); }
+    for (let i = 0; i < p.length; i += 3) { V.set(p[i], p[i + 1], p[i + 2]).multiplyScalar(k.k * size).applyMatrix4(m); pos.push(V.x + x, V.y + y, V.z + z); V.set(n[i], n[i + 1], n[i + 2]).normalize().applyMatrix4(m); nor.push(V.x, V.y, V.z); uv.push(...squares(...pos.slice(-3), V.x, V.y, V.z)); C.setRGB(c[i] / 255, c[i + 1] / 255, c[i + 2] / 255, THREE.SRGBColorSpace); col.push(C.r, C.g, C.b); }
     for (const i of t) idx.push(base + i); base += p.length / 3;
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g;
 }
 const FROM_KIT = {
   pumpkin: [['giantPumpkin']], burger: [['burger']], jacks: [['jack', -0.72, 0, 0.05, 0.3, 0.48], ['jack', 0.02, 0, -0.05, -0.1, 0.58], ['jack', 0.75, 0, 0.05, -0.35, 0.46]], bigjack: [['jack', 0, 0, 0, 0, 1.42]], // in the lanes
@@ -406,10 +429,10 @@ const FROM_KIT = {
 };
 export const SCENERY = [...Object.keys(HERO), 'snowpine', 'drift', 'sidefire', 'snowman', 'tent', 'house', 'tree', 'poplar', 'bush', 'flowers', 'rail', 'waterslide', 'corn', 'playset', 'bigbone', 'lampposts', 'crater', 'crystal', 'satdish', 'dome', 'palm', 'sandpile', 'galleon', ...Object.keys(FROM_KIT).slice(4)];
 
-// blocky: the scenery that matches the block runners, for the pieces that have been made that way
+// blocky: the scenery that matches the block runners. Without it, the older round pieces (?scenery=round)
 export function makePools(scene, blocky) {
   const out = {};
-  for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, () => build(f()), 24, k === 'candlerow' ? matFlame : mat);
+  for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, () => build(f()), 24, k === 'candlerow' ? matFlame : UNDER.test(k) ? matThin : mat);
   for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, () => build(f()), 40);
   out.tramp = new Pool(scene, () => build(tramp()), 8);
   out.ramp = new Pool(scene, () => build(ramp(WOOD, 0xd2955a)), 10);
@@ -425,7 +448,10 @@ export function makePools(scene, blocky) {
   out.digby = new Pool(scene, () => build(digby(), { top: 0.6 }), 2);
   out.bird = new Pool(scene, () => build(birdy(false), { top: 0.5 }), 24); out.birdFly = new Pool(scene, () => build(birdy(true), { top: 0.5 }), 24, mat, false);
   out.picket = new Pool(scene, () => build(picket()), 60); out.post = new Pool(scene, () => build(post()), 16);
-  if (blocky) for (const [k, f] of Object.entries(BLOCKS)) out[k].make = () => build(f(), { top: HERO[k] ? 4 : k === 'house' ? 5 : /^bird/.test(k) ? 0.5 : SIDE[k] || FROM_KIT[k] ? 3 : 1.4 });
+  if (blocky) {
+    for (const [k, f] of Object.entries(BLOCKS)) { out[k].make = () => build(f(), { grain: true, top: HERO[k] ? 4 : k === 'house' ? 5 : /^bird/.test(k) ? 0.5 : SIDE[k] || FROM_KIT[k] ? 3 : 1.4 }); out[k].mesh.material = grainy(out[k].mesh.material); }
+    for (const k of ['shopA', 'shopB', 'shopD', 'garage']) out[k].mesh.material = grainy(out[k].mesh.material); // square already, so they only need the paint
+  }
   return out;
 }
 
@@ -624,8 +650,8 @@ export function trackTexture(k, blocky) { // three lanes with their own stripes,
     let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.fillStyle = css((i + j) % 2 ? L.a : L.b); g.fillRect(i * w / 3, j * h / 2, w / 3 + 1, h / 2 + 1); }
     if (blocky) for (let i = 0; i < 150; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.2)' : 'rgba(30,20,60,.11)'; g.fillRect((rnd() * w / 8 | 0) * 8, (rnd() * h / 8 | 0) * 8, 8, 8); } // square tufts
-    else if (L.tile) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }
-    else for (let i = 0; i < 260; i++) { const x = rnd() * w, y = rnd() * h; g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.16)' : 'rgba(30,20,60,.10)'; if (k === 'lawn' || k === 'dogs') g.fillRect(x, y, 3, 9); else { g.beginPath(); g.arc(x, y, 2 + rnd() * 3, 0, 7); g.fill(); } }
+    if (L.tile) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }
+    else if (!blocky) for (let i = 0; i < 260; i++) { const x = rnd() * w, y = rnd() * h; g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.16)' : 'rgba(30,20,60,.10)'; if (k === 'lawn' || k === 'dogs') g.fillRect(x, y, 3, 9); else { g.beginPath(); g.arc(x, y, 2 + rnd() * 3, 0, 7); g.fill(); } }
     if (k === 'veggie') for (let y = 0; y < h; y += 32) { g.fillStyle = 'rgba(60,30,10,.22)'; g.fillRect(0, y, w, 10); }
     g.fillStyle = L.dash || 'rgba(255,255,255,.75)'; for (const x of [w / 3, 2 * w / 3]) g.fillRect(x - 3, 20, 6, h * 0.42); // lane dashes, like chalk
     g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, 0, 6, h); g.fillRect(w - 6, 0, 6, h);
