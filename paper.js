@@ -425,20 +425,26 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
   let ups = 0; const trim = (mp, cap) => { if (mp.size <= cap) return; let n = mp.size >> 2; for (const [k, v] of mp) { v.dispose(); mp.delete(k); if (--n <= 0) break; } };
   const gTex = (c, old) => { let t = gTx.get(c); if (t) { gTx.delete(c); gTx.set(c, t); return t; } if (old && ups >= 2) return old; ups++; trim(gTx, 160); t = tex(c); gTx.set(c, t); return t; };
   // standing cards are batched by picture: a row of identical soap bubbles is one draw call
-  const SB = 24, sGeo = new T.PlaneGeometry(1, 1).translate(0, .5, 0), sPool = [], sBy = new Map();
+  // standing cards are batched by picture: a row of identical soap bubbles is one draw call.
+  // Each picture keeps the same mesh from frame to frame, so its texture is rarely swapped (a swap costs the renderer a material check).
+  const SB = 24, sGeo = new T.PlaneGeometry(1, 1).translate(0, .5, 0), sPool = [], sBy = new Map(), sOwn = new Map();
+  let sFrame = 0;
+  const sMesh = () => { const m = new T.InstancedMesh(sGeo, new T.MeshBasicMaterial({ transparent: true, alphaTest: .08, side: T.DoubleSide, toneMapped: false }), SB); m.frustumCulled = false; m.userData.f = -1; gGroup.add(m); sPool.push(m); return m; };
   function stand(S, p) {
-    const L = p.gates(S); let n = 0; sBy.clear();
+    const L = p.gates(S); sFrame++; sBy.clear();
     for (const q of L) {
       let b = sBy.get(q.c);
       if (!b || b.count >= SB) {
-        let m = sPool[n]; if (!m) { m = sPool[n] = new T.InstancedMesh(sGeo, new T.MeshBasicMaterial({ transparent: true, alphaTest: .08, side: T.DoubleSide, toneMapped: false }), SB); m.frustumCulled = false; gGroup.add(m); }
-        const t = gTex(q.c, m.material.map); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
-        m.count = 0; m.visible = true; b = m; sBy.set(q.c, m); n++;
+        let m = sOwn.get(q.c);
+        if (!m || m.userData.f === sFrame) { m = null; for (const k of sPool) if (k.userData.f !== sFrame && !(k.userData.c && sBy.has(k.userData.c))) { m = k; break; } if (!m) m = sMesh(); }
+        if (m.userData.c !== q.c) { if (sOwn.get(m.userData.c) === m) sOwn.delete(m.userData.c); m.userData.c = q.c; if (!sOwn.has(q.c)) sOwn.set(q.c, m); }
+        const t = gTex(q.c, m.material.map); if (m.material.map !== t) { const was = m.material.map; m.material.map = t; if (!was) m.material.needsUpdate = true; }
+        m.userData.f = sFrame; m.count = 0; m.visible = true; b = m; sBy.set(q.c, m);
       }
       put(b.instanceMatrix.array, b.count++, q.x, q.y, q.z, q.w, q.h, 1, 0); b.instanceMatrix.needsUpdate = true;
       blob(q.x, q.z, q.sh, 14);
     }
-    for (let i = n; i < sPool.length; i++) sPool[i].visible = false;
+    for (const m of sPool) if (m.userData.f !== sFrame) m.visible = false;
   }
   function finish(bx) { blobs.count = bx.nbl ? 0 : nb; blobs.instanceMatrix.needsUpdate = true; if (bx.ne) { for (const k in crowd) crowd[k].count = 0; for (const k in bosses) bosses[k].count = 0; } }
   // Kitchen mats lie on the 3D floor (so the enemies walk over them); the game paints each one from above
@@ -449,7 +455,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
     if (p.mat) for (const g of S.gates) {
       if (g.t === 'b' || g.rs > 0 || g.z >= 1120 || g.z < -p.MD) continue;
       let m = matPool[n]; if (!m) { m = matPool[n] = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ transparent: true, toneMapped: false })); m.scale.x = -1; mats.add(m); }
-      const c = p.mat(g), t = matTex(c, m.material.map); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
+      const c = p.mat(g), t = matTex(c, m.material.map); if (m.material.map !== t) { const was = m.material.map; m.material.map = t; if (!was) m.material.needsUpdate = true; }
       const pu = p.bnc ? p.bnc(g) : 1; m.position.set(-g.x, .4, g.z); m.scale.set(-g.w * pu, 1, p.MD * 2 * pu); m.material.opacity = Math.min(1, g.z / 60); m.visible = true; n++;
     }
     for (let i = n; i < matPool.length; i++) matPool[i].visible = false;

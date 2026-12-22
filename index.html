@@ -384,7 +384,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.55';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.56';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -915,7 +915,7 @@ function gateCards(S,out){out.length=0;const bb=S.boss;if(bb&&!bb.boss&&bb.z<ZF)
     else{const ow=o.shr?Math.max(24,Math.round(o.w/4)*4):o.w,rest=o.t==='-'&&o.left<=0,pu=BNC(o);
       out.push({c:gateLayer(ow,rest?'rest':'on','',lv,kd),x:o.x,z:o.z,y:0,w:(ow+12)*pu,h:44*pu,sh:ow+6})}} // the number is drawn on the 2D layer, so a counting trap needs no new picture
   return out}
-const GC=[];
+const GC=[],SPB=new Map();
 // balloons, the bonus: a bunch tied to a little weight on the floor, drifting across the lane. Every balloon a runner pops gives +3.
 const BALC=['#ff8fb1','#ffd75e','#7cc8ff','#7be3b0','#c9a3ff'],BALP=[[-12,64],[12,66],[0,84],[-1,50],[-14,86]],
   balLayer=c=>layer('bal'+c,32,44,3,()=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(16,34);ctx.lineTo(12,39);ctx.lineTo(20,39);ctx.closePath();ctx.fill();
@@ -993,7 +993,7 @@ function drawLane(S){
   if(S.shake>0&&!calm.matches)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
   // house line
   ctx.fillStyle=S.home>35?'#ffffff30':'#ff5a5f55';quad(-RW,RW,3.6,5);ctx.fillStyle=S.home>35?'#3a405026':'#c81e3355';quad(-RW,RW,5,6.6);
-  const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120&&!(g.rs>0)){if(gs==='mat'&&g.t!=='b'){if(!P3D)drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF)dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
+  const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120&&!(g.rs>0)){if(gs==='mat'&&g.t!=='b'){if(!P3D)drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF&&(!P3D||e.giant))dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
     // the TV is limited by how many images it stamps per frame, so past a budget only every k-th ball beyond the nearest stretch is drawn (all of them still play)
     const B=teamOn?130:[180,100,60,50][G.length-1]||50,k=tot>B?Math.ceil(tot/B):1;if(P3D){for(const T of L)for(const u of T.units)if(u.champ&&!PET(u.m))dl.push(u)}else for(const T of L)for(const u of T.units)if(k===1||u.z<160||(u.id|0)%k===0)dl.push(u)}if(b&&b.z<ZF)dl.push(b);
   dl.sort((p,q)=>q.z-p.z);
@@ -1018,7 +1018,10 @@ function drawLane(S){
     else if(o.v){const fz=1+Math.min(.6,o.z/1300),z=(o.giant?54:o.sock?26:21)*k*fz;const hit=o.fl>0,im=o.sock?ss:bs,zw=hit?z*1.14:z,zh=hit?z*.9:z;if(hit){const f=Math.min(1,o.fl/.12),hs=o.hs||0;ctx.save();ctx.translate(x+(hs*zw*.14*f+Math.sin(o.w)*2*k),y);ctx.rotate(hs*.32*f);ctx.drawImage(pick(flashOf(im),z),-zw/2,-zh*.86,zw,zh);ctx.restore();
         if(hs){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-hs*zw*.42,y-zh*.5,(2+zw*.09)*f,0,7);ctx.fill()}}else aDraw(o.sock?'sock':'bunny',x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant&&(o.z<820||o.fl>0))stext(Math.ceil(o.hp),x,y-z*.3,Math.max(12,19*k*fz),'#fff','#b3202c')}
     else if(!P3D){const z=16*k*(o.born>0?1+o.born*3.5:1)*(o.h>1?.8:1)*(1+.16*(o.tr|0));if(o.h)aDraw(UK[o.k|0][o.m],x-z/4,y-z*.86,z/2,z,1);else aDraw(UK[o.k|0][o.m],x-z/2,y-z*.86,z,z)}}
-  for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1),px=X(p.x,s),py=Y(s)-p.y*K*s;if(P3D){const o=Math.max(1,r*.45);ctx.fillStyle=GINK;ctx.fillRect(px-r-o,py-r-o,r*2+o*2,r*2+o*2)}ctx.fillStyle=p.c;ctx.fillRect(px-r,py-r,r*2,r*2)} // Paper: sparks are little paper scraps with an ink edgectx.globalAlpha=1;
+  // sparks: little paper scraps with an ink edge in Paper. Batched into one path per colour and fade step, so a burst costs a handful of draw calls
+  if(S.parts.length){SPB.clear();for(const p of S.parts){const s=sc(p.z),a=Math.max(0,Math.min(1,p.life*2.5)),q=Math.round(a*4);if(!q)continue;const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1),px=X(p.x,s),py=Y(s)-p.y*K*s;
+      if(P3D){const o=Math.max(1,r*.45),k='\u0000'+q;let L=SPB.get(k);if(!L)SPB.set(k,L=[]);L.push(px-r-o,py-r-o,r*2+o*2)}const k=p.c+'\u0001'+q;let L=SPB.get(k);if(!L)SPB.set(k,L=[]);L.push(px-r,py-r,r*2)}
+    for(const pass of [0,1])for(const [k,L] of SPB){const ink=k[0]==='\u0000';if(ink!==(pass===0))continue;const i=k.lastIndexOf(ink?'\u0000':'\u0001');ctx.globalAlpha=+k.slice(i+1)/4;ctx.fillStyle=ink?GINK:k.slice(0,i);ctx.beginPath();for(let j=0;j<L.length;j+=3)ctx.rect(L[j],L[j+1],L[j+2],L[j+2]);ctx.fill()}ctx.globalAlpha=1}ctx.globalAlpha=1;
   if(!SK.text){const top=tv?10+34*UI():10;for(const p of S.pops){const s=sc(p.z),fs=Math.max(14,22*K*s*(1+Math.min(.9,p.z/800))),hw=p.txt.length*fs*.3;ctx.globalAlpha=Math.min(1,p.life*2);stext(p.txt,clamp(X(p.x,s),hw+4,VW-hw-4),Math.max(top+fs,Y(s)-p.y*K*s),fs,p.c,'#170d29');ctx.globalAlpha=1}}
   if(S.ring&&S.ring.t<.7){const q=S.ring,s=sc(q.z),r=(30+q.t*520)*K*s;ctx.globalAlpha=1-q.t/.7;ctx.strokeStyle='#fff';ctx.lineWidth=(10-q.t*10)*K*s+1;ctx.beginPath();ctx.ellipse(X(q.x,s),Y(s)-40*K*s,r,r*.6,0,0,7);ctx.stroke();if(q.t<.45){const z=(160+q.t*900)*K*s;ctx.globalAlpha=1-q.t/.45;ctx.drawImage(emo('💥'),X(q.x,s)-z/2,Y(s)-60*K*s-z/2,z,z)}ctx.globalAlpha=1}
   if(S.warn>0&&!S.out){const q=1+Math.sin(S.t*14)*.07,u=UI(),z=34*u*q;ctx.globalAlpha=Math.min(1,S.warn*2);ctx.fillStyle='#b3202cb0';ctx.fillRect(-20,VH*.36-24*u,VW+40,48*u);ctx.drawImage(emo(WD().be),VW/2-z/2,VH*.36-50*u,z,z);const bt=WD().boss+'!';stext(bt,VW/2,VH*.36+9*u,fitT(bt,26*u*q),'#fff','#170d29');ctx.globalAlpha=1}
@@ -1094,10 +1097,10 @@ function drawHud(S){const m=F(S.m);
   }
 }
 // Stew's heat bar, under the blaster: how close Focus is to overheating
-function heatBar(S,u){const w=Math.min(170*u,VW*.46),h=15*u,x=VW/2-w/2,y=VH-(tv&&!touch?46:22)*u,f=(S.heat||0)/100;
+function heatBar(S,u){const w=Math.min(170*u,VW*.46),h=15*u,x=VW/2-w/2,y=VH-(tv&&!touch?(teamOn&&S.charge>=100&&!S.auto?102:46):22)*u,f=(S.heat||0)/100; // in Teamwork the 'Send helper' badge sits here, so the bar moves above it
   ctx.fillStyle='#170d29cc';rr(x-3*u,y-3*u,w+6*u,h+6*u,(h+6*u)/2);ctx.fill();
   if(f>0){ctx.fillStyle=S.lock?'#ff5a5f':f>.7?'#ffb03d':'#3fe0c0';rr(x,y,Math.max(h,w*f),h,h/2);ctx.fill()}
-  const t=S.lock?'OVERHEATED':S.fo?'FOCUS':S.auto||S.bot?'SPREAD':S.t<12?(tv&&!touch?'\u25bc Focus on/off':'Hold Focus'):'SPREAD';stext(t,VW/2,y+h/2,11*u,'#fff','#170d29',0,1)}
+  const t=S.lock?'OVERHEATED':S.fo?'FOCUS':S.auto||S.bot?'SPREAD':S.t<12?(tv&&!touch?'\u25bc Focus on/off':'Tap Focus'):'SPREAD';stext(t,VW/2,y+h/2,11*u,'#fff','#170d29',0,1)}
 function draw(){
   const d=DPR();ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingQuality='low';ctx.textAlign='center';ctx.textBaseline='alphabetic';
   const p0=performance.now();
