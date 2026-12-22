@@ -133,6 +133,18 @@ const P = {
   hydrant: () => [['c', [0.75, 0.85, 0.25, 14], [0, 0.13, 0], 0xc42b34], ['c', [0.56, 0.62, 1.7, 14], [0, 1.0, 0], RED], ['s', [1.25, 1.0, 1.25], [0, 1.9, 0], RED], ['c', [0.16, 0.2, 0.3, 8], [0, 2.5, 0], YEL], ['c', [0.27, 0.27, 1.8, 10], [0, 1.35, 0], YEL, [0, 0, Math.PI / 2]], ['c', [0.33, 0.33, 0.3, 12], [0, 1.2, 0.62], YEL, [Math.PI / 2, 0, 0]]],
   grill: () => [...[-0.6, 0.6].flatMap(x => [-0.4, 0.4].map(z => ['c', [0.06, 0.06, 1.0, 6], [x, 0.5, z], 0x8a8a96])), ['s', [2.0, 1.2, 1.5], [0, 1.25, 0], INK], ['s', [2.0, 1.4, 1.5], [0, 1.5, 0], RED], ['r', [0.8, 0.12, 0.14, 0.05], [0, 2.0, 0.6], WHITE], ['c', [0.14, 0.14, 0.24, 8], [0, 2.3, 0], INK], ['r', [0.7, 0.1, 1.0, 0.04], [1.2, 1.35, 0], WOOD]],
   cake: () => [['c', [1.0, 1.0, 0.9, 20], [0, 0.45, 0], PINK], ['c', [0.75, 0.75, 0.75, 18], [0, 1.25, 0], WHITE], ['c', [0.5, 0.5, 0.6, 16], [0, 1.9, 0], TEAL], ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ['s', [0.36, 0.3, 0.36, 7], [Math.cos(i * 0.785) * 0.95, 0.9, Math.sin(i * 0.785) * 0.95], WHITE]), ['c', [0.07, 0.07, 0.45, 7], [0, 2.4, 0], YEL], ['s', [0.18, 0.3, 0.18, 7], [0, 2.75, 0], ORG]],
+  tent: () => [['b', [2.3, 0.1, 2.1], [0, 0.05, 0], 0x7a5a3a], ['b', [2.55, 0.12, 2.0], [-0.52, 1.1, 0], stripes(ORG, YEL, 0.5), [0, 0, 1.12]], ['b', [2.55, 0.12, 2.0], [0.52, 1.1, 0], stripes(ORG, YEL, 0.5), [0, 0, -1.12]], ['k', [0.95, 2.0, 3], [0, 1.02, 0.55], 0x5a3a2a, [0, Math.PI, 0]], ['c', [0.05, 0.05, 2.1, 6], [0, 2.26, 0], WOOD, [Math.PI / 2, 0, 0]], ['s', [0.2, 0.2, 0.2], [0, 2.28, 1.05], RED]],
+  backpack: () => [['r', [1.7, 2.0, 1.0, 0.4], [0, 1.05, 0], BLUE], ['r', [1.8, 0.7, 1.1, 0.3], [0, 1.95, 0], 0x2a6ad0], ['r', [1.2, 0.8, 0.5, 0.2], [0, 0.75, 0.5], YEL], ['b', [0.3, 0.16, 0.1], [0, 1.1, 0.78], INK], ['c', [0.32, 0.32, 1.9, 12], [0, 2.5, 0], stripes(RED, 0xd6444a, 0.2), [0, 0, Math.PI / 2]], ['b', [0.16, 0.9, 0.1], [-0.5, 1.75, 0.54], WHITE], ['b', [0.16, 0.9, 0.1], [0.5, 1.75, 0.54], WHITE]],
+  snowman: () => [['s', [1.9, 1.5, 1.8], [0, 0.65, 0], 0xffffff], ['s', [1.35, 1.2, 1.3], [0, 1.65, 0], 0xffffff], ['s', [0.95, 0.9, 0.95], [0, 2.45, 0], 0xffffff], ['c', [0.42, 0.42, 0.5, 12], [0, 3.05, 0], INK], ['c', [0.7, 0.7, 0.08, 12], [0, 2.82, 0], INK], ['c', [0.44, 0.44, 0.12, 12], [0, 2.92, 0], RED], ['t', [0.46, 0.13, Math.PI * 2, 12], [0, 2.1, 0], RED, [Math.PI / 2, 0, 0]], ['b', [0.22, 0.7, 0.1], [0.25, 1.75, 0.6], RED], ['k', [0.1, 0.6, 6], [0, 2.42, 0.7], ORG, [Math.PI / 2, 0, 0]], ['s', [0.13, 0.15, 0.1], [-0.2, 2.6, 0.42], INK], ['s', [0.13, 0.15, 0.1], [0.2, 2.6, 0.42], INK], ['c', [0.04, 0.05, 1.1, 5], [-1.0, 1.9, 0], WOOD2, [0, 0, 0.9]], ['c', [0.04, 0.05, 1.1, 5], [1.0, 1.9, 0], WOOD2, [0, 0, -0.9]]],
+  igloo: () => [['s', [2.3, 3.6, 2.3], [0, 0.35, 0], (x, y) => Math.floor((y + 9) / 0.42) % 2 ? 0xe2f1ff : 0xc3ddf6], ['c', [0.75, 0.75, 0.5, 14], [0, 0.55, 1.05], 0xffffff, [Math.PI / 2, 0, 0]], ['c', [0.52, 0.52, 0.54, 14], [0, 0.55, 1.06], 0x35507a, [Math.PI / 2, 0, 0]], ['y', [0.7, 0.5, 0.05], [0.5, 2.5, 0], RED, [0, 0, -Math.PI / 2]], ['c', [0.04, 0.04, 1.0, 5], [0.5, 2.4, 0], WOOD2]],
+  // Snow Day and Campout: jump these, slide under those
+  snowballs: () => [[-0.7, 0.34, 0, 0.72], [0, 0.34, 0, 0.72], [0.7, 0.34, 0, 0.72], [-0.35, 0.78, 0, 0.6], [0.35, 0.78, 0, 0.6]].map(([x, y, z, k], i) => ['s', [k, k, k, 9], [x, y, z], i % 2 ? 0xdcecff : 0xffffff]),
+  sled: () => [...[-0.38, 0.38].flatMap(z => [['b', [1.9, 0.1, 0.1], [0, 0.08, z], RED], ['c', [0.05, 0.05, 0.5, 5], [1.0, 0.28, z], RED, [0, 0, -0.5]], ['b', [0.08, 0.36, 0.08], [-0.6, 0.26, z], RED], ['b', [0.08, 0.36, 0.08], [0.5, 0.26, z], RED]]), ...[-0.3, 0, 0.3].map(z => ['b', [1.8, 0.09, 0.24], [0, 0.48, z], 0xe0a55a]), ['r', [0.6, 0.4, 0.6, 0.1], [-0.35, 0.72, 0], TEAL], ['b', [0.62, 0.42, 0.14], [-0.35, 0.72, 0], YEL]],
+  candyarch: () => [...[-1.05, 1.05].map(x => ['c', [0.13, 0.13, 2.5, 8], [x, 1.25, 0], (px, y) => Math.floor((y + 9) / 0.3) % 2 ? RED : 0xffffff]), ['t', [1.05, 0.13, Math.PI, 14], [0, 2.4, 0], (x, y) => Math.floor((Math.atan2(y - 2.4, x) + 9.42) / 0.3) % 2 ? RED : 0xffffff], ['r', [2.0, 0.5, 0.3, 0.12], [0, 2.3, 0], 0xffffff], ...[-0.75, -0.25, 0.25, 0.75].map((x, i) => ['k', [0.15, i % 2 ? 0.95 : 0.7, 6], [x, i % 2 ? 1.62 : 1.75, 0], 0xa9defa, [Math.PI, 0, 0]])],
+  campfire: () => [...[0, 1, 2, 3, 4, 5, 6].map(i => ['s', [0.36, 0.26, 0.36, 6], [Math.cos(i * 0.9) * 0.72, 0.1, Math.sin(i * 0.9) * 0.62], 0x9a96a8]), ['c', [0.11, 0.11, 1.2, 7], [0, 0.2, 0], WOOD2, [0, 0.5, Math.PI / 2]], ['c', [0.11, 0.11, 1.2, 7], [0, 0.26, 0], WOOD, [0, -0.6, Math.PI / 2]], ['k', [0.38, 0.86, 7], [0, 0.66, 0], ORG], ['k', [0.22, 0.6, 6], [0.2, 0.52, 0.16], YEL], ['k', [0.2, 0.52, 6], [-0.22, 0.48, 0.14], YEL]],
+  logs: () => [[-0.36, 0.25], [0.36, 0.25], [0, 0.66]].flatMap(([z, y]) => [['c', [0.26, 0.26, 2.0, 9], [0, y, z], WOOD2, [0, 0, Math.PI / 2]], ['c', [0.2, 0.2, 2.03, 9], [0, y, z], 0xf0cf9a, [0, 0, Math.PI / 2]]]),
+  hammock: () => [...posts(WOOD, 2.5), ...[-3, -2, -1, 0, 1, 2, 3].map(i => ['b', [0.32, 0.1, 0.9], [i * 0.3, 1.36 + i * i * 0.055, 0], i % 2 ? TEAL : WHITE, [0, 0, i * 0.17]]), ['c', [0.03, 0.03, 0.5, 4], [-1.0, 2.05, 0], WHITE, [0, 0, 0.2]], ['c', [0.03, 0.03, 0.5, 4], [1.0, 2.05, 0], WHITE, [0, 0, -0.2]], ['r', [0.6, 0.3, 0.6, 0.12], [-0.55, 1.65, 0], RED]],
+  snowball: () => [['s', [2.0, 2.0, 2.0], [0, 0, 0], (x, y, z) => Math.sin(x * 5 + y * 3) * Math.sin(z * 5) > 0.35 ? 0xc3ddf6 : 0xffffff]],
   // things that come at you
   beachball: () => [['s', [2.0, 2.0, 2.0, 18], [0, 0, 0], (x, y, z) => { const a = Math.floor((Math.atan2(z, y) + 9.42) / (Math.PI / 3)) % 3; return Math.abs(x) > 0.9 ? WHITE : [RED, YEL, BLUE][a]; }]],
   windup: () => [['r', [1.5, 0.8, 2.0, 0.25], [0, 0.65, 0], TEAL], ['r', [1.2, 0.7, 1.0, 0.25], [0, 1.25, -0.1], YEL], ['s', [0.36, 0.36, 0.2], [-0.42, 0.75, 1.0], WHITE], ['s', [0.36, 0.36, 0.2], [0.42, 0.75, 1.0], WHITE], ['r', [0.9, 0.14, 0.1, 0.05], [0, 0.45, 1.0], INK], ...[-0.8, 0.8].flatMap(x => [-0.6, 0.65].map(z => ['c', [0.38, 0.38, 0.24, 12], [x, 0.38, z], INK, [0, 0, Math.PI / 2]])), ['c', [0.05, 0.05, 0.6, 6], [0, 1.85, -0.1], 0x8a8a96], ['t', [0.22, 0.08], [0, 2.3, -0.1], RED]],
@@ -148,10 +160,18 @@ const LONG = {
   kennel: () => [['r', [2.1, 1.3, 2.96, 0.05], [0, 0.65, 0], stripes(0x5b8def, 0x4b7bd8, 0.3)], ['r', [2.24, 0.18, 3.0, 0.05], [0, 1.41, 0], WHITE], ['s', [0.1, 1.0, 1.0, 12], [1.05, 0.6, 0], INK], ['s', [0.1, 1.0, 1.0, 12], [-1.05, 0.6, 0], INK]],
   buffet: () => [['r', [2.1, 1.35, 2.96, 0.05], [0, 0.68, 0], (x, y, z) => Math.floor((z + 9) / 0.37) % 2 ? PUR : 0x7f52e0], ['r', [2.22, 0.14, 3.0, 0.05], [0, 1.43, 0], WHITE], ...[-1.1, 1.1].flatMap(x => [-1, 0, 1].map(z => ['s', [0.1, 0.5, 0.7, 8], [x, 1.2, z], YEL]))],
 };
+LONG.snowwall = () => [['r', [2.1, 1.4, 2.96, 0.14], [0, 0.7, 0], (x, y) => Math.floor((y + 9) / 0.36) % 2 ? 0xd6e8fb : 0xb9d6f2], ['r', [2.24, 0.22, 3.0, 0.1], [0, 1.4, 0], 0xffffff]];
+LONG.biglog = () => [['c', [0.95, 0.95, 3.0, 14], [0, 0.55, 0], (x, y, z) => Math.floor((Math.atan2(y - 0.55, x) + 9.42) / 0.28) % 2 ? WOOD2 : 0x7d4a22, [Math.PI / 2, 0, 0]], ['c', [0.8, 0.8, 3.04, 14], [0, 0.55, 0], 0xf0cf9a, [Math.PI / 2, 0, 0]], ['b', [1.5, 0.1, 3.0], [0, 1.46, 0], 0x6fbf4a]];
 const ramp = (a, b) => [['b', [2.0, 0.16, 3.36], [0, 0.72, 0], stripes(a, b, 0.4), [0.4636, 0, 0]], ['b', [0.14, 1.3, 0.14], [-0.85, 0.65, -1.3], a], ['b', [0.14, 1.3, 0.14], [0.85, 0.65, -1.3], a], ...[-0.9, -0.2, 0.5, 1.15].map(z => ['b', [1.8, 0.06, 0.12], [0, 0.86 - z * 0.5, z], WHITE, [0.4636, 0, 0]])];
+
+// a trampoline: bounce off it
+const tramp = () => [['t', [0.98, 0.11, Math.PI * 2, 18], [0, 0.48, 0], (x, y, z) => Math.floor((Math.atan2(z, x) + 9.42) / (Math.PI / 6)) % 2 ? BLUE : YEL, [Math.PI / 2, 0, 0]], ['c', [0.92, 0.92, 0.05, 18], [0, 0.47, 0], 0x2f2550], ['c', [0.3, 0.3, 0.06, 5], [0, 0.48, 0], WHITE], ...[0.8, 2.36, 3.93, 5.5].map(a => ['c', [0.06, 0.06, 0.46, 5], [Math.cos(a) * 0.95, 0.23, Math.sin(a) * 0.95], 0xb8bed0])];
 
 // the scenery along the sides
 const SIDE = {
+  snowpine: () => [['c', [0.2, 0.26, 0.8, 6], [0, 0.4, 0], WOOD2], ...[[1.5, 1.5, 1.3], [1.15, 1.35, 2.2], [0.75, 1.2, 3.0]].flatMap(([w, h, y]) => [['k', [w, h, 8], [0, y, 0], 0x2f8f7a], ['k', [w * 0.72, h * 0.72, 8], [0, y + h * 0.17, 0], 0xffffff]])],
+  drift: () => [['s', [2.4, 0.8, 1.6], [0, 0.1, 0], 0xffffff], ['s', [1.4, 0.8, 1.2], [0.8, 0.15, 0.3], 0xe4f1ff]],
+  sidefire: () => [...P.campfire(), ['c', [0.2, 0.2, 1.6, 8], [-1.5, 0.22, 0], WOOD2, [Math.PI / 2, 0, 0]], ['c', [0.2, 0.2, 1.6, 8], [1.5, 0.22, 0], WOOD2, [Math.PI / 2, 0, 0]]],
   house: () => [['r', [7, 5, 6, 0.08], [0, 2.5, 0], WHITE], ['b', [4.9, 0.3, 7], [-1.95, 6.1, 0], 0x8a4a5a, [0, 0, 0.7]], ['b', [4.9, 0.3, 7], [1.95, 6.1, 0], 0x7a3f50, [0, 0, -0.7]], ['b', [5, 2.4, 5.8], [0, 5.2, 0], WHITE].slice(0, 4), ['r', [1.2, 1.4, 0.2, 0.05], [-2, 3.4, 3.02], 0x4a6a8a], ['r', [1.2, 1.4, 0.2, 0.05], [2, 3.4, 3.02], 0x4a6a8a], ['r', [1.5, 1.6, 0.16, 0.05], [-2, 3.4, 2.98], 0xffffff], ['r', [1.5, 1.6, 0.16, 0.05], [2, 3.4, 2.98], 0xffffff], ['r', [1.4, 2.5, 0.2, 0.05], [0, 1.25, 3.02], 0x8a5230], ...[-1.7, 1.7].flatMap(z => [['r', [0.2, 1.4, 1.2, 0.05], [3.52, 3.3, z], 0x4a6a8a], ['r', [0.16, 1.7, 1.5, 0.05], [3.48, 3.3, z], 0xffffff], ['r', [0.2, 1.4, 1.2, 0.05], [-3.52, 3.3, z], 0x4a6a8a], ['r', [0.16, 1.7, 1.5, 0.05], [-3.48, 3.3, z], 0xffffff]]), ['b', [0.8, 2, 0.8], [2, 7, -1], 0xb5604a]],
   tree: () => [['c', [0.28, 0.42, 2.2, 8], [0, 1.1, 0], WOOD2], ['s', [3.2, 2.8, 3.2, 10], [0, 3.4, 0], 0x4aa840], ['s', [2.2, 2.0, 2.2, 9], [0.9, 4.3, 0.4], 0x5cc251], ['s', [2.0, 1.8, 2.0, 9], [-1.0, 4.0, -0.3], 0x3f9a3a]],
   poplar: () => [['c', [0.22, 0.3, 1.4, 7], [0, 0.7, 0], WOOD2], ['s', [1.9, 5.2, 1.9, 10], [0, 3.6, 0], 0x3f9a3a], ['s', [1.3, 3.4, 1.3, 9], [0.2, 4.0, 0.3], 0x55b548]],
@@ -172,6 +192,8 @@ export const YARD_LOOK = {
   veggie: { a: 0xa9713f, b: 0x97612f, side: 0x7bb04a, side2: ['corn', 'crates'], big: ['corn', 'crates'], rail: 0xe8c690 },
   toys: { a: 0xffdc8a, b: 0xffcf6b, side: 0x86c95a, side2: ['flowers', 'bush'], big: ['playset'], rail: 0xffb3d1 },
   dogs: { a: 0xc9b06a, b: 0xb99f58, side: 0x8fae4a, side2: ['bush', 'bush'], big: ['bigbone'], rail: 0xc98a56 },
+  snow: { a: 0xf4faff, b: 0xdcebfa, side: 0xe6f1fa, side2: ['drift', 'snowpine'], big: ['snowpine', 'snowman'], rail: 0xffffff, dash: 'rgba(70,120,190,.45)' },
+  camp: { a: 0x8fbf5a, b: 0x7fae4c, side: 0x4f9440, side2: ['bush', 'sidefire'], big: ['pinesS', 'tent', 'sidefire'], rail: 0xb9793f },
   party: { a: 0xb49aff, b: 0x9f82f5, side: 0x5f9a5a, side2: ['flowers', 'bush'], big: ['lampposts', 'lamp', 'picnic'], rail: 0xffd76a },
 };
 
@@ -194,14 +216,15 @@ function kit(...list) { // [name, x, y, z, turn, size]
 const FROM_KIT = {
   pumpkin: [['giantPumpkin']], burger: [['burger']], // in the lanes
   shopA: [['shopA']], shopB: [['shopB']], shopD: [['shopD']], garage: [['garage']], pines: [['pines']], pinesTall: [['pinesTall']], wagon: [['wagon']], // behind the houses
-  fountain: [['fountain']], lamp: [['lamp']], crates: [['crateCarrots', 0, 0, 0, 0.3], ['giantPumpkin', 1.3, 0, 0.5, 1, 0.4], ['giantPumpkin', 1.1, 0, -0.4, 2, 0.3]], picnic: [['roundTable'], ['burger', 0, 0.87, 0, 0, 0.3], ['chair', -1.7, 0, 0.1, Math.PI / 2], ['chair', 1.7, 0, -0.1, -Math.PI / 2]], // in the yards
+  pinesS: [['pines', 0, 0, 0, 0, 0.42]], fountain: [['fountain']], lamp: [['lamp']], crates: [['crateCarrots', 0, 0, 0, 0.3], ['giantPumpkin', 1.3, 0, 0.5, 1, 0.4], ['giantPumpkin', 1.1, 0, -0.4, 2, 0.3]], picnic: [['roundTable'], ['burger', 0, 0.87, 0, 0, 0.3], ['chair', -1.7, 0, 0.1, Math.PI / 2], ['chair', 1.7, 0, -0.1, -Math.PI / 2]], // in the yards
 };
-export const SCENERY = ['house', 'tree', 'poplar', 'bush', 'flowers', 'rail', 'waterslide', 'corn', 'playset', 'bigbone', 'lampposts', ...Object.keys(FROM_KIT).slice(2)];
+export const SCENERY = ['snowpine', 'drift', 'sidefire', 'snowman', 'tent', 'house', 'tree', 'poplar', 'bush', 'flowers', 'rail', 'waterslide', 'corn', 'playset', 'bigbone', 'lampposts', ...Object.keys(FROM_KIT).slice(2)];
 
 export function makePools(scene) {
   const out = {};
-  for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, build(f()), 14);
+  for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, build(f()), 24);
   for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, build(f()), 40);
+  out.tramp = new Pool(scene, build(tramp()), 8);
   out.ramp = new Pool(scene, build(ramp(WOOD, 0xd2955a)), 10);
   for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, mat, k !== 'rail' && k !== 'cloud');
   for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, kit(...l), 16);
@@ -306,13 +329,15 @@ export function trackTexture(k) { // three lanes with their own stripes, 8 units
     if (L.tile) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }
     else for (let i = 0; i < 260; i++) { const x = rnd() * w, y = rnd() * h; g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.16)' : 'rgba(30,20,60,.10)'; if (k === 'lawn' || k === 'dogs') g.fillRect(x, y, 3, 9); else { g.beginPath(); g.arc(x, y, 2 + rnd() * 3, 0, 7); g.fill(); } }
     if (k === 'veggie') for (let y = 0; y < h; y += 32) { g.fillStyle = 'rgba(60,30,10,.22)'; g.fillRect(0, y, w, 10); }
-    g.fillStyle = 'rgba(255,255,255,.75)'; for (const x of [w / 3, 2 * w / 3]) g.fillRect(x - 3, 20, 6, h * 0.42); // lane dashes, like chalk
+    g.fillStyle = L.dash || 'rgba(255,255,255,.75)'; for (const x of [w / 3, 2 * w / 3]) g.fillRect(x - 3, 20, 6, h * 0.42); // lane dashes, like chalk
     g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, 0, 6, h); g.fillRect(w - 6, 0, 6, h);
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 // the signs over a fence: what's in the yard behind this lane
 const SIGN = {
+  snow(g) { g.strokeStyle = '#3d8bff'; g.lineWidth = 11; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -58); g.moveTo(-17, -50); g.lineTo(0, -34); g.lineTo(17, -50); g.stroke(); g.restore(); } g.lineCap = 'butt'; },
+  camp(g) { g.strokeStyle = '#1b1230'; g.lineWidth = 6; g.lineJoin = 'round'; g.fillStyle = '#ff8a2a'; g.beginPath(); g.moveTo(-64, 46); g.lineTo(0, -52); g.lineTo(64, 46); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#5a3a2a'; g.beginPath(); g.moveTo(-22, 46); g.lineTo(0, -8); g.lineTo(22, 46); g.closePath(); g.fill(); g.stroke(); },
   lawn(g) { g.fillStyle = '#46a83c'; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(-70 + i * 20, 50); g.lineTo(-60 + i * 20 + (i % 2 ? 6 : -6), -20 - (i % 3) * 14); g.lineTo(-48 + i * 20, 50); g.fill(); } g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(44, -44, 22, 0, 7); g.fill(); },
   pool(g) { g.lineWidth = 26; for (let i = 0; i < 8; i++) { g.strokeStyle = i % 2 ? '#ff5a5f' : '#fff'; g.beginPath(); g.arc(0, -4, 44, i * Math.PI / 4, (i + 1) * Math.PI / 4); g.stroke(); } g.lineWidth = 5; g.strokeStyle = '#1b1230'; for (const r of [57, 31]) { g.beginPath(); g.arc(0, -4, r, 0, 7); g.stroke(); } },
   veggie(g) { g.save(); g.rotate(0.5); g.fillStyle = '#46a83c'; for (const a of [-0.5, 0, 0.5]) { g.save(); g.translate(0, -26); g.rotate(a); g.beginPath(); g.ellipse(0, -24, 9, 26, 0, 0, 7); g.fill(); g.restore(); } g.fillStyle = '#ff8a2a'; g.strokeStyle = '#1b1230'; g.lineWidth = 5; g.beginPath(); g.moveTo(-27, -24); g.quadraticCurveTo(0, -44, 27, -24); g.quadraticCurveTo(22, 26, 0, 62); g.quadraticCurveTo(-22, 26, -27, -24); g.fill(); g.stroke(); g.restore(); },

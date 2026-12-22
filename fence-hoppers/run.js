@@ -26,12 +26,20 @@ export const YARDS = {
   dogs: { name: 'Dog Yard', pay: 2, risk: 1, low: ['bowl', 'bone'], high: ['agility'], block: ['doghouse', 'hydrant'], plat: 'kennel', mover: 'dog' },
   party: { name: 'Lantern Party', pay: 2, risk: 1, low: ['cooler', 'drums'], high: ['lanterns'], block: ['grill', 'cake', 'burger'], plat: 'buffet', mover: 'pinata' },
 };
+// yards that turn up a little later in a run (after this many fences)
+const LATER = { snow: 2, camp: 3 };
+Object.assign(YARDS, {
+  snow: { name: 'Snow Day', pay: 1, risk: 0, low: ['snowballs', 'sled'], high: ['candyarch'], block: ['snowman', 'igloo'], plat: 'snowwall', mover: 'snowball' },
+  camp: { name: 'Campout', pay: 1, risk: 0, low: ['campfire', 'logs'], high: ['hammock'], block: ['tent', 'backpack'], plat: 'biglog', mover: null },
+});
 const SAFE_YARDS = Object.keys(YARDS).filter(k => !YARDS[k].risk), RISKY = Object.keys(YARDS).filter(k => YARDS[k].risk);
 
 export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // where each seat runs inside the pack: a little ahead or behind, so six runners can share three lanes
 const SEAT_D = [0, -1.0, 1.2, -1.8, 2.2, 0.1];
+
+const BOUNCE = { tu: 0.55, td: 0.62, h: 5 }, bounceY = t => t < BOUNCE.tu ? BOUNCE.h * (1 - (1 - t / BOUNCE.tu) ** 2) : BOUNCE.h * Math.max(0, 1 - ((t - BOUNCE.tu) / BOUNCE.td) ** 2);
 
 export class Run {
   constructor({ seats = [0], skill = 'normal', seed = 1, rivals = false } = {}) {
@@ -47,7 +55,7 @@ export class Run {
   newPlayer(id, i, n) {
     return { id, i, off: n > 1 ? SEAT_D[i] || 0 : 0, lane: n > 1 ? [0, -1, 1, 0, -1, 1][i] : 0, x: 0, y: 0, vy: 0, act: 'run', t: 0, arc: null, safe: 0, dizzy: 0, buf: null, bufT: 0,
       hop: null, streak: 0, closeN: 0, lat: 0, bubble: false, on: null, lean: 0, leanT: 0, floor: 0,
-      stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0 } };
+      stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0, bounce: 0, big: 0, risky: 0 } };
   }
   addPlayer(id) { // someone joins in the middle: they ride until the next fence
     const p = this.newPlayer(id, this.players.length, this.players.length + 1); this.players.push(p);
@@ -71,7 +79,7 @@ export class Run {
     this.sections.push(s);
     if (!o.skipFence) {
       // three different yards over the fence, one of them a risky one that pays double (not on the very first fence)
-      const pool = SAFE_YARDS.filter(y => y !== yard), ch = [];
+      const pool = SAFE_YARDS.filter(y => y !== yard && (LATER[y] || 0) <= this.fences), ch = [];
       while (ch.length < 3 && pool.length) ch.push(pool.splice(this.r() * pool.length | 0, 1)[0]);
       if (this.fences + (o.sky ? 1 : 0) >= 1) { const rk = RISKY.filter(y => y !== yard); ch[this.r() * 3 | 0] = rk[this.r() * rk.length | 0]; }
       s.choices = ch;
@@ -106,9 +114,13 @@ export class Run {
       } else {
         const x = r(); let act = 'free';
         if (early) act = n === 0 ? 'low' : 'high'; else if (x < 0.32 + hard * 0.06) act = 'low'; else if (x < 0.56 + hard * 0.12) act = 'high';
+        const tramp = act === 'free' && !early && n > 0 && d + v * 3.2 < end && r() < 0.42;
         if (act !== 'free') this.put(act, act === 'low' ? Y.low : Y.high, next, d, s);
         row[next] = 1;
-        if (r() < 0.8) { // caps show the way
+        if (tramp) { // a trampoline, and the arc of caps it throws you through
+          this.obs.push({ t: 'tramp', kind: 'tramp', lane: next, d, len: 1.8, h: 0.5, s });
+          for (let q = 0; q < 9; q++) { const t = 0.16 + q * 0.115; this.coin(d + t * v, next, 0.7 + bounceY(t), 1, true); }
+        } else if (r() < 0.8) { // caps show the way
           const y0 = 0.6, k = 5, gap = 1.7;
           for (let q = 0; q < k; q++) { const off = (q - (k - 1) / 2) * gap; this.coin(d + off, next, act === 'low' ? y0 + 1.75 * Math.max(0, 1 - (off / 4.4) ** 2) : y0 * (act === 'high' ? 0.75 : 1)); }
         }
@@ -253,7 +265,7 @@ export class Run {
     if (p.arc) {
       const A = p.arc;
       p.y = p.t < A.tu ? A.y0 + (A.h - A.y0) * (1 - (1 - p.t / A.tu) ** 2) : A.h * (1 - ((p.t - A.tu) / A.td) ** 2);
-      if (p.t > A.tu && p.y <= floor) { p.y = floor; const how = p.hop && p.hop.how; p.arc = null; p.act = 'run'; p.t = 0; this.emit('land', { p, how }); if (how === 'stumble') { p.dizzy = 0.35; p.safe = 0.8; } this.useBuf(p); }
+      if (p.t > A.tu && p.y <= floor) { p.y = floor; const how = p.hop && p.hop.how; p.arc = null; p.act = 'run'; p.t = 0; this.emit('land', { p, how }); if (!how) p.safe = Math.max(p.safe, 0.5); if (how === 'stumble') { p.dizzy = 0.35; p.safe = 0.8; } this.useBuf(p); }
     } else if (p.act === 'jump') {
       p.vy -= G * dt; p.y += p.vy * dt;
       if (p.y <= floor && p.vy < 0) { p.y = floor; p.vy = 0; p.act = 'run'; p.t = 0; this.emit('land', { p }); this.useBuf(p); }
@@ -267,6 +279,7 @@ export class Run {
       if (o.t === 'mover') o.d = o.d0 + Math.max(0, Math.min(60, o.d0 - this.dist)) * o.k;
       if (o.d - o.len / 2 > pd + 0.35 || o.d + o.len / 2 < pd - 0.25) { if (o.d - o.len > pd + 40) break; continue; }
       if (Math.abs(p.x - o.lane * LANE) > 1.25) continue;
+      if (o.t === 'tramp') { if (!o['near' + p.id] && p.y < 1 && Math.abs(o.d - pd) < 0.8) { o['near' + p.id] = true; p.act = 'hop'; p.t = 0; p.crossed = true; p.buf = null; p.arc = { ...BOUNCE, y0: p.y }; p.stats.bounce++; this.emit('bounce', { p, o }); return; } continue; }
       let hit = false;
       if (o.t === 'low') hit = p.y < o.h - 0.25;
       else if (o.t === 'high') hit = p.act !== 'slide' && p.y < 2.2;
@@ -303,9 +316,9 @@ export class Run {
     const v = this.baseSpeed();
     if (bigOk) {
       // the Big Hop: over two whole yards at once, steering through a trail of caps in the sky
-      const L = v * 1.9 * 2.1, others = Object.keys(YARDS).filter(y => y !== yard && y !== s.yard);
+      const L = v * 1.9 * 2.1, others = Object.keys(YARDS).filter(y => y !== yard && y !== s.yard && (LATER[y] || 0) <= this.fences);
       this.big = { a: this.dist, end: s.b + L * 3 }; this.gap = 100; this.score += 500;
-      for (const p of this.players) { p.act = 'big'; p.arc = null; p.t = 0; p.hop = null; }
+      for (const p of this.players) { p.act = 'big'; p.stats.big++; p.arc = null; p.t = 0; p.hop = null; }
       this.addYard(yard, s.b, L, { sky: true });
       this.addYard(others[this.r() * others.length | 0], s.b + L, L, { sky: true });
       let lane2 = 0; for (let d = s.b + v * 1.9 * 0.9, k = 0; d < s.b + L * 3 - v * 1.6; d += 2.6, k++) { if (k % 9 === 8) { lane2 = Math.max(-1, Math.min(1, lane2 + (this.r() < 0.5 ? -1 : 1))); d += 3; } this.coin(d, lane2, 8.6, 1, true); }
@@ -314,6 +327,7 @@ export class Run {
       this.emit('big', {});
     } else {
       this.addYard(yard, s.b, v * YARD_T);
+      if (YARDS[yard].risk) for (const p of this.players) p.stats.risky++;
       for (const p of this.players) if (p.act !== 'hop') p.hop = null;
     }
     for (const p of this.players) { p.hopDone = p.hop; }
@@ -358,7 +372,7 @@ export class Bot {
       if (tau < 1.4) { if (tau > 0.7 && p.lane !== this.want) { run.input(this.id, this.want < p.lane ? 'l' : 'r'); this.at = run.time + 0.2; return; } if (tau <= this.aim && !p.hop) { run.input(this.id, 'u'); } return; }
     }
     const look = v * 1.5, lanes = [-1, 0, 1].map(L => {
-      const ahead = run.obs.filter(o => o.lane === L && o.d + o.len / 2 > pd + 0.3 && o.d - o.len / 2 < pd + look).sort((a, b) => a.d - b.d), o = ahead[0];
+      const ahead = run.obs.filter(o => o.t !== 'tramp' && o.lane === L && o.d + o.len / 2 > pd + 0.3 && o.d - o.len / 2 < pd + look).sort((a, b) => a.d - b.d), o = ahead[0];
       const beside = o && (o.t === 'block' || o.t === 'plat') && o.d - o.len / 2 < pd + 0.8 && p.y < o.h - 0.4;
       const cost = !o ? 0 : o.t === 'block' || o.t === 'mover' ? 9 : o.t === 'plat' ? (p.y >= o.h - 0.45 && L === p.lane ? 0 : o.ramp ? 1 : 2) : 1;
       return { L, o, t: o ? (o.d - o.len / 2 - pd) / v : 9, beside, cost };
