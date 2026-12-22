@@ -103,7 +103,9 @@ function setDay(f) {
 
 // ---------- the run on screen ----------
 let run = null, bots = [], view = null, mode = 'title', time = 0;
-const mowerArt = new ART.Mower(); scene.add(mowerArt.root);
+const mowerArt = new ART.Mower(), mowerTwin = new ART.Mower(); scene.add(mowerArt.root, mowerTwin.root); mowerTwin.root.visible = false;
+const warnTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#ff5a5f'; g.fillRect(0, 0, 64, 128); g.fillStyle = '#fff'; for (const y of [0, 64]) { g.beginPath(); g.moveTo(8, y + 48); g.lineTo(32, y + 16); g.lineTo(56, y + 48); g.lineTo(56, y + 60); g.lineTo(32, y + 30); g.lineTo(8, y + 60); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 9); return t; })();
+const warnLanes = [-1, 0, 1].map(L => { const m = new THREE.Mesh(new THREE.PlaneGeometry(LANE - 0.15, 48, 1, 16).rotateX(-Math.PI / 2), ART.curved(new THREE.MeshBasicMaterial({ map: warnTex, transparent: true, opacity: 0.75, depthWrite: false }))); m.position.set(L * LANE, 0.045, -18); m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
 const clouds = []; for (let i = 0; i < 7; i++) { const it = pools.cloud.add(0, 0, 0, { s: 1 + Math.random() }); clouds.push({ it, x: -60 + i * 20 + Math.random() * 8, y: 22 + Math.random() * 12, z: -96 - Math.random() * 10 }); }
 const ROLLS = { beachball: 1, snowball: 1 }, CARS = [0xff6b6b, 0x5aa9ff, 0xffd35a, 0x5fd6b4, 0xfff4e0], NEAR = ['shopA', 'pines', 'shopB', 'garage', 'pinesTall', 'shopD', 'pines'], HOUSE = [0xffd9a0, 0xa8dcf0, 0xffb8b0, 0xc4e8b0, 0xe0c8ff, 0xfff0c0];
 const SEE = 108;
@@ -204,7 +206,10 @@ function draw(dt, show = true) {
   const near = 1 - R.gap / 100, wantZ = R.over ? -0.3 : R.big ? 16 : 2.8 + Math.max(0, R.gap - 6) * 0.115; view.mz += (wantZ - view.mz) * Math.min(1, dt * (R.over ? 6 : 2.4));
   mowerArt.root.visible = mode !== 'title' && view.mz < 9.5; const lead = R.active()[0] || R.players[0]; view.mx = (view.mx || 0) + ((lead ? lead.x : 0) * 0.85 - (view.mx || 0)) * Math.min(1, dt * 2.2);
   mowerArt.root.position.set(view.mx, 0, view.mz); mowerArt.update(time, v, dt); if (mowerArt.root.visible && mode === 'play' && Math.random() < dt * 26) burst(view.mx + (Math.random() < 0.5 ? -1.5 : 1.5), 0.5, view.mz - 0.5, [0x7ed957, 0x46a83c], 1, 2, 5, 0.5);
-  mowerNear(mode === 'play' && !R.big ? Math.max(0, near - 0.35) * 1.1 : 0);
+  const ch = R.charge; warnTex.offset.y = -time * 2.2 % 1; for (let i = 0; i < 3; i++) warnLanes[i].visible = !!ch && !ch.done && ch.lanes.includes(i - 1) && (ch.go ? ch.z < 4 : Math.sin(ch.t * 22) > -0.35);
+  mowerTwin.root.visible = !!(ch && ch.go) && ch.lanes.length > 1;
+  if (ch) { mowerArt.root.visible = !!ch.go; ch.lanes.forEach((L, i) => { const m = i ? mowerTwin : mowerArt; m.root.position.set(L * LANE, Math.abs(Math.sin(time * 40)) * 0.06, -ch.z); m.root.rotation.z = Math.sin(time * 17) * 0.04; if (i) m.update(time, v + 40, dt); if (ch.go && Math.random() < dt * 60) burst(L * LANE, 0.6, -ch.z + 1.4, [0x7ed957, 0x46a83c, 0xffffff], 2, 4, 6, 0.6); }); view.mz = 9; } else mowerArt.root.rotation.z = 0;
+  mowerNear(ch ? (ch.go && ch.z < 20 ? 1.3 : 0.5) : mode === 'play' && !R.big ? Math.max(0, near - 0.35) * 1.1 : 0);
   // the camera follows the middle of the pack
   let mx = 0, my = 0, n = 0; for (const p of R.players) if (p.act !== 'ride') { mx += p.x; my = Math.max(my, p.y); n++; } mx /= n || 1;
   view.camX += (mx * (tall ? 0.8 : 0.62) - view.camX) * Math.min(1, dt * 7); view.camY += (my - view.camY) * Math.min(1, dt * 5); view.shake = Math.max(0, view.shake - dt * 2.4); if (R.fizz > 0 && Math.random() < dt * 50) burst((lead ? lead.x : 0) + Math.random() - 0.5, 0.5 + Math.random(), 0.4, [0xffffff, 0xcff4ff], 1, 2, 3, 1); view.kick += ((R.boost > 0 || R.big || R.fizz > 0 ? 1 : 0) - view.kick) * Math.min(1, dt * 4);
@@ -232,6 +237,9 @@ function events() {
     else if (e.k === 'golden') { const w = view.secs.find(q => q.s === e.s); if (w) for (const i of w.pick || []) if (i.pool === pools.picket) { i.color = 0xffc83d; i.pool.mesh.setColorAt(i.i, tc.set(0xffc83d)); i.pool.mesh.instanceColor.needsUpdate = true; } if (live) { fx.golden(); shout(solo ? 'BIG HOP next!' : 'BIG HOP next!<small>Everyone hop together</small>', 'good', 1700); } }
     else if (e.k === 'drop') { const o = e.o; if (o.m) for (const i of [].concat(o.m)) i.pool.remove(i); }
     else if (e.k === 'yardname') {}
+    else if (e.k === 'warn') { if (live) { fx.warn(); shout(e.n === 1 ? 'Clipper’s charging!<small>Get out of the red lane</small>' : e.c.lanes.length > 1 ? 'Two at once!' : 'Again!', 'bad', e.n === 1 ? 1300 : 700); for (const q of run.active()) if (e.c.lanes.includes(q.lane)) feel(q.id, 'warn'); } }
+    else if (e.k === 'dash') { view.shake = Math.max(view.shake, 0.4); if (live) fx.dash(); }
+    else if (e.k === 'phew') { if (live) { fx.item(); burst(0, 2, -4, FACE_UP, 40, 8, 9); shout(`Shook him off!<small>+${e.n} caps</small>`, 'good', 1300); } }
     else if (e.k === 'edge') { if (c) c.squash(-1.5); }
     else if (e.k === 'bounce') { c.squash(10); if (e.o.m && e.o.m[0]) { e.o.m[0].sy = 0.45; e.o.spring = 0.35; } burst(a.x, 0.5, a.z, [0x3d8bff, 0xffc83d, 0xffffff], 12, 5, 6); if (live) { fx.bounce(); buzz('good'); } }
     else if (e.k === 'item') { burst(a.x, 1.4, a.z, [0xffffff, 0xffc83d], 14); if (live) { fx.item(); shout({ jam: 'Sticky Jam!', bubble: 'Bubble!', soda: 'FIZZ DASH!', springs: 'Spring boots!' }[e.o.kind], 'good', 800); if (e.o.kind === 'soda') fx.fizz(); buzz('good'); } }
@@ -413,7 +421,7 @@ const LINK_V = 1, phones = new Map(), fakes = new Set(), sent = new Map(); let h
 const SITE = /^https?:$/.test(location.protocol) && !/\.invalid$|appassets/.test(location.hostname) ? new URL('.', location.href).href : 'https://technickal1.github.io/house-horde/fence-hoppers/';
 const roomCode = String(1000 + crypto.getRandomValues(new Uint16Array(1))[0] % 9000), secret = (() => { let s = store.get('secret', null); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join(''); store.set('secret', s); } return s; })();
 function sendTo(n, t) { if (fakes.has(n)) { if (!sent.has(n)) sent.set(n, []); sent.get(n).push(t); if (fakeHook) fakeHook(n, t); } else if (host) host.send(n, t); }
-function feel(id, k) { const s = seats.find(q => q.n === id); if (s && s.phone != null) sendTo(s.phone, 'H ' + k); if (s && s.n === 0 && s.phone == null && TOUCH && navigator.vibrate) try { navigator.vibrate({ perfect: [20, 30, 45], good: 18, stumble: [30, 30, 30], crash: 90, big: [40, 30, 40, 30, 120], over: 200, bump: 30, back: 25, ready: 0, ride: 0 }[k] || 0); } catch (e) {} }
+function feel(id, k) { const s = seats.find(q => q.n === id); if (s && s.phone != null) sendTo(s.phone, 'H ' + k); if (s && s.n === 0 && s.phone == null && TOUCH && navigator.vibrate) try { navigator.vibrate({ perfect: [20, 30, 45], good: 18, stumble: [30, 30, 30], crash: 90, big: [40, 30, 40, 30, 120], over: 200, bump: 30, back: 25, ready: 0, ride: 0, warn: [40, 40, 40] }[k] || 0); } catch (e) {} }
 function tell() { tellDue = true; }
 function stateFor(s) {
   const o = { v: LINK_V, mode, play: save.play }; if (!s) return Object.assign(o, { full: true });
