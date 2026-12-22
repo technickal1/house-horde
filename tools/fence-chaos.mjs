@@ -20,4 +20,4 @@ const out = await p.evaluate(async ([seed, rounds]) => {
   }
   return { log, bad: bad.slice(0, 6), pools: D.info().pools, mode: D.mode };
 }, [+seed, +rounds]);
-console.log(JSON.stringify(out)); console.log(errs.length ? [...new Set(errs)].slice(0, 4).join('\n') : 'no errors'); await b.close(); if (errs.length || out.bad.length) process.exit(1);
+console.log(JSON.stringify(out)); console.log(errs.length ? [...new Set(errs)].slice(0, 4).join('\n') : out.bad.length ? 'FAILED: ' + out.bad.join(', ') : 'no errors'); await b.close(); if (errs.length || out.bad.length) process.exit(1);
