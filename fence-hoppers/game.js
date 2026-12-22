@@ -112,7 +112,7 @@ function newView() {
   view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [] };
   for (const p of run.players) addCrit(p);
 }
-function addCrit(p) { const s = seats.find(q => q.n === p.id), c = new ART.Critter(s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
+function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
 const dropCrit = c => { scene.remove(c.root); scene.remove(c.trail.m); c.trail.m.geometry.dispose(); c.trail.m.material.dispose(); };
 function clearSec(v) { drop(v.track); for (const m of v.peek || []) drop(m); for (const m of v.signs || []) world.remove(m); for (const i of v.pick || []) i.pool.remove(i); }
 const popIn = (it, delay) => { if (!it) return it; it.pop = 0.001; it.pool.put(it); view.pops.push({ it, t: -delay }); return it; };
@@ -477,11 +477,13 @@ function frame(now) {
 addEventListener('resize', () => { resize(); if (mode !== 'play') showMenu(); });
 quality(HQ); title(); if (TV) wake();
 if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); }).catch(() => {});
+const LOOK = query.get('look') || 'code'; // ?look=blender or ?look=blockbench tries the modelled Biscuit (tools/3d)
+const looks = LOOK === 'code' ? Promise.resolve() : ART.loadModel(0, `models/biscuit-${LOOK === 'blockbench' ? 'blockbench' : 'blender'}.glb`).then(() => { if (mode === 'title') newViewCrit(); }).catch(e => console.warn('runner model', e));
 if (BOT) begin();
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hooks (tools/fence-*.mjs)
-window.fhDebug = { info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
+window.fhDebug = { looks, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
   advance(t, drawLast = true) { const n = Math.round(t * 60); for (let i = 0; i < n; i++) { const d = step(1 / 60); if (drawLast && (i > n - 25 || i % 6 === 0)) draw(i > n - 25 ? d : 0.1, i === n - 1); } hudAt = 0; if (mode === 'play') hud(1e9); },
   until(f, max = 90) { let i = 0; for (; i < max * 60 && !f(run); i++) { step(1 / 60); if (i % 6 === 0) draw(0.1, false); } return i / 60; }, // play on, not showing it, until something happens
   phones: { open: n => { fakes.add(n); phoneLink.open(n); }, say: phoneLink.heard, gone: n => { phoneLink.gone(n); fakes.delete(n); }, sent: n => sent.get(n) || [], set hook(f) { fakeHook = f; }, flush: () => { tellDue = true; tellAt = -1e9; flushPhones(performance.now()); } } };

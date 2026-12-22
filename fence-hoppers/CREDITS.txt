@@ -1,6 +1,7 @@
 Fence Hoppers credits
 
 Runners, fences, Clipper the robot mower, the yards and most props: our own, built in code (art.js).
+Modelled Biscuit (models/, made with tools/3d in Blender and Blockbench): our own design.
 Music and sound effects: our own, made in code (audio.js).
 
 Outside models, all CC0 (https://creativecommons.org/publicdomain/zero/1.0/), packed into kit.js by tools/fence-kit.py
