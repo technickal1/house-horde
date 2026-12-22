@@ -112,13 +112,21 @@ export function build(parts, { ao = 0.72, floor = 0, top = 1.4 } = {}) {
 }
 
 // ---------- instances: one mesh per kind of thing, things come and go ----------
+// A model is only built when it is first needed (or by the title screen, one per frame), so the title shows up sooner.
+const NONE = new THREE.BufferGeometry();
 export class Pool {
   constructor(scene, geo, max = 40, material = mat, shadow = true) {
-    this.mesh = new THREE.InstancedMesh(geo, material, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = shadow; this.max = max; this.list = [];
+    const later = typeof geo === 'function'; this.make = later ? geo : null; this.mesh = new THREE.InstancedMesh(later ? NONE : geo, material, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = shadow; this.max = max; this.list = [];
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.setColorAt(0, C.set(0xffffff)); this.mesh.visible = false; scene.add(this.mesh); // colours from the start, so nothing recompiles mid-run
   }
+  get cold() { return !!this.make; }
+  ready() { if (this.make) { this.mesh.geometry = this.make(); this.make = null; } }
+  preload(on) { // build it and draw one far below for a frame, so it is on the graphics chip before it's wanted
+    if (on) { this.ready(); if (!this.list.length) { this.mesh.setMatrixAt(0, M.makeTranslation(0, -60, -30)); this.mesh.instanceMatrix.needsUpdate = true; this.mesh.count = 1; this.mesh.visible = true; } }
+    else if (!this.list.length) { this.mesh.count = 0; this.mesh.visible = false; }
+  }
   add(x, y, z, o = {}) {
-    if (this.list.length >= this.max) return null;
+    if (this.list.length >= this.max) return null; this.ready();
     const it = { pool: this, i: this.list.length, x, y, z, ry: o.ry || 0, rx: 0, rz: 0, sx: o.sx ?? o.s ?? 1, sy: o.sy ?? o.s ?? 1, sz: o.sz ?? o.s ?? 1, pop: 1 };
     this.list.push(it); this.mesh.count = this.list.length; this.mesh.visible = true;
     if (o.color !== undefined) { this.mesh.setColorAt(it.i, C.set(o.color)); this.mesh.instanceColor.needsUpdate = true; it.color = o.color; } else if (this.mesh.instanceColor) { this.mesh.setColorAt(it.i, C.set(0xffffff)); this.mesh.instanceColor.needsUpdate = true; }
@@ -298,17 +306,17 @@ export const SCENERY = ['snowpine', 'drift', 'sidefire', 'snowman', 'tent', 'hou
 
 export function makePools(scene) {
   const out = {};
-  for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, build(f()), 24, k === 'candlerow' ? matFlame : mat);
-  for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, build(f()), 40);
-  out.tramp = new Pool(scene, build(tramp()), 8);
-  out.ramp = new Pool(scene, build(ramp(WOOD, 0xd2955a)), 10);
-  for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, k === 'house' ? matPane : k === 'lampposts' ? matBulb : mat, k !== 'rail' && k !== 'cloud');
-  for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, kit(...l), 16, /jack/.test(k) ? matFlame : mat);
-  out.cap = new Pool(scene, build(cap(), { ao: 1 }), 260, matSpin, false);
-  out.jam = new Pool(scene, build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, build(bubble(), { ao: 1 }), 6, matSpin, false);
-  out.soda = new Pool(scene, build(soda(), { ao: 1 }), 6, matSpin, false); out.springs = new Pool(scene, build(springs(), { ao: 1 }), 6, matSpin, false);
-  out.kite = new Pool(scene, build(kite(), { ao: 1 }), 6, matSpin, false); out.kiteHeld = new Pool(scene, build(kiteHeld(), { ao: 1 }), 6);
-  out.picket = new Pool(scene, build(picket()), 60); out.post = new Pool(scene, build(post()), 16);
+  for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, () => build(f()), 24, k === 'candlerow' ? matFlame : mat);
+  for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, () => build(f()), 40);
+  out.tramp = new Pool(scene, () => build(tramp()), 8);
+  out.ramp = new Pool(scene, () => build(ramp(WOOD, 0xd2955a)), 10);
+  for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, () => build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, k === 'house' ? matPane : k === 'lampposts' ? matBulb : mat, k !== 'rail' && k !== 'cloud');
+  for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, () => kit(...l), 16, /jack/.test(k) ? matFlame : mat);
+  out.cap = new Pool(scene, () => build(cap(), { ao: 1 }), 260, matSpin, false);
+  out.jam = new Pool(scene, () => build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, () => build(bubble(), { ao: 1 }), 6, matSpin, false);
+  out.soda = new Pool(scene, () => build(soda(), { ao: 1 }), 6, matSpin, false); out.springs = new Pool(scene, () => build(springs(), { ao: 1 }), 6, matSpin, false);
+  out.kite = new Pool(scene, () => build(kite(), { ao: 1 }), 6, matSpin, false); out.kiteHeld = new Pool(scene, () => build(kiteHeld(), { ao: 1 }), 6);
+  out.picket = new Pool(scene, () => build(picket()), 60); out.post = new Pool(scene, () => build(post()), 16);
   return out;
 }
 
