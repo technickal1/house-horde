@@ -430,7 +430,7 @@ function title() { mode = 'title'; title.show = title.hat = undefined; attract()
 function begin() {
   preload(true);
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
-  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, [0, -1, 1][i]]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
+  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || (skill === 'today' ? +today() : Math.random() * 1e9 | 0), rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, [0, -1, 1][i]]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.key = bestKey(); run.bestWas = bestNow(); helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').textContent = seats.length > 1 ? '' : lookOf(seats[0]).icon; showMenu(); fx.click();
   const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${lookOf(seats[0]).icon} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${lookOf(m2).icon}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
 }
@@ -448,7 +448,8 @@ function sharpen() { // between runs, where a hiccup doesn't matter
   if (ok && !trim && !HQ && sharpAsked === null && LOOK !== 'test' && sharp < store.get('sharpTop', 2) && SHARP[sharp] < (devicePixelRatio || 1)) { sharp++; store.set('sharp', sharp); resize(); }
 }
 function finish() {
-  checkChores(true); sharpen(); mode = 'end'; menuAt = 0; mowerNear(0); $('shout').innerHTML = ''; $('tip').hidden = $('toast').hidden = true; duck(0.6); const key = run.skill + (run.players.length > 1 ? '-team' : ''); run.record = run.fences > (save.best[key] || 0); run.bestWas = save.best[key] || 0;
+  checkChores(true); sharpen(); mode = 'end'; menuAt = 0; mowerNear(0); $('shout').innerHTML = ''; $('tip').hidden = $('toast').hidden = true; duck(0.6); const key = run.key; run.bestWas = save.best[key] || 0; run.record = run.fences > run.bestWas;
+  if (run.S.day) { run.gift = Object.keys(save.best).some(k => k.startsWith(key.slice(0, 14))) ? 0 : 50; run.caps += run.gift; for (const k in save.best) if (k.startsWith('today') && !k.startsWith(key.slice(0, 14))) delete save.best[k]; if (!run.record) { save.best[key] = run.bestWas; keep('best'); } }
   if (run.record) { save.best[key] = run.fences; keep('best'); fx.record(); } save.caps += run.caps; keep('caps'); showMenu(); if (BOT) setTimeout(begin, 4000); // #bot plays on by itself; ?players=6 for a full garden
 }
 function badges() { // something good to say about everyone
@@ -456,7 +457,9 @@ function badges() { // something good to say about everyone
   give(p => p.stats.perfect, p => `Perfect hopper (${p.stats.perfect})`); give(p => p.stats.grabs, p => `Best rider (${p.stats.grabs})`); give(p => p.stats.caps, p => `Cap collector (${p.stats.caps})`); give(p => p.stats.close, p => `Daredevil (${p.stats.close})`); give(p => p.stats.good, () => 'Steady hopper'); give(p => p.stats.crash, () => 'Bravest bonker'); for (const p of left) out.set(p, 'Good sport'); return out;
 }
 let menuAt = 0, rows = [];
-const bestNow = () => save.best[save.skill + (seats.length > 1 ? '-team' : '')] || 0;
+const today = () => { const d = new Date(); return `${d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()}`; };
+const bestKey = () => (save.skill === 'today' ? 'today ' + today() : save.skill) + (seats.length > 1 ? '-team' : ''); // today's best is only for today
+const bestNow = () => save.best[bestKey()] || 0;
 // what the saved caps could buy: the best thing they can pay for now, or else the next one to save up for
 function prize() {
   const all = [...ART.RUNNERS.map((R, i) => ({ i, of: 'show', icon: R.icon, name: save.names[i] || R.name, cost: R.cost || 0, got: save.own.includes(i) })), ...ART.HATS.map((H, i) => ({ i, of: 'hat', icon: H.icon, name: H.name, cost: H.cost || 0, got: save.hats.includes(i) }))].filter(q => !q.got && q.cost).sort((a, b) => a.cost - b.cost);
@@ -482,10 +485,10 @@ function showMenu() {
   rows = menuRows(); menuAt = Math.min(menuAt, rows.length - 1);
   $('rows').innerHTML = rows.map((r, i) => `<button class="row${r.go ? ' go' : ''}${(r.label + (r.value || '')).length > 19 ? ' long' : ''}${i === menuAt && (!TOUCH || r.go) ? ' on' : ''}" data-i="${i}">${r.adj ? '<i data-a="-1">◀</i>' : ''}<span>${esc(r.label)}${r.value ? ` <em>${esc(r.value)}</em>` : ''}</span>${r.adj ? '<i class="r" data-a="1">▶</i>' : ''}</button>`).join('');
   let h = '';
-  if (mode === 'title') { const b = bestNow(); h = SKILLS[save.skill].help ? '<p id="best">Just pick a lane!</p>' : b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'} &nbsp; ${save.caps}&nbsp;caps</p>` : `<p id="best">${HOWTO}</p>`; }
+  if (mode === 'title') { const b = bestNow(); h = SKILLS[save.skill].help ? '<p id="best">Just pick a lane!</p>' : save.skill === 'today' && !b ? '<p id="best">New yards every day, same for all</p>' : b ? `<p id="best">${save.skill === 'today' ? 'Best today' : 'Best'}: ${b} fence${b === 1 ? '' : 's'} &nbsp; ${save.caps}&nbsp;caps</p>` : `<p id="best">${HOWTO}</p>`; }
   if (mode === 'pause') h = '<h2>Paused</h2>' + choreList();
   if (mode === 'end') {
-    const n = run.fences, said = n ? `${n} fence${n === 1 ? '' : 's'} hopped` : 'Good try', top = run.rivals && run.players.length > 1 ? [...run.players].sort((a, c) => points(c) - points(a))[0] : null; h = `<h2>${top ? esc(nameOf(top)) + ' wins!' : said + '!'}</h2><p>${top ? said + ' &nbsp; ' : ''}${run.togN ? `All together: ${run.togN} &nbsp; ` : ''}${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps${save.caps > run.caps ? ` (${save.caps}&nbsp;saved)` : ''}</p>`;
+    const n = run.fences, said = n ? `${n} fence${n === 1 ? '' : 's'} hopped` : 'Good try', top = run.rivals && run.players.length > 1 ? [...run.players].sort((a, c) => points(c) - points(a))[0] : null; h = `<h2>${top ? esc(nameOf(top)) + ' wins!' : said + '!'}</h2><p>${top ? said + ' &nbsp; ' : ''}${run.togN ? `All together: ${run.togN} &nbsp; ` : ''}${run.record ? run.S.day ? '🎉 Best today!' : '🎉 New family record!' : `${run.S.day ? 'Best today' : 'Best'}: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps${run.gift ? ' (50 daily treat)' : save.caps > run.caps ? ` (${save.caps}&nbsp;saved)` : ''}</p>`;
     if (run.players.length > 1) { const b = badges(), list = [...run.players]; if (run.rivals) list.sort((a, c) => points(c) - points(a)); h += `<div class="crew" style="--n:${list.length === 4 || (tall && list.length > 2) ? 2 : Math.min(3, list.length)}">` + list.map((p, i) => { const L = lookOf(seats.find(s => s.n === p.id) || { m: 0 }); return `<div class="res">${face(L)}<span>${run.rivals && i === 0 ? '👑 ' : ''}${esc(L.name)}<small>${run.rivals ? points(p) + ' points' : b.get(p)}</small></span></div>`; }).join('') + '</div>'; }
     else { const p = run.players[0]; h += `<p>Perfect&nbsp;hops:&nbsp;${p.stats.perfect}${p.stats.bestStreak > 1 ? ` &nbsp; Best&nbsp;streak:&nbsp;${p.stats.bestStreak}` : ''}</p>`; }
   }

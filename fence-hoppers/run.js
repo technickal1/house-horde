@@ -16,6 +16,7 @@ export const SKILLS = {
   normal: { name: 'Normal', v0: 12.5, v1: 23, perfect: 0.095, good: 0.21, hit: 32, regen: 1.9, row: 1.25, rowMin: 0.78 },
   wild: { name: 'Wild', v0: 16, v1: 29, perfect: 0.075, good: 0.17, hit: 38, regen: 1.4, row: 1.05, rowMin: 0.66 },
 };
+SKILLS.today = { ...SKILLS.normal, name: '📅 Today’s run', day: true }; // the same yards for everyone, and new ones tomorrow
 
 // What each yard is made of: things to jump (low), slide under (high), go round (block), run on top of (plat), and
 // things that come at you (mover). pay multiplies the bottle caps.
@@ -47,7 +48,7 @@ const BOUNCE = { tu: 0.55, td: 0.62, h: 5 }, bounceY = t => t < BOUNCE.tu ? BOUN
 
 export class Run {
   constructor({ seats = [0], skill = 'normal', seed = 1, rivals = false } = {}) {
-    this.r = rng(seed); this.S = SKILLS[skill] || SKILLS.normal; this.skill = skill; this.rivals = rivals;
+    this.r = rng(seed); this.S = SKILLS[skill] || SKILLS.normal; this.skill = skill; this.rivals = rivals; this.seed = seed;
     this.dist = 0; this.time = 0; this.v = 0; this.boost = 0; this.slow = 0;
     this.fences = 0; this.caps = 0; this.score = 0; this.gap = 75; this.stars = 0; this.tog = this.togN = 0; this.big = null; this.over = false; this.overT = 0;
     this.magnet = 0; this.fizz = 0; this.charge = null; // power-ups the whole team shares, seconds left
@@ -81,6 +82,7 @@ export class Run {
 
   // ---------- building the track ----------
   addYard(yard, a, len, o = {}) {
+    if (this.S.day) this.r = rng(this.seed + (this.made = (this.made || 0) + 1) * 7919 + Object.keys(YARDS).indexOf(yard) * 104729); // the same choices always lead to the same yards
     const s = { yard, a, b: a + len, sky: !!o.sky, choices: null, golden: false, passed: false, n: this.sections.length };
     this.sections.push(s);
     if (!o.skipFence) {
