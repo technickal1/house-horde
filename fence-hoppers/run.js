@@ -11,10 +11,10 @@ const YARD_T = 11.5;                 // seconds from one fence to the next
 const CLOSE = 0.17;                  // leave a jump, slide or dodge this late and it's a close call: bonus caps and a little breathing room
 
 export const SKILLS = {
-  little: { name: 'Little ones', v0: 8.5, v1: 13.5, perfect: 0.17, good: 0.3, hit: 26, regen: 2.0, row: 1.7, rowMin: 1.3, help: true }, // everyone gets the helper
-  easy: { name: 'Easy', v0: 10, v1: 17, perfect: 0.13, good: 0.27, hit: 24, regen: 2.6, row: 1.5, rowMin: 1.0 },
-  normal: { name: 'Normal', v0: 12.5, v1: 23, perfect: 0.095, good: 0.21, hit: 32, regen: 1.9, row: 1.25, rowMin: 0.78 },
-  wild: { name: 'Wild', v0: 16, v1: 29, perfect: 0.075, good: 0.17, hit: 38, regen: 1.4, row: 1.05, rowMin: 0.66 },
+  little: { name: 'Little ones', v0: 8.5, v1: 13.5, perfect: 0.17, good: 0.3, hit: 26, regen: 2.0, tire: 0, row: 1.7, rowMin: 1.3, help: true }, // everyone gets the helper
+  easy: { name: 'Easy', v0: 10, v1: 17, perfect: 0.13, good: 0.27, hit: 24, regen: 2.6, tire: 0.08, row: 1.5, rowMin: 1.0 },
+  normal: { name: 'Normal', v0: 12.5, v1: 23, perfect: 0.095, good: 0.21, hit: 32, regen: 1.9, tire: 0.11, row: 1.25, rowMin: 0.78 },
+  wild: { name: 'Wild', v0: 16, v1: 29, perfect: 0.075, good: 0.17, hit: 38, regen: 1.4, tire: 0.09, row: 1.05, rowMin: 0.66 },
 };
 SKILLS.today = { ...SKILLS.normal, name: '📅 Today’s run', day: true }; // the same yards for everyone, and new ones tomorrow
 
@@ -283,7 +283,7 @@ export class Run {
     const want = this.baseSpeed() * (this.big ? 1.9 : this.fizz > 0 ? 1.55 : this.slow > 0 ? 0.55 : this.boost > 0 ? 1.18 : 1);
     this.v += (want - this.v) * Math.min(1, dt * (this.time < 1.5 ? 2.5 : 5));
     const before = this.dist; this.dist += this.v * dt; this.score += this.v * dt;
-    if (!this.big) this.gap = Math.min(100, this.gap + Math.max(-0.4, this.S.regen - this.level() * 0.075) * dt);
+    if (!this.big) this.gap = Math.min(100, this.gap + Math.max(-3.2, this.S.regen - this.level() * 0.075 - Math.max(0, this.level() - 9) * this.S.tire) * dt);
     for (const p of this.players) this.stepPlayer(p, dt);
     for (const p of this.players) if (p.help || this.S.help) this.helpOut(p);
     this.stepCharge(dt);
@@ -388,6 +388,7 @@ export class Run {
     if (s.party && s.party.got >= s.party.rows * Math.min(1, 0.55 + 0.15 * this.players.length)) { const n = 30 * YARDS[s.yard].pay; this.caps += n; this.emit('popped', { n, got: s.party.got }); }
     if (s.dig && s.dig.got >= s.dig.all * 0.7) { const n = 30 * YARDS[s.yard].pay; this.caps += n; this.emit('dug', { n }); }
     s.passed = true; this.fences++; if (this.fences % 10 === 0) { const n = this.fences * 2; this.caps += n; this.gap = 100; this.emit('mile', { n }); } // a round number: a treat for everyone, and Clipper falls right back
+    if (this.fences === 13 && this.S.tire) this.emit('turbo', {}); // from about here he gains ground on his own (see tire, above), so every run gets an ending
    
     if (this.big) { this.emit('fence', { s, sky: true }); return; }
     const act = this.active(), good = act.filter(p => p.hop && p.hop.how !== 'stumble'), perf = act.filter(p => p.hop && (p.hop.how === 'perfect' || ((p.help || this.S.help) && p.hop.how === 'good')));
