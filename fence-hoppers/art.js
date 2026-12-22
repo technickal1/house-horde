@@ -259,6 +259,9 @@ const jam = () => [['c', [0.42, 0.42, 0.7, 14], [0, 0, 0], 0xd6304a], ['c', [0.4
 const bubble = () => [['c', [0.3, 0.36, 0.6, 12], [0, -0.1, 0], BLUE], ['c', [0.12, 0.12, 0.2, 8], [0, 0.28, 0], WHITE], ['t', [0.26, 0.06], [0, 0.6, 0], PINK], ['s', [0.3, 0.3, 0.05], [0, 0.6, 0], 0xcff4ff]];
 const soda = () => [['c', [0.27, 0.3, 0.72, 12], [0, -0.08, 0], GRN], ['c', [0.3, 0.3, 0.3, 12], [0, -0.06, 0], WHITE], ['star', [0.2, 0.64], [0, -0.06, 0], RED], ['c', [0.1, 0.25, 0.22, 10], [0, 0.38, 0], GRN], ['c', [0.12, 0.12, 0.1, 8], [0, 0.53, 0], RED], ...[[0, 0.72, 0, 0.2], [0.14, 0.84, 0.05, 0.15], [-0.12, 0.9, 0, 0.17]].map(([x, y, z, k]) => ['s', [k, k, k, 6], [x, y, z], 0xffffff])];
 const springs = () => [-0.27, 0.27].flatMap(x => [['r', [0.34, 0.36, 0.42, 0.12], [x, 0.3, 0], PUR], ['r', [0.36, 0.24, 0.62, 0.11], [x, 0.16, 0.08], PUR], ['b', [0.38, 0.07, 0.64], [x, 0.03, 0.08], WHITE], ...[0, 1, 2].map(i => ['t', [0.15, 0.04, Math.PI * 2, 9], [x, -0.08 - i * 0.13, 0.05], YEL, [Math.PI / 2, 0.16, 0]])]);
+// k is its size; the tail streams out to one side, clear of the runner's face
+const kiteAt = (y, k) => [...[[0, 0.3, RED], [0.3, 0, YEL], [0, -0.3, RED], [-0.3, 0, YEL]].map(([x, d, c]) => ['b', [0.425 * k, 0.425 * k, 0.07], [x * k, y + d * k, 0], c, [0, 0, Math.PI / 4]]), ['r', [0.07, 1.24 * k, 0.1, 0.02], [0, y, 0], WHITE], ['r', [1.24 * k, 0.07, 0.1, 0.02], [0, y, 0], WHITE], ...[[0.22, 0.72, BLUE], [0.5, 0.86, GRN], [0.8, 0.82, BLUE]].map(([x, d, c], i) => ['r', [0.24 * k, 0.12 * k, 0.07, 0.03], [x * k, y - d * k, 0.03], c, [0, 0, i % 2 ? 0.5 : -0.4]])];
+const kite = () => kiteAt(0.15, 1), kiteHeld = () => [...kiteAt(3.95, 1.45), ...[-0.32, 0.32].map(x => ['r', [0.035, 0.75, 0.035, 0.01], [x * 0.55, 2.85, 0], WHITE, [0, 0, x * 0.9]]), ['r', [0.95, 0.1, 0.1, 0.04], [0, 2.5, 0], WOOD]];
 const picket = () => [-0.96, -0.48, 0, 0.48, 0.96].flatMap(x => [['y', [0.42, 2.04, 0.14], [x, 0, 0], WHITE]]).concat([['b', [2.4, 0.2, 0.12], [0, 0.5, 0.12], 0xe6d8c0], ['b', [2.4, 0.2, 0.12], [0, 1.35, 0.12], 0xe6d8c0]]);
 const post = () => [['r', [0.34, 4.0, 0.34, 0.08], [0, 2.0, -0.1], WOOD], ['s', [0.44, 0.44, 0.44], [0, 4.1, -0.1], RED]];
 
@@ -290,6 +293,7 @@ export function makePools(scene) {
   out.cap = new Pool(scene, build(cap(), { ao: 1 }), 260, matSpin, false);
   out.jam = new Pool(scene, build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, build(bubble(), { ao: 1 }), 6, matSpin, false);
   out.soda = new Pool(scene, build(soda(), { ao: 1 }), 6, matSpin, false); out.springs = new Pool(scene, build(springs(), { ao: 1 }), 6, matSpin, false);
+  out.kite = new Pool(scene, build(kite(), { ao: 1 }), 6, matSpin, false); out.kiteHeld = new Pool(scene, build(kiteHeld(), { ao: 1 }), 6);
   out.picket = new Pool(scene, build(picket()), 60); out.post = new Pool(scene, build(post()), 16);
   return out;
 }
@@ -349,7 +353,7 @@ export class Critter {
     const ds = Math.min(dt, 0.03); this.sqv += (-this.sq * 260 - this.sqv * 16) * ds; this.sq += this.sqv * ds; const s = Math.max(-0.35, Math.min(0.4, this.sq)); this.hips.scale.set(1 - s * 0.6, 1 + s, 1 - s * 0.6);
     let hy = 0.42, hx = 0, hz = 0, roll = o.lean || 0;
     if (kind === 'run') { const w = Math.sin(t * 2), c = Math.cos(t * 2); L[0].rotation.x = w * 1.15; L[1].rotation.x = -w * 1.15; mix(A[0], 'x', -w * 1.1); mix(A[1], 'x', w * 1.1); A[0].rotation.z = -0.35; A[1].rotation.z = 0.35; hy = 0.42 + Math.abs(c) * 0.13; hx = -0.16; this.head.rotation.x = 0.1 + Math.abs(c) * 0.06; if (this.tail) this.tail.rotation.set(0.15 * c, 0.35 * w, 0); }
-    else if (kind === 'air') { mix(L[0], 'x', -0.9); mix(L[1], 'x', 0.7); mix(A[0], 'x', -0.3); mix(A[1], 'x', -0.3); mix(A[0], 'z', -2.2); mix(A[1], 'z', 2.2); hx = -0.12; if (this.tail) mix(this.tail, 'x', -0.5); }
+    else if (kind === 'air') { mix(L[0], 'x', -0.9); mix(L[1], 'x', 0.7); mix(A[0], 'x', -0.3); mix(A[1], 'x', -0.3); mix(A[0], 'z', o.hang ? -2.85 : -2.2); mix(A[1], 'z', o.hang ? 2.85 : 2.2); hx = -0.12; if (o.hang) { mix(L[0], 'x', Math.sin(t * 4) * 0.35); mix(L[1], 'x', -Math.sin(t * 4) * 0.35); hx = 0.12; } if (this.tail) mix(this.tail, 'x', -0.5); }
     else if (kind === 'star') { mix(L[0], 'x', 0.2); mix(L[1], 'x', -0.2); mix(L[0], 'z', -0.8); mix(L[1], 'z', 0.8); mix(A[0], 'z', -2.1); mix(A[1], 'z', 2.1); }
     else if (kind === 'fly') { mix(L[0], 'x', 0.35 + Math.sin(t * 5) * 0.15); mix(L[1], 'x', 0.35 - Math.sin(t * 5) * 0.15); mix(A[0], 'z', -1.6 + Math.sin(t * 7) * 0.25); mix(A[1], 'z', 1.6 - Math.sin(t * 7) * 0.25); mix(A[0], 'x', 0); mix(A[1], 'x', 0); hx = -1.05; this.head.rotation.x = 0.6; hy = 0.7; }
     else if (kind === 'slide') { mix(L[0], 'x', -1.45); mix(L[1], 'x', -1.3); mix(A[0], 'x', 0.8); mix(A[1], 'x', 0.8); hy = 0.2; hx = 0.95; this.head.rotation.x = -0.5; }

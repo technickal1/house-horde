@@ -40,7 +40,7 @@ export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F
 // where each seat runs inside the pack: a little ahead or behind, so six runners can share three lanes
 const SEAT_D = [0, -1.0, 1.2, -1.8, 2.2, 0.1];
 
-const ITEMS = ['jam', 'bubble', 'soda', 'springs'];
+const ITEMS = ['jam', 'bubble', 'soda', 'springs', 'kite'];
 const BOUNCE = { tu: 0.55, td: 0.62, h: 5 }, bounceY = t => t < BOUNCE.tu ? BOUNCE.h * (1 - (1 - t / BOUNCE.tu) ** 2) : BOUNCE.h * Math.max(0, 1 - ((t - BOUNCE.tu) / BOUNCE.td) ** 2);
 
 export class Run {
@@ -56,7 +56,7 @@ export class Run {
   }
   newPlayer(id, i, n) {
     return { id, i, off: n > 1 ? SEAT_D[i] || 0 : 0, lane: n > 1 ? [0, -1, 1, 0, -1, 1][i] : 0, x: 0, y: 0, vy: 0, act: 'run', t: 0, arc: null, safe: 0, dizzy: 0, buf: null, bufT: 0,
-      hop: null, streak: 0, closeN: 0, lat: 0, bubble: false, spring: 0, on: null, lean: 0, leanT: 0, floor: 0,
+      hop: null, streak: 0, closeN: 0, lat: 0, bubble: false, spring: 0, kite: 0, glide: false, on: null, lean: 0, leanT: 0, floor: 0,
       stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0, bounce: 0, big: 0, risky: 0, smash: 0 } };
   }
   addPlayer(id) { // someone joins in the middle: they ride until the next fence
@@ -193,7 +193,14 @@ export class Run {
       else if (p.arc && p.crossed) { p.act = 'jump'; p.arc = null; p.vy = -20; p.buf = 'd'; p.bufT = 0.6; }
     }
   }
-  jump(p) { p.act = 'jump'; p.vy = p.spring > 0 ? VY * 1.32 : VY; p.t = 0; this.emit('jump', { p }); }
+  jump(p) {
+    p.act = 'jump'; p.vy = p.spring > 0 || p.kite > 0 ? VY * 1.32 : VY; p.t = 0; this.emit('jump', { p });
+    if (p.kite > 0 && this.toFence(p) > 1.7) { // a line of caps to float along
+      const pd = this.dist + p.off, v = Math.max(1, this.v); for (let i = 0; i < 6; i++) this.coin(pd + v * (0.42 + i * 0.16), p.lane, 3.7 - i * 0.24, 1, true);
+      this.coins.sort((a, b) => a.d - b.d);
+    }
+  }
+  toFence(p) { const s = this.yardNow(); return s && s.choices && !s.passed ? (s.b - this.dist - p.off) / Math.max(1, this.v) : 9; } // seconds
   slide(p) { p.act = 'slide'; p.t = 0; this.emit('slide', { p }); }
   close(p, o) { p.closeN++; p.stats.close++; const n = 2 * this.pay(); this.caps += n; p.stats.caps += n; this.score += 20; this.gap = Math.min(100, this.gap + 3 / Math.sqrt(this.players.length)); this.emit('close', { p, o, n: p.closeN }); }
   // how good was that hop?
@@ -260,7 +267,7 @@ export class Run {
     while (this.sections.length > 1 && this.sections[0].b < b - 10) this.emit('dropyard', { s: this.sections.shift() });
   }
   stepPlayer(p, dt) {
-    p.t += dt; p.safe = Math.max(0, p.safe - dt); p.blink = Math.max(0, (p.blink || 0) - dt); p.dizzy = Math.max(0, p.dizzy - dt); p.spring = Math.max(0, p.spring - dt); p.bufT -= dt; if (p.bufT <= 0) p.buf = null;
+    p.t += dt; p.safe = Math.max(0, p.safe - dt); p.blink = Math.max(0, (p.blink || 0) - dt); p.dizzy = Math.max(0, p.dizzy - dt); p.spring = Math.max(0, p.spring - dt); p.kite = Math.max(0, p.kite - dt); p.glide = false; p.bufT -= dt; if (p.bufT <= 0) p.buf = null;
     if (p.act === 'ride') { p.leanT -= dt; if (p.leanT <= 0) p.lean = 0; p.x = p.on.x; p.lane = p.on.lane; p.y = p.on.y; return; }
     const tx = p.lane * LANE, sp = LANE / LANE_T * dt; p.x += Math.max(-sp, Math.min(sp, tx - p.x));
     const pd = this.dist + p.off;
@@ -277,8 +284,10 @@ export class Run {
       p.y = p.t < A.tu ? A.y0 + (A.h - A.y0) * (1 - (1 - p.t / A.tu) ** 2) : A.h * (1 - ((p.t - A.tu) / A.td) ** 2);
       if (p.t > A.tu && p.y <= floor) { p.y = floor; const how = p.hop && p.hop.how; p.arc = null; p.act = 'run'; p.t = 0; this.emit('land', { p, how }); if (!how) p.safe = Math.max(p.safe, 0.5); if (how === 'stumble') { p.dizzy = 0.35; p.safe = 0.8; } this.useBuf(p); }
     } else if (p.act === 'jump') {
-      p.vy -= G * dt; p.y += p.vy * dt;
-      if (p.y <= floor && p.vy < 0) { p.y = floor; p.vy = 0; p.act = 'run'; p.t = 0; this.emit('land', { p }); this.useBuf(p); }
+      p.vy -= G * dt;
+      if (p.vy < -1.7 && p.vy > -12 && (p.kite > 0 || p.floating) && this.toFence(p) > 0.75) { p.vy = -1.7; p.floating = true; } else if (p.vy < -1.7) p.floating = false; // the kite holds you up (press down to drop), and lets go in time for the fence
+      p.glide = !!p.floating && p.vy <= 0; p.y += p.vy * dt;
+      if (p.y <= floor && p.vy < 0) { p.y = floor; p.vy = 0; p.act = 'run'; p.t = 0; p.floating = p.glide = false; this.emit('land', { p }); this.useBuf(p); }
     } else {
       if (p.act === 'slide' && p.t > SLIDE_T) p.act = 'run';
       if (p.y > floor + 0.3) { p.act = 'jump'; p.vy = 0; } else p.y = floor;
@@ -295,6 +304,7 @@ export class Run {
       else if (o.t === 'high') hit = p.act !== 'slide' && p.y < 2.2;
       else if (o.t === 'plat') hit = p.y < this.topOf(o, pd) - 0.45 && !(o.ramp && pd < o.d - o.len / 2 + o.ramp + 0.3);
       else hit = p.y < o.h - 0.3;
+      if (hit && p.glide) { if (o.t !== 'high') p.y = Math.max(p.y, o.t === 'plat' ? this.topOf(o, pd) : o.h); p.safe = Math.max(p.safe, 0.25); continue; } // floating over
       if (hit && this.fizz > 0) { if (o.t === 'plat') { p.y = Math.max(p.y, this.topOf(o, pd)); p.vy = 0; break; } o.hit = o.smashed = true; p.stats.smash++; this.gap = Math.min(100, this.gap + 2); this.emit('smash', { p, o }); continue; }
       if (hit) { o.hit = true; this.crash(p, o); break; }
       if (!o['near' + p.id]) { o['near' + p.id] = true; if (p.t < CLOSE && ((o.t === 'low' && p.act === 'jump' && p.vy > 0) || (o.t === 'high' && p.act === 'slide'))) this.close(p, o); }
@@ -386,7 +396,7 @@ export class Run {
     for (const o of this.items) {
       if (o.got) continue; if (o.d > this.dist + 4) break;
       for (const p of this.active()) if (Math.abs(o.d - this.dist - p.off) < 0.9 && Math.abs(o.lane * LANE - p.x) < 1.2 && p.y < 2.2) {
-        o.got = true; if (o.kind === 'jam') this.magnet = 8; else if (o.kind === 'soda') this.fizz = 2.8; else if (o.kind === 'springs') p.spring = 9; else p.bubble = true; this.emit('item', { o, p }); break;
+        o.got = true; if (o.kind === 'jam') this.magnet = 8; else if (o.kind === 'soda') this.fizz = 2.8; else if (o.kind === 'springs') p.spring = 9; else if (o.kind === 'kite') p.kite = 9; else p.bubble = true; this.emit('item', { o, p }); break;
       }
     }
   }
