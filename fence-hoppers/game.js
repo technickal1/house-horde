@@ -335,7 +335,7 @@ function lineup(dt) { // waving on the title screen: someone new does a jump for
 }
 
 // ---------- what happens, seen and heard ----------
-let slowmo = 0;
+let slowmo = 0, yell = null; // yell: a team hops within a moment of each other, so it gets one shout with the count in it, not six drawn on top of each other
 function shout(html, cls, ms = 1000) { const e = $('shout'); e.innerHTML = `<div class="${cls}">${html}</div>`; e.classList.toggle('low', /^(BIG|PERFECT)/.test(html) || cls === 'close' && run.toFence(run.players[0]) < 3); clearTimeout(shout.t); shout.t = setTimeout(() => { e.innerHTML = ''; }, ms); }
 const nameOf = p => { const s = seats.find(q => q.n === p.id); return s ? lookOf(s).name : ART.RUNNERS[p.id % 6].name; };
 const at = p => { const c = view.crit[p.i]; return c ? c.root.position : { x: p.x, y: p.y, z: -p.off }; };
@@ -363,7 +363,7 @@ function events() {
     else if (e.k === 'popped') { if (live) setTimeout(() => { if (mode === 'play') { shout(`${e.got} popped!<small>+${e.n} caps</small>`, 'good', 1300); fx.star(); burst(0, 3, -4, PARTY, 40, 8, 9); } }, 550); }
     else if (e.k === 'hoop') { if (live) { fx.hoop(e.row); buzz('good'); burst(a.x, a.y + 0.9, a.z - 1, [0xffc83d, 0xff5a5f, 0x1fc7a9, 0xffffff], 16, 7, 4); if (e.all) setTimeout(() => { if (mode === 'play') { shout('Every hoop!', 'good', 1100); fx.record(); } }, 200); } }
     else if (e.k === 'dug') { if (live) setTimeout(() => { if (mode === 'play') { shout(`Digby’s treasure!<small>+${e.n} caps</small>`, 'good', 1300); fx.star(); burst(0, 3, -4, [0xffc83d, 0xffe08a], 40, 8, 9); } }, 550); }
-    else if (e.k === 'golden') { const w = view.secs.find(q => q.s === e.s); if (w) for (const i of w.pick || []) if (i.pool === pools.picket) { i.color = 0xffc83d; i.pool.mesh.setColorAt(i.i, tc.set(0xffc83d)); i.pool.mesh.instanceColor.needsUpdate = true; } if (live) { fx.golden(); shout(solo ? 'BIG HOP next!' : 'BIG HOP next!<small>Everyone hop together</small>', 'good', 1700); } }
+    else if (e.k === 'golden') { const w = view.secs.find(q => q.s === e.s); if (w) for (const i of w.pick || []) if (i.pool === pools.picket) { i.color = 0xffc83d; i.pool.mesh.setColorAt(i.i, tc.set(0xffc83d)); i.pool.mesh.instanceColor.needsUpdate = true; } if (live) { fx.golden(); setTimeout(() => { if (mode === 'play' && !run.big) shout(solo ? 'BIG HOP next!' : 'BIG HOP next!<small>Everyone hop together</small>', 'good', 1700); }, solo ? 0 : 1100); } /* after the shout for hopping together */ }
     else if (e.k === 'drop') { const o = e.o; if (o.m) for (const i of [].concat(o.m)) i.pool.remove(i); }
     else if (e.k === 'yardname') {}
     else if (e.k === 'warn') { if (live) { fx.warn(); shout(e.n === 1 ? 'Clipper’s charging!<small>Get out of the red lane</small>' : e.c.lanes.length > 1 ? 'Two at once!' : 'Again!', 'bad', e.n === 1 ? 1300 : 700); for (const q of run.active()) if (e.c.lanes.includes(q.lane)) feel(q.id, 'warn'); } }
@@ -385,7 +385,7 @@ function events() {
     else if (e.k === 'hop') {
       c.squash(e.how === 'perfect' ? 9 : 5);
       if (e.how === 'perfect') { slowmo = Math.max(slowmo, solo ? 0.13 : 0.06); burst(a.x, 0.3, a.z, [ART.RUNNERS[c.i].color, 0xffffff, 0xffc83d], solo ? 26 : 12, 6, 7); }
-      if (live) { fx[e.how](e.streak); buzz(e.how); if (solo) shout(e.how === 'perfect' ? `PERFECT!${e.streak > 1 ? `<small>${e.streak} in a row</small>` : ''}` : e.how === 'good' ? 'Nice hop' : e.side === 'early' ? 'Too early!' : 'Too late!', e.how === 'stumble' ? 'bad' : e.how, 1000); else if (e.how === 'perfect') { const k = run.players.filter(q => q.hop && q.hop.how === 'perfect').length; shout(k > 1 ? `PERFECT ×${k}!` : `PERFECT!<small>${esc(nameOf(p))}</small>`, 'perfect', 1000); } }
+      if (live) { fx[e.how](e.streak); buzz(e.how); if (solo) shout(e.how === 'perfect' ? `PERFECT!${e.streak > 1 ? `<small>${e.streak} in a row</small>` : ''}` : e.how === 'good' ? 'Nice hop' : e.side === 'early' ? 'Too early!' : 'Too late!', e.how === 'stumble' ? 'bad' : e.how, 1000); else if (e.how === 'perfect') { if (!yell) yell = { run, t: run.time + 0.3 }; yell.p = p; } }
     }
     else if (live) {
       if (e.k === 'jump') { fx.jump(); c.squash(5); } else if (e.k === 'slide') { fx.slide(); c.squash(-4); } else if (e.k === 'lane') fx.lane(); else if (e.k === 'land') { c.squash(e.how === 'perfect' ? -6 : -3.5); fx.land(); const L = ART.YARD_LOOK[run.yardNow().yard] || {}, big = e.how === 'perfect' || e.how === 'good'; burst(a.x, a.y + 0.1, a.z, a.y < 0.4 && L.b ? [0xffffff, L.b, L.side] : [0xffffff], big ? 12 : 5, big ? 4.5 : 3, big ? 4 : 2.4, 0.5); }
@@ -394,6 +394,8 @@ function events() {
   }
   if (probe) for (const e of run.events) { if (e.k === 'fence') probe.fence = performance.now(); if (e.k !== 'cap') probe.ev.push(e.k); }
   run.events.length = 0;
+  if (yell && yell.run !== run) yell = null;
+  if (yell && run.time >= yell.t) { const k = run.players.filter(q => q.hop && q.hop.how === 'perfect').length; if (live && k && k < run.active().length) shout(k > 1 ? `PERFECT ×${k}!` : `PERFECT!<small>${esc(nameOf(yell.p))}</small>`, 'perfect', 1000); yell = null; } // when it's everyone, "All perfect!" is on its way
 }
 function stars() { [...$('stars').children].forEach((s, i) => s.classList.toggle('on', i < run.stars)); $('stars').classList.toggle('full', run.stars >= 3); }
 let hudAt = 0, crewKey = '', powKey = '', capShown = -1, payShown = null;
