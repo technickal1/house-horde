@@ -2,7 +2,7 @@
 import * as THREE from './three.module.min.js';
 import { Run, Bot, LANE, HOP_AT, PLAT_H, YARDS, SKILLS } from './run.js';
 import * as ART from './art.js';
-import { wake, nextTune, nightTune, setSound, duck, tempo, mowerNear, suspend, fx, sound } from './audio.js';
+import { wake, musicAfter, nextTune, nightTune, setSound, duck, tempo, mowerNear, suspend, fx, sound } from './audio.js';
 
 const MAX = 6;
 const $ = i => document.getElementById(i);
@@ -339,6 +339,7 @@ function events() {
     const p = e.p, c = p && view.crit[p.i], solo = run.players.length === 1, a = p && at(p), buzz = k => live && feel(p.id, k);
     if (e.k === 'yard') { if (time > 0.5 && run.time > 0.5) e.s.born = time; }
     else if (e.k === 'fence') { const w = view.secs.find(q => q.s === e.s); if (w) { for (const m of w.peek || []) drop(m); w.peek = []; for (const m of w.signs || []) m.visible = false; } $('fenceN').textContent = run.fences; if (live && run.bestWas > 1 && run.fences === run.bestWas + 1) { setTimeout(() => { if (mode === 'play') { shout('New record!', 'perfect', 1200); fx.record(); burst(0, 3, -4, FACE_UP, 50, 9, 9); } }, 500); } if (live && e.sky) { fx.good(); } }
+    else if (e.k === 'turbo') { if (live) setTimeout(() => { if (mode === 'play') { shout('Clipper’s speeding up!', 'bad', 1500); fx.warn(); } }, 900); }
     else if (e.k === 'mile') { const n = run.fences; if (live && n !== run.bestWas + 1) setTimeout(() => { if (mode === 'play') { shout(`${n} fences!<small>+${e.n} caps</small>`, 'perfect', 1500); fx.record(); burst(0, 3, -4, FACE_UP, 50, 9, 9); } }, 500); }
     else if (e.k === 'together') { for (const q of run.players) { const w = at(q); burst(w.x, w.y + 1.6, w.z, [ART.RUNNERS[view.crit[q.i].i].color, 0xffc83d, 0xffffff], 9, 4, 6); } if (live) { fx.together(e.row); shout(`${e.all ? 'All perfect!' : 'All together!'}<small>${e.row > 1 ? e.row + ' in a row &nbsp; ' : ''}+${e.n} caps</small>`, 'perfect', 1300); } }
     else if (e.k === 'pip') { const col = PARTY[(e.h.d * 7 | 0) % PARTY.length]; if (live) { fx.pip(e.got); buzz('good'); burst(e.h.lane * LANE, e.h.y, -(e.h.d - run.dist), [col, col, 0xffffff], 12, 6, 4); } }
@@ -684,16 +685,16 @@ function preload(all) {
   if (all) { for (const p of cold) p.ready(); cold.length = 0; warm(); return; }
   while (cold.length && !fresh) { const p = cold.shift(); if (p.cold) { fresh = p; p.preload(true); } }
 }
-quality(HQ); title(); warm(); if (TV) wake();
+let runnersIn; musicAfter(new Promise(r => { runnersIn = r; })); quality(HQ); title(); warm(); if (TV) wake();
 if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); warm(); }).catch(() => {});
 // the block runners load after the title is up: yours first, then everyone else's. ?look=code keeps the plain ones built in code; ?look=test times both kinds
 const looks = LOOK !== 'blocks' ? Promise.resolve() : (async () => {
   const mine = seats.map(s => s.m), list = [...new Set([...mine, ...save.own, ...ART.RUNNERS.keys()])], got = coldRunners;
   const show = () => { if (mode !== 'title') return; warmRunners(got.splice(0)); if (view.crit.some(c => c && !ART.isModel(c))) newViewCrit(); };
-  await Promise.all(list.slice(0, mine.length).map(i => ART.loadModel(i).then(() => got.push(i)))); awaiting = false; show();
+  await Promise.all(list.slice(0, mine.length).map(i => ART.loadModel(i).then(() => got.push(i)))); awaiting = false; show(); runnersIn();
   for (let k = mine.length; k < list.length; k += 3) await Promise.all(list.slice(k, k + 3).map(i => ART.loadModel(i).then(() => got.push(i))));
   show();
-})().catch(e => { awaiting = false; console.warn('runner model', e); });
+})().catch(e => { awaiting = false; console.warn('runner model', e); }); looks.then(runnersIn);
 try { sessionStorage.removeItem('fh-retry'); } catch (e) {}
 console.log('READY ' + Math.round(performance.now())); // milliseconds from opening the page to a title screen you can use
 if (BOT) { while (seats.length < Math.min(MAX, +query.get('players') || 1)) newSeat(); begin(); }
