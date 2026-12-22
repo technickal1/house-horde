@@ -182,17 +182,24 @@ function buildFence(v) {
   if (s.choices) [-1, 0, 1].forEach((L, i) => { const y = s.choices[i], m = new THREE.Mesh(signGeo, signMats[y]); m.position.set(L * LANE, 3.15, -s.b + 0.1); m.frustumCulled = false; world.add(m); v.signs.push(m); if (!s.passed) v.peek.push(strip(y, s.b, 84, L)); });
 }
 const sideAt = d => { const s = run.sections.find(q => d >= q.a - 0.1 && d < q.b); return s; };
+const treeAt = d => { const s = sideAt(d), t = s && TREES[s.yard]; return t ? t[Math.random() * t.length | 0] : Math.random() < 0.6 ? 'tree' : 'poplar'; };
 const nearFence = d => run.sections.some(s => Math.abs(s.b - d) < 1.6);
+const CLEAR = ['tree', 'poplar', 'house', 'shopA', 'shopB', 'shopD', 'garage', 'pines', 'pinesTall', 'wagon', 'snowpine', 'bareTree', 'autumn', 'pinesS', 'lamp', 'bigbone', 'waterslide', 'fountain', 'playset', 'corn', 'tent', 'picnic'], TREES = { snow: ['snowpine'], spooky: ['autumn', 'bareTree'], camp: ['pinesS'] };
 function scenery() {
   view.houses = Math.max(view.houses, run.dist - 16); view.side = Math.max(view.side, run.sections[0].a + 1);
   while (view.houses < run.dist + SEE) { // the neighbours' houses, always there
     const d = view.houses; view.houses += 11;
     for (const x of [-1, 1]) { const q = Math.random(), k = q < 0.5 ? 'house' : NEAR[q * 100 % NEAR.length | 0], home = k === 'house';
       if (q < 0.88) { pools[k].add(x * (17 + Math.random() * 3), 0, -d, { ry: -x * (Math.PI / 2 - 0.25), s: 0.9 + Math.random() * (home ? 0.35 : 0.2), color: home ? HOUSE[Math.random() * HOUSE.length | 0] : undefined }); if (home && Math.random() < 0.3 && ![0, 3, -3].some(e => nearFence(d + e))) pools.wagon.add(x * 11.2, 0, -d, { ry: x * 1.3, color: CARS[Math.random() * CARS.length | 0] }); }
-      if (Math.random() < 0.8) pools[Math.random() < 0.6 ? 'tree' : 'poplar'].add(x * (10.5 + Math.random() * 3), 0, -d - 5.5, { s: 0.8 + Math.random() * 0.6, ry: Math.random() * 6 }); }
+      if (Math.random() < 0.8) pools[treeAt(d + 5.5)].add(x * (10.5 + Math.random() * 3), 0, -d - 5.5, { s: 0.8 + Math.random() * 0.6, ry: Math.random() * 6 }); }
   }
   while (view.side < run.dist + SEE) {
     const d = view.side, s = sideAt(d); if (!s) break; view.side += 4; const L = ART.YARD_LOOK[s.yard], fresh = s.born !== undefined && time - s.born < 1.2 ? Math.max(0, d - run.dist) / 130 : -1, put = (k, x, z, o) => { const it = pools[k].add(x, 0, z, o); if (fresh >= 0) popIn(it, fresh); };
+    if (!s.hero && d > s.a + 16) { // each yard's landmark, one on each side, with the trees and houses cleared out of its way
+      s.hero = [Math.random() < 0.5 ? -1 : 1, 0]; const at = [d + 14, d + 14 + Math.min(46, (s.b - d) * 0.45)];
+      at.forEach((q, i) => { const x = i ? -s.hero[0] : s.hero[0]; if (q > s.b - 9) return; for (const k of CLEAR) for (const it of [...pools[k].list]) if (it.x * x > 0 && Math.abs(it.z + q) < 7.5) pools[k].remove(it); put(ART.YARD_HERO[s.yard], x * 13.2, -q, { ry: -x * 0.75, s: 1 }); });
+      const swap = TREES[s.yard]; if (swap) for (const k of ['tree', 'poplar']) for (const it of [...pools[k].list]) if (-it.z > s.a && -it.z < s.b) { pools[k].remove(it); put(swap[Math.random() * swap.length | 0], it.x, it.z, { s: 1.1 + Math.random() * 0.5, ry: Math.random() * 6 }); }
+    }
     if (nearFence(d) || nearFence(d + 2) || nearFence(d - 2)) continue;
     for (const x of [-1, 1]) { put('rail', x * 4.5, -d, { color: L.rail }); if (Math.random() < (trim > 1 ? 0.2 : 0.42)) put(L.side2[Math.random() * 2 | 0], x * (5.7 + Math.random() * 2.6), -d - Math.random() * 3, { s: 0.8 + Math.random() * 0.5, ry: Math.random() * 6 }); else if (L.big && Math.random() < 0.16) put(L.big[Math.random() * L.big.length | 0], x * 8.3, -d, { ry: x > 0 ? -0.5 : 0.5, s: 0.9 }); }
   }
