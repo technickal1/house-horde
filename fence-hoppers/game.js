@@ -373,6 +373,7 @@ function attract() { // the title: the team lined up in the garden, facing you, 
 }
 function title() { mode = 'title'; title.show = title.hat = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
+  preload(true);
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
   run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const pair = mate() || seats.find(s => s.bot); if (pair) for (const [n, l] of [[seats[0].n, -1], [pair.n, 1]]) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').textContent = seats.length > 1 ? '' : lookOf(seats[0]).icon; showMenu(); fx.click();
@@ -559,7 +560,7 @@ function step(dt) {
   return dt;
 }
 function frame(now) {
-  requestAnimationFrame(frame); const real = (now - last) / 1000, dt = Math.min(0.05, real); last = now; pads();
+  if (mode === 'title') preload(); requestAnimationFrame(frame); const real = (now - last) / 1000, dt = Math.min(0.05, real); last = now; pads();
   const t0 = performance.now(), d2 = step(dt); if (mode !== 'pause') draw(d2); if (mode === 'play') hud(now); flushPhones(now); drawMs += performance.now() - t0;
   fT += real; fN++; worst = Math.max(worst, real);
   if (fT >= 2) {
@@ -576,11 +577,17 @@ function frame(now) {
 addEventListener('resize', () => { resize(); if (mode !== 'play') showMenu(); });
 const keepMat = ART.curved(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false })); // the same as a runner's streamer: never thrown away, so its program stays ready
 function warm() { // draw one of everything, far below, so nothing has to be uploaded or compiled in the middle of a run
-  const ms = Object.values(pools).map(p => p.mesh), was = ms.map(m => [m.count, m.visible]); tm.makeTranslation(0, -60, -30); for (const m of ms) if (!m.count) { m.setMatrixAt(0, tm); m.count = 1; m.visible = true; }
+  const ms = Object.values(pools).filter(p => !p.cold).map(p => p.mesh), was = ms.map(m => [m.count, m.visible]); tm.makeTranslation(0, -60, -30); for (const m of ms) if (!m.count) { m.setMatrixAt(0, tm); m.count = 1; m.visible = true; }
   const g = Object.values(trackMats).concat(Object.values(signMats), [bannerMat, bubMat, keepMat, hopMat.material]).map(m => { const q = new THREE.Mesh(signGeo, m); q.position.set(0, -60, -30); q.frustumCulled = false; scene.add(q); return q; });
   const hid = []; scene.traverse(o => { if (o !== scene && (!o.visible || o.frustumCulled) && (o.isMesh || o.isPoints || o.isGroup)) { hid.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } }); // the moon, the warning lanes and the like
   renderer.render(scene, camera); for (const [o, v, f] of hid) { o.visible = v; o.frustumCulled = f; }
   for (const q of g) scene.remove(q); ms.forEach((m, i) => { [m.count, m.visible] = was[i]; });
+}
+let fresh = null; const cold = Object.values(pools).filter(p => p.cold); // models still to build: one per frame on the title screen, or all that are left when a run starts
+function preload(all) {
+  if (fresh) { fresh.preload(false); fresh = null; } if (!cold.length) return;
+  if (all) { for (const p of cold) p.ready(); cold.length = 0; warm(); return; }
+  while (cold.length && !fresh) { const p = cold.shift(); if (p.cold) { fresh = p; p.preload(true); } }
 }
 quality(HQ); title(); warm(); if (TV) wake();
 if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); warm(); }).catch(() => {});
