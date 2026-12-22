@@ -346,7 +346,7 @@ function lineup(dt) { // waving on the title screen: someone new does a jump for
 
 // ---------- what happens, seen and heard ----------
 let slowmo = 0, yell = null; // yell: a team hops within a moment of each other, so it gets one shout with the count in it, not six drawn on top of each other
-function shout(html, cls, ms = 1000) { const e = $('shout'); e.innerHTML = `<div class="${cls}">${html}</div>`; e.classList.toggle('low', /^(BIG|PERFECT)/.test(html) || cls === 'close' && run.toFence(run.players[0]) < 3); clearTimeout(shout.t); shout.t = setTimeout(() => { e.innerHTML = ''; }, ms); }
+function shout(html, cls, ms = 1000) { const e = $('shout'); e.innerHTML = `<div class="${cls}">${html}</div>`; e.classList.toggle('low', /^(BIG HOP!|PERFECT)/.test(html) || cls === 'close' && run.toFence(run.players[0]) < 3); clearTimeout(shout.t); shout.t = setTimeout(() => { e.innerHTML = ''; }, ms); }
 const nameOf = p => { const s = seats.find(q => q.n === p.id); return s ? lookOf(s).name : ART.RUNNERS[p.id % 6].name; };
 const at = p => { const c = view.crit[p.i]; return c ? c.root.position : { x: p.x, y: p.y, z: -p.off }; };
 // with #fps: what the page was busy with in any frame that came late, so a skip on the TV can be traced to its cause
@@ -415,7 +415,7 @@ function hud(now) {
   if (now - hudAt < 90) return; hudAt = now; checkChores(); getReady();
   if (run.caps !== capShown) $('capN').textContent = capShown = run.caps;
   const pay = run.pay() > 1; if (pay !== payShown) { payShown = pay; $('pay').hidden = !pay; }
-  const g = Math.round(100 - run.gap), ch = $('chase'); if (ch.g !== g) { ch.g = g; ch.children[0].style.width = g * 0.9 + '%'; ch.children[1].style.left = 4 + g * 0.86 + '%'; ch.classList.toggle('hot', g > 72); }
+  const g = Math.round(100 - run.gap), ch = $('chase'); if (!(Math.abs(ch.g - g) < 2)) { ch.g = g; ch.children[0].style.width = g * 0.9 + '%'; ch.children[1].style.left = 4 + g * 0.86 + '%'; ch.classList.toggle('hot', g > 72); }
   const pw = [['🍓', run.magnet / 8], ['🥤', run.fizz / 2.8], ['🥾', Math.max(...run.players.map(p => p.spring)) / 9], ['🪁', Math.max(...run.players.map(p => p.kite)) / 9]].filter(e => e[1] > 0), pk = pw.map(e => e[0] + Math.ceil(e[1] * 20)).join(); if (pk !== powKey) { powKey = pk; $('power').innerHTML = pw.map(e => `<div class="pill">${e[0]}<i style="--f:${Math.ceil(e[1] * 100)}%"></i></div>`).join(''); }
   if ($('stars').n !== run.stars) { $('stars').n = run.stars; stars(); }
   if (run.players.length > 1) { // each badge is only drawn again when that player's own part changes: a whole team lands within half a second, and redrawing all six each time made the TV skip

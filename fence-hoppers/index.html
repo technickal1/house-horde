@@ -23,7 +23,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
 .safe{position:fixed;inset:0;padding:max(5vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));pointer-events:none}
 .pill{background:var(--pp);border:calc(.5*var(--u)) solid var(--ik);border-radius:calc(2.6*var(--u));box-shadow:0 calc(.8*var(--u)) 0 var(--ik);display:inline-flex;align-items:center;gap:calc(1.2*var(--u));padding:calc(.8*var(--u)) calc(2*var(--u))}
-/* playing */
+/* playing: each part of the display keeps its own little picture, so a number that changes doesn't make a slow TV redraw a quarter of the screen */
+#hud .pill,#chase,#stars,.who{will-change:transform;contain:layout style}
 #hud{display:flex;justify-content:space-between;align-items:flex-start;gap:calc(2*var(--u))}
 #left{display:flex;flex-direction:column;align-items:flex-start;gap:calc(1.6*var(--u))}
 #fenceN{font-size:calc(9*var(--u));font-weight:900;line-height:.95}
@@ -37,7 +38,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #chase i{position:absolute;left:0;top:0;bottom:0;border-radius:calc(2.4*var(--u)) 0 0 calc(2.4*var(--u));width:0;background:repeating-linear-gradient(115deg,#7ed957 0 calc(1.6*var(--u)),#5fbf3a 0 calc(3.2*var(--u)))}
 #chase b{position:absolute;top:50%;width:calc(10*var(--u));height:calc(9*var(--u));transform:translate(-62%,-56%)}
 #chase u{position:absolute;right:calc(-4*var(--u));top:50%;transform:translateY(-54%);font-size:calc(7*var(--u));text-decoration:none;line-height:1}
-#chase.hot{background:#ffd0c8;animation:hot .4s steps(2) infinite}@keyframes hot{50%{background:#ff8a7a}}
+#chase.hot{background:#ffb0a4}#chase.hot .mug{animation:hot .14s infinite alternate}@keyframes hot{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
 #stars{display:flex;gap:calc(.8*var(--u))}
 #stars svg{width:calc(6.4*var(--u));height:calc(6.4*var(--u));overflow:visible}
 #stars path{fill:#fff4e077;stroke:var(--ik);stroke-width:2.4;stroke-linejoin:round}
@@ -56,7 +57,7 @@ body.note #shout{top:34%}body #shout.low{top:67%}
 #shout small{display:block;font-size:.42em;margin-top:.15em;-webkit-text-stroke-width:calc(1.2*var(--u))}
 #shout .perfect{color:#ffd84a}#shout .good{color:#b9f27c;font-size:calc(9*var(--u))}#shout .bad{color:#ffb0a4;font-size:calc(8*var(--u))}#shout .love{color:#ff9cc4;font-size:calc(7.4*var(--u))}#shout .close{color:#9fe8ff;font-size:calc(7*var(--u));animation-duration:.65s}#shout .big{color:#ffd84a;font-size:calc(19*var(--u));animation-duration:1.8s}
 @keyframes shout{0%{transform:scale(.3) rotate(-6deg);opacity:0}18%{transform:scale(1.12) rotate(2deg);opacity:1}30%,72%{transform:scale(1) rotate(-1deg);opacity:1}100%{transform:scale(1.05) translateY(-18%);opacity:0}}
-#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 45%,#ff3b30aa)}#flash.on{animation:fl .5s}@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#flash{will-change:opacity;position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 45%,#ff3b30aa)}#flash.on{animation:fl .5s}@keyframes fl{0%{opacity:1}100%{opacity:0}}
 #tip{position:fixed;left:50%;bottom:max(5vh,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:calc(5.4*var(--u));text-align:center;white-space:nowrap}#tip kbd{font:inherit;background:var(--pk);border-radius:calc(1.4*var(--u));padding:0 calc(1.4*var(--u))}
 #tip.now{background:var(--pk);bottom:max(7vh,env(safe-area-inset-bottom));font-size:calc(8*var(--u));animation:tipnow .7s ease-in-out infinite alternate}@keyframes tipnow{to{transform:translateX(-50%) scale(1.09)}}
 @media (orientation:portrait){#tip.now{bottom:17vh}}
