@@ -338,7 +338,7 @@ function freshChores() { // swap finished ones for others
   chores.on = chores.on.filter(k => !run.chores || !run.chores.done.has(k)); if (run.chores) for (const k of run.chores.done) chores.lv[k] = Math.min(3, (chores.lv[k] || 0) + 1);
   const left = Object.keys(CHORES).filter(k => !chores.on.includes(k) && !(run.chores && run.chores.done.has(k))).sort((a, b) => (chores.lv[a] || 0) - (chores.lv[b] || 0) || Math.random() - 0.5); while (chores.on.length < 3 && left.length) chores.on.push(left.shift()); run.chores = null; store.set('chores', chores);
 }
-function checkChores() { const c = run.chores; if (!c || run.over) return; for (const k of c.list) if (!c.done.has(k) && CHORES[k].now() >= choreN(k)) { c.done.add(k); run.caps += chorePay(k); fx.star(); toast(`✔ ${CHORES[k].say(choreN(k))} <b>+${chorePay(k)}</b>`); } }
+function checkChores(last) { const c = run.chores; if (!c || (run.over && !last)) return; for (const k of c.list) if (!c.done.has(k) && CHORES[k].now() >= choreN(k)) { c.done.add(k); run.caps += chorePay(k); fx.star(); toast(`✔ ${CHORES[k].say(choreN(k))} <b>+${chorePay(k)}</b>`); } }
 function toast(h) { const t = $('toast'); t.innerHTML = h; t.hidden = false; document.body.classList.add('note'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; document.body.classList.remove('note'); }, 2600); }
 const choreList = () => run.chores ? '<ul class="chores">' + run.chores.list.map(k => { const d = run.chores.done.has(k), n = choreN(k); return `<li${d ? ' class="done"' : ''}><i>${d ? '✔' : ''}</i>${CHORES[k].say(n)} <b>${d ? '+' + chorePay(k) : Math.min(n, CHORES[k].now()) + '/' + n}</b></li>`; }).join('') + '</ul>' : '';
 
@@ -359,15 +359,20 @@ function pause() { if (mode !== 'play' || run.over) return; mode = 'pause'; menu
 function resume() { mode = 'play'; duck(1); showMenu(); }
 function quit() { freshChores(); $('toast').hidden = true; fx.click(); title(); }
 function finish() {
-  mode = 'end'; menuAt = 0; mowerNear(0); $('shout').innerHTML = ''; $('tip').hidden = $('toast').hidden = true; duck(0.6); const key = run.skill + (run.players.length > 1 ? '-team' : ''); run.record = run.fences > (save.best[key] || 0); run.bestWas = save.best[key] || 0;
+  checkChores(true); mode = 'end'; menuAt = 0; mowerNear(0); $('shout').innerHTML = ''; $('tip').hidden = $('toast').hidden = true; duck(0.6); const key = run.skill + (run.players.length > 1 ? '-team' : ''); run.record = run.fences > (save.best[key] || 0); run.bestWas = save.best[key] || 0;
   if (run.record) { save.best[key] = run.fences; keep('best'); fx.record(); } save.caps += run.caps; keep('caps'); showMenu();
 }
 function badges() { // something good to say about everyone
   const ps = run.players, out = new Map(), left = new Set(ps); const give = (f, t) => { const b = [...left].sort((a, c) => f(c) - f(a))[0]; if (b && f(b) > 0) { out.set(b, t(b)); left.delete(b); } };
-  give(p => p.stats.perfect, p => `Perfect hopper (${p.stats.perfect})`); give(p => p.stats.grabs, p => `Best passenger (${p.stats.grabs})`); give(p => p.stats.caps, p => `Cap collector (${p.stats.caps})`); give(p => p.stats.close, p => `Daredevil (${p.stats.close})`); give(p => p.stats.good, () => 'Steady hopper'); give(p => p.stats.crash, () => 'Bravest bonker'); for (const p of left) out.set(p, 'Good sport'); return out;
+  give(p => p.stats.perfect, p => `Perfect hopper (${p.stats.perfect})`); give(p => p.stats.grabs, p => `Best rider (${p.stats.grabs})`); give(p => p.stats.caps, p => `Cap collector (${p.stats.caps})`); give(p => p.stats.close, p => `Daredevil (${p.stats.close})`); give(p => p.stats.good, () => 'Steady hopper'); give(p => p.stats.crash, () => 'Bravest bonker'); for (const p of left) out.set(p, 'Good sport'); return out;
 }
 let menuAt = 0, rows = [];
 const bestNow = () => save.best[save.skill + (seats.length > 1 ? '-team' : '')] || 0;
+// what the saved caps could buy: the best thing they can pay for now, or else the next one to save up for
+function prize() {
+  const all = [...ART.RUNNERS.map((R, i) => ({ i, of: 'show', icon: R.icon, name: save.names[i] || R.name, cost: R.cost || 0, got: save.own.includes(i) })), ...ART.HATS.map((H, i) => ({ i, of: 'hat', icon: H.icon, name: H.name, cost: H.cost || 0, got: save.hats.includes(i) }))].filter(q => !q.got && q.cost).sort((a, b) => a.cost - b.cost);
+  const can = all.filter(q => q.cost <= save.caps); return can.length ? { ...can[can.length - 1], can: true } : all[0] || null;
+}
 function menuRows() {
   const s0 = seats[0], sound = { id: 'sound', label: 'Sound', value: save.music ? 'All on' : save.fx ? 'Effects only' : 'Off', adj: true };
   if (mode === 'title') {
@@ -378,7 +383,7 @@ function menuRows() {
     r.push({ id: 'skill', label: 'Skill', value: SKILLS[save.skill].name, adj: true }); if (seats.length > 1) r.push({ id: 'mode', label: 'Mode', value: save.play === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork', adj: true }); if (TOUCH && Math.min(innerWidth, innerHeight) >= 600) r.push({ id: 'share', label: mate() ? 'Two' : 'One', value: mate() ? 'on one screen' : 'on this screen', adj: true }); return r;
   }
   if (mode === 'pause') return [{ id: 'resume', label: 'Keep hopping', go: true }, sound, { id: 'again', label: 'Start over' }, { id: 'home', label: 'Quit to title' }];
-  if (mode === 'end') return [{ id: 'again', label: 'Go again!', go: true }, { id: 'home', label: 'Title screen' }];
+  if (mode === 'end') return [{ id: 'again', label: 'Go again!', go: true }, (q => q ? q.can ? { id: 'prize', label: `${q.icon} Get ${q.name}`, value: `${q.cost} caps` } : { id: 'home', label: 'Title screen', value: `${q.icon} ${q.name} in ${q.cost - save.caps} caps` } : { id: 'home', label: 'Title screen' })(prize())];
   return [];
 }
 function showMenu() {
@@ -399,7 +404,7 @@ function showMenu() {
 }
 function act(i, dir = 0) {
   const r = rows[i]; if (!r) return; menuAt = i; wake();
-  if (r.id === 'play') return begin(); if (r.id === 'again') return begin(); if (r.id === 'home') return quit(); if (r.id === 'resume') return resume();
+  if (r.id === 'play') return begin(); if (r.id === 'again') return begin(); if (r.id === 'home') return quit(); if (r.id === 'prize') { const q = prize(); quit(); title[q.of] = q.i; attract(); menuAt = menuRows().findIndex(w => w.id === (q.of === 'hat' ? 'hat' : 'runner')); showMenu(); return; } if (r.id === 'resume') return resume();
   fx.click();
   if (r.id === 'sound') { const k = save.music ? 0 : save.fx ? 1 : 2, n = (k + (dir || 1) + 3) % 3; save.music = n === 0; save.fx = n < 2; keep('music'); keep('fx'); setSound(save.music, save.fx); }
   if (r.id === 'skill') { const k = Object.keys(SKILLS); save.skill = k[(k.indexOf(save.skill) + (dir || 1) + k.length) % k.length]; keep('skill'); }
