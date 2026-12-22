@@ -304,6 +304,7 @@ function draw(dt, show = true) {
   for (const h of hills) h.position.x = view.camX * 0.6 - ART.bend.value.x * (h.far ? 9000 : 14000) + Math.sin(d * (h.far ? 0.0007 : 0.0013)) * 40;
   for (const c of clouds) { c.it.x = c.x + view.camX * 0.4 - ART.bend.value.x * 9000 * 0.5; c.it.y = c.y; c.it.z = c.z - d; pools.cloud.put(c.it); }
   const night = day % 4; if (night > 2.35 && night < 3.75 && Math.random() < dt * 9) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 7), y: 0.8 + Math.random() * 3, z: -14 - Math.random() * 22, vx: Math.random() * 2 - 1, vy: 0.4, vz: 0, g: 0, life: 2.4, r: 0, s: 0.8, drag: 1 }); partMesh.setColorAt(i, tc.setRGB(3, 2.6, 0.7)); partMesh.instanceColor.needsUpdate = true; } // fireflies
+  if (now && mode === 'play' && !R.big) for (const p of R.players) if (p.act === 'slide' && p.y < 0.3 && Math.random() < dt * (R.players.length > 3 ? 16 : 34)) { const L = ART.YARD_LOOK[now.yard]; burst(p.x + (view.off[p.i] || 0) + (Math.random() < 0.5 ? -0.5 : 0.5), 0.1, -p.off + 0.2, p.slick ? [0xffffff, 0xbfeaff] : [L.side, L.b, L.a], 2, 1.6, 4.2, 0.85); } // sliding kicks up whatever this yard is made of
   if (now && now.yard === 'snow' && !R.big && Math.random() < dt * 40) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: Math.random() * 20 - 10, y: 5 + Math.random() * 3, z: -4 - Math.random() * 22, vx: Math.random() - 0.5, vy: -2.2, vz: 0, g: 0, life: 2.2, r: 0, s: 0.75, drag: 0.6 }); partMesh.setColorAt(i, tc.setRGB(2, 2, 2.2)); partMesh.instanceColor.needsUpdate = true; } // snow
   if (R.big && Math.random() < dt * 45) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 7), y: 5 + Math.random() * 8, z: -34, vx: 0, vy: 0, vz: 26, g: 0, life: 1.1, r: 0, s: 0.7, drag: 1, long: 9 }); partMesh.setColorAt(i, tc.setRGB(1.6, 1.7, 1.9)); partMesh.instanceColor.needsUpdate = true; } // wind
   stepParts(dt, v);
@@ -325,7 +326,7 @@ function lineup(dt) { // waving on the title screen: someone new does a jump for
 
 // ---------- what happens, seen and heard ----------
 let slowmo = 0;
-function shout(html, cls, ms = 1000) { const e = $('shout'); e.innerHTML = `<div class="${cls}">${html}</div>`; e.classList.toggle('low', cls === 'big' || html.startsWith('PERFECT') || cls === 'close' && run.toFence(run.players[0]) < 3); clearTimeout(shout.t); shout.t = setTimeout(() => { e.innerHTML = ''; }, ms); }
+function shout(html, cls, ms = 1000) { const e = $('shout'); e.innerHTML = `<div class="${cls}">${html}</div>`; e.classList.toggle('low', /^(BIG|PERFECT)/.test(html) || cls === 'close' && run.toFence(run.players[0]) < 3); clearTimeout(shout.t); shout.t = setTimeout(() => { e.innerHTML = ''; }, ms); }
 const nameOf = p => { const s = seats.find(q => q.n === p.id); return s ? lookOf(s).name : ART.RUNNERS[p.id % 6].name; };
 const at = p => { const c = view.crit[p.i]; return c ? c.root.position : { x: p.x, y: p.y, z: -p.off }; };
 function events() {
@@ -363,7 +364,7 @@ function events() {
       if (live) { fx[e.how](e.streak); buzz(e.how); if (solo) shout(e.how === 'perfect' ? `PERFECT!${e.streak > 1 ? `<small>${e.streak} in a row</small>` : ''}` : e.how === 'good' ? 'Nice hop' : e.side === 'early' ? 'Too early!' : 'Too late!', e.how === 'stumble' ? 'bad' : e.how, 1000); else if (e.how === 'perfect') { const k = run.players.filter(q => q.hop && q.hop.how === 'perfect').length; shout(k > 1 ? `PERFECT ×${k}!` : `PERFECT!<small>${esc(nameOf(p))}</small>`, 'perfect', 1000); } }
     }
     else if (live) {
-      if (e.k === 'jump') { fx.jump(); c.squash(5); } else if (e.k === 'slide') { fx.slide(); c.squash(-4); } else if (e.k === 'lane') fx.lane(); else if (e.k === 'land') { c.squash(e.how === 'perfect' ? -6 : -3.5); fx.land(); burst(a.x, 0.1, a.z, [0xffffff], 4, 3, 2, 0.4); }
+      if (e.k === 'jump') { fx.jump(); c.squash(5); } else if (e.k === 'slide') { fx.slide(); c.squash(-4); } else if (e.k === 'lane') fx.lane(); else if (e.k === 'land') { c.squash(e.how === 'perfect' ? -6 : -3.5); fx.land(); const L = ART.YARD_LOOK[run.yardNow().yard] || {}, big = e.how === 'perfect' || e.how === 'good'; burst(a.x, a.y + 0.1, a.z, a.y < 0.4 && L.b ? [0xffffff, L.b, L.side] : [0xffffff], big ? 12 : 5, big ? 4.5 : 3, big ? 4 : 2.4, 0.5); }
       else if (e.k === 'cap') { fx.cap(); } else if (e.k === 'close') { fx.close(e.n); burst(a.x, 0.7, a.z, [0xffffff, ART.RUNNERS[c.i].color], 8, 5, 4); buzz('good'); if (solo) shout(`Close call!<small>+${2 * run.pay()} caps</small>`, 'close', 650); } else if (e.k === 'bump') { fx.bump(); view.shake = 0.5; buzz('bump'); c.squash(-3); } else if (e.k === 'star') { fx.star(); stars(); } else if (e.k === 'over') { fx.over(); view.shake = 1; for (const q of run.players) feel(q.id, 'over'); }
     } else if (c && (e.k === 'jump' || e.k === 'land')) c.squash(e.k === 'jump' ? 5 : -3.5);
   }
@@ -435,7 +436,7 @@ function title() { mode = 'title'; title.show = title.hat = undefined; attract()
 function begin() {
   preload(true);
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
-  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || (skill === 'today' ? +today() : Math.random() * 1e9 | 0), rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, [0, -1, 1][i]]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } if (save.runs <= 2) run.grace = 3; run.key = bestKey(); run.bestWas = bestNow(); helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
+  wait = 0; run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || (skill === 'today' ? +today() : Math.random() * 1e9 | 0), rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, [0, -1, 1][i]]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } if (save.runs <= 2) run.grace = 3; run.key = bestKey(); run.bestWas = bestNow(); helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').textContent = seats.length > 1 ? '' : lookOf(seats[0]).icon; showMenu(); fx.click();
   const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${lookOf(seats[0]).icon} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${lookOf(m2).icon}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
 }
@@ -446,7 +447,8 @@ let lock = null; function awake() {
   if (want && !lock) { lock = 'asking'; navigator.wakeLock.request('screen').then(l => { lock = l; l.addEventListener('release', () => { lock = null; }); }).catch(() => { lock = null; }); }
   else if (!want && lock && lock.release) lock.release();
 }
-function resume() { mode = 'play'; duck(1); showMenu(); }
+function resume() { mode = 'play'; duck(1); showMenu(); wait = 1.8; } // three, two, one: time to find your thumbs
+let wait = 0, waitN = 0;
 function quit() { freshChores(); $('toast').hidden = true; fx.click(); title(); }
 function sharpen() { // between runs, where a hiccup doesn't matter
   const n = smooth.length, ok = n >= 6 && smooth.filter(f => f > 56).length > n * 0.85 && Math.min(...smooth) > 51; smooth = [];
@@ -636,7 +638,7 @@ const move = (seat, k) => { if (!hold || hold.includes(k)) run.input(seat, k); }
 let last = performance.now(), acc = 0, fT = 0, fN = 0, worst = 0, slowT = 0, drawMs = 0;
 function step(dt) {
   if (mode === 'play' || mode === 'title') {
-    const ease = mode === 'play' ? coach(dt) : 0; if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } else if (ease) dt *= ease; acc += dt; let n = 0;
+    const ease = mode === 'play' ? coach(dt) : 0; if (mode === 'play' && wait > 0) { wait -= dt; const n = Math.ceil(wait / 0.6); if (n !== waitN && n > 0) { shout(String(n), 'big', 580); fx.tick(n === 1); } waitN = n; dt *= 0.02; } else if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } else if (ease) dt *= ease; acc += dt; let n = 0;
     while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; if (mode === 'title') continue; for (const b of bots) b.think(run); run.step(1 / 60); } if (n > 5) acc = 0;
     events(); if (mode === 'play') { tempo(0.94 + (run.baseSpeed() - run.S.v0) / run.S.v1 * 0.32 + (run.big ? 0.05 : 0)); if (run.over && run.overT > 1.3) finish(); }
   } else if (mode === 'end') { run.overT += dt; }
@@ -685,7 +687,7 @@ if (BOT) { while (seats.length < Math.min(MAX, +query.get('players') || 1)) newS
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hooks (tools/fence-*.mjs)
-window.fhDebug = { looks, sharpen(list) { smooth = list; sharpen(); return sharp; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
+window.fhDebug = { looks, sharpen(list) { smooth = list; sharpen(); return sharp; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get waiting() { return wait > 0; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
   advance(t, drawLast = true) { const n = Math.round(t * 60); for (let i = 0; i < n; i++) { const d = step(1 / 60); if (drawLast && (i > n - 25 || i % 6 === 0)) draw(i > n - 25 ? d : 0.1, i === n - 1); } hudAt = 0; if (mode === 'play') hud(1e9); },
   until(f, max = 90) { let i = 0; for (; i < max * 60 && !f(run); i++) { step(1 / 60); if (i % 6 === 0) draw(0.1, false); } return i / 60; }, // play on, not showing it, until something happens
   phones: { open: n => { fakes.add(n); phoneLink.open(n); }, say: phoneLink.heard, gone: n => { phoneLink.gone(n); fakes.delete(n); }, sent: n => sent.get(n) || [], set hook(f) { fakeHook = f; }, flush: () => { tellDue = true; tellAt = -1e9; flushPhones(performance.now()); } } };
