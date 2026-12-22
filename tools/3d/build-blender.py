@@ -106,9 +106,9 @@ for k,(a,ln) in enumerate([(-.5,.05),(0,.075),(.5,.05)]):                     # 
 # ears: cupped, pink inside, dark tips, two bones each so they can stream, flop and flip
 for s,n1,n2 in((1,'earL1','earL2'),(-1,'earR1','earR2')):
     prof=[(0,.030),(.14,.050),(.34,.062),(.52,.062),(.72,.052),(.88,.034),(1,0)]; m=7; vs=[];cs=[]
-    cen=lambda t:Vector((s*(.082+.070*t),.985+.385*t,-.012-.018*t))
-    wt=blend(n2,n1,1.17,.055)
-    earcol=lambda v:mixc('fur','earTip',sm(1.2,1.34,v[1])) if v[1]>1.2 else fur(v)
+    cen=lambda t:Vector((s*(.082+.070*t),.985+.46*t,-.012-.018*t))
+    wt=blend(n2,n1,1.20,.055)
+    earcol=lambda v:mixc('fur','earTip',sm(1.33,1.43,v[1]))
     rs=[(*cen(t),w,w*.42) for t,w in prof]; loft(rs,m,earcol,wt,2.0,cap=(False,False))
     ins=[]; tt=[.10,.30,.52,.74,.92]
     for t in tt:
@@ -196,7 +196,7 @@ me.color_attributes.remove(ao); me.color_attributes.active_color=me.color_attrib
 
 arm=bpy.data.armatures.new('Rig'); rig=bpy.data.objects.new('Rig',arm); scene.collection.objects.link(rig)
 ob.select_set(False); rig.select_set(True); bpy.context.view_layer.objects.active=rig; bpy.ops.object.mode_set(mode='EDIT')
-TAIL={'hips':(0,.42,0),'chest':(0,.64,0),'head':(0,.98,0),'tail':(0,.30,-.24),'earL2':(.152,1.37,-.03),'earR2':(-.152,1.37,-.03),'foreL':(.178,.36,0),'foreR':(-.178,.36,0),'footL':(.09,.045,.11),'footR':(-.09,.045,.11),'cape3':(0,.34,-.215)}
+TAIL={'hips':(0,.42,0),'chest':(0,.64,0),'head':(0,.98,0),'tail':(0,.30,-.24),'earL2':(.152,1.445,-.03),'earR2':(-.152,1.445,-.03),'foreL':(.178,.36,0),'foreR':(-.178,.36,0),'footL':(.09,.045,.11),'footR':(-.09,.045,.11),'cape3':(0,.34,-.215)}
 kids={}
 for b,(pa,pv) in S['bones'].items(): kids.setdefault(pa,[]).append(b)
 for b,(pa,pv) in S['bones'].items():

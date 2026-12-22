@@ -29,9 +29,9 @@ window.buildRunner = async () => {
   cube('head', 'nose', [0, .832, .235], [.0625, .045, .04], 'nose');
   cube('head', 'tuft', [0, 1.045, -.03], [.125, .05, .10], fur); cube('head', 'tuft tip', [0, 1.06, -.10], [.0625, .05, .08], 'fur2');
   for (const [L, s] of [['L', 1], ['R', -1]]) {
-    const ear = (f, x, y, i, j, tip) => tip && y < .25 ? 'earTip' : f === 'south' && x > .2 && x < .8 ? 'pink' : fur(f, x, y, i, j);
-    cube('ear' + L + '1', 'ear base ' + L, [s * .10, 1.085, -.015], [.125, .1875, .0625], (f, x, y, i, j) => ear(f, x, y, i, j), { rot: [0, 0, -s * 9] });
-    cube('ear' + L + '2', 'ear tip ' + L, [s * .130, 1.265, -.02], [.115, .20, .055], (f, x, y, i, j) => f === 'up' ? 'earTip' : ear(f, x, y, i, j, 1), { rot: [0, 0, -s * 9] });
+    const ear = (f, x, y, i, j, tip) => tip && y < .2 ? 'earTip' : f === 'south' && x > .2 && x < .8 ? 'pink' : (i + j * 2) % 5 ? 'fur' : 'fur2';
+    cube('ear' + L + '1', 'ear base ' + L, [s * .10, 1.10, -.015], [.125, .21875, .0625], (f, x, y, i, j) => ear(f, x, y, i, j), { rot: [0, 0, -s * 9] });
+    cube('ear' + L + '2', 'ear tip ' + L, [s * .134, 1.318, -.02], [.115, .25, .055], (f, x, y, i, j) => f === 'up' ? 'earTip' : ear(f, x, y, i, j, 1), { rot: [0, 0, -s * 9] });
     cube('arm' + L, 'upper arm ' + L, [s * .150, .55, 0], [.0875, .14, .0875], fur); cube('fore' + L, 'forearm ' + L, [s * .168, .46, 0], [.08, .09, .08], fur);
     cube('fore' + L, 'mitt ' + L, [s * .176, .385, .005], [.10, .10, .115], 'cream'); cube('fore' + L, 'thumb ' + L, [s * .165, .395, .072], [.045, .06, .04], 'cream');
     cube('leg' + L, 'thigh ' + L, [s * .086, .26, 0], [.125, .14, .14], fur); cube('shin' + L, 'shin ' + L, [s * .09, .175, 0], [.09, .07, .09], fur);
