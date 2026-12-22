@@ -429,6 +429,12 @@ function begin() {
   const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${lookOf(seats[0]).icon} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${lookOf(m2).icon}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
 }
 function pause() { if (mode !== 'play' || run.over) return; mode = 'pause'; menuAt = 0; $('tip').hidden = true; mowerNear(0); duck(0.4); showMenu(); fx.click(); }
+// played with phones, nobody touches the big screen, so ask it not to doze off
+let lock = null; function awake() {
+  const want = !document.hidden && (mode === 'play' || seats.some(s => s.phone != null)); if (!navigator.wakeLock) return;
+  if (want && !lock) { lock = 'asking'; navigator.wakeLock.request('screen').then(l => { lock = l; l.addEventListener('release', () => { lock = null; }); }).catch(() => { lock = null; }); }
+  else if (!want && lock && lock.release) lock.release();
+}
 function resume() { mode = 'play'; duck(1); showMenu(); }
 function quit() { freshChores(); $('toast').hidden = true; fx.click(); title(); }
 function sharpen() { // between runs, where a hiccup doesn't matter
@@ -464,6 +470,7 @@ function menuRows() {
   return [];
 }
 function showMenu() {
+  awake();
   const m = $('menu'), open = mode !== 'play'; m.hidden = !open; $('hud').hidden = mode === 'title' || mode === 'end'; $('crew').hidden = mode !== 'play' && mode !== 'pause'; document.body.classList.toggle('many', seats.length > 1); $('logo').hidden = mode !== 'title'; document.body.classList.toggle('home', mode === 'title'); $('bottom').style.margin = mode === 'title' ? '' : 'auto 0'; tell();
   if (!open) return;
   rows = menuRows(); menuAt = Math.min(menuAt, rows.length - 1);
@@ -533,7 +540,8 @@ function swipe(e, end) {
 addEventListener('pointermove', e => swipe(e, false)); addEventListener('pointerup', e => swipe(e, true)); addEventListener('pointercancel', e => touches.delete(e.pointerId)); addEventListener('contextmenu', e => e.preventDefault());
 $('card').addEventListener('click', e => { const b = e.target.closest('.row'); if (!b) return; const a = e.target.closest('[data-a]'); act(+b.dataset.i, a ? +a.dataset.a : 0); });
 $('pauseBtn').addEventListener('click', () => (mode === 'play' ? pause() : resume()));
-addEventListener('visibilitychange', () => { if (document.hidden) { pause(); suspend(true); } else if (sound.ctx) suspend(false); });
+addEventListener('visibilitychange', () => { if (document.hidden) { pause(); suspend(true); } else { if (sound.ctx) suspend(false); awake(); } });
+renderer.domElement.addEventListener('webglcontextlost', () => pause()); // a tablet can take the graphics away while it's busy; they come back by themselves
 const padWas = new Map();
 function pads() {
   const g = navigator.getGamepads ? navigator.getGamepads() : []; for (const q of g) { if (!q) continue; const b = i => q.buttons[i] && q.buttons[i].pressed, ax = q.axes[0] || 0, ay = q.axes[1] || 0, now = { ArrowLeft: b(14) || ax < -0.55, ArrowRight: b(15) || ax > 0.55, ArrowUp: b(12) || ay < -0.55, ArrowDown: b(13) || ay > 0.55, Enter: b(0) || b(2), Back: b(9) || b(1) }, was = padWas.get(q.index) || {}; padWas.set(q.index, now);
