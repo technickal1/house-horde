@@ -59,6 +59,13 @@ function strip(yard, a, len, lane) { // a yard's ground (or one lane of it, seen
 }
 const drop = m => { if (m) { world.remove(m); m.geometry.dispose(); } };
 const bannerMat = ART.curved(new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide })), bannerGeo = new THREE.PlaneGeometry(TW + 0.6, 1.25, 8, 1);
+const mileMat = ART.curved(new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide })); // bunting with the number on it, over every tenth fence
+mileMat.map = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 768, height: 128 })); mileMat.map.colorSpace = THREE.SRGBColorSpace;
+function paintMile(n) {
+  const g = mileMat.map.image.getContext('2d'); g.clearRect(0, 0, 768, 128); g.fillStyle = '#1b1230'; g.fillRect(0, 4, 768, 8);
+  for (let i = 0; i < 12; i++) if (i < 4 || i > 7) { g.fillStyle = ['#ff5a5f', '#ffc83d', '#1fc7a9', '#3d8bff', '#9a6bff', '#ff8fc0'][i % 6]; g.beginPath(); g.moveTo(i * 64 + 5, 10); g.lineTo(i * 64 + 59, 10); g.lineTo(i * 64 + 32, 78); g.fill(); g.lineWidth = 5; g.strokeStyle = '#1b1230'; g.stroke(); }
+  g.fillStyle = '#fff4e0'; g.fillRect(262, 4, 244, 118); g.lineWidth = 8; g.strokeRect(262, 4, 244, 118); g.fillStyle = '#1b1230'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 104px "HH Round",sans-serif'; g.fillText(n, 384, 70); mileMat.map.needsUpdate = true;
+}
 function paintBanner() { const c = document.createElement('canvas'); c.width = 768; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#1b1230'; g.fillRect(0, 0, 768, 128); for (let i = 0; i < 24; i++) for (const y of [0, 1]) { g.fillStyle = (i + y) % 2 ? '#fff' : '#1b1230'; g.fillRect(i * 32, y ? 104 : 0, 32, 24); } g.fillStyle = '#ffc83d'; g.fillRect(0, 22, 768, 84); g.fillStyle = '#1b1230'; g.font = '900 74px "HH Round", "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('NEW RECORD FENCE', 384, 68, 720); if (bannerMat.map) bannerMat.map.dispose(); bannerMat.map = new THREE.CanvasTexture(c); bannerMat.map.colorSpace = THREE.SRGBColorSpace; bannerMat.needsUpdate = true; }
 paintBanner();
 const signGeo = new THREE.PlaneGeometry(2.15, 1.88);
@@ -125,7 +132,7 @@ const clouds = []; for (let i = 0; i < 7; i++) { const it = pools.cloud.add(0, 0
 const ROLLS = { beachball: 1, snowball: 1 }, CARS = [0xff6b6b, 0x5aa9ff, 0xffd35a, 0x5fd6b4, 0xfff4e0], NEAR = ['shopA', 'pines', 'shopB', 'garage', 'pinesTall', 'shopD', 'pines'], HOUSE = [0xffd9a0, 0xa8dcf0, 0xffb8b0, 0xc4e8b0, 0xe0c8ff, 0xfff0c0];
 let SEE = 108; const sight = () => { SEE = [108, 108, 84, 72][trim]; scene.fog.near = SEE * 0.44; scene.fog.far = SEE * 1.03; }; sight();
 function newView() {
-  if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) if (c) dropCrit(c); if (view.banner) world.remove(view.banner); rings.clear(); }
+  if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) if (c) dropCrit(c); if (view.banner) world.remove(view.banner); if (view.mile) world.remove(view.mile); rings.clear(); }
   view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [], intro: 1 };
   for (const p of run.players) addCrit(p);
 }
@@ -147,6 +154,7 @@ function buildFence(v) {
   v.pick = v.pick.filter(Boolean);
   const num = run.fences + run.sections.filter(q => !q.passed && q.choices && q.b < s.b).length + 1; // the fence that beats the record wears a banner
   if (mode === 'play' && run.bestWas > 1 && num === run.bestWas + 1) { const m = view.banner = new THREE.Mesh(bannerGeo, bannerMat); m.position.set(0, 4.95, -s.b - 0.1); m.frustumCulled = false; world.add(m); }
+  else if (mode === 'play' && num % 10 === 0) { paintMile(num); if (view.mile) world.remove(view.mile); const m = view.mile = new THREE.Mesh(bannerGeo, mileMat); m.position.set(0, 4.95, -s.b - 0.1); m.frustumCulled = false; world.add(m); }
   if (s.choices) [-1, 0, 1].forEach((L, i) => { const y = s.choices[i], m = new THREE.Mesh(signGeo, signMats[y]); m.position.set(L * LANE, 3.15, -s.b + 0.1); m.frustumCulled = false; world.add(m); v.signs.push(m); if (!s.passed) v.peek.push(strip(y, s.b, 84, L)); });
 }
 const sideAt = d => { const s = run.sections.find(q => d >= q.a - 0.1 && d < q.b); return s; };
@@ -173,7 +181,7 @@ function draw(dt, show = true) {
   const d = run.dist, v = run.v, R = run; time += dt; ART.clock.value = time;
   world.position.z = d; lawnTex.offset.y = (d / 8) % 1;
   // new things come into sight
-  for (const s of R.sections) if (s.a < d + SEE) { const w = secView(s); if (!w.track) { w.track = strip(s.yard, s.a, s.b - s.a); if (s.born !== undefined) { w.grow = 0; } } if (!w.pick && s.b < d + SEE) buildFence(w); }
+  for (const s of R.sections) if (s.a < d + SEE && s.b >= d - 12) { const w = secView(s); if (!w.track) { w.track = strip(s.yard, s.a, s.b - s.a); if (s.born !== undefined) { w.grow = 0; } } if (!w.pick && s.b < d + SEE) buildFence(w); }
   for (let i = view.secs.length - 1; i >= 0; i--) { const w = view.secs[i]; if (w.grow !== undefined && w.grow < 1) { w.grow = Math.min(1, w.grow + dt * 3.2); w.track.scale.x = 0.34 + 0.66 * (1 - (1 - w.grow) ** 3); } if (w.s.b < d - 12) { clearSec(w); view.secs.splice(i, 1); } }
   let tail = 0; for (const p of R.players) if (p.act !== 'ride') tail = Math.max(tail, -p.off);
   for (const o of R.obs) { if (o.d - o.len / 2 > d + SEE) break; if (!o.m) spawn(o); if (o.t === 'mover' && o.m[0]) { const it = o.m[0]; it.z = -o.d; if (ROLLS[o.kind]) it.rx = o.d * -1; else { it.y = Math.abs(Math.sin(time * 9 + o.lane)) * 0.22; it.rz = Math.sin(time * 9 + o.lane) * 0.07; } it.pool.put(it); } if (o.spring > 0 && o.m[0]) { o.spring -= dt; const it = o.m[0]; it.sy = 1 + Math.sin(o.spring * 40) * o.spring * 1.4; it.pool.put(it); } if (o.hit && !o.gone && o.m[0] && o.t !== 'plat') { o.gone = 0.001; } if (o.gone && o.m[0]) { o.gone += dt; const it = o.m[0]; it.y += (7 - o.gone * 16) * dt; it.x += (o.lane || 0.6) * 5 * dt; it.rz += dt * 7; it.rx += dt * 5; it.pool.put(it); if (o.gone > 1.2) { it.pool.remove(it); o.m = []; } }
@@ -186,7 +194,7 @@ function draw(dt, show = true) {
   // the lawn takes the colour of the yard you're in
   const now = R.yardNow(); if (now) sideColor.lerp(tc.set(ART.YARD_LOOK[now.yard].side), Math.min(1, dt * 2.5)); lawnMat.color.copy(sideColor);
   if (now && now !== view.loved && view.intro > 0.9 && mode === 'play' && !R.big && R.dist > now.a + v * 0.9) { // landed in somebody's favourite yard
-    view.loved = now; const p = R.players.filter(q => q.loves === now.yard); if (p.length && !R.over) { shout(`${esc(nameOf(p[0]))} loves this!<small>caps count ×2</small>`, 'love', 1300); fx.star(); for (const q of p) burst(q.x, 2.4, -q.off, [0xff5a8a, 0xff8fb8, 0xffffff], 16, 4, 7); }
+    view.loved = now; const p = R.players.filter(q => q.loves === now.yard); if (p.length && !R.over) { if (!p[0].shown) shout(`${esc(nameOf(p[0]))} loves this!<small>caps count ×2</small>`, 'love', 1300); p[0].shown = true; fx.star(); for (const q of p) burst(q.x, 2.4, -q.off, [0xff5a8a, 0xff8fb8, 0xffffff], 16, 4, 7); }
   }
   ART.bend.value.x = Math.sin(d * 0.0045) * 0.0011;
   const wantDay = R.fences / 6; day += (wantDay - day) * Math.min(1, dt * 0.6); if (Math.abs(day - dayShown) > 0.01) { dayShown = day; setDay(day); }
@@ -282,6 +290,7 @@ function events() {
     const p = e.p, c = p && view.crit[p.i], solo = run.players.length === 1, a = p && at(p), buzz = k => live && feel(p.id, k);
     if (e.k === 'yard') { if (time > 0.5 && run.time > 0.5) e.s.born = time; }
     else if (e.k === 'fence') { const w = view.secs.find(q => q.s === e.s); if (w) { for (const m of w.peek || []) drop(m); w.peek = []; for (const m of w.signs || []) m.visible = false; } $('fenceN').textContent = run.fences; if (live && run.bestWas > 1 && run.fences === run.bestWas + 1) { setTimeout(() => { if (mode === 'play') { shout('New record!', 'perfect', 1200); fx.record(); burst(0, 3, -4, FACE_UP, 50, 9, 9); } }, 500); } if (live && e.sky) { fx.good(); } }
+    else if (e.k === 'mile') { const n = run.fences; if (live && n !== run.bestWas + 1) setTimeout(() => { if (mode === 'play') { shout(`${n} fences!<small>+${e.n} caps</small>`, 'perfect', 1500); fx.record(); burst(0, 3, -4, FACE_UP, 50, 9, 9); } }, 500); }
     else if (e.k === 'golden') { const w = view.secs.find(q => q.s === e.s); if (w) for (const i of w.pick || []) if (i.pool === pools.picket) { i.color = 0xffc83d; i.pool.mesh.setColorAt(i.i, tc.set(0xffc83d)); i.pool.mesh.instanceColor.needsUpdate = true; } if (live) { fx.golden(); shout(solo ? 'BIG HOP next!' : 'BIG HOP next!<small>Everyone hop together</small>', 'good', 1700); } }
     else if (e.k === 'drop') { const o = e.o; if (o.m) for (const i of [].concat(o.m)) i.pool.remove(i); }
     else if (e.k === 'yardname') {}
@@ -578,7 +587,7 @@ addEventListener('resize', () => { resize(); if (mode !== 'play') showMenu(); })
 const keepMat = ART.curved(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false })); // the same as a runner's streamer: never thrown away, so its program stays ready
 function warm() { // draw one of everything, far below, so nothing has to be uploaded or compiled in the middle of a run
   const ms = Object.values(pools).filter(p => !p.cold).map(p => p.mesh), was = ms.map(m => [m.count, m.visible]); tm.makeTranslation(0, -60, -30); for (const m of ms) if (!m.count) { m.setMatrixAt(0, tm); m.count = 1; m.visible = true; }
-  const g = Object.values(trackMats).concat(Object.values(signMats), [bannerMat, bubMat, keepMat, hopMat.material]).map(m => { const q = new THREE.Mesh(signGeo, m); q.position.set(0, -60, -30); q.frustumCulled = false; scene.add(q); return q; });
+  const g = Object.values(trackMats).concat(Object.values(signMats), [bannerMat, mileMat, bubMat, keepMat, hopMat.material]).map(m => { const q = new THREE.Mesh(signGeo, m); q.position.set(0, -60, -30); q.frustumCulled = false; scene.add(q); return q; });
   const hid = []; scene.traverse(o => { if (o !== scene && (!o.visible || o.frustumCulled) && (o.isMesh || o.isPoints || o.isGroup)) { hid.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } }); // the moon, the warning lanes and the like
   renderer.render(scene, camera); for (const [o, v, f] of hid) { o.visible = v; o.frustumCulled = f; }
   for (const q of g) scene.remove(q); ms.forEach((m, i) => { [m.count, m.visible] = was[i]; });
