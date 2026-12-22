@@ -61,7 +61,7 @@ const flat = (w, l) => new THREE.PlaneGeometry(w, l, 1, 4).rotateX(-Math.PI / 2)
 const hopMat = new THREE.Mesh(flat(TW, 1), ART.curved(new THREE.MeshBasicMaterial({ map: matTex }))), hopGood = new THREE.Mesh(flat(TW, 1), ART.curved(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false })));
 for (const m of [hopGood, hopMat]) { m.frustumCulled = false; m.visible = false; world.add(m); }
 const ringGeo = new THREE.TorusGeometry(0.95, 0.075, 6, 28).rotateX(Math.PI / 2), ringMat = ART.curved(new THREE.MeshBasicMaterial());
-const rings = new ART.Pool(scene, ringGeo, MAX * 2, ringMat, false);
+const rings = new ART.Pool(scene, ringGeo, MAX * 3, ringMat, false);
 const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 6, 32, 32, 31); r.addColorStop(0, 'rgba(20,10,50,.55)'); r.addColorStop(1, 'rgba(20,10,50,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), ART.curved(new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })), 48); blobs.frustumCulled = false; scene.add(blobs);
 
@@ -191,8 +191,9 @@ function draw(dt, show = true) {
     c.pose(pose, pose === 'run' ? c.phase : time + p.i, dt, o); c.root.position.set(x, y, z);
     c.root.visible = !(p.safe > 0 && !p.dizzy && p.act !== 'hop' && !R.big && mode === 'play' && Math.sin(time * 34) > 0.45);
     if (p.bubble && !c.bub) { c.bub = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 12), ART.curved(new THREE.MeshLambertMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.34, depthWrite: false }))); c.bub.position.y = 0.95; c.bub.frustumCulled = false; c.root.add(c.bub); } else if (!p.bubble && c.bub) { c.root.remove(c.bub); c.bub = null; }
-    stepTrail(c.trail, mode !== 'title' && !R.over && p.act !== 'ride' && (R.big || R.boost > 0 || (p.act === 'hop' && p.hop && p.hop.how === 'perfect')), x, y, d, p.off, dt);
+    stepTrail(c.trail, mode !== 'title' && !R.over && p.act !== 'ride' && (R.big || R.boost > 0 || R.fizz > 0 || (p.act === 'hop' && p.hop && p.hop.how === 'perfect')), x, y, d, p.off, dt);
     if (p.act === 'ride') continue;
+    if (p.spring > 0 && mode === 'play') rings.add(x, y + 0.06, z, { color: 0xffc83d, s: 0.42 + Math.abs(Math.sin(time * 12)) * 0.08, sy: 1.6 });
     blob(x, p.floor + 0.05, z, 1.7 / (1 + (y - p.floor) * 0.12));
     const many = R.players.length > 1, col = ART.RUNNERS[c.i].color;
     if (mode !== 'title' && many && !R.big) rings.add(x, p.floor + 0.05, z, { color: col, s: 0.78, sy: 0.6 });
@@ -206,7 +207,7 @@ function draw(dt, show = true) {
   mowerNear(mode === 'play' && !R.big ? Math.max(0, near - 0.35) * 1.1 : 0);
   // the camera follows the middle of the pack
   let mx = 0, my = 0, n = 0; for (const p of R.players) if (p.act !== 'ride') { mx += p.x; my = Math.max(my, p.y); n++; } mx /= n || 1;
-  view.camX += (mx * (tall ? 0.8 : 0.62) - view.camX) * Math.min(1, dt * 7); view.camY += (my - view.camY) * Math.min(1, dt * 5); view.shake = Math.max(0, view.shake - dt * 2.4); view.kick += ((R.boost > 0 || R.big ? 1 : 0) - view.kick) * Math.min(1, dt * 4);
+  view.camX += (mx * (tall ? 0.8 : 0.62) - view.camX) * Math.min(1, dt * 7); view.camY += (my - view.camY) * Math.min(1, dt * 5); view.shake = Math.max(0, view.shake - dt * 2.4); if (R.fizz > 0 && Math.random() < dt * 50) burst((lead ? lead.x : 0) + Math.random() - 0.5, 0.5 + Math.random(), 0.4, [0xffffff, 0xcff4ff], 1, 2, 3, 1); view.kick += ((R.boost > 0 || R.big || R.fizz > 0 ? 1 : 0) - view.kick) * Math.min(1, dt * 4);
   const sh = view.shake * view.shake * 0.45, up = tall ? 6.9 : 5.0, back = tall ? 9.2 : 7.6, many = [0, 0, 1.6, 2, 2.6, 3, 3.2][R.players.length] || 0, sky = R.big ? 1 : 0; view.sky = (view.sky || 0) + (sky - (view.sky || 0)) * Math.min(1, dt * 2);
   camera.position.set(view.camX + Math.sin(time * 71) * sh, up + many * 0.6 + view.camY * 0.62 + view.sky * 2.5 + Math.cos(time * 63) * sh, back + many + view.sky * 1.5); camera.lookAt(view.camX * 0.75, 1.0 - many * 0.35 + view.camY * (0.6 + view.sky * 0.28), -8.5);
   const fov = baseFov + view.kick * 7; if (Math.abs(camera.fov - fov) > 0.02 || camera.aspect !== view.asp) { camera.fov = fov; view.asp = camera.aspect; camera.updateProjectionMatrix(); }
@@ -233,7 +234,8 @@ function events() {
     else if (e.k === 'yardname') {}
     else if (e.k === 'edge') { if (c) c.squash(-1.5); }
     else if (e.k === 'bounce') { c.squash(10); if (e.o.m && e.o.m[0]) { e.o.m[0].sy = 0.45; e.o.spring = 0.35; } burst(a.x, 0.5, a.z, [0x3d8bff, 0xffc83d, 0xffffff], 12, 5, 6); if (live) { fx.bounce(); buzz('good'); } }
-    else if (e.k === 'item') { burst(a.x, 1.4, a.z, [0xffffff, 0xffc83d], 14); if (live) { fx.item(); shout(e.o.kind === 'jam' ? 'Sticky Jam!' : 'Bubble!', 'good', 800); buzz('good'); } }
+    else if (e.k === 'item') { burst(a.x, 1.4, a.z, [0xffffff, 0xffc83d], 14); if (live) { fx.item(); shout({ jam: 'Sticky Jam!', bubble: 'Bubble!', soda: 'FIZZ DASH!', springs: 'Spring boots!' }[e.o.kind], 'good', 800); if (e.o.kind === 'soda') fx.fizz(); buzz('good'); } }
+    else if (e.k === 'smash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0x7ed957], 12, 6, 7, 0.3); view.shake = Math.max(view.shake, 0.35); if (live) { fx.smash(); buzz('good'); } }
     else if (e.k === 'pop') { burst(a.x, 1.2, a.z, [0xaee8ff, 0xffffff], 20, 6, 6); if (live) { fx.item(); buzz('bump'); } }
     else if (e.k === 'crash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0xb9793f], 16, 5, 8, 0.3); c.squash(-7); view.shake = Math.max(view.shake, solo ? 1 : 0.55); if (live) { fx.crash(); buzz('crash'); if (solo) { const el = $('flash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } } }
     else if (e.k === 'ride') { if (live) { fx.ride(); shout(`${nameOf(p)} hitches a ride`, 'bad', 1000); } }
@@ -253,12 +255,13 @@ function events() {
   run.events.length = 0;
 }
 function stars() { [...$('stars').children].forEach((s, i) => s.classList.toggle('on', i < run.stars)); $('stars').classList.toggle('full', run.stars >= 3); }
-let hudAt = 0, crewKey = '', capShown = -1, payShown = null;
+let hudAt = 0, crewKey = '', powKey = '', capShown = -1, payShown = null;
 function hud(now) {
   if (now - hudAt < 90) return; hudAt = now; checkChores();
   if (run.caps !== capShown) $('capN').textContent = capShown = run.caps;
   const pay = run.pay() > 1; if (pay !== payShown) { payShown = pay; $('pay').hidden = !pay; }
   const g = Math.round(100 - run.gap), ch = $('chase'); if (ch.g !== g) { ch.g = g; ch.children[0].style.width = g * 0.9 + '%'; ch.children[1].style.left = 4 + g * 0.86 + '%'; ch.classList.toggle('hot', g > 72); }
+  const pw = [['🍓', run.magnet / 8], ['🥤', run.fizz / 2.8], ['🥾', Math.max(...run.players.map(p => p.spring)) / 9]].filter(e => e[1] > 0), pk = pw.map(e => e[0] + Math.ceil(e[1] * 20)).join(); if (pk !== powKey) { powKey = pk; $('power').innerHTML = pw.map(e => `<div class="pill">${e[0]}<i style="--f:${Math.ceil(e[1] * 100)}%"></i></div>`).join(''); }
   if ($('stars').n !== run.stars) { $('stars').n = run.stars; stars(); }
   if (run.players.length > 1) { const k = run.players.map(p => p.id + (p.act === 'ride' ? 'r' : '') + (run.rivals ? points(p) : p.streak)).join(); if (k !== crewKey) { crewKey = k; $('crew').innerHTML = run.players.map(p => { const s = seats.find(q => q.n === p.id), L = lookOf(s || { m: p.id % 6 }); return `<div class="who${p.act === 'ride' ? ' ride' : ''}">${face(L)}<span>${esc(L.name)}</span>${run.rivals ? `<b>${points(p)}</b>` : p.act === 'ride' ? '<b>🎒</b>' : p.streak > 1 ? `<b>×${p.streak}</b>` : ''}</div>`; }).join(''); } } else if (crewKey) { crewKey = ''; $('crew').innerHTML = ''; }
 }
@@ -271,7 +274,7 @@ const lookOf = s => { const R = ART.RUNNERS[s.m]; return { m: s.m, name: save.na
 const face = L => `<i class="face" style="background:${PCSS[L.pattern]},${L.color}">${L.icon}</i>`;
 const seats = [{ n: 0, m: ART.RUNNERS[save.me] && save.own.includes(save.me) ? save.me : 0, phone: null }];
 const freeRunner = () => save.own.find(i => !seats.some(s => s.m === i)) ?? 0;
-function newSeat(o = {}) { if (seats.length >= MAX) return null; let n = 1; while (seats.some(s => s.n === n)) n++; const s = Object.assign({ n, m: freeRunner(), phone: null }, o); seats.push(s); if (mode === 'title') attract(); else if (mode === 'play' && run && !run.over) addCrit(run.addPlayer(s.n)); return s; }
+function newSeat(o = {}) { if (seats.length >= MAX) return null; let n = 1; while (seats.some(s => s.n === n)) n++; const s = Object.assign({ n, m: freeRunner(), phone: null }, o); seats.push(s); if (mode === 'title') attract(); else if ((mode === 'play' || mode === 'pause') && run && !run.over) addCrit(run.addPlayer(s.n)); return s; }
 function dropSeat(s) { const i = seats.indexOf(s); if (i <= 0) return; seats.splice(i, 1); if (mode === 'title') attract(); else if (run) { const c = view.crit[run.players.findIndex(p => p.id === s.n)], old = view.crit.slice(); run.removePlayer(s.n); if (c) dropCrit(c); view.crit = []; run.players.forEach((p) => { const k = old.find(q => q && q.p === p); p.i = run.players.indexOf(p); view.crit[p.i] = k; }); if (!run.players.length) quit(); } }
 function setRunner(s, i) { if (!save.own.includes(i) || seats.some(q => q !== s && q.m === i)) return false; s.m = i; if (s.n === 0) { save.me = i; keep('me'); } if (mode === 'title') attract(); else if (run && mode !== 'play') { newViewCrit(); } return true; }
 function unlock(i) { const R = ART.RUNNERS[i]; if (!R || save.own.includes(i) || mode !== 'title' || save.caps < R.cost) return false; save.caps -= R.cost; save.own.push(i); keep('caps'); keep('own'); fx.record(); return true; }
@@ -475,8 +478,13 @@ function frame(now) {
   }
 }
 addEventListener('resize', () => { resize(); if (mode !== 'play') showMenu(); });
-quality(HQ); title(); if (TV) wake();
-if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); }).catch(() => {});
+function warm() { // draw one of everything, far below, so nothing has to be uploaded or compiled in the middle of a run
+  const ms = Object.values(pools).map(p => p.mesh), was = ms.map(m => [m.count, m.visible]); tm.makeTranslation(0, -60, -30); for (const m of ms) if (!m.count) { m.setMatrixAt(0, tm); m.count = 1; m.visible = true; }
+  const g = Object.values(trackMats).concat(Object.values(signMats), [bannerMat]).map(m => { const q = new THREE.Mesh(signGeo, m); q.position.set(0, -60, -30); q.frustumCulled = false; scene.add(q); return q; }); renderer.render(scene, camera);
+  for (const q of g) scene.remove(q); ms.forEach((m, i) => { [m.count, m.visible] = was[i]; });
+}
+quality(HQ); title(); warm(); if (TV) wake();
+if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); warm(); }).catch(() => {});
 const LOOK = query.get('look') || 'code'; // ?look=blender or ?look=blockbench tries the modelled Biscuit (tools/3d)
 const looks = LOOK === 'code' ? Promise.resolve() : ART.loadModel(0, `models/biscuit-${LOOK === 'blockbench' ? 'blockbench' : 'blender'}.glb`).then(() => { if (mode === 'title') newViewCrit(); }).catch(e => console.warn('runner model', e));
 if (BOT) begin();

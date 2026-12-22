@@ -31,6 +31,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #capN{font-size:calc(5*var(--u))}
 .capi{width:calc(4.6*var(--u));height:calc(4.6*var(--u));flex:none}
 #pay{background:var(--go);border-radius:calc(1.4*var(--u));padding:0 calc(1*var(--u));font-size:calc(4.4*var(--u))}
+#power{display:grid;gap:calc(1.2*var(--u))}#power .pill{font-size:calc(5*var(--u))}#power i{width:calc(14*var(--u));height:calc(2.6*var(--u));border-radius:calc(1.3*var(--u));border:calc(.4*var(--u)) solid var(--ik);background:linear-gradient(90deg,var(--pk) var(--f),#fff 0)}
 #mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:calc(1.6*var(--u));max-width:calc(70*var(--u))}
 #chase{width:min(100%,calc(58*var(--u)));height:calc(5*var(--u));position:relative;background:var(--pp);border:calc(.5*var(--u)) solid var(--ik);border-radius:calc(3*var(--u));box-shadow:0 calc(.8*var(--u)) 0 var(--ik)}
 #chase i{position:absolute;left:0;top:0;bottom:0;border-radius:calc(2.4*var(--u)) 0 0 calc(2.4*var(--u));width:0;background:repeating-linear-gradient(115deg,#7ed957 0 calc(1.6*var(--u)),#5fbf3a 0 calc(3.2*var(--u)))}
@@ -78,7 +79,7 @@ body.many #tip{bottom:calc(max(5vh,env(safe-area-inset-bottom)) + 11*var(--u))}
 #join{pointer-events:none;background:var(--pp);border:calc(.6*var(--u)) solid var(--ik);border-radius:calc(4*var(--u));box-shadow:0 calc(1.2*var(--u)) 0 var(--ik);padding:calc(2.2*var(--u));display:grid;justify-items:center;gap:calc(1.2*var(--u));text-align:center;font-size:calc(4*var(--u))}
 #join svg{width:calc(24*var(--u));height:calc(24*var(--u));background:#fff}#join path{fill:var(--ik)}#joinCode{font-size:calc(8*var(--u));letter-spacing:.12em;line-height:1}
 #joinWho{display:flex;gap:calc(.6*var(--u));max-width:calc(30*var(--u));flex-wrap:wrap;justify-content:center}
-@media(orientation:portrait){#hud{flex-wrap:wrap;align-content:flex-start}#mid{order:3;flex-basis:100%;max-width:none}#logo{font-size:calc(17*var(--u))}#join{display:none}#shout{top:30%}.who span{display:none}.who{padding:calc(.5*var(--u))}}
+@media(orientation:portrait){#power{position:absolute;top:calc(max(5vh,env(safe-area-inset-top)) + 42*var(--u))}#hud{flex-wrap:wrap;align-content:flex-start}#mid{order:3;flex-basis:100%;max-width:none}#logo{font-size:calc(17*var(--u))}#join{display:none}#shout{top:30%}.who span{display:none}.who{padding:calc(.5*var(--u))}}
 @media(max-height:480px) and (orientation:landscape){#logo{font-size:calc(11*var(--u))}#menu{flex-direction:row;align-items:center}#card{padding:calc(1.6*var(--u));gap:calc(1*var(--u))}#bottom{width:auto}}
 #fps{position:fixed;left:5vw;bottom:5vh;color:#fff;font:700 16px monospace;text-shadow:0 1px 2px #000;pointer-events:none;white-space:pre}
 </style>
@@ -88,7 +89,7 @@ body.many #tip{bottom:calc(max(5vh,env(safe-area-inset-bottom)) + 11*var(--u))}
 <div id="flash"></div>
 <div id="hud" class="safe" hidden>
   <div id="left"><div class="pill"><svg viewBox="0 0 32 32"><path d="M3 11 6.500 6 10 11V28H3zM12.500 11 16 6l3.500 5V28h-7zM22 11l3.500-5L29 11V28h-7z" fill="#fff" stroke="#1b1230" stroke-width="2" stroke-linejoin="round"/><path d="M2 15h28M2 23h28" stroke="#1b1230" stroke-width="2.600"/></svg><b id="fenceN">0</b></div>
-  <div class="pill"><svg class="capi" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ffc83d" stroke="#1b1230" stroke-width="2.600"/><path d="m16 7 2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L16 20.900 10.400 24l1.300-6.200L7 13.500l6.300-.7z" fill="#fff"/></svg><b id="capN">0</b><b id="pay" hidden>×2</b></div></div>
+  <div class="pill"><svg class="capi" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ffc83d" stroke="#1b1230" stroke-width="2.600"/><path d="m16 7 2.700 5.800 6.300.7-4.700 4.300 1.300 6.200L16 20.900 10.400 24l1.300-6.200L7 13.500l6.300-.7z" fill="#fff"/></svg><b id="capN">0</b><b id="pay" hidden>×2</b></div><div id="power"></div></div>
   <div id="mid"><div id="chase"><i></i><b><svg viewBox="0 0 60 50" width="100%" height="100%"><path d="M8 34V20q0-6 6-6h22q14 0 17 14v6z" fill="#ff8a2a" stroke="#1b1230" stroke-width="3" stroke-linejoin="round"/><path d="M2 12h16v20H4z" fill="#46a83c" stroke="#1b1230" stroke-width="3" stroke-linejoin="round"/><circle cx="42" cy="21" r="6" fill="#fff" stroke="#1b1230" stroke-width="2.500"/><circle cx="44" cy="21" r="2.500" fill="#1b1230"/><circle cx="16" cy="38" r="8" fill="#1b1230"/><circle cx="44" cy="38" r="8" fill="#1b1230"/><circle cx="16" cy="38" r="3" fill="#ffc83d"/><circle cx="44" cy="38" r="3" fill="#ffc83d"/></svg></b><u id="lead"></u></div>
   <div id="stars"><svg viewBox="0 0 24 24"><path d="m12 2 3 6.600 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg><svg viewBox="0 0 24 24"><path d="m12 2 3 6.600 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg><svg viewBox="0 0 24 24"><path d="m12 2 3 6.600 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg></div></div>
   <button id="pauseBtn" class="pill" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" fill="#1b1230"/></svg></button>

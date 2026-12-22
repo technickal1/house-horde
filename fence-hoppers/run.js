@@ -39,6 +39,7 @@ export function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F
 // where each seat runs inside the pack: a little ahead or behind, so six runners can share three lanes
 const SEAT_D = [0, -1.0, 1.2, -1.8, 2.2, 0.1];
 
+const ITEMS = ['jam', 'bubble', 'soda', 'springs'];
 const BOUNCE = { tu: 0.55, td: 0.62, h: 5 }, bounceY = t => t < BOUNCE.tu ? BOUNCE.h * (1 - (1 - t / BOUNCE.tu) ** 2) : BOUNCE.h * Math.max(0, 1 - ((t - BOUNCE.tu) / BOUNCE.td) ** 2);
 
 export class Run {
@@ -46,7 +47,7 @@ export class Run {
     this.r = rng(seed); this.S = SKILLS[skill] || SKILLS.normal; this.skill = skill; this.rivals = rivals;
     this.dist = 0; this.time = 0; this.v = 0; this.boost = 0; this.slow = 0;
     this.fences = 0; this.caps = 0; this.score = 0; this.gap = 75; this.stars = 0; this.big = null; this.over = false; this.overT = 0;
-    this.magnet = 0;
+    this.magnet = 0; this.fizz = 0;      // power-ups the whole team shares, seconds left
     this.obs = []; this.coins = []; this.items = []; this.sections = []; this.events = [];
     this.players = seats.map((id, i) => this.newPlayer(id, i, seats.length));
     this.lastYard = 'lawn'; this.recent = ['lawn'];
@@ -54,8 +55,8 @@ export class Run {
   }
   newPlayer(id, i, n) {
     return { id, i, off: n > 1 ? SEAT_D[i] || 0 : 0, lane: n > 1 ? [0, -1, 1, 0, -1, 1][i] : 0, x: 0, y: 0, vy: 0, act: 'run', t: 0, arc: null, safe: 0, dizzy: 0, buf: null, bufT: 0,
-      hop: null, streak: 0, closeN: 0, lat: 0, bubble: false, on: null, lean: 0, leanT: 0, floor: 0,
-      stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0, bounce: 0, big: 0, risky: 0 } };
+      hop: null, streak: 0, closeN: 0, lat: 0, bubble: false, spring: 0, on: null, lean: 0, leanT: 0, floor: 0,
+      stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0, bounce: 0, big: 0, risky: 0, smash: 0 } };
   }
   addPlayer(id) { // someone joins in the middle: they ride until the next fence
     const p = this.newPlayer(id, this.players.length, this.players.length + 1); this.players.push(p);
@@ -139,7 +140,7 @@ export class Run {
           } else this.put('block', Y.block, L, d, s);
         } else this.put(w < 0.76 ? 'low' : 'high', w < 0.76 ? Y.low : Y.high, L, d, s);
       }
-      if (!powered && !o.first && n >= 2 && r() < 0.16) { powered = true; this.items.push({ kind: r() < 0.5 ? 'jam' : 'bubble', d: d + step() * 0.5, lane: next, y: 1, got: false }); }
+      if (!powered && !o.first && n >= 2 && r() < 0.2) { powered = true; this.items.push({ kind: ITEMS[r() * ITEMS.length | 0], d: d + step() * 0.5, lane: next, y: 1, got: false }); }
       lane = next; n++; d += step();
     }
     // the reward for a perfect hop: an arc of caps only a high jump reaches, in every lane
@@ -167,7 +168,7 @@ export class Run {
       if (to < -1 || to > 1) { this.emit('edge', { p, dir: to }); return; }
       // running sideways into something solid: bounce back, and the mower gains a little
       const pd = this.dist + p.off;
-      if (!this.big && p.safe <= 0 && this.obs.some(o => (o.t === 'block' || o.t === 'plat') && o.lane === to && Math.abs(o.d - pd) < o.len / 2 + 0.2 && p.y < (o.t === 'plat' ? this.topOf(o, pd) - 0.45 : o.h - 0.3))) {
+      if (!this.big && p.safe <= 0 && this.obs.some(o => (o.t === 'block' || o.t === 'plat') && !o.smashed && this.fizz <= 0 && o.lane === to && Math.abs(o.d - pd) < o.len / 2 + 0.2 && p.y < (o.t === 'plat' ? this.topOf(o, pd) - 0.45 : o.h - 0.3))) {
         this.gap -= this.S.hit * 0.25 / Math.sqrt(this.players.length); p.safe = 0.35; this.emit('bump', { p, dir: to }); return;
       }
       const from = p.lane; p.lane = to; this.emit('lane', { p, dir: a === 'l' ? -1 : 1 });
@@ -186,7 +187,7 @@ export class Run {
       else if (p.arc && p.crossed) { p.act = 'jump'; p.arc = null; p.vy = -20; p.buf = 'd'; p.bufT = 0.6; }
     }
   }
-  jump(p) { p.act = 'jump'; p.vy = VY; p.t = 0; this.emit('jump', { p }); }
+  jump(p) { p.act = 'jump'; p.vy = p.spring > 0 ? VY * 1.32 : VY; p.t = 0; this.emit('jump', { p }); }
   slide(p) { p.act = 'slide'; p.t = 0; this.emit('slide', { p }); }
   close(p, o) { p.closeN++; p.stats.close++; const n = 2 * this.pay(); this.caps += n; p.stats.caps += n; this.score += 20; this.gap = Math.min(100, this.gap + 3 / Math.sqrt(this.players.length)); this.emit('close', { p, o, n: p.closeN }); }
   // how good was that hop?
@@ -232,8 +233,9 @@ export class Run {
   step(dt) {
     if (this.over) { this.overT += dt; this.v *= Math.exp(-3 * dt); this.dist += this.v * dt; return; }
     this.time += dt;
-    this.boost = Math.max(0, this.boost - dt); this.slow = Math.max(0, this.slow - dt); this.magnet = Math.max(0, this.magnet - dt);
-    const want = this.baseSpeed() * (this.big ? 1.9 : this.slow > 0 ? 0.55 : this.boost > 0 ? 1.18 : 1);
+    this.boost = Math.max(0, this.boost - dt); this.slow = Math.max(0, this.slow - dt); this.magnet = Math.max(0, this.magnet - dt); this.fizz = Math.max(0, this.fizz - dt);
+    if (this.fizz > 0) { const s = this.yardNow(); if (s.choices && !s.passed && s.b - this.dist < this.baseSpeed() * 1.9) { this.fizz = 0; for (const p of this.players) p.safe = Math.max(p.safe, 0.8); } } // calm down in time for the fence
+    const want = this.baseSpeed() * (this.big ? 1.9 : this.fizz > 0 ? 1.55 : this.slow > 0 ? 0.55 : this.boost > 0 ? 1.18 : 1);
     this.v += (want - this.v) * Math.min(1, dt * (this.time < 1.5 ? 2.5 : 5));
     const before = this.dist; this.dist += this.v * dt; this.score += this.v * dt;
     if (!this.big) this.gap = Math.min(100, this.gap + Math.max(-0.4, this.S.regen - this.level() * 0.075) * dt);
@@ -250,7 +252,7 @@ export class Run {
     while (this.sections.length > 1 && this.sections[0].b < b - 10) this.emit('dropyard', { s: this.sections.shift() });
   }
   stepPlayer(p, dt) {
-    p.t += dt; p.safe = Math.max(0, p.safe - dt); p.dizzy = Math.max(0, p.dizzy - dt); p.bufT -= dt; if (p.bufT <= 0) p.buf = null;
+    p.t += dt; p.safe = Math.max(0, p.safe - dt); p.dizzy = Math.max(0, p.dizzy - dt); p.spring = Math.max(0, p.spring - dt); p.bufT -= dt; if (p.bufT <= 0) p.buf = null;
     if (p.act === 'ride') { p.leanT -= dt; if (p.leanT <= 0) p.lean = 0; p.x = p.on.x; p.lane = p.on.lane; p.y = p.on.y; return; }
     const tx = p.lane * LANE, sp = LANE / LANE_T * dt; p.x += Math.max(-sp, Math.min(sp, tx - p.x));
     const pd = this.dist + p.off;
@@ -278,13 +280,14 @@ export class Run {
     for (const o of this.obs) {
       if (o.t === 'mover') o.d = o.d0 + Math.max(0, Math.min(60, o.d0 - this.dist)) * o.k;
       if (o.d - o.len / 2 > pd + 0.35 || o.d + o.len / 2 < pd - 0.25) { if (o.d - o.len > pd + 40) break; continue; }
-      if (Math.abs(p.x - o.lane * LANE) > 1.25) continue;
+      if (Math.abs(p.x - o.lane * LANE) > 1.25 || o.smashed) continue;
       if (o.t === 'tramp') { if (!o['near' + p.id] && p.y < 1 && Math.abs(o.d - pd) < 0.8) { o['near' + p.id] = true; p.act = 'hop'; p.t = 0; p.crossed = true; p.buf = null; p.arc = { ...BOUNCE, y0: p.y }; p.stats.bounce++; this.emit('bounce', { p, o }); return; } continue; }
       let hit = false;
       if (o.t === 'low') hit = p.y < o.h - 0.25;
       else if (o.t === 'high') hit = p.act !== 'slide' && p.y < 2.2;
       else if (o.t === 'plat') hit = p.y < this.topOf(o, pd) - 0.45 && !(o.ramp && pd < o.d - o.len / 2 + o.ramp + 0.3);
       else hit = p.y < o.h - 0.3;
+      if (hit && this.fizz > 0) { if (o.t === 'plat') { p.y = Math.max(p.y, this.topOf(o, pd)); p.vy = 0; break; } o.hit = o.smashed = true; p.stats.smash++; this.gap = Math.min(100, this.gap + 2); this.emit('smash', { p, o }); continue; }
       if (hit) { o.hit = true; this.crash(p, o); break; }
       if (!o['near' + p.id]) { o['near' + p.id] = true; if (p.t < CLOSE && ((o.t === 'low' && p.act === 'jump' && p.vy > 0) || (o.t === 'high' && p.act === 'slide'))) this.close(p, o); }
     }
@@ -352,7 +355,7 @@ export class Run {
     for (const o of this.items) {
       if (o.got) continue; if (o.d > this.dist + 4) break;
       for (const p of this.active()) if (Math.abs(o.d - this.dist - p.off) < 0.9 && Math.abs(o.lane * LANE - p.x) < 1.2 && p.y < 2.2) {
-        o.got = true; if (o.kind === 'jam') this.magnet = 8; else p.bubble = true; this.emit('item', { o, p }); break;
+        o.got = true; if (o.kind === 'jam') this.magnet = 8; else if (o.kind === 'soda') this.fizz = 2.8; else if (o.kind === 'springs') p.spring = 9; else p.bubble = true; this.emit('item', { o, p }); break;
       }
     }
   }
