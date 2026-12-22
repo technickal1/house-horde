@@ -21,7 +21,7 @@ h1{margin:0;line-height:1;text-align:center}
 h1 span{display:inline-block;background:var(--pp);border:calc(5*var(--u)) solid var(--ik);box-shadow:0 calc(8*var(--u)) 0 var(--ik);border-radius:calc(26*var(--u));
 padding:calc(12*var(--u)) calc(34*var(--u)) calc(16*var(--u));font-size:calc(64*var(--u));font-weight:900;transform:rotate(-1.5deg)}
 p.hint{margin:0;color:var(--pp);font-size:calc(24*var(--u));text-align:center;opacity:.85}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(30*var(--u));width:min(100%,calc(1280*var(--u)))}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(26*var(--u));width:min(100%,calc(1500*var(--u)))}
 a{--c:#fff;--e:var(--ik);display:grid;grid-template-rows:auto auto 1fr;justify-items:center;gap:calc(10*var(--u));text-align:center;color:var(--ik);text-decoration:none;
 background:var(--c);border:calc(5*var(--u)) solid var(--e);box-shadow:0 calc(8*var(--u)) 0 var(--e);border-radius:calc(30*var(--u));padding:calc(18*var(--u)) calc(14*var(--u)) calc(20*var(--u));
 transition:transform .12s,box-shadow .12s;outline:none}
@@ -35,6 +35,7 @@ a i{position:absolute;inset:calc(-5*var(--u)) calc(-5*var(--u)) auto;height:calc
 .ss{--c:#1fc7a9;--e:#0e8a74;--p:radial-gradient(circle,#0e8a74 calc(3*var(--u)),transparent calc(3.5*var(--u))) 0 50%/calc(14*var(--u)) 100%}
 .ls{--c:#ffc83d;--e:#b07a00;--p:repeating-linear-gradient(45deg,#b07a00 0 calc(5*var(--u)),transparent 0 calc(12*var(--u)))}
 .rp{--c:#c9b8ff;--e:#6b4fc4;--p:repeating-linear-gradient(-45deg,#6b4fc4 0 calc(5*var(--u)),transparent 0 calc(12*var(--u)))}
+.fh{--c:#8fd45a;--e:#3f7f22;--p:repeating-linear-gradient(90deg,#3f7f22 0 calc(5*var(--u)),transparent 0 calc(9*var(--u)),#3f7f22 0 calc(14*var(--u)),transparent 0 calc(26*var(--u)))}
 /* the picked card: lifted, with a thick cream ring a TV can show from the couch */
 a:focus-visible,a.on{transform:translateY(calc(-10*var(--u))) scale(1.04);box-shadow:0 calc(16*var(--u)) 0 var(--e);outline:calc(8*var(--u)) solid var(--pp);outline-offset:calc(7*var(--u))}
 a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 var(--e)}
@@ -51,6 +52,7 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 <a class="ss" href="../sprout-swap/" data-k="ss"><i></i><img src="../sprout-swap/icons/icon-192.png" alt=""><b>Sprout Swap</b><span>Swap garden pieces to grow the backyard</span></a>
 <a class="ls" href="../leap-street/" data-k="ls"><i></i><img src="../leap-street/icons/icon-192.png" alt=""><b>Leap Street</b><span>Hop across roads, rivers and rails</span></a>
 <a class="rp" href="../riff-pals/" data-k="rp"><i></i><img src="../riff-pals/icons/icon-192.png" alt=""><b>Riff Pals</b><span>Play back the frog's tune on the beat</span></a>
+<a class="fh" href="../fence-hoppers/" data-k="fh"><i></i><img src="../fence-hoppers/icons/icon-192.png" alt=""><b>Fence Hoppers</b><span>Time the hop and outrun the robot mower</span></a>
 </nav>
 <p class="hint">Arrows to pick, OK to play</p>
 <script>

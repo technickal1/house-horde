@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a1b45"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Fence Hoppers">
+<title>Fence Hoppers</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- The front door on a phone or tablet, as in our other games: play here, or be a controller for the TV. If a TV this
+     device has played with is already playing, it offers to join. -->
+<style>
+@font-face{font-family:"HH Round";src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+body{--u:clamp(1px,.27vmin,1.9px);--ik:#1b1230;--pp:#fff4e0;height:100dvh;background:#2a1b45;color:var(--ik);font:800 calc(24*var(--u))/1.15 "HH Round","Arial Rounded MT Bold",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:calc(26*var(--u));padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+h1{margin:0;text-align:center;font-size:calc(74*var(--u));line-height:.88;font-weight:900;color:var(--pp)}h1 span{color:#ffc83d}
+nav{display:grid;gap:calc(22*var(--u));width:min(100%,calc(390*var(--u)))}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;border-radius:calc(28*var(--u));border:calc(5*var(--u)) solid var(--e);box-shadow:0 calc(8*var(--u)) 0 var(--e);background:var(--c)}
+a{padding:calc(18*var(--u));display:grid;justify-items:center;gap:calc(6*var(--u));text-align:center}a:active,button:active{transform:translateY(calc(5*var(--u)));box-shadow:0 calc(3*var(--u)) 0 var(--e)}
+a i{font:normal calc(64*var(--u))/1.1 sans-serif}a b{font-size:calc(35*var(--u));font-weight:900}
+.play{--c:#ff5a5f;--e:#c42b34}.pad{--c:#ffc83d;--e:#b07a00}
+@media(orientation:landscape){nav{grid-template-columns:1fr 1fr;width:min(100%,calc(780*var(--u)))}}
+[hidden]{display:none!important}
+#found{display:grid;justify-items:center;gap:calc(10*var(--u));text-align:center;background:var(--pp);border:calc(5*var(--u)) solid var(--ik);border-radius:calc(28*var(--u));padding:calc(16*var(--u)) calc(22*var(--u));width:min(100%,calc(520*var(--u)))}#found button{padding:calc(10*var(--u)) calc(22*var(--u))}#join{--c:#1fc7a9;--e:#0e8a74}#stay{--c:#f3e6cc;--e:#b49a6e}
+</style></head><body>
+<h1>Fence<br><span>Hoppers</span></h1>
+<div id="found" hidden><span id="foundName">Your TV is playing</span><button id="join">Join as a controller</button><button id="stay">Stay here</button></div>
+<nav><a class="play" href="index.html?play"><i>🐰</i><b id="here">Play on this phone</b><span>No TV needed</span></a><a class="pad" href="controller.html"><i>🎮</i><b>Be a controller</b><span>Play together on the TV</span></a></nav>
+<script src="link.js"></script>
+<script>
+const B = document.body, fit = () => { B.style.removeProperty('--u'); const b = parseFloat(getComputedStyle(B).fontSize) / 24; for (let u = b; u > b * .4 && (B.scrollHeight > B.clientHeight + 1 || B.scrollWidth > B.clientWidth + 1);) B.style.setProperty('--u', (u *= .96) + 'px'); };
+addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit);
+const ua = navigator.userAgent, ipad = /iPad|Macintosh/.test(ua) && navigator.maxTouchPoints > 1; document.getElementById('here').textContent = 'Play on this ' + (ipad ? 'iPad' : /Android/.test(ua) && !/Mobile/.test(ua) ? 'tablet' : /iPhone|Android/.test(ua) ? 'phone' : 'device');
+try { const tv = JSON.parse(localStorage.getItem('fh-c-tv')); if (tv && tv.secret && window.hhFind && window.RTCPeerConnection && crypto.subtle) hhFind(tv.secret, 5000).then(f => {
+  if (!f) return; const box = document.getElementById('found'), j = document.getElementById('join'); let n = 5, t = 0; const go = () => { location.href = 'controller.html'; }, tick = () => { j.textContent = 'Join as a controller (' + n + ')'; if (n-- <= 0) go(); else t = setTimeout(tick, 1000); };
+  box.hidden = false; fit(); tick(); j.onclick = go; document.getElementById('stay').onclick = () => { clearTimeout(t); box.hidden = true; fit(); }; }); } catch (e) {}
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>

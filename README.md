@@ -59,11 +59,24 @@ A one-button endless hopping game in a blocky 3D style that lives in its own fol
 - `#bot` plays by itself and `#fps` shows fps, draw time and draw calls (also in `window.__stats`), for testing.
 - The best score is saved under `ls-best`; the save prefix is `SAVE` in `game.js`.
 
+## Fence Hoppers (fence-hoppers/)
+
+A three-lane backyard runner in 3D for one to six players: run a yard, dodge, slide and grab bottle caps, then time your hop over the fence. It lives in its own folder and installs as its own app. It does not touch House Horde's files.
+
+- `run.js` the rules (no drawing; tests and the balance bot use it too), `art.js` every model, built in code, `audio.js` all the sound (the tune is ours, made in code), `game.js` the page, `index.html` styles and menus, `three.module.min.js` Three.js r160 (MIT).
+- The hop: press up about 0.3 s before the fence (the striped mat, or when the closing ring fits). Perfect hops fly high, speed you up, push the mower back and earn a star. Each player's usual lateness (TV and phone delay) is learned and allowed for, up to 0.12 s. The lane you hop from picks the next yard; ×2 yards pay double.
+- Three stars turn the next fence gold: hop it (all together in a team) for the Big Hop over two whole yards.
+- In a team, a runner who crashes rides on a teammate's back until the next fence and can lean left or right to grab caps. Rivals plays the same run for points.
+- `index.html?tv` is the TV view (arrows, OK hops, Back pauses). The TV app may call `window.onRemoteKey(player, key, down)` and `window.fhBack()` (false on the title screen, so the app can close).
+- Phones: `start.html` (play here or be a controller), `controller.html` (swipe pad, runner picker, a copy of the menus), `link.js` (the party kit's link with this game's own room salt). Messages are listed above `phoneLink` in `game.js`. On one keyboard, W on the title screen adds a second player (WASD); each gamepad adds a player too.
+- Saves are under `fh-` keys. TVs start in "lo" quality (no real shadows); other devices start in "hi" and drop to "lo" under 47 fps. `#hi` or `#lo` forces one, `#fps` shows stats, `#bot` plays by itself.
+- Tests: `node tools/fence-sim.mjs [runs]` (bot runs for balance, no browser), `node tools/fence-party.mjs` (a TV page with real phone pages on a pretend link; serve the repo on port 8765 first). `node tools/fence-icons.mjs` draws the icons.
+
 ## The Henry Story (games/)
 
 The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every game in this repo: `https://technickal1.github.io/house-horde/games/`. One page, no build step, nothing cached by a service worker.
 
-- Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`). Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
+- Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`, `../fence-hoppers/`). Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
 - Remote and keyboard: arrows move to the nearest card, OK/Enter plays it. The last game played (`gr-last`) starts picked. Touch screens just tap.
 - App naming: new games' TV app ids use the `thehenrystory` name (for example `app.thehenrystory.riffpals`). Installed TV apps (`app.househorde.tv`, `app.sproutswap.tv`, `app.leapstreet.tv`) keep their ids, because a new id means empty saves.
-- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); four across on wide screens, two by two on tall ones; blurbs hide on small phones.
+- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); five across on wide screens, two by two on tall ones; blurbs hide on small phones.
