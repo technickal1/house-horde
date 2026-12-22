@@ -1,0 +1,311 @@
+// Fence Hoppers: every model, built in code from simple rounded shapes. Each thing is one merged mesh with baked
+// colours, and things that repeat are drawn as instances, so a whole yard costs a few dozen draw calls on a TV.
+import * as THREE from './three.module.min.js';
+
+export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 };
+const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
+
+// The world curves away from the camera (down, and gently left or right), like running over a little planet.
+export function curved(mat, spin) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uBend = bend; sh.uniforms.uClock = clock;
+    sh.vertexShader = 'uniform vec2 uBend; uniform float uClock;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${spin ? 'float sa = uClock * 3.4 + instanceMatrix[3][2] * 0.35, sc = cos(sa), ss = sin(sa); transformed.xz = vec2(transformed.x * sc - transformed.z * ss, transformed.x * ss + transformed.z * sc);' : ''}`)
+      .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        mvPosition = instanceMatrix * mvPosition;
+      #endif
+      mvPosition = modelViewMatrix * mvPosition;
+      float bz = max(0.0, -mvPosition.z - 8.0); mvPosition.y -= uBend.y * bz * bz; mvPosition.x += uBend.x * bz * bz;
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  mat.customProgramCacheKey = () => 'curved' + (spin ? 1 : 0);
+  return mat;
+}
+export const mat = curved(new THREE.MeshLambertMaterial({ vertexColors: true }));
+export const matSpin = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), true);
+
+// ---------- shapes ----------
+function rbox(w, h, d, r) { // a box with rounded edges
+  r = Math.min(r, w / 2, h / 2, d / 2);
+  const g = new THREE.BoxGeometry(2, 2, 2, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, H = [w / 2, h / 2, d / 2];
+  for (let i = 0; i < p.count; i++) {
+    const v = [p.getX(i), p.getY(i), p.getZ(i)].map((c, k) => Math.abs(c) > 0.9 ? Math.sign(c) * H[k] : Math.sign(c) * (H[k] - r));
+    const inner = v.map((c, k) => Math.max(-(H[k] - r), Math.min(H[k] - r, c))), o = v.map((c, k) => c - inner[k]), l = Math.hypot(...o) || 1;
+    p.setXYZ(i, inner[0] + o[0] / l * r, inner[1] + o[1] / l * r, inner[2] + o[2] / l * r); n.setXYZ(i, o[0] / l, o[1] / l, o[2] / l);
+  }
+  return g;
+}
+const shapes = {
+  b: (w, h, d) => new THREE.BoxGeometry(w, h, d),
+  r: (w, h, d, r = 0.12) => rbox(w, h, d, r),
+  s: (w, h, d, q = 12) => new THREE.SphereGeometry(0.5, q, Math.max(6, q * 0.7 | 0)).scale(w, h, d),
+  c: (r1, r2, h, q = 12) => new THREE.CylinderGeometry(r1, r2, h, q),
+  k: (r, h, q = 10) => new THREE.ConeGeometry(r, h, q),
+  t: (R, r, arc = Math.PI * 2, q = 16) => new THREE.TorusGeometry(R, r, 8, q, arc),
+  p: (r, h) => new THREE.CapsuleGeometry(r, h, 4, 10),
+  star: (r, d) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, q = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); },
+};
+// parts: [shape, [size...], [x, y, z], colour, [rx, ry, rz]?]
+export function build(parts, { ao = 0.72, floor = 0, top = 1.4 } = {}) {
+  const pos = [], nor = [], col = [], idx = []; let base = 0;
+  for (const [k, size, at, color, rot] of parts) {
+    const g = shapes[k](...size);
+    if (rot) g.applyMatrix4(M.makeRotationFromEuler(E.set(...rot)));
+    g.translate(...at);
+    const p = g.attributes.position, n = g.attributes.normal, ix = g.index;
+    for (let i = 0; i < p.count; i++) {
+      const col1 = typeof color === 'function' ? color(p.getX(i), p.getY(i), p.getZ(i)) : color; C.set(col1);
+      // darker near the ground and underneath: cheap baked shading
+      const y = p.getY(i), sh = (ao + (1 - ao) * Math.min(1, Math.max(0, (y - floor) / top))) * (n.getY(i) < -0.4 ? 0.8 : 1);
+      pos.push(p.getX(i), y, p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(C.r * sh, C.g * sh, C.b * sh);
+    }
+    if (ix) for (let i = 0; i < ix.count; i++) idx.push(base + ix.getX(i)); else for (let i = 0; i < p.count; i++) idx.push(base + i);
+    base += p.count; g.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  g.computeBoundingSphere(); return g;
+}
+
+// ---------- instances: one mesh per kind of thing, things come and go ----------
+export class Pool {
+  constructor(scene, geo, max = 40, material = mat, shadow = true) {
+    this.mesh = new THREE.InstancedMesh(geo, material, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = shadow; this.max = max; this.list = [];
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.visible = false; scene.add(this.mesh);
+  }
+  add(x, y, z, o = {}) {
+    if (this.list.length >= this.max) return null;
+    const it = { pool: this, i: this.list.length, x, y, z, ry: o.ry || 0, rx: 0, rz: 0, sx: o.sx ?? o.s ?? 1, sy: o.sy ?? o.s ?? 1, sz: o.sz ?? o.s ?? 1, pop: 1 };
+    this.list.push(it); this.mesh.count = this.list.length; this.mesh.visible = true;
+    if (o.color !== undefined) { this.mesh.setColorAt(it.i, C.set(o.color)); this.mesh.instanceColor.needsUpdate = true; it.color = o.color; } else if (this.mesh.instanceColor) { this.mesh.setColorAt(it.i, C.set(0xffffff)); this.mesh.instanceColor.needsUpdate = true; }
+    this.put(it); return it;
+  }
+  put(it) {
+    const k = it.pop; M.compose(V.set(it.x, it.y, it.z), Q.setFromEuler(E.set(it.rx, it.ry, it.rz)), S3.set(it.sx * Math.max(0.001, k), it.sy * Math.max(0.001, k), it.sz * Math.max(0.001, k)));
+    this.mesh.setMatrixAt(it.i, M); this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  remove(it) {
+    if (!it || it.gone) return; it.gone = true;
+    const last = this.list.pop();
+    if (last !== it) { last.i = it.i; this.list[it.i] = last; this.put(last); if (this.mesh.instanceColor) { this.mesh.setColorAt(last.i, C.set(last.color ?? 0xffffff)); this.mesh.instanceColor.needsUpdate = true; } }
+    this.mesh.count = this.list.length; this.mesh.visible = this.list.length > 0;
+  }
+  clear() { for (const i of this.list) i.gone = true; this.list.length = 0; this.mesh.count = 0; this.mesh.visible = false; }
+}
+
+// ---------- the things in the yards ----------
+const WOOD = 0xb9793f, WOOD2 = 0x935a2b, WHITE = 0xfff6e6, INK = 0x2a1b45, RED = 0xff5a5f, YEL = 0xffc83d, TEAL = 0x1fc7a9, BLUE = 0x3d8bff, GRN = 0x46a83c, PINK = 0xff8fc0, PUR = 0x9a6bff, ORG = 0xff8a2a;
+const posts = (c, h = 2.5) => [['c', [0.09, 0.11, h, 8], [-1.05, h / 2, 0], c], ['c', [0.09, 0.11, h, 8], [1.05, h / 2, 0], c], ['s', [0.28, 0.28, 0.28, 8], [-1.05, h, 0], c], ['s', [0.28, 0.28, 0.28, 8], [1.05, h, 0], c]];
+const stripes = (a, b, w = 0.3, ax = 0) => (x, y, z) => Math.floor(((ax ? y : x) + 10) / w) % 2 ? a : b;
+const P = {
+  // jump over these
+  gnomes: () => [-0.65, 0, 0.65].flatMap((x, i) => { const c = [RED, TEAL, PUR][i]; return [['c', [0.2, 0.27, 0.4, 10], [x, 0.2, 0], [BLUE, YEL, ORG][i]], ['s', [0.34, 0.3, 0.32, 10], [x, 0.46, 0], 0xf2b48a], ['s', [0.36, 0.34, 0.2, 10], [x, 0.38, 0.12], WHITE], ['k', [0.2, 0.46], [x, 0.78, 0], c, [0.1, 0, 0]], ['b', [0.44, 0.07, 0.3], [x, 0.04, 0.03], INK]]; }),
+  sprinkler: () => [['r', [1.9, 0.2, 0.5, 0.1], [0, 0.12, 0], YEL], ['c', [0.12, 0.16, 0.5], [0, 0.4, 0], TEAL], ['r', [1.5, 0.16, 0.18, 0.08], [0, 0.68, 0], RED], ['s', [0.24, 0.24, 0.24], [-0.75, 0.7, 0], WHITE], ['s', [0.24, 0.24, 0.24], [0.75, 0.7, 0], WHITE], ...[-0.7, 0.7].map(x => ['c', [0.2, 0.2, 0.14], [x, 0.1, 0.25], INK, [Math.PI / 2, 0, 0]])],
+  floaty: () => [['t', [0.62, 0.26, Math.PI * 2, 20], [0, 0.32, 0], (x, y, z) => Math.floor((Math.atan2(z, x) + 9.42) / (Math.PI / 4)) % 2 ? RED : WHITE, [Math.PI / 2, 0, 0]], ['s', [0.8, 0.2, 0.8], [0, 0.22, 0], 0x58c7ee]],
+  cooler: () => [['r', [1.6, 0.56, 0.7, 0.1], [0, 0.32, 0], BLUE], ['r', [1.7, 0.2, 0.78, 0.09], [0, 0.68, 0], WHITE], ['b', [0.5, 0.08, 0.06], [0, 0.42, 0.38], WHITE], ['t', [0.7, 0.05, Math.PI], [0, 0.42, 0], INK, [0.9, 0, 0]]],
+  cabbages: () => [-0.66, 0, 0.66].flatMap((x, i) => [['s', [0.66, 0.6, 0.66, 10], [x, 0.36, 0], 0x7cc94a], ['s', [0.76, 0.4, 0.5, 8], [x - 0.08, 0.26, 0.1], 0x5aae35, [0, 0, 0.5]], ['s', [0.76, 0.4, 0.5, 8], [x + 0.08, 0.26, 0.1], 0x4c9b2c, [0, 0, -0.5]], ['s', [0.36, 0.36, 0.36, 8], [x, 0.56, 0.04], 0xb4e67e]]),
+  carrots: () => [['r', [2.0, 0.24, 0.8, 0.1], [0, 0.1, 0], 0x7a4a2a], ...[-0.7, -0.23, 0.23, 0.7].flatMap((x, i) => [['c', [0.17, 0.12, 0.4, 9], [x, 0.36, 0], ORG], ['s', [0.32, 0.16, 0.32, 8], [x, 0.56, 0], ORG], ['k', [0.09, 0.4, 5], [x - 0.07, 0.76, 0], GRN, [0, 0, 0.35]], ['k', [0.09, 0.44, 5], [x + 0.06, 0.78, 0], 0x5cc251, [0, 0, -0.3]]])],
+  blocks: () => [['r', [0.62, 0.62, 0.62, 0.07], [-0.66, 0.31, 0], RED, [0, 0.2, 0]], ['r', [0.62, 0.62, 0.62, 0.07], [0.02, 0.31, 0.05], YEL, [0, -0.25, 0]], ['r', [0.62, 0.62, 0.62, 0.07], [0.7, 0.31, 0], BLUE, [0, 0.12, 0]], ...[-0.66, 0.02, 0.7].map(x => ['s', [0.3, 0.3, 0.08], [x, 0.32, 0.33], WHITE])],
+  ducky: () => [['s', [1.3, 0.7, 0.9], [0, 0.34, 0], YEL], ['s', [0.56, 0.54, 0.54], [0.32, 0.78, 0], YEL], ['r', [0.3, 0.12, 0.3, 0.05], [0.66, 0.74, 0], ORG], ['s', [0.1, 0.12, 0.1, 8], [0.48, 0.86, 0.22], INK], ['k', [0.2, 0.4], [-0.66, 0.6, 0], YEL, [0, 0, 0.9]]],
+  bowl: () => [['c', [0.72, 0.94, 0.52, 16], [0, 0.27, 0], RED], ['t', [0.7, 0.09, Math.PI * 2, 18], [0, 0.54, 0], 0xc42b34, [Math.PI / 2, 0, 0]], ['s', [1.3, 0.5, 1.3], [0, 0.5, 0], 0x8a5230], ...[[-0.3, 0.2], [0.25, 0.3], [0.1, -0.2]].map(([x, z]) => ['s', [0.26, 0.24, 0.26, 7], [x, 0.76, z], 0xa9683c]), ['b', [0.5, 0.2, 0.04], [0, 0.28, 0.87], WHITE]],
+  bone: () => [['c', [0.2, 0.2, 1.3, 10], [0, 0.42, 0], WHITE, [0, 0, Math.PI / 2]], ...[[-0.72, 0.62], [-0.72, 0.24], [0.72, 0.62], [0.72, 0.24]].map(([x, y]) => ['s', [0.48, 0.48, 0.44], [x, y, 0], WHITE])],
+  drums: () => [-0.55, 0.55].flatMap((x, i) => [['c', [0.44, 0.38, 0.62, 14], [x, 0.33, 0], [RED, BLUE][i]], ['c', [0.47, 0.47, 0.09, 14], [x, 0.66, 0], WHITE], ['t', [0.44, 0.045, Math.PI * 2, 14], [x, 0.58, 0], YEL, [Math.PI / 2, 0, 0]], ['t', [0.39, 0.045, Math.PI * 2, 14], [x, 0.08, 0], YEL, [Math.PI / 2, 0, 0]]]),
+  // slide under these (nothing below 1.1)
+  washing: () => [...posts(WOOD2, 2.7), ['c', [0.03, 0.03, 2.1, 5], [0, 2.6, 0], WHITE, [0, 0, Math.PI / 2]], ['r', [0.92, 1.35, 0.07, 0.03], [-0.5, 1.85, 0], stripes(BLUE, WHITE, 0.24)], ['r', [0.86, 1.2, 0.07, 0.03], [0.5, 1.92, 0.02], stripes(PINK, WHITE, 0.24, 1)]],
+  noodles: () => [0, 1, 2].map(i => ['t', [1.05 - i * 0.17, 0.11, Math.PI, 14], [0, 1.45, (i - 1) * 0.1], [PINK, YEL, TEAL][i]]).concat([-1.05, 1.05].map(x => ['c', [0.11, 0.11, 1.45, 8], [x, 0.72, -0.1], PINK]), [['r', [2.0, 0.42, 0.2, 0.09], [0, 1.4, 0.05], stripes(TEAL, WHITE, 0.33)]]),
+  beanpoles: () => [...posts(WOOD, 2.6), ['r', [2.2, 0.3, 0.4, 0.14], [0, 2.45, 0], GRN], ...[-0.75, -0.25, 0.25, 0.75].flatMap((x, i) => [['c', [0.05, 0.05, 1.2, 5], [x, 1.85, 0], 0x2f7a2c], ['s', [0.5, 0.42, 0.3, 8], [x, 2.05 - (i % 2) * 0.3, 0.05], 0x5cc251], ['p', [0.08, 0.4], [x + 0.08, 1.5, 0.1], 0x9be36a]])],
+  swingbar: () => [...posts(BLUE, 2.8), ['c', [0.09, 0.09, 2.1, 8], [0, 2.75, 0], RED, [0, 0, Math.PI / 2]], ['c', [0.03, 0.03, 1.4, 5], [-0.55, 2.05, 0], INK], ['c', [0.03, 0.03, 1.4, 5], [0.55, 2.05, 0], INK], ['r', [1.7, 0.24, 0.5, 0.08], [0, 1.3, 0], stripes(YEL, RED, 0.34)]],
+  agility: () => [...posts(WHITE, 2.2), ['c', [0.12, 0.12, 2.1, 10], [0, 1.3, 0], stripes(RED, WHITE, 0.3), [0, 0, 0]].slice(0, 4).concat([[0, 0, Math.PI / 2]]), ['c', [0.12, 0.12, 2.1, 10], [0, 1.8, 0], WHITE, [0, 0, Math.PI / 2]], ['r', [1.5, 0.34, 0.1, 0.04], [0, 1.55, 0.05], stripes(BLUE, YEL, 0.3)]],
+  lanterns: () => [...posts(INK, 2.8), ['c', [0.03, 0.03, 2.1, 5], [0, 2.65, 0], INK, [0, 0, Math.PI / 2]], ...[-0.68, 0, 0.68].flatMap((x, i) => { const c = [RED, YEL, TEAL][i]; return [['s', [0.62, 0.7, 0.62, 10], [x, 1.72, 0], c], ['c', [0.14, 0.14, 0.12, 8], [x, 2.1, 0], INK], ['c', [0.14, 0.14, 0.12, 8], [x, 1.36, 0], INK], ['c', [0.02, 0.02, 0.5, 4], [x, 2.4, 0], INK]]; })],
+  // go round these
+  hedge: () => [['r', [2.1, 2.3, 1.8, 0.5], [0, 1.15, 0], 0x3f9a3a], ['s', [1.0, 0.9, 0.9], [-0.5, 2.25, 0.2], 0x55b548], ['s', [1.1, 0.9, 1.0], [0.45, 2.3, -0.1], 0x4aa840], ...[[-0.6, 1.5], [0.3, 1.9], [0.7, 0.9], [-0.2, 0.8]].map(([x, y]) => ['s', [0.24, 0.24, 0.16, 7], [x, y, 0.92], PINK])],
+  shed: () => [['r', [2.0, 1.9, 1.8, 0.06], [0, 0.95, 0], stripes(0x3fa7a0, 0x369189, 0.25)], ['b', [1.35, 0.14, 2.2], [-0.56, 2.3, 0], RED, [0, 0, 0.62]], ['b', [1.35, 0.14, 2.2], [0.56, 2.3, 0], RED, [0, 0, -0.62]], ['r', [0.8, 1.35, 0.08, 0.03], [0, 0.72, 0.92], WHITE], ['s', [0.12, 0.12, 0.12, 8], [0.26, 0.7, 0.98], YEL]],
+  umbrella: () => [['c', [0.75, 0.75, 0.12, 14], [0, 1.0, 0], WHITE], ['c', [0.07, 0.07, 2.5, 8], [0, 1.25, 0], WOOD], ['c', [0.5, 0.6, 0.14, 12], [0, 0.07, 0], INK], ['k', [1.35, 0.75, 12], [0, 2.7, 0], (x, y, z) => Math.floor((Math.atan2(z, x) + 9.42) / (Math.PI / 4)) % 2 ? ORG : WHITE], ['s', [0.2, 0.2, 0.2, 8], [0, 3.1, 0], RED], ['c', [0.1, 0.08, 0.26, 8], [0.35, 1.18, 0.2], RED]],
+  lifeguard: () => [...[[-0.7, 0.6], [0.7, 0.6], [-0.7, -0.6], [0.7, -0.6]].map(([x, z]) => ['c', [0.09, 0.11, 2.0, 7], [x, 0.95, z], WHITE]), ['r', [1.8, 0.18, 1.5, 0.06], [0, 1.85, 0], RED], ['r', [1.8, 1.0, 0.16, 0.06], [0, 2.4, -0.6], RED], ...[0.5, 0.95, 1.4].map(y => ['b', [1.4, 0.12, 0.1], [0, y, 0.66], WHITE]), ['t', [0.36, 0.12, Math.PI * 2, 14], [0, 1.1, 0.78], (x) => x > 0 ? RED : WHITE]],
+  pumpkin: () => [...[0, 1, 2, 3, 4, 5].map(i => ['s', [1.15, 2.0, 1.15, 10], [Math.cos(i * 1.047) * 0.55, 1.0, Math.sin(i * 1.047) * 0.55], i % 2 ? ORG : 0xf07a1a]), ['c', [0.12, 0.2, 0.6, 7], [0.05, 2.15, 0], 0x4c8b2c, [0, 0, 0.3]], ['s', [0.7, 0.12, 0.5, 7], [0.45, 2.05, 0.1], GRN, [0, 0, -0.2]]],
+  scarecrow: () => [['c', [0.08, 0.08, 2.4, 7], [0, 1.2, 0], WOOD2], ['c', [0.07, 0.07, 2.0, 7], [0, 1.55, 0], WOOD2, [0, 0, Math.PI / 2]], ['r', [0.95, 1.0, 0.5, 0.18], [0, 1.3, 0], stripes(RED, 0xd6444a, 0.2)], ['r', [0.7, 0.32, 0.36, 0.1], [-0.72, 1.55, 0], RED], ['r', [0.7, 0.32, 0.36, 0.1], [0.72, 1.55, 0], RED], ['s', [0.72, 0.7, 0.66], [0, 2.15, 0], 0xf0cf8a], ['c', [0.62, 0.62, 0.07, 14], [0, 2.42, 0], 0xc98f3a], ['k', [0.36, 0.55], [0, 2.7, 0], 0xc98f3a], ['s', [0.1, 0.12, 0.08, 7], [-0.15, 2.2, 0.32], INK], ['s', [0.1, 0.12, 0.08, 7], [0.15, 2.2, 0.32], INK], ['r', [1.8, 0.4, 1.4, 0.18], [0, 0.18, 0], 0x7a4a2a]],
+  stackrings: () => [['c', [0.95, 1.05, 0.25, 18], [0, 0.13, 0], WHITE], ...[RED, ORG, YEL, GRN, BLUE].map((c, i) => ['t', [0.68 - i * 0.1, 0.27, Math.PI * 2, 18], [0, 0.45 + i * 0.44, 0], c, [Math.PI / 2, 0, 0]]), ['s', [0.56, 0.56, 0.56], [0, 2.7, 0], PUR]],
+  toychest: () => [['r', [2.1, 1.4, 1.5, 0.12], [0, 0.72, 0], PUR], ['r', [2.2, 0.2, 1.6, 0.09], [0, 1.42, 0], YEL], ['s', [0.95, 0.95, 0.95], [-0.45, 1.85, 0], (x, y) => y > 1.95 ? RED : WHITE], ['r', [0.6, 0.95, 0.5, 0.2], [0.5, 1.85, 0], 0xc98a56], ['s', [0.3, 0.3, 0.2, 8], [0.28, 2.4, 0], 0xc98a56], ['s', [0.3, 0.3, 0.2, 8], [0.72, 2.4, 0], 0xc98a56], ['s', [0.5, 0.5, 0.1], [0, 0.75, 0.76], YEL]],
+  doghouse: () => [['r', [1.9, 1.5, 1.8, 0.06], [0, 0.75, 0], stripes(ORG, 0xe5761a, 0.27)], ['b', [1.45, 0.16, 2.1], [-0.52, 1.95, 0], BLUE, [0, 0, 0.72]], ['b', [1.45, 0.16, 2.1], [0.52, 1.95, 0], BLUE, [0, 0, -0.72]], ['r', [1.5, 0.9, 1.7, 0.05], [0, 1.6, 0], ORG].slice(0, 4), ['s', [1.0, 1.5, 0.12, 14], [0, 0.62, 0.9], INK], ['r', [0.8, 0.26, 0.08, 0.04], [0, 1.55, 0.93], WHITE]],
+  hydrant: () => [['c', [0.75, 0.85, 0.25, 14], [0, 0.13, 0], 0xc42b34], ['c', [0.56, 0.62, 1.7, 14], [0, 1.0, 0], RED], ['s', [1.25, 1.0, 1.25], [0, 1.9, 0], RED], ['c', [0.16, 0.2, 0.3, 8], [0, 2.5, 0], YEL], ['c', [0.27, 0.27, 1.8, 10], [0, 1.35, 0], YEL, [0, 0, Math.PI / 2]], ['c', [0.33, 0.33, 0.3, 12], [0, 1.2, 0.62], YEL, [Math.PI / 2, 0, 0]]],
+  grill: () => [...[-0.6, 0.6].flatMap(x => [-0.4, 0.4].map(z => ['c', [0.06, 0.06, 1.0, 6], [x, 0.5, z], 0x8a8a96])), ['s', [2.0, 1.2, 1.5], [0, 1.25, 0], INK], ['s', [2.0, 1.4, 1.5], [0, 1.5, 0], RED], ['r', [0.8, 0.12, 0.14, 0.05], [0, 2.0, 0.6], WHITE], ['c', [0.14, 0.14, 0.24, 8], [0, 2.3, 0], INK], ['r', [0.7, 0.1, 1.0, 0.04], [1.2, 1.35, 0], WOOD]],
+  cake: () => [['c', [1.0, 1.0, 0.9, 20], [0, 0.45, 0], PINK], ['c', [0.75, 0.75, 0.75, 18], [0, 1.25, 0], WHITE], ['c', [0.5, 0.5, 0.6, 16], [0, 1.9, 0], TEAL], ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ['s', [0.36, 0.3, 0.36, 7], [Math.cos(i * 0.785) * 0.95, 0.9, Math.sin(i * 0.785) * 0.95], WHITE]), ['c', [0.07, 0.07, 0.45, 7], [0, 2.4, 0], YEL], ['s', [0.18, 0.3, 0.18, 7], [0, 2.75, 0], ORG]],
+  // things that come at you
+  beachball: () => [['s', [2.0, 2.0, 2.0, 18], [0, 0, 0], (x, y, z) => { const a = Math.floor((Math.atan2(z, y) + 9.42) / (Math.PI / 3)) % 3; return Math.abs(x) > 0.9 ? WHITE : [RED, YEL, BLUE][a]; }]],
+  windup: () => [['r', [1.5, 0.8, 2.0, 0.25], [0, 0.65, 0], TEAL], ['r', [1.2, 0.7, 1.0, 0.25], [0, 1.25, -0.1], YEL], ['s', [0.36, 0.36, 0.2], [-0.42, 0.75, 1.0], WHITE], ['s', [0.36, 0.36, 0.2], [0.42, 0.75, 1.0], WHITE], ['r', [0.9, 0.14, 0.1, 0.05], [0, 0.45, 1.0], INK], ...[-0.8, 0.8].flatMap(x => [-0.6, 0.65].map(z => ['c', [0.38, 0.38, 0.24, 12], [x, 0.38, z], INK, [0, 0, Math.PI / 2]])), ['c', [0.05, 0.05, 0.6, 6], [0, 1.85, -0.1], 0x8a8a96], ['t', [0.22, 0.08], [0, 2.3, -0.1], RED]],
+  dog: () => [['r', [0.85, 0.8, 1.5, 0.34], [0, 0.95, -0.1], 0xd9a066], ['r', [0.86, 0.5, 0.6, 0.22], [0, 1.1, -0.5], 0x8a5230], ['r', [0.8, 0.76, 0.72, 0.28], [0, 1.65, 0.75], 0xd9a066], ['r', [0.46, 0.4, 0.46, 0.15], [0, 1.5, 1.2], WHITE], ['s', [0.2, 0.16, 0.16, 8], [0, 1.65, 1.42], INK], ['r', [0.2, 0.62, 0.34, 0.09], [-0.48, 1.7, 0.7], 0x8a5230, [0, 0, -0.2]], ['r', [0.2, 0.62, 0.34, 0.09], [0.48, 1.7, 0.7], 0x8a5230, [0, 0, 0.2]], ['s', [0.12, 0.16, 0.08, 8], [-0.2, 1.8, 1.1], INK], ['s', [0.12, 0.16, 0.08, 8], [0.2, 1.8, 1.1], INK], ['r', [0.2, 0.08, 0.34, 0.04], [0, 1.28, 1.34], PINK], ['t', [0.34, 0.08], [0, 1.3, 0.55], RED, [0.5, 0, 0]], ...[-0.27, 0.27].flatMap(x => [-0.6, 0.4].map(z => ['c', [0.13, 0.15, 0.6, 8], [x, 0.32, z], WHITE])), ['p', [0.09, 0.5], [0, 1.5, -0.95], 0xd9a066, [-0.6, 0, 0]]],
+  pinata: () => [['r', [0.95, 0.9, 1.6, 0.2], [0, 1.15, 0], (x, y) => [RED, YEL, TEAL, PINK][Math.floor((y + 9) / 0.2) % 4]], ['r', [0.7, 0.9, 0.6, 0.18], [0, 1.95, 0.75], (x, y) => [PUR, YEL, TEAL, PINK][Math.floor((y + 9) / 0.2) % 4]], ['r', [0.5, 0.42, 0.6, 0.14], [0, 1.85, 1.2], YEL], ['k', [0.13, 0.5], [-0.22, 2.55, 0.65], PINK], ['k', [0.13, 0.5], [0.22, 2.55, 0.65], PINK], ...[-0.3, 0.3].flatMap(x => [-0.55, 0.55].map(z => ['c', [0.15, 0.18, 0.8, 8], [x, 0.42, z], (px, y) => [BLUE, PINK, YEL][Math.floor((y + 9) / 0.2) % 3]])), ['s', [0.12, 0.16, 0.08, 7], [-0.3, 2.1, 1.0], INK], ['s', [0.12, 0.16, 0.08, 7], [0.3, 2.1, 1.0], INK]],
+};
+// long things, in pieces 3 long with tops at 1.5, and a ramp to go with each
+const LONG = {
+  table: () => [['r', [2.1, 0.16, 3.0, 0.05], [0, 1.42, 0], stripes(WOOD, 0xa86a34, 0.35)], ...[-1.0, 1.0].flatMap(z => [['b', [0.14, 1.5, 0.14], [-0.6, 0.7, z], WOOD2, [0, 0, 0.4]], ['b', [0.14, 1.5, 0.14], [0.6, 0.7, z], WOOD2, [0, 0, -0.4]], ['b', [2.0, 0.1, 0.12], [0, 0.72, z], WOOD2]]), ['b', [0.7, 0.03, 3.0], [0, 1.51, 0], stripes(RED, WHITE, 0.24)]],
+  deck: () => [['r', [2.2, 0.2, 3.0, 0.04], [0, 1.4, 0], stripes(0xe0b27a, 0xc99a5f, 0.28)], ['b', [2.1, 1.3, 2.9], [0, 0.65, 0], stripes(0xb98650, 0xa87642, 0.28)], ['b', [2.24, 0.12, 3.0], [0, 1.2, 0], WHITE]],
+  planter: () => [['r', [2.2, 1.3, 2.96, 0.06], [0, 0.65, 0], (x, y) => Math.floor(y / 0.33) % 2 ? WOOD : 0xa86a34], ['b', [1.9, 0.2, 2.9], [0, 1.4, 0], 0x6b4226], ...[-1, 0, 1].flatMap(z => [-0.8, 0.8].map(x => ['s', [0.4, 0.3, 0.4, 7], [x, 1.5, z], 0x5cc251]))],
+  train: () => [['r', [2.0, 1.0, 2.7, 0.12], [0, 0.95, 0], stripes(RED, 0xe54a50, 0.4)], ['r', [2.14, 0.14, 2.86, 0.05], [0, 1.43, 0], YEL], ...[-0.8, 0.8].flatMap(z => [-0.95, 0.95].map(x => ['c', [0.36, 0.36, 0.2, 14], [x, 0.36, z], BLUE, [0, 0, Math.PI / 2]])), ['b', [0.3, 0.2, 0.5], [0, 0.6, 1.4], INK], ['s', [0.5, 0.5, 0.06], [1.0, 1.0, 0], WHITE, [0, Math.PI / 2, 0]], ['s', [0.5, 0.5, 0.06], [-1.0, 1.0, 0], WHITE, [0, Math.PI / 2, 0]]],
+  kennel: () => [['r', [2.1, 1.3, 2.96, 0.05], [0, 0.65, 0], stripes(0x5b8def, 0x4b7bd8, 0.3)], ['r', [2.24, 0.18, 3.0, 0.05], [0, 1.41, 0], WHITE], ['s', [0.1, 1.0, 1.0, 12], [1.05, 0.6, 0], INK], ['s', [0.1, 1.0, 1.0, 12], [-1.05, 0.6, 0], INK]],
+  buffet: () => [['r', [2.1, 1.35, 2.96, 0.05], [0, 0.68, 0], (x, y, z) => Math.floor((z + 9) / 0.37) % 2 ? PUR : 0x7f52e0], ['r', [2.22, 0.14, 3.0, 0.05], [0, 1.43, 0], WHITE], ...[-1.1, 1.1].flatMap(x => [-1, 0, 1].map(z => ['s', [0.1, 0.5, 0.7, 8], [x, 1.2, z], YEL]))],
+};
+const ramp = (a, b) => [['b', [2.0, 0.16, 3.36], [0, 0.72, 0], stripes(a, b, 0.4), [0.4636, 0, 0]], ['b', [0.14, 1.3, 0.14], [-0.85, 0.65, -1.3], a], ['b', [0.14, 1.3, 0.14], [0.85, 0.65, -1.3], a], ...[-0.9, -0.2, 0.5, 1.15].map(z => ['b', [1.8, 0.06, 0.12], [0, 0.86 - z * 0.5, z], WHITE, [0.4636, 0, 0]])];
+
+// the scenery along the sides
+const SIDE = {
+  house: () => [['r', [7, 5, 6, 0.08], [0, 2.5, 0], WHITE], ['b', [4.9, 0.3, 7], [-1.95, 6.1, 0], 0x8a4a5a, [0, 0, 0.7]], ['b', [4.9, 0.3, 7], [1.95, 6.1, 0], 0x7a3f50, [0, 0, -0.7]], ['b', [5, 2.4, 5.8], [0, 5.2, 0], WHITE].slice(0, 4), ['r', [1.2, 1.4, 0.2, 0.05], [-2, 3.4, 3.02], 0x4a6a8a], ['r', [1.2, 1.4, 0.2, 0.05], [2, 3.4, 3.02], 0x4a6a8a], ['r', [1.5, 1.6, 0.16, 0.05], [-2, 3.4, 2.98], 0xffffff], ['r', [1.5, 1.6, 0.16, 0.05], [2, 3.4, 2.98], 0xffffff], ['r', [1.4, 2.5, 0.2, 0.05], [0, 1.25, 3.02], 0x8a5230], ...[-1.7, 1.7].flatMap(z => [['r', [0.2, 1.4, 1.2, 0.05], [3.52, 3.3, z], 0x4a6a8a], ['r', [0.16, 1.7, 1.5, 0.05], [3.48, 3.3, z], 0xffffff], ['r', [0.2, 1.4, 1.2, 0.05], [-3.52, 3.3, z], 0x4a6a8a], ['r', [0.16, 1.7, 1.5, 0.05], [-3.48, 3.3, z], 0xffffff]]), ['b', [0.8, 2, 0.8], [2, 7, -1], 0xb5604a]],
+  tree: () => [['c', [0.28, 0.42, 2.2, 8], [0, 1.1, 0], WOOD2], ['s', [3.2, 2.8, 3.2, 10], [0, 3.4, 0], 0x4aa840], ['s', [2.2, 2.0, 2.2, 9], [0.9, 4.3, 0.4], 0x5cc251], ['s', [2.0, 1.8, 2.0, 9], [-1.0, 4.0, -0.3], 0x3f9a3a]],
+  poplar: () => [['c', [0.22, 0.3, 1.4, 7], [0, 0.7, 0], WOOD2], ['s', [1.9, 5.2, 1.9, 10], [0, 3.6, 0], 0x3f9a3a], ['s', [1.3, 3.4, 1.3, 9], [0.2, 4.0, 0.3], 0x55b548]],
+  bush: () => [['s', [1.6, 1.2, 1.4, 9], [0, 0.5, 0], 0x4aa840], ['s', [1.1, 0.9, 1.1, 8], [0.7, 0.4, 0.3], 0x5cc251], ...[[0.2, 1.0, 0.5], [-0.5, 0.7, 0.5], [0.8, 0.8, 0.6]].map(a => ['s', [0.24, 0.24, 0.24, 6], a, WHITE])],
+  flowers: () => [[-0.6, 0.2, RED], [0, -0.2, YEL], [0.6, 0.15, PINK], [0.2, 0.5, PUR], [-0.3, 0.55, WHITE]].flatMap(([x, z, c]) => [['c', [0.03, 0.04, 0.5, 5], [x, 0.25, z], GRN], ['s', [0.34, 0.2, 0.34, 7], [x, 0.55, z], c], ['s', [0.14, 0.2, 0.14, 6], [x, 0.6, z], YEL]]),
+  rail: () => [0, 1, 2, 3, 4].map(i => ['r', [0.1, 1.0, 0.5, 0.04], [0, 0.5, -1.6 + i * 0.8], WHITE]).concat([['b', [0.08, 0.14, 4], [0.06, 0.35, 0], 0xe6d8c0], ['b', [0.08, 0.14, 4], [0.06, 0.75, 0], 0xe6d8c0]]),
+  cloud: () => [['s', [5, 2, 2.4, 10], [0, 0, 0], 0xffffff], ['s', [3, 2.2, 2.2, 10], [-1, 0.8, 0], 0xffffff], ['s', [2.6, 1.8, 2, 10], [1.4, 0.6, 0], 0xffffff]],
+  // the yards' own big scenery
+  waterslide: () => [['c', [0.2, 0.2, 5, 8], [-0.9, 2.5, -2], WHITE], ['c', [0.2, 0.2, 5, 8], [0.9, 2.5, -2], WHITE], ['r', [2.2, 0.3, 2.2, 0.1], [0, 5, -2], RED], ['r', [1.7, 0.3, 6.4, 0.12], [0, 2.7, 1.4], BLUE, [0.85, 0, 0]], ['c', [2.6, 2.6, 0.5, 20], [0, 0.25, 4.4], 0x58c7ee], ['t', [2.6, 0.3, Math.PI * 2, 20], [0, 0.4, 4.4], WHITE, [Math.PI / 2, 0, 0]]],
+  corn: () => [-1.2, -0.4, 0.4, 1.2].flatMap((x, i) => [['c', [0.08, 0.1, 2.6, 6], [x, 1.3, (i % 2) * 0.5], GRN], ['p', [0.2, 0.6], [x + 0.12, 1.9, (i % 2) * 0.5 + 0.15], YEL], ['k', [0.14, 1.2, 5], [x - 0.3, 1.5, (i % 2) * 0.5], 0x5cc251, [0, 0, 0.7]], ['k', [0.14, 1.2, 5], [x + 0.3, 1.2, (i % 2) * 0.5], 0x4aa840, [0, 0, -0.7]]]),
+  playset: () => [['c', [0.14, 0.14, 4.2, 7], [-1.6, 2, 0], ORG, [0.25, 0, 0]], ['c', [0.14, 0.14, 4.2, 7], [1.6, 2, 0], ORG, [0.25, 0, 0]], ['c', [0.14, 0.14, 4.2, 7], [-1.6, 2, 1], ORG, [-0.25, 0, 0]], ['c', [0.14, 0.14, 4.2, 7], [1.6, 2, 1], ORG, [-0.25, 0, 0]], ['c', [0.12, 0.12, 3.6, 8], [0, 4, 0.5], BLUE, [0, 0, Math.PI / 2]], ['r', [0.9, 0.12, 0.4, 0.05], [0, 1.1, 0.5], RED], ['c', [0.03, 0.03, 2.9, 4], [-0.4, 2.55, 0.5], INK], ['c', [0.03, 0.03, 2.9, 4], [0.4, 2.55, 0.5], INK]],
+  bigbone: () => [['c', [0.35, 0.35, 3.4, 10], [0, 2.2, 0], WHITE, [0, 0, 1.1]], ['s', [1, 1, 0.8], [-1.6, 1.8, 0], WHITE], ['s', [1, 1, 0.8], [-1.3, 1.1, 0], WHITE], ['s', [1, 1, 0.8], [1.6, 2.6, 0], WHITE], ['s', [1, 1, 0.8], [1.3, 3.3, 0], WHITE], ['c', [1.4, 1.6, 0.5, 14], [0, 0.25, 0], RED]],
+  lampposts: () => [['c', [0.1, 0.14, 4, 8], [0, 2, 0], INK], ['s', [1.0, 1.0, 1.0], [0, 4.2, 0], YEL], ['s', [0.7, 0.7, 0.7], [0.9, 3.3, 0], RED], ['s', [0.7, 0.7, 0.7], [-0.9, 3.3, 0], TEAL], ['c', [0.04, 0.04, 1.8, 5], [0, 3.7, 0], INK, [0, 0, Math.PI / 2]]],
+};
+export const YARD_LOOK = {
+  lawn: { a: 0x7ed957, b: 0x6cc948, side: 0x5fb845, side2: ['bush', 'flowers'], big: null, rail: 0xffffff },
+  pool: { a: 0x8fe3ee, b: 0x74d3e4, side: 0x6cc06a, side2: ['flowers', 'bush'], big: 'waterslide', rail: 0xbfeaff, tile: 1 },
+  veggie: { a: 0xa9713f, b: 0x97612f, side: 0x7bb04a, side2: ['corn', 'bush'], big: 'corn', rail: 0xe8c690 },
+  toys: { a: 0xffdc8a, b: 0xffcf6b, side: 0x86c95a, side2: ['flowers', 'bush'], big: 'playset', rail: 0xffb3d1 },
+  dogs: { a: 0xc9b06a, b: 0xb99f58, side: 0x8fae4a, side2: ['bush', 'bush'], big: 'bigbone', rail: 0xc98a56 },
+  party: { a: 0xb49aff, b: 0x9f82f5, side: 0x5f9a5a, side2: ['flowers', 'bush'], big: 'lampposts', rail: 0xffd76a },
+};
+
+const cap = () => [['c', [0.42, 0.42, 0.12, 14], [0, 0, 0], YEL, [Math.PI / 2, 0, 0]], ['t', [0.4, 0.075, Math.PI * 2, 14], [0, 0, 0], 0xe09a10], ['star', [0.27, 0.18], [0, 0, 0], WHITE]]; // a bottle cap with a star on it
+const jam = () => [['c', [0.42, 0.42, 0.7, 14], [0, 0, 0], 0xd6304a], ['c', [0.46, 0.46, 0.2, 14], [0, 0.44, 0], stripes(WHITE, RED, 0.18)], ['r', [0.6, 0.36, 0.5, 0.05], [0, 0, 0.2], WHITE], ['s', [0.24, 0.24, 0.1, 8], [0, 0, 0.46], RED]];
+const bubble = () => [['c', [0.3, 0.36, 0.6, 12], [0, -0.1, 0], BLUE], ['c', [0.12, 0.12, 0.2, 8], [0, 0.28, 0], WHITE], ['t', [0.26, 0.06], [0, 0.6, 0], PINK], ['s', [0.3, 0.3, 0.05], [0, 0.6, 0], 0xcff4ff]];
+const picket = () => [-0.96, -0.48, 0, 0.48, 0.96].flatMap(x => [['r', [0.42, 1.75, 0.14, 0.05], [x, 0.88, 0], WHITE], ['k', [0.29, 0.34, 4], [x, 1.88, 0], WHITE, [0, Math.PI / 4, 0]]]).concat([['b', [2.4, 0.2, 0.12], [0, 0.5, 0.12], 0xe6d8c0], ['b', [2.4, 0.2, 0.12], [0, 1.35, 0.12], 0xe6d8c0]]);
+const post = () => [['r', [0.34, 4.0, 0.34, 0.08], [0, 2.0, -0.1], WOOD], ['s', [0.44, 0.44, 0.44], [0, 4.1, -0.1], RED]];
+
+export function makePools(scene) {
+  const out = {};
+  for (const [k, f] of Object.entries(P)) out[k] = new Pool(scene, build(f()), 14);
+  for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, build(f()), 40);
+  out.ramp = new Pool(scene, build(ramp(WOOD, 0xd2955a)), 10);
+  for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, mat, k !== 'rail' && k !== 'cloud');
+  out.cap = new Pool(scene, build(cap(), { ao: 1 }), 260, matSpin, false);
+  out.jam = new Pool(scene, build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, build(bubble(), { ao: 1 }), 6, matSpin, false);
+  out.picket = new Pool(scene, build(picket()), 60); out.post = new Pool(scene, build(post()), 16);
+  return out;
+}
+
+// ---------- the runners: six backyard critters (our own), seen mostly from behind ----------
+export const PATTERNS = ['Stripes', 'Dots', 'Checks', 'Zigzag', 'Bars', 'Diamonds'];
+const inPattern = [(u, v) => (u + v) % 3 === 0, (u, v) => u % 2 === 1 && v % 2 === 1, (u, v) => (u + v) % 2 === 0, (u, v) => (v + (u % 4 < 2 ? u % 4 : 4 - u % 4)) % 3 === 0, (u) => u % 2 === 0, (u, v) => Math.abs(u - 3) + Math.abs(v - 3) === 2 || (u === 3 && v === 3)];
+export const RUNNERS = [
+  { name: 'Biscuit', kind: 'Hare', icon: '🐰', color: '#ff5a5f', fur: 0xe2b27c, belly: 0xfff0d6, p: 0 },
+  { name: 'Pogo', kind: 'Frog', icon: '🐸', color: '#3d8bff', fur: 0x6cc93f, belly: 0xf3f7a6, p: 1 },
+  { name: 'Maple', kind: 'Fox', icon: '🦊', color: '#1fc7a9', fur: 0xf07a2a, belly: 0xfff0e0, p: 2 },
+  { name: 'Nugget', kind: 'Hen', icon: '🐔', color: '#ffc83d', fur: 0xfff3e0, belly: 0xffffff, p: 3 },
+  { name: 'Pockets', kind: 'Raccoon', icon: '🦝', color: '#9a6bff', fur: 0x8d93a6, belly: 0xdfe3ee, p: 4 },
+  { name: 'Thistle', kind: 'Hedgehog', icon: '🦔', color: '#ff8fc0', fur: 0xd9a878, belly: 0xffe6c8, p: 5 },
+  { name: 'Puddles', kind: 'Duck', icon: '🦆', color: '#b6e34a', fur: 0x3f8f6a, belly: 0xe9ded0, p: 2, cost: 300 },
+  { name: 'Clover', kind: 'Goat', icon: '🐐', color: '#ff9a3d', fur: 0xf2ece0, belly: 0xffffff, p: 0, cost: 700 },
+  { name: 'Mochi', kind: 'Panda', icon: '🐼', color: '#58d0ff', fur: 0xfafafa, belly: 0xffffff, p: 1, cost: 1200 },
+];
+function critter(i) {
+  const R = RUNNERS[i], F = R.fur, B = R.belly, D = C.set(F).multiplyScalar(0.72).getHex(), col = new THREE.Color(R.color).getHex(), K = R.kind;
+  const limb = K === 'Panda' ? INK : K === 'Hen' || K === 'Duck' ? ORG : K === 'Raccoon' ? 0x565c70 : F, hand = K === 'Hen' ? 0xffe0b8 : K === 'Duck' ? 0x2f6f52 : limb;
+  const body = [['s', [0.86, 0.92, 0.74, 14], [0, 0.42, 0], F], ['s', [0.62, 0.7, 0.3, 12], [0, 0.4, -0.27], B], ['t', [0.3, 0.1, Math.PI * 2, 14], [0, 0.8, 0], col, [Math.PI / 2, 0, 0]]];
+  // the cape: the player's colour with the player's pattern, on the back where everyone can see it
+  const pat = inPattern[R.p], cells = 7, cw = 0.72 / cells;
+  for (let u = 0; u < cells; u++) for (let v = 0; v < cells - 1; v++) { const wide = 0.62 + v * 0.045, x = (u - 3) * cw * wide * 1.25, y = 0.82 - v * cw * 0.8, a = x * 0.9; body.push(['b', [cw * wide * 1.3, cw * 0.92, 0.05], [x, y, 0.36 + v * 0.03 - x * x * 0.5], pat(u, v) ? 0xffffff : col, [-0.22, a, 0]]); }
+  const head = [['s', [0.84, 0.76, 0.76, 14], [0, 0.34, 0], F]];
+  const eye = (x, y, z, s = 0.13) => { head.push(['s', [s, s * 1.3, s, 8], [x, y, z], INK], ['s', [s * 0.4, s * 0.4, s * 0.4, 6], [x + 0.02, y + 0.04, z - 0.05], 0xffffff]); };
+  if (K !== 'Frog') { eye(-0.2, 0.42, -0.34); eye(0.2, 0.42, -0.34); }
+  let tail = null;
+  if (K === 'Hare') { head.push(['s', [0.2, 0.8, 0.14, 10], [-0.2, 0.98, 0.04], F, [0.15, 0, 0.18]], ['s', [0.2, 0.8, 0.14, 10], [0.2, 0.98, 0.04], F, [0.15, 0, -0.18]], ['s', [0.1, 0.56, 0.05, 8], [-0.2, 0.98, -0.04], PINK, [0.15, 0, 0.18]], ['s', [0.1, 0.56, 0.05, 8], [0.2, 0.98, -0.04], PINK, [0.15, 0, -0.18]], ['s', [0.4, 0.26, 0.24, 9], [0, 0.22, -0.32], B], ['s', [0.1, 0.08, 0.08, 6], [0, 0.3, -0.44], PINK]); tail = [['s', [0.36, 0.36, 0.34, 10], [0, 0, 0.1], 0xffffff]]; }
+  if (K === 'Frog') { for (const x of [-0.25, 0.25]) head.push(['s', [0.32, 0.34, 0.32, 10], [x, 0.7, -0.05], F], ['s', [0.24, 0.26, 0.12, 9], [x, 0.72, -0.19], 0xffffff], ['s', [0.12, 0.15, 0.08, 7], [x, 0.72, -0.25], INK]); head.push(['s', [0.66, 0.3, 0.3, 10], [0, 0.2, -0.26], B]); for (const [x, y] of [[-0.2, 0.5], [0.15, 0.38], [0.26, 0.6]]) head.push(['s', [0.16, 0.16, 0.06, 7], [x, y, 0.35], D]); }
+  if (K === 'Fox') { head.push(['k', [0.2, 0.42, 6], [-0.27, 0.76, 0.02], F, [0, 0, 0.2]], ['k', [0.2, 0.42, 6], [0.27, 0.76, 0.02], F, [0, 0, -0.2]], ['k', [0.1, 0.2, 5], [-0.3, 0.92, 0.02], INK, [0, 0, 0.2]], ['k', [0.1, 0.2, 5], [0.3, 0.92, 0.02], INK, [0, 0, -0.2]], ['k', [0.22, 0.42, 9], [0, 0.24, -0.46], B, [-Math.PI / 2, 0, 0]], ['s', [0.12, 0.1, 0.1, 7], [0, 0.26, -0.67], INK]); tail = [['s', [0.4, 0.4, 0.8, 10], [0, 0.1, 0.36], F, [-0.5, 0, 0]], ['s', [0.32, 0.32, 0.4, 9], [0, 0.32, 0.72], 0xffffff, [-0.5, 0, 0]]]; }
+  if (K === 'Hen') { head.push(['s', [0.14, 0.26, 0.26, 8], [0, 0.78, -0.12], RED], ['s', [0.14, 0.32, 0.28, 8], [0, 0.8, 0.06], RED], ['s', [0.12, 0.22, 0.24, 8], [0, 0.72, 0.22], RED], ['k', [0.14, 0.3, 6], [0, 0.32, -0.48], ORG, [-Math.PI / 2, 0, 0]], ['s', [0.12, 0.22, 0.1, 7], [0, 0.13, -0.4], RED]); tail = [['s', [0.14, 0.6, 0.34, 8], [0, 0.18, 0.16], F, [0.5, 0, 0]], ['s', [0.14, 0.52, 0.3, 8], [-0.15, 0.14, 0.14], B, [0.5, 0, 0.35]], ['s', [0.14, 0.52, 0.3, 8], [0.15, 0.14, 0.14], B, [0.5, 0, -0.35]]]; }
+  if (K === 'Raccoon') { head.push(['s', [0.26, 0.28, 0.14, 9], [-0.3, 0.7, 0], F], ['s', [0.26, 0.28, 0.14, 9], [0.3, 0.7, 0], F], ['s', [0.14, 0.16, 0.08, 7], [-0.3, 0.7, -0.06], INK], ['s', [0.14, 0.16, 0.08, 7], [0.3, 0.7, -0.06], INK], ['s', [0.72, 0.22, 0.2, 10], [0, 0.42, -0.28], 0x3a3f52], ['s', [0.34, 0.24, 0.3, 9], [0, 0.22, -0.34], 0xffffff], ['s', [0.1, 0.08, 0.08, 6], [0, 0.28, -0.5], INK]); tail = [0, 1, 2, 3, 4].map(k => ['s', [0.34 - k * 0.03, 0.34 - k * 0.03, 0.24, 9], [0, 0.04 + k * 0.1, 0.12 + k * 0.17], k % 2 ? 0x3a3f52 : F]); }
+  if (K === 'Hedgehog') { for (let k = 0; k < 26; k++) { const a = (k * 2.4) % 6.283, q = 0.1 + (k / 26) * 0.9, up = 1 - q; const x = Math.cos(a) * 0.36 * Math.sqrt(1 - up * up * 0.6), y = 0.34 + up * 0.36 + Math.sin(a) * 0.2 * q, z = 0.12 + Math.abs(Math.sin(a * 1.7)) * 0.24; head.push(['k', [0.1, 0.34, 5], [x, y + 0.05, z], k % 2 ? 0x6b4630 : 0x8a5c3e, [0.95, 0, -x * 1.8]]); } head.push(['s', [0.86, 0.72, 0.5, 12], [0, 0.4, 0.16], 0x6b4630], ['k', [0.17, 0.3, 8], [0, 0.26, -0.46], F, [-Math.PI / 2, 0, 0]], ['s', [0.13, 0.12, 0.12, 7], [0, 0.27, -0.62], INK], ['s', [0.2, 0.2, 0.1, 8], [-0.33, 0.62, -0.16], F], ['s', [0.2, 0.2, 0.1, 8], [0.33, 0.62, -0.16], F]); }
+  if (K === 'Duck') { head.push(['r', [0.4, 0.12, 0.34, 0.06], [0, 0.26, -0.46], YEL], ['t', [0.3, 0.05, Math.PI * 2, 12], [0, 0.03, 0], 0xffffff, [Math.PI / 2, 0, 0]], ['s', [0.12, 0.2, 0.2, 7], [0, 0.74, 0.08], F, [0.6, 0, 0]]); tail = [['k', [0.2, 0.44, 7], [0, 0.1, 0.18], 0xffffff, [0.9, 0, 0]]]; }
+  if (K === 'Goat') { for (const x of [-1, 1]) head.push(['c', [0.04, 0.09, 0.42, 7], [x * 0.18, 0.84, 0.08], 0xb99a6a, [0.45, 0, -x * 0.25]], ['s', [0.34, 0.14, 0.2, 8], [x * 0.48, 0.5, 0.05], F, [0, 0, -x * 0.35]]); head.push(['s', [0.36, 0.3, 0.34, 9], [0, 0.2, -0.34], B], ['k', [0.09, 0.3, 6], [0, -0.05, -0.34], 0xd8ccb4, [Math.PI, 0, 0]]); tail = [['k', [0.12, 0.34, 6], [0, 0.12, 0.12], F, [0.6, 0, 0]]]; }
+  if (K === 'Panda') { for (const x of [-0.31, 0.31]) head.push(['s', [0.3, 0.3, 0.2, 9], [x, 0.68, 0.02], INK], ['s', [0.24, 0.28, 0.12, 8], [x * 0.66, 0.4, -0.31], INK]); head.push(['s', [0.3, 0.2, 0.2, 8], [0, 0.22, -0.34], 0xffffff], ['s', [0.12, 0.08, 0.08, 6], [0, 0.27, -0.44], INK]); tail = [['s', [0.26, 0.26, 0.22, 8], [0, 0, 0.08], INK]]; }
+  const leg = [['p', [0.12, 0.14], [0, -0.16, 0], limb], ['s', [0.26, 0.16, 0.42, 9], [0, -0.34, -0.06], K === 'Hen' || K === 'Duck' ? ORG : K === 'Panda' ? INK : D]];
+  const arm = [['p', [0.095, 0.2], [0, -0.16, 0], hand], ['s', [0.2, 0.2, 0.2, 8], [0, -0.34, 0], K === 'Hare' || K === 'Fox' ? B : hand]];
+  const o = { ao: 0.86, floor: 0, top: 0.8 };
+  return { body: build(body, o), head: build(head, o), leg: build(leg, { ao: 1 }), arm: build(arm, { ao: 1 }), tail: tail && build(tail, { ao: 1 }) };
+}
+const geoOf = new Map();
+export class Critter {
+  constructor(i) {
+    if (!geoOf.has(i)) geoOf.set(i, critter(i));
+    const g = geoOf.get(i), m = (geo, x, y, z, up) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; o.frustumCulled = false; (up || this.hips).add(o); return o; };
+    this.root = new THREE.Group(); this.hips = new THREE.Group(); this.hips.position.y = 0.42; this.root.add(this.hips);
+    this.body = m(g.body, 0, 0, 0); this.head = m(g.head, 0, 0.82, 0); this.legs = [m(g.leg, -0.2, 0.05, 0), m(g.leg, 0.2, 0.05, 0)]; this.arms = [m(g.arm, -0.42, 0.68, 0), m(g.arm, 0.42, 0.68, 0)];
+    this.arms[0].rotation.z = -0.5; this.arms[1].rotation.z = 0.5; if (g.tail) this.tail = m(g.tail, 0, 0.18, 0.34); this.i = i; this.sq = 0; this.sqv = 0;
+  }
+  squash(v) { this.sqv += v; }
+  // pose: run | air | tuck | slide | ride | dizzy | idle | cheer
+  pose(kind, t, dt, o = {}) {
+    const k = Math.min(1, dt * 16), L = this.legs, A = this.arms, mix = (obj, ax, v) => { obj.rotation[ax] += (v - obj.rotation[ax]) * k; };
+    const ds = Math.min(dt, 0.03); this.sqv += (-this.sq * 260 - this.sqv * 16) * ds; this.sq += this.sqv * ds; const s = Math.max(-0.35, Math.min(0.4, this.sq)); this.hips.scale.set(1 - s * 0.6, 1 + s, 1 - s * 0.6);
+    let hy = 0.42, hx = 0, hz = 0, roll = o.lean || 0;
+    if (kind === 'run') { const w = Math.sin(t * 2), c = Math.cos(t * 2); L[0].rotation.x = w * 1.15; L[1].rotation.x = -w * 1.15; mix(A[0], 'x', -w * 1.1); mix(A[1], 'x', w * 1.1); A[0].rotation.z = -0.35; A[1].rotation.z = 0.35; hy = 0.42 + Math.abs(c) * 0.13; hx = -0.16; this.head.rotation.x = 0.1 + Math.abs(c) * 0.06; if (this.tail) this.tail.rotation.set(0.15 * c, 0.35 * w, 0); }
+    else if (kind === 'air') { mix(L[0], 'x', -0.9); mix(L[1], 'x', 0.7); mix(A[0], 'x', -0.3); mix(A[1], 'x', -0.3); mix(A[0], 'z', -2.2); mix(A[1], 'z', 2.2); hx = -0.12; if (this.tail) mix(this.tail, 'x', -0.5); }
+    else if (kind === 'star') { mix(L[0], 'x', 0.2); mix(L[1], 'x', -0.2); mix(L[0], 'z', -0.8); mix(L[1], 'z', 0.8); mix(A[0], 'z', -2.1); mix(A[1], 'z', 2.1); }
+    else if (kind === 'fly') { mix(L[0], 'x', 0.35 + Math.sin(t * 5) * 0.15); mix(L[1], 'x', 0.35 - Math.sin(t * 5) * 0.15); mix(A[0], 'z', -1.6 + Math.sin(t * 7) * 0.25); mix(A[1], 'z', 1.6 - Math.sin(t * 7) * 0.25); mix(A[0], 'x', 0); mix(A[1], 'x', 0); hx = -1.05; this.head.rotation.x = 0.6; hy = 0.7; }
+    else if (kind === 'slide') { mix(L[0], 'x', -1.45); mix(L[1], 'x', -1.3); mix(A[0], 'x', 0.8); mix(A[1], 'x', 0.8); hy = 0.2; hx = 0.95; this.head.rotation.x = -0.5; }
+    else if (kind === 'ride') { mix(L[0], 'x', -1.2); mix(L[1], 'x', -1.2); mix(A[0], 'x', 0); mix(A[1], 'x', 0); A[0].rotation.z = -1.4 - Math.sin(t * 6) * 0.5 - (o.reach < 0 ? 0.6 : 0); A[1].rotation.z = 1.4 + Math.sin(t * 6) * 0.5 + (o.reach > 0 ? 0.6 : 0); roll = -(o.reach || 0) * 0.7; hy = 0.3; }
+    else if (kind === 'dizzy') { mix(L[0], 'x', 0.5); mix(L[1], 'x', -0.3); mix(A[0], 'z', -1.3); mix(A[1], 'z', 1.3); roll = Math.sin(t * 9) * 0.25; this.head.rotation.z = Math.sin(t * 9) * 0.3; }
+    else { const w = Math.sin(t * (kind === 'cheer' ? 9 : 2.5)); mix(L[0], 'x', 0); mix(L[1], 'x', 0); hy = 0.42 + (kind === 'cheer' ? Math.abs(w) * 0.35 : w * 0.02); mix(A[0], 'z', kind === 'cheer' ? -2.6 : -0.3); mix(A[1], 'z', kind === 'cheer' ? 2.6 : 0.3); mix(A[0], 'x', 0); mix(A[1], 'x', 0); this.head.rotation.x = w * 0.04; }
+    if (kind !== 'star') { mix(L[0], 'z', 0); mix(L[1], 'z', 0); } if (kind !== 'dizzy') this.head.rotation.z = roll * 0.5; if (kind === 'air' || kind === 'star') mix(this.head, 'x', 0.05);
+    if (kind === 'run' || kind === 'slide') { mix(A[0], 'z', -0.35); mix(A[1], 'z', 0.35); }
+    this.hips.position.y += (hy - this.hips.position.y) * Math.min(1, dt * 22); this.hips.rotation.x += (hx + (o.flip || 0) - this.hips.rotation.x) * (o.flip ? 1 : k); this.hips.rotation.z += (roll - this.hips.rotation.z) * k; this.hips.rotation.y = o.twist || 0;
+  }
+}
+
+// ---------- Clipper, the runaway robot mower ----------
+export class Mower {
+  constructor() {
+    this.root = new THREE.Group();
+    const add = (g, x, y, z) => { const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = true; m.frustumCulled = false; this.root.add(m); return m; };
+    // it drives toward -z, so its back is what we see most: a stuffed grass bag with a stitched grin
+    this.body = add(build([['r', [2.6, 0.7, 2.4, 0.3], [0, 0.75, -0.3], ORG], ['r', [2.7, 0.2, 2.5, 0.09], [0, 0.45, -0.3], INK], ['s', [1.7, 1.1, 1.5, 14], [0, 1.15, -0.7], 0xf07a1a], ['s', [0.8, 0.8, 0.5, 14], [0, 1.35, -1.35], WHITE], ['s', [0.42, 0.46, 0.2, 12], [0, 1.35, -1.6], INK], ['b', [1.1, 0.16, 0.3], [0, 1.78, -1.3], INK, [0.3, 0, 0]],
+      ['r', [2.1, 1.35, 1.1, 0.35], [0, 1.35, 1.15], 0x3f9a3a], ['s', [1.7, 0.6, 0.9], [0, 2.0, 1.1], 0x7ed957], ['r', [2.2, 0.16, 1.14, 0.06], [0, 1.9, 1.15], INK], ['s', [0.3, 0.36, 0.1, 9], [-0.45, 1.55, 1.7], YEL], ['s', [0.3, 0.36, 0.1, 9], [0.45, 1.55, 1.7], YEL], ['b', [0.36, 0.09, 0.06], [-0.45, 1.8, 1.7], INK, [0, 0, -0.35]], ['b', [0.36, 0.09, 0.06], [0.45, 1.8, 1.7], INK, [0, 0, 0.35]], ...[-0.5, -0.25, 0, 0.25, 0.5].map((x, i) => ['b', [0.2, 0.2, 0.05], [x, 1.08 + (i % 2) * 0.09, 1.7], WHITE, [0, 0, 0.78]]),
+      ['c', [0.05, 0.05, 1.2, 6], [-0.9, 2.1, 0.3], INK], ['s', [0.26, 0.26, 0.26, 9], [-0.9, 2.75, 0.3], RED]], { top: 1.6 }), 0, 0, 0);
+    const w = build([['c', [0.52, 0.52, 0.36, 16], [0, 0, 0], INK, [0, 0, Math.PI / 2]], ['c', [0.26, 0.26, 0.4, 10], [0, 0, 0], YEL, [0, 0, Math.PI / 2]], ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ['b', [0.36, 0.14, 0.14], [0, Math.cos(i * 0.785) * 0.52, Math.sin(i * 0.785) * 0.52], 0x453a66, [i * 0.785, 0, 0]])], { ao: 1 });
+    this.wheels = [[-1.35, -1.1], [1.35, -1.1], [-1.35, 0.8], [1.35, 0.8]].map(([x, z]) => add(w, x, 0.52, z));
+    this.blade = add(build([['b', [3.4, 0.08, 0.28], [0, 0, 0], 0xd8dcea], ['b', [0.28, 0.08, 3.4], [0, 0, 0], 0xb8bed0]], { ao: 1 }), 0, 0.28, -0.6);
+  }
+  update(t, v, dt) { for (const w of this.wheels) w.rotation.x -= v * dt * 1.9; this.blade.rotation.y += dt * 26; this.body.position.y = Math.sin(t * 31) * 0.03; this.body.rotation.z = Math.sin(t * 5) * 0.03; }
+}
+
+// ---------- drawn textures ----------
+const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const css = h => '#' + new THREE.Color(h).getHexString();
+export function trackTexture(k) { // three lanes with their own stripes, 8 units long
+  const L = YARD_LOOK[k];
+  const t = canvas(384, 256, (g, w, h) => {
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.fillStyle = css((i + j) % 2 ? L.a : L.b); g.fillRect(i * w / 3, j * h / 2, w / 3 + 1, h / 2 + 1); }
+    if (L.tile) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }
+    else for (let i = 0; i < 260; i++) { const x = rnd() * w, y = rnd() * h; g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.16)' : 'rgba(30,20,60,.10)'; if (k === 'lawn' || k === 'dogs') g.fillRect(x, y, 3, 9); else { g.beginPath(); g.arc(x, y, 2 + rnd() * 3, 0, 7); g.fill(); } }
+    if (k === 'veggie') for (let y = 0; y < h; y += 32) { g.fillStyle = 'rgba(60,30,10,.22)'; g.fillRect(0, y, w, 10); }
+    g.fillStyle = 'rgba(255,255,255,.75)'; for (const x of [w / 3, 2 * w / 3]) g.fillRect(x - 3, 20, 6, h * 0.42); // lane dashes, like chalk
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, 0, 6, h); g.fillRect(w - 6, 0, 6, h);
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+// the signs over a fence: what's in the yard behind this lane
+const SIGN = {
+  lawn(g) { g.fillStyle = '#46a83c'; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(-70 + i * 20, 50); g.lineTo(-60 + i * 20 + (i % 2 ? 6 : -6), -20 - (i % 3) * 14); g.lineTo(-48 + i * 20, 50); g.fill(); } g.fillStyle = '#ffc83d'; g.beginPath(); g.arc(44, -44, 22, 0, 7); g.fill(); },
+  pool(g) { g.lineWidth = 26; for (let i = 0; i < 8; i++) { g.strokeStyle = i % 2 ? '#ff5a5f' : '#fff'; g.beginPath(); g.arc(0, -4, 44, i * Math.PI / 4, (i + 1) * Math.PI / 4); g.stroke(); } g.lineWidth = 5; g.strokeStyle = '#1b1230'; for (const r of [57, 31]) { g.beginPath(); g.arc(0, -4, r, 0, 7); g.stroke(); } },
+  veggie(g) { g.save(); g.rotate(0.5); g.fillStyle = '#46a83c'; for (const a of [-0.5, 0, 0.5]) { g.save(); g.translate(0, -26); g.rotate(a); g.beginPath(); g.ellipse(0, -24, 9, 26, 0, 0, 7); g.fill(); g.restore(); } g.fillStyle = '#ff8a2a'; g.strokeStyle = '#1b1230'; g.lineWidth = 5; g.beginPath(); g.moveTo(-27, -24); g.quadraticCurveTo(0, -44, 27, -24); g.quadraticCurveTo(22, 26, 0, 62); g.quadraticCurveTo(-22, 26, -27, -24); g.fill(); g.stroke(); g.restore(); },
+  toys(g) { g.strokeStyle = '#1b1230'; g.lineWidth = 5; for (const [x, y, c] of [[-34, 22, '#ff5a5f'], [34, 22, '#3d8bff'], [0, -40, '#ffc83d']]) { g.fillStyle = c; g.beginPath(); g.roundRect(x - 30, y - 30, 60, 60, 8); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); } },
+  dogs(g) { g.fillStyle = '#8a5230'; g.beginPath(); g.ellipse(0, 22, 34, 28, 0, 0, 7); g.fill(); for (const [x, y] of [[-42, -8], [-16, -34], [16, -34], [42, -8]]) { g.beginPath(); g.ellipse(x, y, 13, 18, x / 90, 0, 7); g.fill(); } },
+  party(g) { g.strokeStyle = '#1b1230'; g.lineWidth = 5; for (const [x, y, c] of [[-38, 0, '#ff5a5f'], [38, 0, '#1fc7a9'], [0, 14, '#ffc83d']]) { g.beginPath(); g.moveTo(x, -62); g.lineTo(x, y - 30); g.stroke(); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 24, 30, 0, 0, 7); g.fill(); g.stroke(); } },
+};
+export function signTexture(k, pay) {
+  return canvas(256, 224, (g, w, h) => {
+    g.fillStyle = '#1b1230'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 34); g.fill();
+    g.fillStyle = pay > 1 ? '#ffe08a' : '#fff4e0'; g.beginPath(); g.roundRect(16, 16, w - 32, h - 32, 24); g.fill();
+    g.save(); g.translate(pay > 1 ? 84 : w / 2, h / 2); g.scale(pay > 1 ? 0.95 : 1.2, pay > 1 ? 0.95 : 1.2); SIGN[k](g); g.restore();
+    if (pay > 1) { g.fillStyle = '#b3202c'; g.font = '900 92px "HH Round", "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×2', 188, h / 2 + 4); }
+  });
+}
+export const signIcon = k => { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.translate(80, 84); SIGN[k](g); return c; };

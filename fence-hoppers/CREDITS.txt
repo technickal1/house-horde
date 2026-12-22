@@ -1,0 +1,8 @@
+Fence Hoppers credits
+
+Runners, fences, Clipper the robot mower, the yards and every prop: our own, built in code (art.js).
+Music and sound effects: our own, made in code (audio.js).
+No outside art, animation or sound is used so far. Anything added later must be CC0 and listed here.
+
+Three.js r160 (MIT): three.module.min.js, license in three-LICENSE.txt.
+Fonts (SIL Open Font License 1.1): Grandstander (fonts/grandstander.woff2) and Fredoka (fonts/fredoka-numbers.woff2), both cut down.
