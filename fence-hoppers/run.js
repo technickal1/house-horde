@@ -279,6 +279,7 @@ export class Run {
     for (const o of this.obs) {
       if (o.t !== 'plat' || o.d - o.len / 2 > pd + 0.4 || o.d + o.len / 2 < pd - 0.2 || Math.abs(p.x - o.lane * LANE) > 1.3) continue;
       const top = this.topOf(o, pd); if (p.y >= top - 0.45 || (o.ramp && pd < o.d - o.len / 2 + o.ramp)) floor = Math.max(floor, top);
+      else if (p.safe > 0 && Math.abs(p.x - tx) < 1) floor = Math.max(floor, Math.min(top, p.y + dt * 12)); // bumped into the side or the front: scramble up on top, never run along inside it
     }
     p.floor = floor;
     if (p.arc) {
