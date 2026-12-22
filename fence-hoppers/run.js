@@ -118,8 +118,8 @@ export class Run {
     if (s.dig) { // follow the trail: lane to lane, hopping what is in the way, with plenty to do in the lanes beside it too
       const P = s.dig.path, hops = [], idle = (L, q) => q - busy[L + 1] > v * 2.6; s.dig.a = d; P.push({ d, lane });
       while (d < end) {
-        const len = v * (1.15 + r() * 0.5), mid = d + len * 0.55, was = P.length; let shut = S.help; // little ones never get a dead end here
-        if (mid < end) for (const L of [-1, 0, 1]) if (L === lane ? was > 1 && (idle(L, mid) || r() < 0.3) : idle(L, mid) || r() < 0.55) { // in the trail itself, only things to hop
+        const len = v * (1.15 + r() * 0.5), mid = d + len * 0.55, was = P.length, calm = this.players.length === 1 && this.fences < 9; let shut = S.help || calm; // little ones, and anyone alone early on, never get a dead end here
+        if (mid < end) for (const L of [-1, 0, 1]) if (L === lane ? !calm && was > 1 && (idle(L, mid) || r() < 0.3) : idle(L, mid) || r() < 0.55) { // in the trail itself, only things to hop
           const w = L === lane ? 0 : r(), t = w < 0.45 ? 'low' : w < 0.8 || shut ? 'high' : 'block'; if (t === 'block') shut = true;
           this.put(t, Y[t], L, mid, s); busy[L + 1] = mid; if (L === lane) hops.push(mid);
         }
