@@ -181,7 +181,7 @@ function draw(dt, show = true) {
   if (showMat) { const S = R.S, l = Math.max(1.3, 2 * S.perfect * v); hopMat.position.set(0, 0.03, -(f.b - HOP_AT * v)); hopMat.scale.z = l; hopGood.position.set(0, 0.02, hopMat.position.z); hopGood.scale.z = 2 * S.good * v; hopMat.material.color.set(f.golden ? 0xffdf6a : 0xffffff); }
   // the runners
   const byLane = [[], [], []]; for (const p of R.players) if (p.act !== 'ride') byLane[p.lane + 1].push(p);
-  rings.clear(); let bi = 0;
+  rings.clear(); pools.kiteHeld.clear(); let bi = 0;
   const blob = (x, y, z, s) => { if (HQ || bi >= 48) return; blobs.setMatrixAt(bi++, tm.compose(tv.set(x, y, z), tq.identity(), ts.set(s, 1, s))); };
   const riders = new Map();
   if (mode === 'title') lineup(dt);
@@ -196,7 +196,7 @@ function draw(dt, show = true) {
     else if (R.big) pose = 'fly';
     else if (p.act === 'ride') { pose = 'ride'; o.reach = p.lean; }
     else if (p.act === 'hop' && p.arc) { const u = p.t / (p.arc.tu + p.arc.td), h = p.hop ? p.hop.how : 'bounce'; pose = h === 'perfect' ? (u > 0.12 && u < 0.7 ? 'star' : 'air') : 'air'; if (h === 'bounce') { o.twist = 6.283 * Math.min(1, u * 1.1); if (u > 0.2 && u < 0.75) pose = 'star'; } else if (h === 'perfect') { const e = Math.min(1, Math.max(0, (u - 0.1) / 0.62)); o.flip = -6.283 * e * e * (3 - 2 * e); } else if (h === 'stumble') { o.twist = Math.sin(u * 3.1) * 3; o.lean = Math.sin(u * 12) * 0.7; } }
-    else if (p.act === 'jump') pose = 'air'; else if (p.act === 'slide') pose = 'slide'; else if (p.dizzy > 0) pose = 'dizzy';
+    else if (p.act === 'jump') { pose = 'air'; o.hang = p.kite > 0 || p.floating; } else if (p.act === 'slide') pose = 'slide'; else if (p.dizzy > 0) pose = 'dizzy';
     c.phase = (c.phase || p.i) + dt * (4.4 + v * 0.34);
     if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (6 + v);
     c.pose(pose, pose === 'run' ? c.phase : time + p.i, dt, o); c.root.position.set(x, y, z);
@@ -207,6 +207,7 @@ function draw(dt, show = true) {
     if (p.spring > 0 && mode === 'play') rings.add(x, y + 0.06, z, { color: 0xffc83d, s: 0.42 + Math.abs(Math.sin(time * 12)) * 0.08, sy: 1.6 });
     blob(x, p.floor + 0.05, z, 1.7 / (1 + (y - p.floor) * 0.12));
     const many = R.players.length > 1, col = ART.RUNNERS[c.i].color;
+    if ((p.kite > 0 || p.floating) && p.act !== 'ride' && mode !== 'title') { const k = pools.kiteHeld.add(x, y - (p.act === 'slide' ? 0.7 : 0), z - d + 0.12, { s: many ? 0.86 : 1 }); if (k) { k.rz = Math.sin(time * 3 + c.i) * 0.09; k.rx = p.act === 'jump' ? 0 : 0.32; pools.kiteHeld.put(k); } }
     if (mode !== 'title' && many && !R.big) rings.add(x, p.floor + 0.05, z, { color: col, s: 0.78, sy: 0.6 });
     if (mode !== 'title' && f && !R.big && !p.hop && p.act !== 'hop') { const t2 = (f.b - d - p.off) / Math.max(1, v), e = t2 - HOP_AT; if (t2 < (many ? 0.95 : 1.25) && t2 > 0) { const s = (1 + Math.max(-0.25, e) * (many ? 1.5 : 2.7)) * (many ? 0.8 : 1); rings.add(x, p.floor + 0.09, z, { color: Math.abs(e) < R.S.perfect ? 0xffe14a : 0xffffff, s, sy: 1.4 }); if (!many) rings.add(x, p.floor + 0.07, z, { color: 0x1b1230, s: 1 }); } }
   }
@@ -270,7 +271,7 @@ function events() {
     else if (e.k === 'phew') { if (live) { fx.item(); burst(0, 2, -4, FACE_UP, 40, 8, 9); shout(`Shook him off!<small>+${e.n} caps</small>`, 'good', 1300); } }
     else if (e.k === 'edge') { if (c) c.squash(-1.5); }
     else if (e.k === 'bounce') { c.squash(10); if (e.o.m && e.o.m[0]) { e.o.m[0].sy = 0.45; e.o.spring = 0.35; } burst(a.x, 0.5, a.z, [0x3d8bff, 0xffc83d, 0xffffff], 12, 5, 6); if (live) { fx.bounce(); buzz('good'); } }
-    else if (e.k === 'item') { burst(a.x, 1.4, a.z, [0xffffff, 0xffc83d], 14); if (live) { fx.item(); shout({ jam: 'Sticky Jam!', bubble: 'Bubble!', soda: 'FIZZ DASH!', springs: 'Spring boots!' }[e.o.kind], 'good', 800); if (e.o.kind === 'soda') fx.fizz(); buzz('good'); } }
+    else if (e.k === 'item') { burst(a.x, 1.4, a.z, [0xffffff, 0xffc83d], 14); if (live) { fx.item(); shout({ jam: 'Sticky Jam!', bubble: 'Bubble!', soda: 'FIZZ DASH!', springs: 'Spring boots!', kite: 'Kite!<small>hop to float</small>' }[e.o.kind], 'good', 800); if (e.o.kind === 'soda') fx.fizz(); buzz('good'); } }
     else if (e.k === 'smash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0x7ed957], 12, 6, 7, 0.3); view.shake = Math.max(view.shake, 0.35); if (live) { fx.smash(); buzz('good'); } }
     else if (e.k === 'pop') { burst(a.x, 1.2, a.z, [0xaee8ff, 0xffffff], 20, 6, 6); if (live) { fx.item(); buzz('bump'); } }
     else if (e.k === 'crash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0xb9793f], 16, 5, 8, 0.3); c.squash(-7); view.shake = Math.max(view.shake, solo ? 1 : 0.55); if (live) { fx.crash(); buzz('crash'); if (solo) { const el = $('flash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } } }
@@ -299,7 +300,7 @@ function hud(now) {
   if (run.caps !== capShown) $('capN').textContent = capShown = run.caps;
   const pay = run.pay() > 1; if (pay !== payShown) { payShown = pay; $('pay').hidden = !pay; }
   const g = Math.round(100 - run.gap), ch = $('chase'); if (ch.g !== g) { ch.g = g; ch.children[0].style.width = g * 0.9 + '%'; ch.children[1].style.left = 4 + g * 0.86 + '%'; ch.classList.toggle('hot', g > 72); }
-  const pw = [['🍓', run.magnet / 8], ['🥤', run.fizz / 2.8], ['🥾', Math.max(...run.players.map(p => p.spring)) / 9]].filter(e => e[1] > 0), pk = pw.map(e => e[0] + Math.ceil(e[1] * 20)).join(); if (pk !== powKey) { powKey = pk; $('power').innerHTML = pw.map(e => `<div class="pill">${e[0]}<i style="--f:${Math.ceil(e[1] * 100)}%"></i></div>`).join(''); }
+  const pw = [['🍓', run.magnet / 8], ['🥤', run.fizz / 2.8], ['🥾', Math.max(...run.players.map(p => p.spring)) / 9], ['🪁', Math.max(...run.players.map(p => p.kite)) / 9]].filter(e => e[1] > 0), pk = pw.map(e => e[0] + Math.ceil(e[1] * 20)).join(); if (pk !== powKey) { powKey = pk; $('power').innerHTML = pw.map(e => `<div class="pill">${e[0]}<i style="--f:${Math.ceil(e[1] * 100)}%"></i></div>`).join(''); }
   if ($('stars').n !== run.stars) { $('stars').n = run.stars; stars(); }
   if (run.players.length > 1) { const k = run.players.map(p => p.id + (p.act === 'ride' ? 'r' : '') + (run.rivals ? points(p) : p.streak)).join(); if (k !== crewKey) { crewKey = k; $('crew').innerHTML = run.players.map(p => { const s = seats.find(q => q.n === p.id), L = lookOf(s || { m: p.id % 6 }); return `<div class="who${p.act === 'ride' ? ' ride' : ''}">${face(L)}<span>${esc(L.name)}${p.help ? ' 🐣' : ''}</span>${run.rivals ? `<b>${points(p)}</b>` : p.act === 'ride' ? '<b>🎒</b>' : p.streak > 1 ? `<b>×${p.streak}</b>` : ''}</div>`; }).join(''); } } else if (crewKey) { crewKey = ''; $('crew').innerHTML = ''; }
 }
@@ -545,8 +546,8 @@ function warm() { // draw one of everything, far below, so nothing has to be upl
 }
 quality(HQ); title(); warm(); if (TV) wake();
 if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); warm(); }).catch(() => {});
-const LOOK = query.get('look') || 'code'; // ?look=blender or ?look=blockbench tries the modelled Biscuit (tools/3d)
-const looks = LOOK === 'code' ? Promise.resolve() : ART.loadModel(0, `models/biscuit-${LOOK === 'blockbench' ? 'blockbench' : 'blender'}.glb`).then(() => { if (mode === 'title') newViewCrit(); }).catch(e => console.warn('runner model', e));
+const LOOK = query.get('look') || 'code'; // ?look=blender (its light copy on a TV), blender-light or blockbench tries the modelled Biscuit (tools/3d)
+const looks = LOOK === 'code' ? Promise.resolve() : ART.loadModel(0, `models/biscuit-${LOOK === 'blockbench' ? 'blockbench' : LOOK === 'blender-light' || TV ? 'blender-light' : 'blender'}.glb`).then(() => { if (mode === 'title') newViewCrit(); }).catch(e => console.warn('runner model', e));
 if (BOT) begin();
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
