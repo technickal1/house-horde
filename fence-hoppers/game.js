@@ -2,7 +2,7 @@
 import * as THREE from './three.module.min.js';
 import { Run, Bot, LANE, HOP_AT, PLAT_H, YARDS, SKILLS } from './run.js';
 import * as ART from './art.js';
-import { wake, musicAfter, nextTune, nightTune, setSound, duck, tempo, mowerNear, suspend, fx, sound } from './audio.js';
+import { wake, musicAfter, setSound, duck, tempo, mowerNear, suspend, fx, sound } from './audio.js';
 
 const MAX = 6;
 const $ = i => document.getElementById(i);
@@ -244,7 +244,6 @@ function draw(dt, show = true) {
   }
   ART.bend.value.x = Math.sin(d * 0.0045) * 0.0011;
   const wantDay = R.fences / 6; day += (wantDay - day) * Math.min(1, dt * 0.6); const mn = now && now.yard === 'moon' && !R.big ? 1 : 0; view.moon = Math.max(0, Math.min(1, view.moon + (mn ? dt : -dt) * 1.4)); if (Math.abs(day - dayShown) > 0.01 || view.moon !== view.moonShown) { dayShown = day; view.moonShown = view.moon; setDay(day, view.moon * view.moon * (3 - 2 * view.moon)); }
-  if (mode === 'play') { const dark = day % 4 > 2.5 && day % 4 < 3.7; if (dark !== view.dark) { if (view.dark !== undefined || dark) nightTune(dark); view.dark = dark; } }
   // the hop mat
   const f = R.sections.find(s => s.choices && !s.passed), tau = f ? (f.b - d) / Math.max(1, v) : 9, showMat = f && !R.big && f.b < d + SEE; hopMat.visible = hopGood.visible = !!showMat;
   if (showMat) { const S = R.S, l = Math.max(1.3, 2 * S.perfect * v); hopMat.position.set(0, 0.03, -(f.b - HOP_AT * v)); hopMat.scale.z = l; hopGood.position.set(0, 0.02, hopMat.position.z); hopGood.scale.z = 2 * S.good * v; hopMat.material.color.set(f.golden ? 0xffdf6a : 0xffffff); }
@@ -444,7 +443,7 @@ function attract() { // the title: the team lined up in the garden, facing you, 
 function title() { mode = 'title'; warmRunners(coldRunners.splice(0)); title.show = title.hat = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
   preload(true);
-  if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
+  if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
   wait = 0; run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || (skill === 'today' ? +today() : Math.random() * 1e9 | 0), rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, [0, -1, 1][i]]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } if (save.runs <= 2) run.grace = 3; run.key = bestKey(); run.bestWas = bestNow(); helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').innerHTML = seats.length > 1 ? '' : mug(seats[0].m); showMenu(); fx.click();
   const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${mug(seats[0].m)} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${mug(m2.m)}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
@@ -649,7 +648,7 @@ function step(dt) {
   if (mode === 'play' || mode === 'title') {
     const ease = mode === 'play' ? coach(dt) : 0; if (mode === 'play' && wait > 0) { wait -= dt; const n = Math.ceil(wait / 0.6); if (n !== waitN && n > 0) { shout(String(n), 'big', 580); fx.tick(n === 1); } waitN = n; dt *= 0.02; } else if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } else if (ease) dt *= ease; acc += dt; let n = 0;
     while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; if (mode === 'title') continue; for (const b of bots) b.think(run); run.step(1 / 60); } if (n > 5) acc = 0;
-    events(); if (mode === 'play') { tempo(0.94 + (run.baseSpeed() - run.S.v0) / run.S.v1 * 0.32 + (run.big ? 0.05 : 0)); if (run.over && run.overT > 1.3) finish(); }
+    events(); if (mode === 'play') { tempo(1 + (run.baseSpeed() - run.S.v0) / run.S.v1 * 0.2 + (run.big ? 0.04 : 0)); if (run.over && run.overT > 1.3) finish(); }
   } else if (mode === 'end') { run.overT += dt; }
   return dt;
 }
