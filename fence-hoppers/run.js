@@ -29,12 +29,13 @@ export const YARDS = {
   party: { name: 'Lantern Party', pay: 2, risk: 1, low: ['presents', 'drums', 'cooler'], high: ['lanterns', 'limbo'], block: ['grill', 'cake', 'burger'], plat: 'buffet', mover: 'pinata' },
 };
 // yards that turn up a little later in a run (after this many fences)
-const LATER = { snow: 2, camp: 3, spooky: 6, moon: 9 };
+const LATER = { snow: 2, camp: 3, pirate: 4, spooky: 6, moon: 9 };
 Object.assign(YARDS, {
   snow: { name: 'Snow Day', pay: 1, risk: 0, low: ['snowballs', 'sled', 'penguins'], high: ['candyarch', 'icebranch'], block: ['snowman', 'igloo'], plat: 'snowwall', slick: 'iceslide', mover: 'snowball' },
   camp: { name: 'Campout', pay: 1, risk: 0, low: ['campfire', 'logs', 'marshmallows'], high: ['hammock', 'tarp'], block: ['tent', 'backpack'], plat: 'biglog', mover: null },
   spooky: { name: 'Spooky Yard', pay: 2, risk: 1, low: ['jacks', 'candlerow', 'slime'], high: ['webarch', 'batline'], block: ['bigjack', 'ghost', 'cauldron'], plat: 'haybales', mover: 'spook' },
   moon: { name: 'Moon Yard', pay: 2, risk: 1, low: ['moonrocks', 'rover', 'peeker'], high: ['lasers', 'solar'], block: ['lander', 'cardrocket', 'alien'], plat: 'cargo', mover: 'saucer', float: 0.66 }, // everyone floats: gravity is two thirds
+  pirate: { name: 'Pirate Sandbox', pay: 2, risk: 1, low: ['sandcastle', 'treasure', 'crab'], high: ['pirateflag', 'wheelarch'], block: ['barrels', 'cannon', 'parrot'], plat: 'jetty', mover: 'barrelroll' },
 });
 const SAFE_YARDS = Object.keys(YARDS).filter(k => !YARDS[k].risk), RISKY = Object.keys(YARDS).filter(k => YARDS[k].risk);
 
@@ -48,7 +49,7 @@ const BOUNCE = { tu: 0.55, td: 0.62, h: 5 }, bounceY = t => t < BOUNCE.tu ? BOUN
 
 export class Run {
   constructor({ seats = [0], skill = 'normal', seed = 1, rivals = false } = {}) {
-    this.r = rng(seed); this.S = SKILLS[skill] || SKILLS.normal; this.skill = skill; this.rivals = rivals; this.seed = seed;
+    this.r = rng(seed); this.S = SKILLS[skill] || SKILLS.normal; this.skill = skill; this.rivals = rivals; this.seed = seed; this.grace = 0;
     this.dist = 0; this.time = 0; this.v = 0; this.boost = 0; this.slow = 0;
     this.fences = 0; this.caps = 0; this.score = 0; this.gap = 75; this.stars = 0; this.tog = this.togN = 0; this.big = null; this.over = false; this.overT = 0;
     this.magnet = 0; this.fizz = 0; this.charge = null; // power-ups the whole team shares, seconds left
@@ -284,6 +285,7 @@ export class Run {
     this.fenceCheck(before);
     this.pick(dt);
     if (this.big && this.dist >= this.big.end) { this.big = null; for (const p of this.players) { p.act = 'run'; p.arc = null; p.y = 0; p.hop = null; p.safe = 1; } this.emit('bigland', {}); }
+    if (this.fences < this.grace) this.gap = Math.max(this.gap, 6); // a family's very first run: Clipper gets close, but not that close
     if (this.gap <= 0) { this.gap = 0; this.over = true; this.emit('over', {}); }
     // forget what is behind
     const b = this.dist - 14; let k = 0;
