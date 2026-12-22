@@ -4,9 +4,10 @@ import { Run, Bot, LANE, HOP_AT, PLAT_H, YARDS, SKILLS } from './run.js';
 import * as ART from './art.js';
 import { wake, nextTune, setSound, duck, tempo, mowerNear, suspend, fx, sound } from './audio.js';
 
-const SAVE = 'fh-', MAX = 6;
+const MAX = 6;
 const $ = i => document.getElementById(i);
 const flags = new Set(location.hash.slice(1).split(/[,&]/)), query = new URLSearchParams(location.search);
+const LOOK = query.get('look') || 'code', TRYOUT = LOOK === 'both' || LOOK === 'test', SAVE = TRYOUT ? 'fh-try-' : 'fh-'; // the tryouts keep their own saves
 const TV = query.has('tv') || flags.has('tv') || window.FH_TV === true, BOT = flags.has('bot'), STILL = flags.has('still');
 const TOUCH = !TV && matchMedia('(pointer:coarse)').matches;
 const store = { get(k, d) { try { const v = localStorage.getItem(SAVE + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SAVE + k, JSON.stringify(v)); } catch (e) {} } };
@@ -350,8 +351,8 @@ function attract() { // the title: the team lined up in the garden, facing you, 
 }
 function title() { mode = 'title'; title.show = title.hat = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
-  if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = BOT ? seats.map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n })) : [];
-  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; if (mate()) for (const [n, l] of [[seats[0].n, -1], [mate().n, 1]]) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
+  if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
+  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const pair = mate() || seats.find(s => s.bot); if (pair) for (const [n, l] of [[seats[0].n, -1], [pair.n, 1]]) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').textContent = seats.length > 1 ? '' : lookOf(seats[0]).icon; showMenu(); fx.click();
   const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${lookOf(seats[0]).icon} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${lookOf(m2).icon}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
 }
@@ -538,7 +539,8 @@ function frame(now) {
   if (fT >= 2) {
     const fps = fN / fT; window.__stats = { fps: Math.round(fps), worst: Math.round(1 / worst), ms: +(drawMs / fN).toFixed(1), trim, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, hq: HQ, mode, players: run.players.length };
     if (flags.has('fps')) { $('fps').hidden = false; $('fps').textContent = Object.entries(window.__stats).map(e => e.join(' ')).join('  '); } console.log('FPS ' + JSON.stringify(window.__stats));
-    if (mode === 'play' && HQ && !FORCED && fps < 47 && !document.hidden) { if (++slowT >= 2) { store.set('quality', 'lo'); quality(false); } } 
+    if (LOOK === 'test') slowT = 0; // measured as it is
+    else if (mode === 'play' && HQ && !FORCED && fps < 47 && !document.hidden) { if (++slowT >= 2) { store.set('quality', 'lo'); quality(false); } } 
     else if (mode === 'play' && !HQ && trim < 3 && fps < 44 && run.time > 3 && !document.hidden) { if (++slowT >= 2) { trim++; store.set('trim', trim); slowT = 0; sight(); resize(); } } else slowT = 0;
     fT = fN = worst = drawMs = 0;
   }
@@ -551,8 +553,11 @@ function warm() { // draw one of everything, far below, so nothing has to be upl
 }
 quality(HQ); title(); warm(); if (TV) wake();
 if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); warm(); }).catch(() => {});
-const LOOK = query.get('look') || 'code'; // ?look=blender (its light copy on a TV), blender-light or blockbench tries the modelled Biscuit (tools/3d)
-const looks = LOOK === 'code' ? Promise.resolve() : ART.loadModel(0, `models/biscuit-${LOOK === 'blockbench' ? 'blockbench' : LOOK === 'blender-light' || TV ? 'blender-light' : 'blender'}.glb`).then(() => { if (mode === 'title') newViewCrit(); }).catch(e => console.warn('runner model', e));
+// ?look=blender (its light copy on a TV), blender-light or blockbench tries the modelled Biscuit (tools/3d); ?look=both races the two; ?look=test times them all
+const modelFile = k => `models/biscuit-${k === 'blender' && TV ? 'blender-light' : k}.glb`;
+const looks = (LOOK === 'code' || LOOK === 'test' ? Promise.resolve() : LOOK === 'both' ? Promise.all(['blender', 'blockbench'].map((k, i) => ART.loadModel(i, modelFile(k)))).then(() => {
+  ['Blender', 'Blockbench'].forEach((name, i) => Object.assign(ART.RUNNERS[i], { name, kind: 'Hare', icon: '🐰' })); seats[0].m = 0; newSeat({ m: 1, bot: true }); showMenu();
+}) : ART.loadModel(0, modelFile(LOOK))).then(() => { if (mode === 'title' && LOOK !== 'code') newViewCrit(); }).catch(e => console.warn('runner model', e));
 if (BOT) begin();
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -561,3 +566,4 @@ window.fhDebug = { looks, info: () => ({ calls: renderer.info.render.calls, tris
   advance(t, drawLast = true) { const n = Math.round(t * 60); for (let i = 0; i < n; i++) { const d = step(1 / 60); if (drawLast && (i > n - 25 || i % 6 === 0)) draw(i > n - 25 ? d : 0.1, i === n - 1); } hudAt = 0; if (mode === 'play') hud(1e9); },
   until(f, max = 90) { let i = 0; for (; i < max * 60 && !f(run); i++) { step(1 / 60); if (i % 6 === 0) draw(0.1, false); } return i / 60; }, // play on, not showing it, until something happens
   phones: { open: n => { fakes.add(n); phoneLink.open(n); }, say: phoneLink.heard, gone: n => { phoneLink.gone(n); fakes.delete(n); }, sent: n => sent.get(n) || [], set hook(f) { fakeHook = f; }, flush: () => { tellDue = true; tellAt = -1e9; flushPhones(performance.now()); } } };
+if (LOOK === 'test') import('./looktest.js').then(m => m.default(window.fhDebug, ART));
