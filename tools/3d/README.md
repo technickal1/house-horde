@@ -1,12 +1,23 @@
 # 3D models from Blender and Blockbench
 
-Scripts that build a game character in Blender and in Blockbench from one shared list of bones, colours and moves. Biscuit the Hare (Fence Hoppers) is the worked example. Not part of any game: copy the finished `.glb` into the game that uses it.
+Scripts that build a game character in Blender and in Blockbench from one shared list of bones, colours and moves. The Fence Hoppers team is made here: blocks from Blockbench with a small corner radius from Blender.
+
+## The Fence Hoppers team
+
+- `team.js` holds one design per runner: colours, a 14 x 12 pixel face, head, tail and feet. Everybody shares the body, cape, bones and moves.
+- `build-team.sh [names]` (about 25 seconds for all) builds them and writes `fence-hoppers/models/`: one `.glb` per runner (1,500 to 2,600 triangles, two draw calls) and `moves.glb`, the nine moves they share. The Blockbench projects land in `team/`, ready to open and edit by hand.
+- `pack-team.mjs` splits the moves off. The game matches bones by name, so every runner needs the same bone names.
+- To add a runner: add it to `team.js` and to `RUNNERS` in `fence-hoppers/art.js` (the file is named after the runner), give it a line in `BLOCK_CROWN` for hats, and list it in `sw.js`.
+
+## Biscuit in both tools
+
+The first comparison, kept as a worked example.
 
 - `setup.sh` gets Blender 5.2 LTS and the Node helpers. Blockbench needs no install: the script opens web.blockbench.net in headless Chromium (Playwright).
 - `build.sh` builds both and writes `biscuit/`: `biscuit-blender.glb` (1,984 triangles, for phones and tablets), `biscuit-blender-light.glb` (895, for the TV), `biscuit-blockbench.glb` (506), and the files to open by hand, `biscuit.blend`, `biscuit-light.blend` and `biscuit.bbmodel`.
 - `make-spec.js` the shared design: bones, palette, and nine clips (idle, run, jump, slide, stumble, hop, fly, ride, cheer). Y up, facing +Z, metres, about 1.45 tall with ears.
 - `build-blender.py` the Blender model. Shading is baked into vertex colours, so there are no textures. One script makes both versions: `D(full, light)` picks the value, so bones, clips and materials always match and a game can swap one file for the other.
-- `blockbench-page.js` the Blockbench model, run inside the app by `build-blockbench.mjs`. Colours are a small pixel texture.
+- `blockbench-page.js` the shared body for the Blockbench models, run inside the app by `build-blockbench.mjs`. Colours are a small pixel texture.
 - `round-blocks.py` takes any `.glb` that `build-blockbench.mjs` made and rounds every cube in Blender, keeping its paint, bones and clips (`biscuit-rounded.glb`, the same small corner radius everywhere, 1,914 triangles; `biscuit-soft.glb`, big toy-like curves, 2,746). So a runner can be changed by hand in Blockbench and rounded again with one command.
 - `tidy-glb.mjs` makes either export game-ready: named materials (`body`, and `team` for the player's colour), one draw call each, fewer keys.
 - `glb-to-tris.mjs` turns a still `.glb` into flat-coloured triangles, for renderers that don't load glTF (Clunker Dash).

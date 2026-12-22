@@ -11,14 +11,15 @@ export async function readGlb(buf) {
   };
   const attr = i => { const r = read(i); return new THREE.BufferAttribute(r.data, r.k, r.norm); };
   const pics = await Promise.all((j.images || []).map(async im => { const b = j.bufferViews[im.bufferView], url = URL.createObjectURL(new Blob([new Uint8Array(buf, bin + (b.byteOffset || 0), b.byteLength)], { type: im.mimeType })), t = await new THREE.TextureLoader().loadAsync(url); URL.revokeObjectURL(url); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.magFilter = THREE.NearestFilter; return t; }));
-  const at = j.nodes.findIndex(q => q.mesh !== undefined && q.skin !== undefined), skin = j.skins[j.nodes[at].skin], parts = [];
-  for (const p of j.meshes[j.nodes[at].mesh].primitives) {
+  const seen = {}, names = j.nodes.map((q, i) => { const n = q.name || 'n'; return seen[n] ? n + '_' + i : (seen[n] = n); }); // a bone keeps its plain name, so one runner's moves fit another
+  const at = j.nodes.findIndex(q => q.mesh !== undefined && q.skin !== undefined), skin = at < 0 ? null : j.skins[j.nodes[at].skin], parts = [];
+  for (const p of skin ? j.meshes[j.nodes[at].mesh].primitives : []) {
     const g = new THREE.BufferGeometry(), A = p.attributes, m = j.materials[p.material] || {}, pbr = m.pbrMetallicRoughness || {};
     g.setAttribute('position', attr(A.POSITION)); g.setAttribute('normal', attr(A.NORMAL)); g.setAttribute('skinIndex', attr(A.JOINTS_0)); g.setAttribute('skinWeight', attr(A.WEIGHTS_0));
     if (A.TEXCOORD_0 !== undefined) g.setAttribute('uv', attr(A.TEXCOORD_0)); if (A.COLOR_0 !== undefined) g.setAttribute('color', attr(A.COLOR_0)); g.setIndex(attr(p.indices));
     parts.push({ g, name: m.name || '', map: pbr.baseColorTexture ? pics[j.textures[pbr.baseColorTexture.index].source] : null, color: pbr.baseColorFactor || [1, 1, 1] });
   }
-  const inv = read(skin.inverseBindMatrices).data, bind = skin.joints.map((_, i) => new THREE.Matrix4().fromArray(inv, i * 16)), names = j.nodes.map((q, i) => (q.name || 'n') + '_' + i);
+  const inv = skin && read(skin.inverseBindMatrices).data, bind = skin ? skin.joints.map((_, i) => new THREE.Matrix4().fromArray(inv, i * 16)) : [];
   const PATH = { translation: ['position', THREE.VectorKeyframeTrack], rotation: ['quaternion', THREE.QuaternionKeyframeTrack], scale: ['scale', THREE.VectorKeyframeTrack] }, clips = {};
   for (const a of j.animations || []) clips[a.name] = new THREE.AnimationClip(a.name, -1, a.channels.filter(c => PATH[c.target.path]).map(c => { const s = a.samplers[c.sampler], [prop, K] = PATH[c.target.path], q = new K(names[c.target.node] + '.' + prop, read(s.input).data, read(s.output).data); if (s.interpolation === 'STEP') q.setInterpolation(THREE.InterpolateDiscrete); return q; }));
   // a fresh skeleton for everyone who wears this model; the shapes and clips are shared
