@@ -2,7 +2,10 @@ Fence Hoppers credits
 
 Runners, fences, Clipper the robot mower, the yards and most props: our own, built in code (art.js).
 Modelled Biscuit (models/, made with tools/3d in Blender and Blockbench): our own design.
-Music and sound effects: our own, made in code (tools/fence-band.js, audio.js).
+Music (music.mp3): "Game - Game Music" by kulishov, via Pixabay. License: Pixabay Content License (not CC0).
+  https://pixabay.com/music/video-games-game-game-music-645595/
+  Shortened, looped and compressed for this game. It is here as part of the game only, not to be taken or shared on its own.
+Sound effects: our own, made in code (audio.js).
 
 Outside models, all CC0 (https://creativecommons.org/publicdomain/zero/1.0/), packed into kit.js by tools/fence-kit.py
 with brighter colours and changed sizes. Anything added later must also be CC0 and listed here.
