@@ -89,7 +89,7 @@ function setDay(f) {
 let run = null, bots = [], view = null, mode = 'title', time = 0;
 const mowerArt = new ART.Mower(); scene.add(mowerArt.root);
 const clouds = []; for (let i = 0; i < 7; i++) { const it = pools.cloud.add(0, 0, 0, { s: 1 + Math.random() }); clouds.push({ it, x: -60 + i * 20 + Math.random() * 8, y: 22 + Math.random() * 12, z: -96 - Math.random() * 10 }); }
-const HOUSE = [0xffd9a0, 0xa8dcf0, 0xffb8b0, 0xc4e8b0, 0xe0c8ff, 0xfff0c0];
+const CARS = [0xff6b6b, 0x5aa9ff, 0xffd35a, 0x5fd6b4, 0xfff4e0], NEAR = ['shopA', 'pines', 'shopB', 'garage', 'pinesTall', 'shopD', 'pines'], HOUSE = [0xffd9a0, 0xa8dcf0, 0xffb8b0, 0xc4e8b0, 0xe0c8ff, 0xfff0c0];
 const SEE = 108;
 function newView() {
   if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) scene.remove(c.root); rings.clear(); }
@@ -118,15 +118,17 @@ const nearFence = d => run.sections.some(s => Math.abs(s.b - d) < 1.6);
 function scenery() {
   while (view.houses < run.dist + SEE) { // the neighbours' houses, always there
     const d = view.houses; view.houses += 11;
-    for (const x of [-1, 1]) { if (Math.random() < 0.72) pools.house.add(x * (17 + Math.random() * 3), 0, -d, { ry: -x * (Math.PI / 2 - 0.25), s: 0.9 + Math.random() * 0.35, color: HOUSE[Math.random() * HOUSE.length | 0] }); if (Math.random() < 0.8) pools[Math.random() < 0.6 ? 'tree' : 'poplar'].add(x * (10.5 + Math.random() * 3), 0, -d - 5.5, { s: 0.8 + Math.random() * 0.6, ry: Math.random() * 6 }); }
+    for (const x of [-1, 1]) { const q = Math.random(), k = q < 0.5 ? 'house' : NEAR[q * 100 % NEAR.length | 0], home = k === 'house';
+      if (q < 0.88) { pools[k].add(x * (17 + Math.random() * 3), 0, -d, { ry: -x * (Math.PI / 2 - 0.25), s: 0.9 + Math.random() * (home ? 0.35 : 0.2), color: home ? HOUSE[Math.random() * HOUSE.length | 0] : undefined }); if (home && Math.random() < 0.3 && ![0, 3, -3].some(e => nearFence(d + e))) pools.wagon.add(x * 11.2, 0, -d, { ry: x * 1.3, color: CARS[Math.random() * CARS.length | 0] }); }
+      if (Math.random() < 0.8) pools[Math.random() < 0.6 ? 'tree' : 'poplar'].add(x * (10.5 + Math.random() * 3), 0, -d - 5.5, { s: 0.8 + Math.random() * 0.6, ry: Math.random() * 6 }); }
   }
   while (view.side < run.dist + SEE) {
     const d = view.side, s = sideAt(d); if (!s) break; view.side += 4; const L = ART.YARD_LOOK[s.yard], fresh = s.born !== undefined && time - s.born < 1.2 ? Math.max(0, d - run.dist) / 130 : -1, put = (k, x, z, o) => { const it = pools[k].add(x, 0, z, o); if (fresh >= 0) popIn(it, fresh); };
     if (nearFence(d) || nearFence(d + 2) || nearFence(d - 2)) continue;
-    for (const x of [-1, 1]) { put('rail', x * 4.5, -d, { color: L.rail }); if (Math.random() < 0.42) put(L.side2[Math.random() * 2 | 0], x * (5.7 + Math.random() * 2.6), -d - Math.random() * 3, { s: 0.8 + Math.random() * 0.5, ry: Math.random() * 6 }); else if (L.big && Math.random() < 0.16) put(L.big, x * 8.3, -d, { ry: x > 0 ? -0.5 : 0.5, s: 0.9 }); }
+    for (const x of [-1, 1]) { put('rail', x * 4.5, -d, { color: L.rail }); if (Math.random() < 0.42) put(L.side2[Math.random() * 2 | 0], x * (5.7 + Math.random() * 2.6), -d - Math.random() * 3, { s: 0.8 + Math.random() * 0.5, ry: Math.random() * 6 }); else if (L.big && Math.random() < 0.16) put(L.big[Math.random() * L.big.length | 0], x * 8.3, -d, { ry: x > 0 ? -0.5 : 0.5, s: 0.9 }); }
   }
   const b = -(run.dist - 16);
-  for (const k of ['house', 'tree', 'poplar', 'rail', 'bush', 'flowers', 'waterslide', 'corn', 'playset', 'bigbone', 'lampposts']) { const l = pools[k].list; for (let i = l.length - 1; i >= 0; i--) if (l[i] && l[i].z > b) pools[k].remove(l[i]); }
+  for (const k of ART.SCENERY) { const l = pools[k].list; for (let i = l.length - 1; i >= 0; i--) if (l[i] && l[i].z > b) pools[k].remove(l[i]); }
 }
 const sideColor = new THREE.Color(0x5fb845), FACE_UP = [0xffc83d, 0xff5a5f, 0x1fc7a9, 0x3d8bff, 0xffffff];
 
@@ -144,7 +146,7 @@ function draw(dt, show = true) {
   // the lawn takes the colour of the yard you're in
   const now = R.yardNow(); if (now) sideColor.lerp(tc.set(ART.YARD_LOOK[now.yard].side), Math.min(1, dt * 2.5)); lawnMat.color.copy(sideColor);
   ART.bend.value.x = Math.sin(d * 0.0045) * 0.0011;
-  const wantDay = R.fences / 5; day += (wantDay - day) * Math.min(1, dt * 0.6); if (Math.abs(day - dayShown) > 0.01) { dayShown = day; setDay(day); }
+  const wantDay = R.fences / 6; day += (wantDay - day) * Math.min(1, dt * 0.6); if (Math.abs(day - dayShown) > 0.01) { dayShown = day; setDay(day); }
   // the hop mat
   const f = R.sections.find(s => s.choices && !s.passed), tau = f ? (f.b - d) / Math.max(1, v) : 9, showMat = f && !R.big && f.b < d + SEE; hopMat.visible = hopGood.visible = !!showMat;
   if (showMat) { const S = R.S, l = Math.max(1.3, 2 * S.perfect * v); hopMat.position.set(0, 0.03, -(f.b - HOP_AT * v)); hopMat.scale.z = l; hopGood.position.set(0, 0.02, hopMat.position.z); hopGood.scale.z = 2 * S.good * v; hopMat.material.color.set(f.golden ? 0xffdf6a : 0xffffff); }
@@ -221,7 +223,7 @@ function events() {
     }
     else if (live) {
       if (e.k === 'jump') { fx.jump(); c.squash(5); } else if (e.k === 'slide') { fx.slide(); c.squash(-4); } else if (e.k === 'lane') fx.lane(); else if (e.k === 'land') { c.squash(e.how === 'perfect' ? -6 : -3.5); fx.land(); burst(a.x, 0.1, a.z, [0xffffff], 4, 3, 2, 0.4); }
-      else if (e.k === 'cap') { fx.cap(); } else if (e.k === 'bump') { fx.bump(); view.shake = 0.5; buzz('bump'); c.squash(-3); } else if (e.k === 'star') { fx.star(); stars(); } else if (e.k === 'over') { fx.over(); view.shake = 1; for (const q of run.players) feel(q.id, 'over'); }
+      else if (e.k === 'cap') { fx.cap(); } else if (e.k === 'close') { fx.close(e.n); burst(a.x, 0.7, a.z, [0xffffff, ART.RUNNERS[c.i].color], 8, 5, 4); buzz('good'); if (solo) shout(`Close call!<small>+${2 * run.pay()} caps</small>`, 'close', 650); } else if (e.k === 'bump') { fx.bump(); view.shake = 0.5; buzz('bump'); c.squash(-3); } else if (e.k === 'star') { fx.star(); stars(); } else if (e.k === 'over') { fx.over(); view.shake = 1; for (const q of run.players) feel(q.id, 'over'); }
     } else if (c && (e.k === 'jump' || e.k === 'land')) c.squash(e.k === 'jump' ? 5 : -3.5);
   }
   run.events.length = 0;
@@ -252,7 +254,7 @@ function unlock(i) { const R = ART.RUNNERS[i]; if (!R || save.own.includes(i) ||
 function newViewCrit() { for (const c of view.crit) if (c) scene.remove(c.root); view.crit = []; for (const p of run.players) addCrit(p); }
 
 // ---------- modes and menus ----------
-const HOWTO = TV ? '▲ hop &nbsp; ▼ slide &nbsp; ◀ ▶ dodge' : TOUCH ? 'Swipe to dodge, up to hop, down to slide' : 'Arrow keys: ▲ hop, ▼ slide, ◀ ▶ dodge';
+const HOWTO = TV ? '▲&nbsp;hop &nbsp; ▼&nbsp;slide &nbsp; ◀&nbsp;▶&nbsp;dodge' : TOUCH ? 'Swipe to dodge, up to hop, down to slide' : 'Arrow keys: ▲&nbsp;hop, ▼&nbsp;slide, ◀&nbsp;▶&nbsp;dodge';
 function attract() { // the title: the chosen runners, running by themselves
   run = new Run({ seats: seats.map(s => s.n), skill: 'easy', seed: Math.random() * 1e9 | 0 }); bots = seats.map(s => new Bot(s.n, { slip: 0, wob: 0.03, seed: s.n + 3 })); newView(); day = dayShown = 0; setDay(0);
 }
@@ -272,7 +274,7 @@ function finish() {
 }
 function badges() { // something good to say about everyone
   const ps = run.players, out = new Map(), left = new Set(ps); const give = (f, t) => { const b = [...left].sort((a, c) => f(c) - f(a))[0]; if (b && f(b) > 0) { out.set(b, t(b)); left.delete(b); } };
-  give(p => p.stats.perfect, p => `Perfect hopper (${p.stats.perfect})`); give(p => p.stats.grabs, p => `Best passenger (${p.stats.grabs} grabbed)`); give(p => p.stats.caps, p => `Cap collector (${p.stats.caps})`); give(p => p.stats.good, () => 'Steady hopper'); give(p => p.stats.crash, () => 'Bravest bonker'); for (const p of left) out.set(p, 'Good sport'); return out;
+  give(p => p.stats.perfect, p => `Perfect hopper (${p.stats.perfect})`); give(p => p.stats.grabs, p => `Best passenger (${p.stats.grabs})`); give(p => p.stats.caps, p => `Cap collector (${p.stats.caps})`); give(p => p.stats.close, p => `Daredevil (${p.stats.close})`); give(p => p.stats.good, () => 'Steady hopper'); give(p => p.stats.crash, () => 'Bravest bonker'); for (const p of left) out.set(p, 'Good sport'); return out;
 }
 let menuAt = 0, rows = [];
 const bestNow = () => save.best[save.skill + (seats.length > 1 ? '-team' : '')] || 0;
@@ -296,11 +298,11 @@ function showMenu() {
   if (mode === 'title') { const b = bestNow(); h = b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'}</p>` : `<p id="best">${HOWTO}</p>`; }
   if (mode === 'pause') h = '<h2>Paused</h2>';
   if (mode === 'end') {
-    const n = run.fences; h = `<h2>${n} fence${n === 1 ? '' : 's'} hopped!</h2><p>${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps} caps</p>`;
-    if (run.players.length > 1) { const b = badges(), list = [...run.players]; if (run.rivals) list.sort((a, c) => points(c) - points(a)); h += `<div class="crew" style="--n:${list.length > 3 && !tall ? 3 : list.length > 2 ? 2 : list.length}">` + list.map((p, i) => { const L = lookOf(seats.find(s => s.n === p.id) || { m: 0 }); return `<div class="res">${face(L)}<span>${run.rivals && i === 0 ? '👑 ' : ''}${esc(L.name)}<small>${run.rivals ? points(p) + ' points' : b.get(p)}</small></span></div>`; }).join('') + '</div>'; }
-    else { const p = run.players[0]; h += `<p>Perfect hops: ${p.stats.perfect}${p.stats.bestStreak > 1 ? ` &nbsp; Best streak: ${p.stats.bestStreak}` : ''}</p>`; }
+    const n = run.fences; h = `<h2>${n} fence${n === 1 ? '' : 's'} hopped!</h2><p>${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps</p>`;
+    if (run.players.length > 1) { const b = badges(), list = [...run.players]; if (run.rivals) list.sort((a, c) => points(c) - points(a)); h += `<div class="crew" style="--n:${list.length > 2 ? tall ? 2 : 3 : list.length}">` + list.map((p, i) => { const L = lookOf(seats.find(s => s.n === p.id) || { m: 0 }); return `<div class="res">${face(L)}<span>${run.rivals && i === 0 ? '👑 ' : ''}${esc(L.name)}<small>${run.rivals ? points(p) + ' points' : b.get(p)}</small></span></div>`; }).join('') + '</div>'; }
+    else { const p = run.players[0]; h += `<p>Perfect hops: ${p.stats.perfect}${p.stats.bestStreak > 1 ? ` &nbsp; Best streak: ${p.stats.bestStreak}` : ''}${p.stats.close ? ` &nbsp; Close calls: ${p.stats.close}` : ''}</p>`; }
   }
-  $('head').innerHTML = h; showJoin();
+  $('card').classList.toggle('wide', mode === 'end' && run.players.length > 2); $('head').innerHTML = h; showJoin();
 }
 function act(i, dir = 0) {
   const r = rows[i]; if (!r) return; menuAt = i; wake();
@@ -419,6 +421,6 @@ if (BOT) begin();
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hooks (tools/fence-*.mjs)
-window.fhDebug = { get run() { return run; }, get mode() { return mode; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
+window.fhDebug = { info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
   advance(t, drawLast = true) { const n = Math.round(t * 60); for (let i = 0; i < n; i++) { const d = step(1 / 60); if (drawLast && (i > n - 25 || i % 6 === 0)) draw(i > n - 25 ? d : 0.1, i === n - 1); } hudAt = 0; if (mode === 'play') hud(1e9); },
   phones: { open: n => { fakes.add(n); phoneLink.open(n); }, say: phoneLink.heard, gone: n => { phoneLink.gone(n); fakes.delete(n); }, sent: n => sent.get(n) || [], set hook(f) { fakeHook = f; }, flush: () => { tellDue = true; tellAt = -1e9; flushPhones(performance.now()); } } };
