@@ -12,7 +12,7 @@ const out = await p.evaluate(async ([seed, rounds]) => {
     else if (x === 5 && on.length < 4) { D.phones.open(++ph); on.push(ph); did('phone'); } else if (x === 6 && on.length) { D.phones.gone(on.shift()); did('hangup'); } else if (x === 7 && on.length) { D.phones.say(on[0], ['F ' + r(9), 'N Zed', 'M back', 'M 0 0', 'M 1 1', 'K Enter 1', 'junk', 'J x'][r(8)]); did('say'); }
     else if (x === 8) { D.setBots({ slip: 0.02, wob: 0.03 }); did('bots'); } else if (x === 9 && D.mode === 'play') { D.run.stars = 3; did('stars'); } else if (x === 10 && D.mode === 'play' && r(4) === 0) { D.run.gap = -5; did('caught'); }
     for (let k = 0; k < 4; k++) if (D.mode === 'play') D.run.input(D.seats[r(D.seats.length)].n, 'lrud'[r(4)]);
-    const d0 = D.run.dist, m0 = D.mode; D.advance(0.7); D.phones.flush();
+    const d0 = D.run.dist, m0 = D.waiting ? 'waiting' : D.mode; D.advance(0.7); D.phones.flush();
     if (D.mode === 'play' && m0 === 'play' && !D.run.over && D.run.dist <= d0) bad.push('stuck ' + i);
     for (const q of D.run.players) if (!isFinite(q.x + q.y + q.lane) || q.lane < -1 || q.lane > 1 || (q.act === 'ride' && (!D.run.players.includes(q.on) || q.on.act === 'ride'))) bad.push(`player ${q.id} ${q.act} ${i}`);
     if (D.mode !== 'end' && !D.run.over && D.run.players.length !== D.seats.length) bad.push(`seats ${D.seats.length} players ${D.run.players.length} ${D.mode} ${i}`);
