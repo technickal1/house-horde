@@ -32,7 +32,7 @@ button:active{transform:translateY(calc(3*var(--u)));box-shadow:0 calc(1*var(--u
 #swipe{flex:1;min-height:0;position:relative;border:calc(5*var(--u)) solid var(--me);border-radius:calc(28*var(--u));background:#463a6e;overflow:hidden;display:grid;place-items:center}
 #swipe .dir{position:absolute;color:#ffffff66;font-size:calc(17*var(--u));display:grid;justify-items:center;gap:calc(4*var(--u));transition:color .05s,transform .08s}
 .dir svg{width:calc(56*var(--u));height:calc(56*var(--u));fill:currentColor}
-.dir.u{top:6%}.dir.d{bottom:6%}.dir.l{left:7%}.dir.r{right:7%}.dir.hit{color:#fff;transform:scale(1.35)}
+.dir.u{top:6%}.dir.d{bottom:6%}.dir.l{left:7%}.dir.r{right:7%}.dir.hit{color:#fff;transform:scale(1.35)}#swipe.ready .dir.u{color:#ffd84a;animation:rdy .3s infinite alternate}@keyframes rdy{to{transform:scale(1.35)}}
 #mid{text-align:center;color:var(--pp);font-size:calc(26*var(--u));pointer-events:none;max-width:52%}#mid i{display:block;font:normal calc(70*var(--u))/1.1 sans-serif}
 #dot{position:absolute;width:calc(70*var(--u));height:calc(70*var(--u));border-radius:50%;background:var(--me);opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.4);transition:opacity .25s,transform .25s}#dot.on{opacity:.85;transform:translate(-50%,-50%) scale(1);transition:none}
 #swipe::after{content:"";position:absolute;inset:0;background:var(--fx,#fff);opacity:0;pointer-events:none}#swipe.fx::after{animation:fx .45s ease-out}@keyframes fx{0%{opacity:.75}100%{opacity:0}}
@@ -93,7 +93,7 @@ function show(o) {
   if (o.v > LINK_V) try { if (sessionStorage.getItem('fh-c-up') !== String(o.v)) { sessionStorage.setItem('fh-c-up', o.v); location.reload(); } } catch (e) {}
   shown = o; const play = o.mode === 'play' || o.full; $('swipe').hidden = !play; $('menu').hidden = play; $('back').hidden = o.full || o.mode === 'title' || o.mode === 'end'; $('whoBtn').hidden = !!o.full;
   if (o.full) { $('mid').innerHTML = '<i>🪑</i>All six places are taken'; return; }
-  document.body.style.setProperty('--me', hex(o.player.color)); $('whoBtn').innerHTML = face(o.player) + `<span>${esc(o.player.name)}</span>`; $('mid').innerHTML = `<i>${esc(o.player.icon)}</i>${esc(o.player.name)}`; $('status').textContent = '✓ TV' + (o.player.many ? o.play === 'rivals' ? ' · 🏁 Rivals' : ' · 🤝 Teamwork' : '');
+  document.body.style.setProperty('--me', hex(o.player.color)); $('whoBtn').innerHTML = face(o.player) + `<span>${esc(o.player.name)}</span>`; padMid = `<i>${esc(o.player.icon)}</i>${esc(o.player.name)}`; if (!play || !$('mid').innerHTML.includes('🎒') || o.mode !== 'play') $('mid').innerHTML = padMid; $('status').textContent = '✓ TV' + (o.player.many ? o.play === 'rivals' ? ' · 🏁 Rivals' : ' · 🤝 Teamwork' : '');
   if (o.menu) { const key = JSON.stringify([o.menu, o.badge]); if ($('menu').dataset.k !== key) { $('menu').dataset.k = key; $('menu').innerHTML = `<h2>${esc(o.menu.title)}</h2>${o.badge ? `<p>${esc(o.badge)}</p>` : ''}` + o.menu.rows.map(r => `<div class="row${r.adj ? '' : ' one'}">${r.adj ? `<button data-m="${r.i} -1">◀</button>` : ''}<button class="m${r.go ? ' go' : ''}" data-m="${r.i} 0">${esc(r.label)}${r.value ? ` <em>${esc(r.value)}</em>` : ''}</button>${r.adj ? `<button data-m="${r.i} 1">▶</button>` : ''}</div>`).join(''); } }
   if (!asked) { asked = true; const was = parseInt(store('me'), 10), w = o.runners[was]; if (w && !w.taken && !w.locked) { if (was !== o.me) send('F ' + was); } else if (o.mode !== 'play') $('who').hidden = false; }
   if (!$('who').hidden) drawWho();
@@ -118,8 +118,10 @@ pad.addEventListener('pointermove', e => {
 });
 const lift = e => { if (!f || e.pointerId !== f.id) return; if (!f.moved && e.type === 'pointerup') move('u'); f = null; dot(e, false); };
 pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
+function riding(on) { $('mid').innerHTML = on ? '<i>🎒</i>Hitching a ride! Swipe sideways to grab caps' : padMid; }
+let padMid = '', readyT = 0;
 const FEEL = { perfect: [[20, 30, 45], '#ffd84a'], good: [[18], ''], stumble: [[30, 30, 30], '#ff8a7a', 1], crash: [[90], '#ff5a5f', 1], big: [[40, 30, 40, 30, 120], '#ffd84a'], over: [[200], '#ff5a5f', 1], bump: [[30], '', 1], back: [[25], '#7ed957'] };
-function feel(k) { const q = FEEL[k]; if (!q) return; buzz(q[0]); if (q[1]) { pad.style.setProperty('--fx', q[1]); pad.classList.remove('fx'); void pad.offsetWidth; pad.classList.add('fx'); } if (q[2]) { pad.classList.remove('shake'); void pad.offsetWidth; pad.classList.add('shake'); } }
+function feel(k) { if (k === 'ride' || k === 'back') riding(k === 'ride'); if (k === 'ready') { pad.classList.add('ready'); clearTimeout(readyT); readyT = setTimeout(() => pad.classList.remove('ready'), 1500); return; } if (k === 'perfect' || k === 'good' || k === 'stumble') pad.classList.remove('ready'); const q = FEEL[k]; if (!q) return; buzz(q[0]); if (q[1]) { pad.style.setProperty('--fx', q[1]); pad.classList.remove('fx'); void pad.offsetWidth; pad.classList.add('fx'); } if (q[2]) { pad.classList.remove('shake'); void pad.offsetWidth; pad.classList.add('shake'); } }
 
 setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
 const hash = (location.hash.match(/^#(\d{4})$/) || [])[1];

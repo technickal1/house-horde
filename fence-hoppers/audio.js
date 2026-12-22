@@ -1,5 +1,6 @@
-// Fence Hoppers: all sound, made in code. The tune is our own: a bouncy backyard band (plucked strings, bass,
-// whistle, shaker) drawn once into a loop, so playing it costs a TV almost nothing.
+// Fence Hoppers: all sound. The effects are made here in code. The two tunes are our own too: a bouncy backyard band
+// written in tools/fence-band.js and saved as music-1.mp3 and music-2.mp3 by tools/fence-music.mjs.
+let tunes = [], which = 0;
 let ax = null, master, musicBus, fxBus, tune = null, src = null, mower = null, on = { music: true, fx: true }, wantRate = 1;
 export const sound = { get ready() { return !!ax && ax.state === 'running'; }, get ctx() { return ax; } };
 const hz = n => 440 * 2 ** ((n - 69) / 12);
@@ -10,7 +11,7 @@ export function wake() {
     master = ax.createDynamicsCompressor(); master.threshold.value = -14; master.connect(ax.destination);
     musicBus = ax.createGain(); musicBus.gain.value = on.music ? 0.42 : 0; musicBus.connect(master);
     fxBus = ax.createGain(); fxBus.gain.value = on.fx ? 0.8 : 0; fxBus.connect(master);
-    band().then(b => { tune = b; startTune(); }).catch(() => {});
+    fetchTune(1).then(b => { tunes[0] = tune = b; startTune(); return fetchTune(2); }).then(b => { tunes[1] = b; }).catch(() => {});
     // the mower's rumble: always running, louder as it gets closer
     const o = ax.createOscillator(), o2 = ax.createOscillator(), lp = ax.createBiquadFilter(); mower = ax.createGain(); mower.gain.value = 0;
     o.type = 'sawtooth'; o.frequency.value = 52; o2.type = 'square'; o2.frequency.value = 78.5; lp.frequency.value = 320; o.connect(lp); o2.connect(lp); lp.connect(mower); mower.connect(fxBus); o.start(); o2.start(); mower.osc = o;
@@ -21,47 +22,13 @@ export function setSound(music, fx) { on = { music, fx }; if (!ax) return; music
 export function duck(v) { if (ax && on.music) musicBus.gain.setTargetAtTime(0.42 * v, ax.currentTime, 0.12); }
 export function tempo(r) { if (Math.abs(r - wantRate) < 0.004) return; wantRate = r; if (src) src.playbackRate.setTargetAtTime(r, ax.currentTime, 0.8); }
 export function mowerNear(k) { if (mower) { mower.gain.setTargetAtTime(k * 0.5, ax.currentTime, 0.1); mower.osc.frequency.setTargetAtTime(48 + k * 26, ax.currentTime, 0.1); } }
-function startTune() { if (!tune || src) return; src = ax.createBufferSource(); src.buffer = tune; src.loop = true; src.playbackRate.value = wantRate; src.connect(musicBus); src.start(); }
-export function suspend(v) { if (ax) (v ? ax.suspend() : ax.resume()).catch(() => {}); }
-
-// ---------- the band ----------
-async function band() {
-  const BPM = 138, beat = 60 / BPM, bars = 16, len = bars * 4 * beat, rate = 32000;
-  const o = new OfflineAudioContext(2, Math.ceil(len * rate), rate), out = o.createGain(); out.gain.value = 0.9; out.connect(o.destination);
-  const noise = o.createBuffer(1, rate * 0.3, rate), nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  // one plucked string per note: noise going round a short loop that softens it
-  const plucks = new Map();
-  const pluck = n => {
-    if (plucks.has(n)) return plucks.get(n);
-    const N = Math.round(rate / hz(n)), b = o.createBuffer(1, rate * 0.9, rate), d = b.getChannelData(0), ring = Float32Array.from({ length: N }, () => Math.random() * 2 - 1);
-    for (let i = 0; i < N; i++) ring[i] = (ring[i] + ring[(i + 1) % N]) / 2;
-    for (let i = 0, k = 0; i < d.length; i++) { const q = (k + 1) % N; d[i] = ring[k]; ring[k] = (ring[k] + ring[q]) * 0.4975; k = q; }
-    plucks.set(n, b); return b;
-  };
-  const at = (b, t, g, pan = 0) => { const s = o.createBufferSource(), v = o.createGain(), p = o.createStereoPanner(); s.buffer = b; v.gain.value = g; p.pan.value = pan; s.connect(v); v.connect(p); p.connect(out); s.start(t); return s; };
-  const tone = (type, n, t, d, g, slide = 0) => { const s = o.createOscillator(), v = o.createGain(); s.type = type; s.frequency.setValueAtTime(hz(n + slide), t); s.frequency.exponentialRampToValueAtTime(hz(n), t + 0.05); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + 0.015); v.gain.setValueAtTime(g * 0.8, t + d * 0.6); v.gain.linearRampToValueAtTime(0, t + d); s.connect(v); v.connect(out); s.start(t); s.stop(t + d + 0.02); return s; };
-  const hit = (t, g, f, q, d) => { const s = o.createBufferSource(), b = o.createBiquadFilter(), v = o.createGain(); s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(b); b.connect(v); v.connect(out); s.start(t); s.stop(t + d); };
-  const kick = t => { const s = o.createOscillator(), v = o.createGain(); s.frequency.setValueAtTime(130, t); s.frequency.exponentialRampToValueAtTime(44, t + 0.11); v.gain.setValueAtTime(0.55, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.2); s.connect(v); v.connect(out); s.start(t); s.stop(t + 0.22); };
-  // D major, with a jump to B minor in the second half
-  const D = [50, 57, 62, 66, 69], G = [43, 55, 59, 62, 67], A = [45, 57, 61, 64, 69], Bm = [47, 54, 59, 62, 66], Em = [40, 55, 59, 64, 67], Fs = [42, 54, 57, 61, 66];
-  const chords = [D, D, G, A, D, Bm, G, A, Bm, Bm, Em, Fs, G, D, Em, A];
-  // the whistle's tune: [beat in the bar, note, length], with a hop (an octave leap) at the end of each phrase
-  const mel = [[[0, 69, .5], [.5, 74, .5], [1.5, 78, .5], [2, 76, 1]], [[0, 74, .5], [1, 71, .5], [1.5, 69, 1.2]], [[0, 71, .5], [.5, 74, .5], [1.5, 79, .5], [2.5, 78, .5], [3, 74, .8]], [[0, 76, .75], [1, 73, .5], [2, 69, .4], [2.5, 81, 1]],
-    [[0, 69, .5], [.5, 74, .5], [1.5, 78, .5], [2, 81, 1]], [[0, 78, .5], [1, 74, .5], [1.5, 71, 1.2]], [[0, 79, .5], [.5, 78, .5], [1.5, 74, .5], [2, 71, .5], [3, 74, .5]], [[0, 76, .5], [1, 76, .5], [2, 69, .4], [2.5, 81, 1]],
-    [[0, 71, 1.4], [2, 74, .5], [3, 78, .5]], [[0, 76, .5], [.5, 74, 1.6]], [[0, 71, 1.4], [2, 76, .5], [3, 79, .5]], [[0, 78, .5], [.5, 73, 1.6]], [[0, 74, .5], [1, 79, .5], [1.5, 78, .5], [2.5, 76, .5], [3, 74, .5]], [[0, 78, .75], [1.5, 74, .5], [2.5, 69, .8]], [[0, 71, .5], [.5, 76, .5], [1.5, 79, .5], [2, 83, 1]], [[0, 81, .5], [1, 76, .5], [2, 69, .4], [2.5, 81, 1.2]]];
-  for (let b = 0; b < bars; b++) {
-    const t0 = b * 4 * beat, c = chords[b];
-    for (let e = 0; e < 8; e++) { // rolling plucks, a banjo-like pattern across the chord
-      const t = t0 + e * beat / 2 + (e % 2 ? beat * 0.05 : 0); at(pluck(c[[1, 3, 2, 4, 1, 3, 4, 2][e]] + 12), t, e % 2 ? 0.2 : 0.27, e % 2 ? 0.4 : -0.35);
-      hit(t, e % 2 ? 0.1 : 0.055, 7000, 1.2, 0.06);
-    }
-    for (const q of [1, 3]) { [2, 3, 4].forEach((k, i) => at(pluck(c[k]), t0 + q * beat + i * 0.012, 0.2, 0.1)); hit(t0 + q * beat, 0.34, 1700, 0.9, 0.11); }
-    kick(t0); kick(t0 + 2 * beat); if (b % 4 === 3) kick(t0 + 3.5 * beat);
-    tone('triangle', c[0], t0, beat * 0.9, 0.34); tone('triangle', c[0] + (b % 2 ? 7 : 12), t0 + 2 * beat, beat * 0.8, 0.28);
-    for (const [q, n, d] of mel[b]) { tone('sine', n + 12, t0 + q * beat, d * beat * 0.95, 0.12, -1.5); at(pluck(n), t0 + q * beat, 0.3, 0); }
-  }
-  return o.startRendering();
+const fetchTune = n => fetch(`music-${n}.mp3`).then(r => { if (!r.ok) throw new Error('music'); return r.arrayBuffer(); }).then(b => ax.decodeAudioData(b));
+const BARS = 32, LOOP = [BARS * 4 * 60 / 138, BARS * 4 * 60 / 126]; // seconds in each loop; the files run a little over, so any stretch this long joins up
+export function nextTune() { // the other tune, faded in
+  const b = tunes[which ^ 1]; if (!b || !src) return; which ^= 1; const old = src; musicBus.gain.setTargetAtTime(0, ax.currentTime, 0.08); setTimeout(() => { try { old.stop(); } catch (e) {} old.disconnect(); src = null; tune = b; startTune(); musicBus.gain.setTargetAtTime(on.music ? 0.42 : 0, ax.currentTime, 0.1); }, 260);
 }
+function startTune() { if (!tune || src) return; src = ax.createBufferSource(); src.buffer = tune; src.loop = true; src.loopStart = 0.3; src.loopEnd = 0.3 + LOOP[which]; src.playbackRate.value = wantRate; src.connect(musicBus); src.start(0, 0.3); }
+export function suspend(v) { if (ax) (v ? ax.suspend() : ax.resume()).catch(() => {}); }
 
 // ---------- effects ----------
 function beep(f0, f1, d, type = 'triangle', g = 0.3, when = 0) { if (!ax || ax.state !== 'running') return; const t = ax.currentTime + when, o = ax.createOscillator(), v = ax.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(v); v.connect(fxBus); o.start(t); o.stop(t + d + 0.02); }
