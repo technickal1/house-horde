@@ -1,6 +1,7 @@
 // Fence Hoppers: every model, built in code from simple rounded shapes. Each thing is one merged mesh with baked
 // colours, and things that repeat are drawn as instances, so a whole yard costs a few dozen draw calls on a TV.
 import * as THREE from './three.module.min.js';
+import { KIT } from './kit.js';
 
 export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 };
 const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
@@ -38,12 +39,14 @@ function rbox(w, h, d, r) { // a box with rounded edges
 }
 const shapes = {
   b: (w, h, d) => new THREE.BoxGeometry(w, h, d),
-  r: (w, h, d, r = 0.12) => rbox(w, h, d, r),
-  s: (w, h, d, q = 12) => new THREE.SphereGeometry(0.5, q, Math.max(6, q * 0.7 | 0)).scale(w, h, d),
+  r: (w, h, d, r = 0.12) => Math.min(w, h, d) < 0.21 ? new THREE.BoxGeometry(w, h, d) : rbox(w, h, d, r), // nobody sees the rounding on thin things
+  s: (w, h, d, q = 12) => { const big = Math.max(w, h, d); q = Math.min(q, big < 0.2 ? 5 : big < 0.42 ? 7 : big < 0.7 ? 9 : 14); return new THREE.SphereGeometry(0.5, q, Math.max(4, q * 0.62 | 0)).scale(w, h, d); },
   c: (r1, r2, h, q = 12) => new THREE.CylinderGeometry(r1, r2, h, q),
   k: (r, h, q = 10) => new THREE.ConeGeometry(r, h, q),
-  t: (R, r, arc = Math.PI * 2, q = 16) => new THREE.TorusGeometry(R, r, 8, q, arc),
-  p: (r, h) => new THREE.CapsuleGeometry(r, h, 4, 10),
+  t: (R, r, arc = Math.PI * 2, q = 16) => new THREE.TorusGeometry(R, r, r < 0.12 ? 4 : 7, q, arc),
+  p: (r, h) => new THREE.CapsuleGeometry(r, h, 2, 8),
+  // a picket: a board with a pointed top (w wide, h tall to the tip)
+  y: (w, h, d) => { const s = new THREE.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, h - w * 0.62], [0, h], [-w / 2, h - w * 0.62]].map(p => new THREE.Vector2(...p))); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); },
   star: (r, d) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, q = i % 2 ? r * 0.45 : r; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); },
 };
 // parts: [shape, [size...], [x, y, z], colour, [rx, ry, rz]?]
@@ -123,7 +126,6 @@ const P = {
   shed: () => [['r', [2.0, 1.9, 1.8, 0.06], [0, 0.95, 0], stripes(0x3fa7a0, 0x369189, 0.25)], ['b', [1.35, 0.14, 2.2], [-0.56, 2.3, 0], RED, [0, 0, 0.62]], ['b', [1.35, 0.14, 2.2], [0.56, 2.3, 0], RED, [0, 0, -0.62]], ['r', [0.8, 1.35, 0.08, 0.03], [0, 0.72, 0.92], WHITE], ['s', [0.12, 0.12, 0.12, 8], [0.26, 0.7, 0.98], YEL]],
   umbrella: () => [['c', [0.75, 0.75, 0.12, 14], [0, 1.0, 0], WHITE], ['c', [0.07, 0.07, 2.5, 8], [0, 1.25, 0], WOOD], ['c', [0.5, 0.6, 0.14, 12], [0, 0.07, 0], INK], ['k', [1.35, 0.75, 12], [0, 2.7, 0], (x, y, z) => Math.floor((Math.atan2(z, x) + 9.42) / (Math.PI / 4)) % 2 ? ORG : WHITE], ['s', [0.2, 0.2, 0.2, 8], [0, 3.1, 0], RED], ['c', [0.1, 0.08, 0.26, 8], [0.35, 1.18, 0.2], RED]],
   lifeguard: () => [...[[-0.7, 0.6], [0.7, 0.6], [-0.7, -0.6], [0.7, -0.6]].map(([x, z]) => ['c', [0.09, 0.11, 2.0, 7], [x, 0.95, z], WHITE]), ['r', [1.8, 0.18, 1.5, 0.06], [0, 1.85, 0], RED], ['r', [1.8, 1.0, 0.16, 0.06], [0, 2.4, -0.6], RED], ...[0.5, 0.95, 1.4].map(y => ['b', [1.4, 0.12, 0.1], [0, y, 0.66], WHITE]), ['t', [0.36, 0.12, Math.PI * 2, 14], [0, 1.1, 0.78], (x) => x > 0 ? RED : WHITE]],
-  pumpkin: () => [...[0, 1, 2, 3, 4, 5].map(i => ['s', [1.15, 2.0, 1.15, 10], [Math.cos(i * 1.047) * 0.55, 1.0, Math.sin(i * 1.047) * 0.55], i % 2 ? ORG : 0xf07a1a]), ['c', [0.12, 0.2, 0.6, 7], [0.05, 2.15, 0], 0x4c8b2c, [0, 0, 0.3]], ['s', [0.7, 0.12, 0.5, 7], [0.45, 2.05, 0.1], GRN, [0, 0, -0.2]]],
   scarecrow: () => [['c', [0.08, 0.08, 2.4, 7], [0, 1.2, 0], WOOD2], ['c', [0.07, 0.07, 2.0, 7], [0, 1.55, 0], WOOD2, [0, 0, Math.PI / 2]], ['r', [0.95, 1.0, 0.5, 0.18], [0, 1.3, 0], stripes(RED, 0xd6444a, 0.2)], ['r', [0.7, 0.32, 0.36, 0.1], [-0.72, 1.55, 0], RED], ['r', [0.7, 0.32, 0.36, 0.1], [0.72, 1.55, 0], RED], ['s', [0.72, 0.7, 0.66], [0, 2.15, 0], 0xf0cf8a], ['c', [0.62, 0.62, 0.07, 14], [0, 2.42, 0], 0xc98f3a], ['k', [0.36, 0.55], [0, 2.7, 0], 0xc98f3a], ['s', [0.1, 0.12, 0.08, 7], [-0.15, 2.2, 0.32], INK], ['s', [0.1, 0.12, 0.08, 7], [0.15, 2.2, 0.32], INK], ['r', [1.8, 0.4, 1.4, 0.18], [0, 0.18, 0], 0x7a4a2a]],
   stackrings: () => [['c', [0.95, 1.05, 0.25, 18], [0, 0.13, 0], WHITE], ...[RED, ORG, YEL, GRN, BLUE].map((c, i) => ['t', [0.68 - i * 0.1, 0.27, Math.PI * 2, 18], [0, 0.45 + i * 0.44, 0], c, [Math.PI / 2, 0, 0]]), ['s', [0.56, 0.56, 0.56], [0, 2.7, 0], PUR]],
   toychest: () => [['r', [2.1, 1.4, 1.5, 0.12], [0, 0.72, 0], PUR], ['r', [2.2, 0.2, 1.6, 0.09], [0, 1.42, 0], YEL], ['s', [0.95, 0.95, 0.95], [-0.45, 1.85, 0], (x, y) => y > 1.95 ? RED : WHITE], ['r', [0.6, 0.95, 0.5, 0.2], [0.5, 1.85, 0], 0xc98a56], ['s', [0.3, 0.3, 0.2, 8], [0.28, 2.4, 0], 0xc98a56], ['s', [0.3, 0.3, 0.2, 8], [0.72, 2.4, 0], 0xc98a56], ['s', [0.5, 0.5, 0.1], [0, 0.75, 0.76], YEL]],
@@ -155,7 +157,7 @@ const SIDE = {
   poplar: () => [['c', [0.22, 0.3, 1.4, 7], [0, 0.7, 0], WOOD2], ['s', [1.9, 5.2, 1.9, 10], [0, 3.6, 0], 0x3f9a3a], ['s', [1.3, 3.4, 1.3, 9], [0.2, 4.0, 0.3], 0x55b548]],
   bush: () => [['s', [1.6, 1.2, 1.4, 9], [0, 0.5, 0], 0x4aa840], ['s', [1.1, 0.9, 1.1, 8], [0.7, 0.4, 0.3], 0x5cc251], ...[[0.2, 1.0, 0.5], [-0.5, 0.7, 0.5], [0.8, 0.8, 0.6]].map(a => ['s', [0.24, 0.24, 0.24, 6], a, WHITE])],
   flowers: () => [[-0.6, 0.2, RED], [0, -0.2, YEL], [0.6, 0.15, PINK], [0.2, 0.5, PUR], [-0.3, 0.55, WHITE]].flatMap(([x, z, c]) => [['c', [0.03, 0.04, 0.5, 5], [x, 0.25, z], GRN], ['s', [0.34, 0.2, 0.34, 7], [x, 0.55, z], c], ['s', [0.14, 0.2, 0.14, 6], [x, 0.6, z], YEL]]),
-  rail: () => [0, 1, 2, 3, 4].map(i => ['r', [0.1, 1.0, 0.5, 0.04], [0, 0.5, -1.6 + i * 0.8], WHITE]).concat([['b', [0.08, 0.14, 4], [0.06, 0.35, 0], 0xe6d8c0], ['b', [0.08, 0.14, 4], [0.06, 0.75, 0], 0xe6d8c0]]),
+  rail: () => [0, 1, 2, 3, 4].map(i => ['y', [0.5, 1.12, 0.1], [0, 0, -1.6 + i * 0.8], WHITE, [0, Math.PI / 2, 0]]).concat([['b', [0.08, 0.14, 4], [0.06, 0.35, 0], 0xe6d8c0], ['b', [0.08, 0.14, 4], [0.06, 0.75, 0], 0xe6d8c0]]),
   cloud: () => [['s', [5, 2, 2.4, 10], [0, 0, 0], 0xffffff], ['s', [3, 2.2, 2.2, 10], [-1, 0.8, 0], 0xffffff], ['s', [2.6, 1.8, 2, 10], [1.4, 0.6, 0], 0xffffff]],
   // the yards' own big scenery
   waterslide: () => [['c', [0.2, 0.2, 5, 8], [-0.9, 2.5, -2], WHITE], ['c', [0.2, 0.2, 5, 8], [0.9, 2.5, -2], WHITE], ['r', [2.2, 0.3, 2.2, 0.1], [0, 5, -2], RED], ['r', [1.7, 0.3, 6.4, 0.12], [0, 2.7, 1.4], BLUE, [0.85, 0, 0]], ['c', [2.6, 2.6, 0.5, 20], [0, 0.25, 4.4], 0x58c7ee], ['t', [2.6, 0.3, Math.PI * 2, 20], [0, 0.4, 4.4], WHITE, [Math.PI / 2, 0, 0]]],
@@ -165,19 +167,36 @@ const SIDE = {
   lampposts: () => [['c', [0.1, 0.14, 4, 8], [0, 2, 0], INK], ['s', [1.0, 1.0, 1.0], [0, 4.2, 0], YEL], ['s', [0.7, 0.7, 0.7], [0.9, 3.3, 0], RED], ['s', [0.7, 0.7, 0.7], [-0.9, 3.3, 0], TEAL], ['c', [0.04, 0.04, 1.8, 5], [0, 3.7, 0], INK, [0, 0, Math.PI / 2]]],
 };
 export const YARD_LOOK = {
-  lawn: { a: 0x7ed957, b: 0x6cc948, side: 0x5fb845, side2: ['bush', 'flowers'], big: null, rail: 0xffffff },
-  pool: { a: 0x8fe3ee, b: 0x74d3e4, side: 0x6cc06a, side2: ['flowers', 'bush'], big: 'waterslide', rail: 0xbfeaff, tile: 1 },
-  veggie: { a: 0xa9713f, b: 0x97612f, side: 0x7bb04a, side2: ['corn', 'bush'], big: 'corn', rail: 0xe8c690 },
-  toys: { a: 0xffdc8a, b: 0xffcf6b, side: 0x86c95a, side2: ['flowers', 'bush'], big: 'playset', rail: 0xffb3d1 },
-  dogs: { a: 0xc9b06a, b: 0xb99f58, side: 0x8fae4a, side2: ['bush', 'bush'], big: 'bigbone', rail: 0xc98a56 },
-  party: { a: 0xb49aff, b: 0x9f82f5, side: 0x5f9a5a, side2: ['flowers', 'bush'], big: 'lampposts', rail: 0xffd76a },
+  lawn: { a: 0x7ed957, b: 0x6cc948, side: 0x5fb845, side2: ['bush', 'flowers'], big: ['picnic', 'playset'], rail: 0xffffff },
+  pool: { a: 0x8fe3ee, b: 0x74d3e4, side: 0x6cc06a, side2: ['flowers', 'bush'], big: ['waterslide', 'fountain'], rail: 0xbfeaff, tile: 1 },
+  veggie: { a: 0xa9713f, b: 0x97612f, side: 0x7bb04a, side2: ['corn', 'crates'], big: ['corn', 'crates'], rail: 0xe8c690 },
+  toys: { a: 0xffdc8a, b: 0xffcf6b, side: 0x86c95a, side2: ['flowers', 'bush'], big: ['playset'], rail: 0xffb3d1 },
+  dogs: { a: 0xc9b06a, b: 0xb99f58, side: 0x8fae4a, side2: ['bush', 'bush'], big: ['bigbone'], rail: 0xc98a56 },
+  party: { a: 0xb49aff, b: 0x9f82f5, side: 0x5f9a5a, side2: ['flowers', 'bush'], big: ['lampposts', 'lamp', 'picnic'], rail: 0xffd76a },
 };
 
-const cap = () => [['c', [0.42, 0.42, 0.12, 14], [0, 0, 0], YEL, [Math.PI / 2, 0, 0]], ['t', [0.4, 0.075, Math.PI * 2, 14], [0, 0, 0], 0xe09a10], ['star', [0.27, 0.18], [0, 0, 0], WHITE]]; // a bottle cap with a star on it
+const cap = () => [['c', [0.36, 0.46, 0.13, 12], [0, 0, 0.03], (x, y, z) => z > 0.05 ? YEL : 0xe09a10, [Math.PI / 2, 0, 0]], ['c', [0.46, 0.36, 0.13, 12], [0, 0, -0.06], (x, y, z) => z < -0.08 ? YEL : 0xe09a10, [Math.PI / 2, 0, 0]], ['star', [0.27, 0.28], [0, 0, 0], WHITE]]; // a bottle cap with a star on it
 const jam = () => [['c', [0.42, 0.42, 0.7, 14], [0, 0, 0], 0xd6304a], ['c', [0.46, 0.46, 0.2, 14], [0, 0.44, 0], stripes(WHITE, RED, 0.18)], ['r', [0.6, 0.36, 0.5, 0.05], [0, 0, 0.2], WHITE], ['s', [0.24, 0.24, 0.1, 8], [0, 0, 0.46], RED]];
 const bubble = () => [['c', [0.3, 0.36, 0.6, 12], [0, -0.1, 0], BLUE], ['c', [0.12, 0.12, 0.2, 8], [0, 0.28, 0], WHITE], ['t', [0.26, 0.06], [0, 0.6, 0], PINK], ['s', [0.3, 0.3, 0.05], [0, 0.6, 0], 0xcff4ff]];
-const picket = () => [-0.96, -0.48, 0, 0.48, 0.96].flatMap(x => [['r', [0.42, 1.75, 0.14, 0.05], [x, 0.88, 0], WHITE], ['k', [0.29, 0.34, 4], [x, 1.88, 0], WHITE, [0, Math.PI / 4, 0]]]).concat([['b', [2.4, 0.2, 0.12], [0, 0.5, 0.12], 0xe6d8c0], ['b', [2.4, 0.2, 0.12], [0, 1.35, 0.12], 0xe6d8c0]]);
+const picket = () => [-0.96, -0.48, 0, 0.48, 0.96].flatMap(x => [['y', [0.42, 2.04, 0.14], [x, 0, 0], WHITE]]).concat([['b', [2.4, 0.2, 0.12], [0, 0.5, 0.12], 0xe6d8c0], ['b', [2.4, 0.2, 0.12], [0, 1.35, 0.12], 0xe6d8c0]]);
 const post = () => [['r', [0.34, 4.0, 0.34, 0.08], [0, 2.0, -0.1], WOOD], ['s', [0.44, 0.44, 0.44], [0, 4.1, -0.1], RED]];
+
+// CC0 models packed by tools/fence-kit.py (see CREDITS.txt)
+function kit(...list) { // [name, x, y, z, turn, size]
+  const pos = [], nor = [], col = [], idx = [], un = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), m = new THREE.Matrix4(); let base = 0;
+  for (const [name, x = 0, y = 0, z = 0, ry = 0, size = 1] of list) {
+    const k = KIT[name], p = un(k.p, Int16Array), n = un(k.n, Int8Array), c = un(k.c, Uint8Array), t = un(k.i, Uint16Array); m.makeRotationY(ry);
+    for (let i = 0; i < p.length; i += 3) { V.set(p[i], p[i + 1], p[i + 2]).multiplyScalar(k.k * size).applyMatrix4(m); pos.push(V.x + x, V.y + y, V.z + z); V.set(n[i], n[i + 1], n[i + 2]).normalize().applyMatrix4(m); nor.push(V.x, V.y, V.z); C.setRGB(c[i] / 255, c[i + 1] / 255, c[i + 2] / 255, THREE.SRGBColorSpace); col.push(C.r, C.g, C.b); }
+    for (const i of t) idx.push(base + i); base += p.length / 3;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g;
+}
+const FROM_KIT = {
+  pumpkin: [['giantPumpkin']], burger: [['burger']], // in the lanes
+  shopA: [['shopA']], shopB: [['shopB']], shopD: [['shopD']], garage: [['garage']], pines: [['pines']], pinesTall: [['pinesTall']], wagon: [['wagon']], // behind the houses
+  fountain: [['fountain']], lamp: [['lamp']], crates: [['crateCarrots', 0, 0, 0, 0.3], ['giantPumpkin', 1.3, 0, 0.5, 1, 0.4], ['giantPumpkin', 1.1, 0, -0.4, 2, 0.3]], picnic: [['roundTable'], ['burger', 0, 0.87, 0, 0, 0.3], ['chair', -1.7, 0, 0.1, Math.PI / 2], ['chair', 1.7, 0, -0.1, -Math.PI / 2]], // in the yards
+};
+export const SCENERY = ['house', 'tree', 'poplar', 'bush', 'flowers', 'rail', 'waterslide', 'corn', 'playset', 'bigbone', 'lampposts', ...Object.keys(FROM_KIT).slice(2)];
 
 export function makePools(scene) {
   const out = {};
@@ -185,6 +204,7 @@ export function makePools(scene) {
   for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, build(f()), 40);
   out.ramp = new Pool(scene, build(ramp(WOOD, 0xd2955a)), 10);
   for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, mat, k !== 'rail' && k !== 'cloud');
+  for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, kit(...l), 16);
   out.cap = new Pool(scene, build(cap(), { ao: 1 }), 260, matSpin, false);
   out.jam = new Pool(scene, build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, build(bubble(), { ao: 1 }), 6, matSpin, false);
   out.picket = new Pool(scene, build(picket()), 60); out.post = new Pool(scene, build(post()), 16);

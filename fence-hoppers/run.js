@@ -7,6 +7,8 @@ export const PLAT_H = 1.5;           // height of things you can run on
 const JUMP_H = 2.15, JUMP_T = 0.62;
 const G = 8 * JUMP_H / (JUMP_T * JUMP_T), VY = 4 * JUMP_H / JUMP_T;
 const SLIDE_T = 0.62, LANE_T = 0.13;
+const YARD_T = 11.5;                 // seconds from one fence to the next
+const CLOSE = 0.17;                  // leave a jump, slide or dodge this late and it's a close call: bonus caps and a little breathing room
 
 export const SKILLS = {
   easy: { name: 'Easy', v0: 10, v1: 17, perfect: 0.13, good: 0.27, hit: 24, regen: 2.6, row: 1.5, rowMin: 1.0 },
@@ -22,7 +24,7 @@ export const YARDS = {
   veggie: { name: 'Veggie Jungle', pay: 1, risk: 0, low: ['cabbages', 'carrots'], high: ['beanpoles'], block: ['pumpkin', 'scarecrow'], plat: 'planter', mover: null },
   toys: { name: 'Toy Box', pay: 1, risk: 0, low: ['blocks', 'ducky'], high: ['swingbar'], block: ['stackrings', 'toychest'], plat: 'train', mover: 'windup' },
   dogs: { name: 'Dog Yard', pay: 2, risk: 1, low: ['bowl', 'bone'], high: ['agility'], block: ['doghouse', 'hydrant'], plat: 'kennel', mover: 'dog' },
-  party: { name: 'Lantern Party', pay: 2, risk: 1, low: ['cooler', 'drums'], high: ['lanterns'], block: ['grill', 'cake'], plat: 'buffet', mover: 'pinata' },
+  party: { name: 'Lantern Party', pay: 2, risk: 1, low: ['cooler', 'drums'], high: ['lanterns'], block: ['grill', 'cake', 'burger'], plat: 'buffet', mover: 'pinata' },
 };
 const SAFE_YARDS = Object.keys(YARDS).filter(k => !YARDS[k].risk), RISKY = Object.keys(YARDS).filter(k => YARDS[k].risk);
 
@@ -40,12 +42,12 @@ export class Run {
     this.obs = []; this.coins = []; this.items = []; this.sections = []; this.events = [];
     this.players = seats.map((id, i) => this.newPlayer(id, i, seats.length));
     this.lastYard = 'lawn'; this.recent = ['lawn'];
-    this.addYard('lawn', -14, 12 * this.S.v0 + 14, { first: true });
+    this.addYard('lawn', -14, 9.6 * this.S.v0 + 14, { first: true });
   }
   newPlayer(id, i, n) {
     return { id, i, off: n > 1 ? SEAT_D[i] || 0 : 0, lane: n > 1 ? [0, -1, 1, 0, -1, 1][i] : 0, x: 0, y: 0, vy: 0, act: 'run', t: 0, arc: null, safe: 0, dizzy: 0, buf: null, bufT: 0,
-      hop: null, streak: 0, lat: 0, bubble: false, on: null, lean: 0, leanT: 0, floor: 0,
-      stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0 } };
+      hop: null, streak: 0, closeN: 0, lat: 0, bubble: false, on: null, lean: 0, leanT: 0, floor: 0,
+      stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0 } };
   }
   addPlayer(id) { // someone joins in the middle: they ride until the next fence
     const p = this.newPlayer(id, this.players.length, this.players.length + 1); this.players.push(p);
@@ -58,7 +60,8 @@ export class Run {
   }
   active() { return this.players.filter(p => p.act !== 'ride'); }
   emit(k, o) { this.events.push(Object.assign({ k }, o)); }
-  baseSpeed() { const S = this.S; return S.v1 - (S.v1 - S.v0) * Math.exp(-this.fences / 14); }
+  level() { return this.fences * 0.72; } // how far along, for speed and difficulty
+  baseSpeed() { const S = this.S; return S.v1 - (S.v1 - S.v0) * Math.exp(-this.level() / 14); }
   yardNow() { return this.sections.find(s => this.dist < s.b) || this.sections[this.sections.length - 1]; }
   pay() { const s = this.yardNow(); return s ? YARDS[s.yard].pay : 1; }
 
@@ -79,7 +82,7 @@ export class Run {
     return s;
   }
   fill(s, o) {
-    const r = this.r, S = this.S, Y = YARDS[s.yard], v = this.baseSpeed(), f = this.fences;
+    const r = this.r, S = this.S, Y = YARDS[s.yard], v = this.baseSpeed(), f = this.level();
     const hard = Math.min(1, f / 22) + (Y.risk ? 0.18 : 0);
     let d = Math.max(s.a, this.dist) + v * (o.first ? 3.2 : 2.5), lane = 0, n = 0;
     const end = s.b - v * 1.45;                      // a clear run-up to every fence
@@ -155,7 +158,10 @@ export class Run {
       if (!this.big && p.safe <= 0 && this.obs.some(o => (o.t === 'block' || o.t === 'plat') && o.lane === to && Math.abs(o.d - pd) < o.len / 2 + 0.2 && p.y < (o.t === 'plat' ? this.topOf(o, pd) - 0.45 : o.h - 0.3))) {
         this.gap -= this.S.hit * 0.25 / Math.sqrt(this.players.length); p.safe = 0.35; this.emit('bump', { p, dir: to }); return;
       }
-      p.lane = to; this.emit('lane', { p, dir: a === 'l' ? -1 : 1 }); return;
+      const from = p.lane; p.lane = to; this.emit('lane', { p, dir: a === 'l' ? -1 : 1 });
+      const o = !this.big && p.act !== 'hop' && p.safe <= 0 && this.obs.find(q => q.lane === from && !q['near' + p.id] && (q.t === 'block' || q.t === 'mover' || (q.t === 'plat' && !q.ramp && p.y < 1)) && q.d - q.len / 2 > pd && q.d - q.len / 2 - pd < this.v * (q.t === 'mover' ? 1 + q.k : 1) * 0.24 + 0.3);
+      if (o) { o['near' + p.id] = true; this.close(p, o); }
+      return;
     }
     if (this.big) return;
     if (a === 'u') {
@@ -170,6 +176,7 @@ export class Run {
   }
   jump(p) { p.act = 'jump'; p.vy = VY; p.t = 0; this.emit('jump', { p }); }
   slide(p) { p.act = 'slide'; p.t = 0; this.emit('slide', { p }); }
+  close(p, o) { p.closeN++; p.stats.close++; const n = 2 * this.pay(); this.caps += n; p.stats.caps += n; this.score += 20; this.gap = Math.min(100, this.gap + 3 / Math.sqrt(this.players.length)); this.emit('close', { p, o, n: p.closeN }); }
   // how good was that hop?
   judge(p, tau, s) {
     const S = this.S, raw = tau - HOP_AT, err = raw - p.lat, e = Math.abs(err);
@@ -197,7 +204,7 @@ export class Run {
   }
   crash(p, o) {
     if (p.bubble) { p.bubble = false; p.safe = 1.2; this.emit('pop', { p, o }); return; }
-    p.stats.crash++; p.streak = 0;
+    p.stats.crash++; p.streak = 0; p.closeN = 0;
     const n = this.players.length;
     this.gap -= this.S.hit * (n > 1 ? 1.05 / n + 0.05 : 1);
     this.emit('crash', { p, o });
@@ -217,7 +224,7 @@ export class Run {
     const want = this.baseSpeed() * (this.big ? 1.9 : this.slow > 0 ? 0.55 : this.boost > 0 ? 1.18 : 1);
     this.v += (want - this.v) * Math.min(1, dt * (this.time < 1.5 ? 2.5 : 5));
     const before = this.dist; this.dist += this.v * dt; this.score += this.v * dt;
-    if (!this.big) this.gap = Math.min(100, this.gap + Math.max(-0.4, this.S.regen - this.fences * 0.075) * dt);
+    if (!this.big) this.gap = Math.min(100, this.gap + Math.max(-0.4, this.S.regen - this.level() * 0.075) * dt);
     for (const p of this.players) this.stepPlayer(p, dt);
     this.fenceCheck(before);
     this.pick(dt);
@@ -266,7 +273,7 @@ export class Run {
       else if (o.t === 'plat') hit = p.y < this.topOf(o, pd) - 0.45 && !(o.ramp && pd < o.d - o.len / 2 + o.ramp + 0.3);
       else hit = p.y < o.h - 0.3;
       if (hit) { o.hit = true; this.crash(p, o); break; }
-      if (!o['near' + p.i] && o.t !== 'plat') o['near' + p.i] = true;
+      if (!o['near' + p.id]) { o['near' + p.id] = true; if (p.t < CLOSE && ((o.t === 'low' && p.act === 'jump' && p.vy > 0) || (o.t === 'high' && p.act === 'slide'))) this.close(p, o); }
     }
   }
   useBuf(p) { const b = p.buf; p.buf = null; if (b === 'u') this.input(p.id, 'u'); else if (b === 'd') this.slide(p); }
@@ -302,11 +309,11 @@ export class Run {
       this.addYard(yard, s.b, L, { sky: true });
       this.addYard(others[this.r() * others.length | 0], s.b + L, L, { sky: true });
       let lane2 = 0; for (let d = s.b + v * 1.9 * 0.9, k = 0; d < s.b + L * 3 - v * 1.6; d += 2.6, k++) { if (k % 9 === 8) { lane2 = Math.max(-1, Math.min(1, lane2 + (this.r() < 0.5 ? -1 : 1))); d += 3; } this.coin(d, lane2, 8.6, 1, true); }
-      const last = others.filter(y => y !== this.lastYard); this.addYard(last[this.r() * last.length | 0], s.b + L * 2, L + v * 15, {});
+      const last = others.filter(y => y !== this.lastYard); this.addYard(last[this.r() * last.length | 0], s.b + L * 2, L + v * YARD_T, {});
       this.obs = this.obs.filter(o => o.d - o.len / 2 > s.b + L * 3 + v * 1.4 || o.d < this.dist);
       this.emit('big', {});
     } else {
-      this.addYard(yard, s.b, v * 15.5);
+      this.addYard(yard, s.b, v * YARD_T);
       for (const p of this.players) if (p.act !== 'hop') p.hop = null;
     }
     for (const p of this.players) { p.hopDone = p.hop; }

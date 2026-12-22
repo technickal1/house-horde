@@ -77,6 +77,7 @@ export const fx = {
   crash: () => { hush(600, 130, 0.3, 0.8, 0.7); beep(190, 60, 0.3, 'sawtooth', 0.24); beep(700, 240, 0.3, 'triangle', 0.16, 0.08); },
   bump: () => { hush(400, 200, 0.1, 0.5); beep(150, 90, 0.12, 'square', 0.16); },
   star: () => [0, 7, 12].forEach((k, i) => beep(hz(79 + k), hz(79 + k), 0.16, 'square', 0.09, 0.25 + i * 0.07)),
+  close: n => { const k = [0, 2, 4, 7, 9, 12][Math.min(5, (n - 1) % 6)]; hush(2600, 700, 0.14, 0.3, 1.4); beep(hz(76 + k), hz(83 + k), 0.12, 'triangle', 0.2, 0.03); },
   golden: () => [0, 4, 7, 12, 7, 12, 16].forEach((k, i) => beep(hz(69 + k), hz(69 + k), 0.18, 'square', 0.1, i * 0.09)),
   tick: k => beep(hz(k ? 84 : 72), hz(k ? 84 : 72), 0.09, 'square', 0.14),
   big: () => { hush(300, 5000, 1.1, 0.5); [0, 4, 7, 12, 16, 19, 24].forEach((k, i) => beep(hz(62 + k), hz(62 + k), 0.5, 'triangle', 0.22, i * 0.06)); },
