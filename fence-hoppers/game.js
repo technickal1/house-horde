@@ -424,7 +424,7 @@ function title() { mode = 'title'; title.show = title.hat = undefined; attract()
 function begin() {
   preload(true);
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
-  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, i - 1]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
+  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, [0, -1, 1][i]]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').textContent = seats.length > 1 ? '' : lookOf(seats[0]).icon; showMenu(); fx.click();
   const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${lookOf(seats[0]).icon} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${lookOf(m2).icon}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
 }
@@ -651,10 +651,10 @@ function preload(all) {
 }
 quality(HQ); title(); warm(); if (TV) wake();
 if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); warm(); }).catch(() => {});
-// ?look=blender, blender-light, blockbench or rounded (Blockbench's, with its corners rounded in Blender) tries the modelled Biscuit (tools/3d); ?look=both races three of them; ?look=test times them all
+// ?look=blender, blender-light, blockbench, rounded (Blockbench's, with small round corners from Blender) or soft (with big ones) tries the modelled Biscuit (tools/3d); ?look=both races the last three; ?look=test times them all
 const modelFile = k => `models/biscuit-${k}.glb`;
-const looks = (LOOK === 'code' || LOOK === 'test' ? Promise.resolve() : LOOK === 'both' ? Promise.all(['blender', 'rounded', 'blockbench'].map((k, i) => ART.loadModel(i, modelFile(k)))).then(() => {
-  ['Blender', 'Rounded', 'Blockbench'].forEach((name, i) => Object.assign(ART.RUNNERS[i], { name, kind: 'Hare', icon: '🐰' })); seats[0].m = 0; for (const m of [1, 2]) newSeat({ m, bot: true }); showMenu();
+const looks = (LOOK === 'code' || LOOK === 'test' ? Promise.resolve() : LOOK === 'both' ? Promise.all(['rounded', 'blockbench', 'soft'].map((k, i) => ART.loadModel(i, modelFile(k)))).then(() => {
+  ['Slight', 'Sharp', 'Soft'].forEach((name, i) => Object.assign(ART.RUNNERS[i], { name, kind: 'Hare', icon: '🐰' })); seats[0].m = 0; for (const m of [1, 2]) newSeat({ m, bot: true }); showMenu();
 }) : ART.loadModel(0, modelFile(LOOK))).then(() => { if (mode === 'title' && LOOK !== 'code') newViewCrit(); }).catch(e => console.warn('runner model', e));
 console.log('READY ' + Math.round(performance.now())); // milliseconds from opening the page to a title screen you can use
 if (BOT) { while (seats.length < Math.min(MAX, +query.get('players') || 1)) newSeat(); begin(); }
