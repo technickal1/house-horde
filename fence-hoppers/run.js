@@ -11,6 +11,7 @@ const YARD_T = 11.5;                 // seconds from one fence to the next
 const CLOSE = 0.17;                  // leave a jump, slide or dodge this late and it's a close call: bonus caps and a little breathing room
 
 export const SKILLS = {
+  little: { name: 'Little ones', v0: 8.5, v1: 13.5, perfect: 0.17, good: 0.3, hit: 26, regen: 2.0, row: 1.7, rowMin: 1.3, help: true }, // everyone gets the helper
   easy: { name: 'Easy', v0: 10, v1: 17, perfect: 0.13, good: 0.27, hit: 24, regen: 2.6, row: 1.5, rowMin: 1.0 },
   normal: { name: 'Normal', v0: 12.5, v1: 23, perfect: 0.095, good: 0.21, hit: 32, regen: 1.9, row: 1.25, rowMin: 0.78 },
   wild: { name: 'Wild', v0: 16, v1: 29, perfect: 0.075, good: 0.17, hit: 38, regen: 1.4, row: 1.05, rowMin: 0.66 },
@@ -224,7 +225,7 @@ export class Run {
     if (p.bubble) { p.bubble = false; p.safe = 1.2; this.emit('pop', { p, o }); return; }
     p.stats.crash++; p.streak = 0; p.closeN = 0;
     const n = this.players.length;
-    this.gap -= this.S.hit * (n > 1 ? 1.05 / n + 0.05 : 1);
+    this.gap -= this.S.hit * (p.help ? 0.5 : 1) * (n > 1 ? 1.05 / n + 0.05 : 1);
     this.emit('crash', { p, o });
     p.arc = null; p.vy = 0;
     if (n > 1 && this.ride(p)) return;
@@ -245,6 +246,7 @@ export class Run {
     const before = this.dist; this.dist += this.v * dt; this.score += this.v * dt;
     if (!this.big) this.gap = Math.min(100, this.gap + Math.max(-0.4, this.S.regen - this.level() * 0.075) * dt);
     for (const p of this.players) this.stepPlayer(p, dt);
+    for (const p of this.players) if (p.help || this.S.help) this.helpOut(p);
     this.stepCharge(dt);
     this.fenceCheck(before);
     this.pick(dt);
@@ -299,6 +301,15 @@ export class Run {
     }
   }
   useBuf(p) { const b = p.buf; p.buf = null; if (b === 'u') this.input(p.id, 'u'); else if (b === 'd') this.slide(p); }
+  // the helper, for the smallest players: hops and slides happen by themselves, they pick the lane (and can still press for a perfect hop)
+  helpOut(p) {
+    if (this.big || p.act === 'ride' || p.act === 'hop' || p.act === 'big') return;
+    const s = this.yardNow(), v = Math.max(1, this.v), pd = this.dist + p.off, tau = s && s.choices && !s.passed ? (s.b - pd) / v : 9;
+    if (tau < 0.14 && !p.hop) return this.launch(p, 'good', Math.max(0.05, tau), 'late');
+    if (p.act !== 'run' || tau < 0.5 || this.fizz > 0) return;
+    const o = this.obs.find(q => q.lane === p.lane && !q.smashed && (q.t === 'low' || q.t === 'high' || (q.t === 'plat' && !q.ramp)) && q.d - q.len / 2 > pd && q.d - q.len / 2 - pd < v * 0.2 && p.y < q.h - 0.45 + (q.t === 'high' ? 9 : 0));
+    if (o) { if (o.t === 'high') this.slide(p); else this.jump(p); }
+  }
   // Clipper's charge: a lane (later two) flashes, then the mower comes tearing down it from behind
   stepCharge(dt) {
     const s = this.yardNow(), v = Math.max(1, this.v); let c = this.charge;
@@ -325,7 +336,7 @@ export class Run {
     if (this.dist < s.b) return;
     s.passed = true; this.fences++;
     if (this.big) { this.emit('fence', { s, sky: true }); return; }
-    const act = this.active(), good = act.filter(p => p.hop && p.hop.how !== 'stumble'), perf = act.filter(p => p.hop && p.hop.how === 'perfect');
+    const act = this.active(), good = act.filter(p => p.hop && p.hop.how !== 'stumble'), perf = act.filter(p => p.hop && (p.hop.how === 'perfect' || ((p.help || this.S.help) && p.hop.how === 'good')));
     // which yard: the lane most runners are in; a tie goes to the best hopper's lane
     const votes = [0, 0, 0]; for (const p of act) votes[p.lane + 1] += 1 + (p.hop && p.hop.how === 'perfect' ? 0.1 : p.hop && p.hop.how === 'good' ? 0.05 : 0) - Math.abs(p.off) * 0.001;
     const lane = votes.indexOf(Math.max(...votes)) - 1, yard = s.choices[lane + 1];

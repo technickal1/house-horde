@@ -273,7 +273,7 @@ function hud(now) {
   const g = Math.round(100 - run.gap), ch = $('chase'); if (ch.g !== g) { ch.g = g; ch.children[0].style.width = g * 0.9 + '%'; ch.children[1].style.left = 4 + g * 0.86 + '%'; ch.classList.toggle('hot', g > 72); }
   const pw = [['🍓', run.magnet / 8], ['🥤', run.fizz / 2.8], ['🥾', Math.max(...run.players.map(p => p.spring)) / 9]].filter(e => e[1] > 0), pk = pw.map(e => e[0] + Math.ceil(e[1] * 20)).join(); if (pk !== powKey) { powKey = pk; $('power').innerHTML = pw.map(e => `<div class="pill">${e[0]}<i style="--f:${Math.ceil(e[1] * 100)}%"></i></div>`).join(''); }
   if ($('stars').n !== run.stars) { $('stars').n = run.stars; stars(); }
-  if (run.players.length > 1) { const k = run.players.map(p => p.id + (p.act === 'ride' ? 'r' : '') + (run.rivals ? points(p) : p.streak)).join(); if (k !== crewKey) { crewKey = k; $('crew').innerHTML = run.players.map(p => { const s = seats.find(q => q.n === p.id), L = lookOf(s || { m: p.id % 6 }); return `<div class="who${p.act === 'ride' ? ' ride' : ''}">${face(L)}<span>${esc(L.name)}</span>${run.rivals ? `<b>${points(p)}</b>` : p.act === 'ride' ? '<b>🎒</b>' : p.streak > 1 ? `<b>×${p.streak}</b>` : ''}</div>`; }).join(''); } } else if (crewKey) { crewKey = ''; $('crew').innerHTML = ''; }
+  if (run.players.length > 1) { const k = run.players.map(p => p.id + (p.act === 'ride' ? 'r' : '') + (run.rivals ? points(p) : p.streak)).join(); if (k !== crewKey) { crewKey = k; $('crew').innerHTML = run.players.map(p => { const s = seats.find(q => q.n === p.id), L = lookOf(s || { m: p.id % 6 }); return `<div class="who${p.act === 'ride' ? ' ride' : ''}">${face(L)}<span>${esc(L.name)}${p.help ? ' 🐣' : ''}</span>${run.rivals ? `<b>${points(p)}</b>` : p.act === 'ride' ? '<b>🎒</b>' : p.streak > 1 ? `<b>×${p.streak}</b>` : ''}</div>`; }).join(''); } } else if (crewKey) { crewKey = ''; $('crew').innerHTML = ''; }
 }
 const points = p => p.stats.caps + p.stats.perfect * 25 + p.stats.good * 10 - p.stats.crash * 5;
 
@@ -284,7 +284,9 @@ const lookOf = s => { const R = ART.RUNNERS[s.m]; return { m: s.m, name: save.na
 const face = L => `<i class="face" style="background:${PCSS[L.pattern]},${L.color}">${L.icon}</i>`;
 const seats = [{ n: 0, m: ART.RUNNERS[save.me] && save.own.includes(save.me) ? save.me : 0, phone: null }];
 const freeRunner = () => save.own.find(i => !seats.some(s => s.m === i)) ?? 0;
-function newSeat(o = {}) { if (seats.length >= MAX) return null; let n = 1; while (seats.some(s => s.n === n)) n++; const s = Object.assign({ n, m: freeRunner(), phone: null }, o); seats.push(s); if (mode === 'title') attract(); else if ((mode === 'play' || mode === 'pause') && run && !run.over) addCrit(run.addPlayer(s.n)); return s; }
+function newSeat(o = {}) { if (seats.length >= MAX) return null; let n = 1; while (seats.some(s => s.n === n)) n++; const s = Object.assign({ n, m: freeRunner(), phone: null }, o); seats.push(s); if (mode === 'title') attract(); else if ((mode === 'play' || mode === 'pause') && run && !run.over) { addCrit(run.addPlayer(s.n)); helpers(); } return s; }
+// the helper hops and slides for someone small; they turn it on from their phone
+function helpers() { if (run) for (const p of run.players) { const s = seats.find(q => q.n === p.id); p.help = !!(s && s.help); } }
 function dropSeat(s) { const i = seats.indexOf(s); if (i <= 0) return; seats.splice(i, 1); if (mode === 'title') attract(); else if (run) { const c = view.crit[run.players.findIndex(p => p.id === s.n)], old = view.crit.slice(); run.removePlayer(s.n); if (c) dropCrit(c); view.crit = []; run.players.forEach((p) => { const k = old.find(q => q && q.p === p); p.i = run.players.indexOf(p); view.crit[p.i] = k; }); if (!run.players.length) quit(); } }
 function setRunner(s, i) { if (!save.own.includes(i) || seats.some(q => q !== s && q.m === i)) return false; s.m = i; if (s.n === 0) { save.me = i; keep('me'); } if (mode === 'title') attract(); else if (run && mode !== 'play') { newViewCrit(); } return true; }
 function unlock(i) { const R = ART.RUNNERS[i]; if (!R || save.own.includes(i) || mode !== 'title' || save.caps < R.cost) return false; save.caps -= R.cost; save.own.push(i); keep('caps'); keep('own'); fx.record(); return true; }
@@ -316,9 +318,9 @@ function attract() { // the title: the chosen runners, running by themselves
 function title() { mode = 'title'; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = BOT ? seats.map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n })) : [];
-  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
+  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').textContent = seats.length > 1 ? '' : lookOf(seats[0]).icon; showMenu(); fx.click();
-  const tip = $('tip'); tip.innerHTML = HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
+  const tip = $('tip'); tip.innerHTML = run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
 }
 function pause() { if (mode !== 'play' || run.over) return; mode = 'pause'; menuAt = 0; $('tip').hidden = true; mowerNear(0); duck(0.4); showMenu(); fx.click(); }
 function resume() { mode = 'play'; duck(1); showMenu(); }
@@ -350,7 +352,7 @@ function showMenu() {
   rows = menuRows(); menuAt = Math.min(menuAt, rows.length - 1);
   $('rows').innerHTML = rows.map((r, i) => `<button class="row${r.go ? ' go' : ''}${i === menuAt && (!TOUCH || r.go) ? ' on' : ''}" data-i="${i}">${r.adj ? '<i data-a="-1">◀</i>' : ''}<span>${r.label}${r.value ? ` <em>${r.value}</em>` : ''}</span>${r.adj ? '<i class="r" data-a="1">▶</i>' : ''}</button>`).join('');
   let h = '';
-  if (mode === 'title') { const b = bestNow(); h = b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'}</p>` : `<p id="best">${HOWTO}</p>`; }
+  if (mode === 'title') { const b = bestNow(); h = SKILLS[save.skill].help ? '<p id="best">Just pick a lane! We’ll do the hopping</p>' : b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'}</p>` : `<p id="best">${HOWTO}</p>`; }
   if (mode === 'pause') h = '<h2>Paused</h2>' + choreList();
   if (mode === 'end') {
     const n = run.fences, said = `${n} fence${n === 1 ? '' : 's'} hopped`, top = run.rivals && run.players.length > 1 ? [...run.players].sort((a, c) => points(c) - points(a))[0] : null; h = `<h2>${top ? esc(nameOf(top)) + ' wins!' : said + '!'}</h2><p>${top ? said + ' &nbsp; ' : ''}${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps</p>`;
@@ -414,7 +416,7 @@ window.onRemoteKey = (player, k, down) => { if (!down) return; const s = seats[p
 window.fhBack = () => { wake(); return back(); };
 
 // ---------- phones as controllers (link.js), the party kit ----------
-// Phone to TV:  J l|r|u|d a move   M <row> <-1|0|1> a tap on its copy of the menu   M back   F i pick a runner
+// Phone to TV:  J l|r|u|d a move   M <row> <-1|0|1> a tap on its copy of the menu   M back   F i pick a runner   L 0|1 the helper for little ones
 //               N name rename my runner   K key 0|1 a remote key   P t ping (link.js echoes)
 // TV to phone:  JSON {v, mode, full, me, player, runners, menu, best} and 'H kind' to buzz
 const LINK_V = 1, phones = new Map(), fakes = new Set(), sent = new Map(); let host = null, fakeHook = null, tellDue = false, tellAt = 0;
@@ -425,7 +427,7 @@ function feel(id, k) { const s = seats.find(q => q.n === id); if (s && s.phone !
 function tell() { tellDue = true; }
 function stateFor(s) {
   const o = { v: LINK_V, mode, play: save.play }; if (!s) return Object.assign(o, { full: true });
-  o.me = s.m; o.player = Object.assign({ n: s.n + 1, many: seats.length > 1 }, lookOf(s)); o.runners = ART.RUNNERS.map((R, i) => ({ name: save.names[i] || R.name, kind: R.kind, icon: R.icon, color: R.color, pattern: ART.PATTERNS[R.p], taken: seats.some(q => q !== s && q.m === i), locked: !save.own.includes(i), cost: R.cost || 0 })); o.caps = save.caps;
+  o.me = s.m; o.help = !!s.help; o.player = Object.assign({ n: s.n + 1, many: seats.length > 1 }, lookOf(s)); o.runners = ART.RUNNERS.map((R, i) => ({ name: save.names[i] || R.name, kind: R.kind, icon: R.icon, color: R.color, pattern: ART.PATTERNS[R.p], taken: seats.some(q => q !== s && q.m === i), locked: !save.own.includes(i), cost: R.cost || 0 })); o.caps = save.caps;
   if (mode !== 'play') { o.menu = { at: menuAt, rows: rows.map((r, i) => ({ i, id: r.id, label: r.label, value: r.value || '', adj: !!r.adj, go: !!r.go })).filter(r => r.id !== 'runner'), title: mode === 'end' ? `${run.fences} fence${run.fences === 1 ? '' : 's'} hopped!` : mode === 'pause' ? 'Paused' : 'Fence Hoppers' }; if (mode === 'end' && run.players.length > 1) { const p = run.players.find(q => q.id === s.n); if (p) o.badge = run.rivals ? points(p) + ' points' : badges().get(p); } }
   return o;
 }
@@ -437,6 +439,7 @@ const phoneLink = {
     if (t[0] === 'J') { if (mode === 'play') run.input(s.n, t[2]); return; }
     if (t === 'M back') return back(); if ((m = /^M (\d) (-1|0|1)$/.exec(t))) { if (mode !== 'play' && (mode !== 'end' || run.overT > 0.4)) act(+m[1], +m[2]); return; }
     if ((m = /^F (\d+)$/.exec(t))) { unlock(+m[1]); setRunner(s, +m[1]); if (mode !== 'play') showMenu(); return tell(); }
+    if ((m = /^L ([01])$/.exec(t))) { s.help = m[1] === '1'; helpers(); crewKey = ''; return tell(); }
     if ((m = /^N (.{1,10})$/s.exec(t))) { save.names[s.m] = m[1].trim() || undefined; keep('names'); crewKey = ''; if (mode !== 'play') showMenu(); return tell(); }
     if ((m = /^K (Arrow(?:Left|Right|Up|Down)|Enter|Back) 1$/.exec(t))) key(m[1], s.n);
   },
@@ -453,7 +456,7 @@ if (window.hhHost && window.RTCPeerConnection && crypto.subtle && !window.FH_SOL
 const learn = store.get('learn', { u: 0, d: 0, s: 0, f: 0 }); let coachNow = null;
 function coach() {
   const p = run.players[0], s = run.yardNow(), v = Math.max(1, run.v), pd = p ? run.dist + p.off : 0; let k = null, slow = 0;
-  if (p && !run.big && !run.over && p.act !== 'ride' && !BOT) {
+  if (p && !run.big && !run.over && p.act !== 'ride' && !BOT && !p.help && !run.S.help) {
     const tau = s && s.choices && !s.passed ? (s.b - pd) / v : 9;
     if (tau < 1.7 && tau > 0 && !p.hop) { if (learn.f < 3) { k = 'f'; slow = run.players.length === 1 && tau < 0.9 && learn.f < 2 ? 0.55 : 0; } }
     else { const o = run.obs.find(q => q.lane === p.lane && q.d - q.len / 2 > pd && q.t !== 'tramp' && !(q.t === 'plat' && q.ramp)); if (o && (o.d - o.len / 2 - pd) / v < 1 && p.act === 'run' && p.y < 0.5) { const w = o.t === 'low' ? 'u' : o.t === 'high' ? 'd' : 's'; if (learn[w] < 2) { k = w; } } }
