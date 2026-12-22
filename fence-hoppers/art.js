@@ -293,6 +293,12 @@ const post = () => [['r', [0.34, 4.0, 0.34, 0.08], [0, 2.0, -0.1], WOOD], ['s', 
 const birdy = wings => [['s', [0.4, 0.38, 0.5, 9], [0, 0.2, 0], WHITE], ['s', [0.32, 0.3, 0.3, 9], [0, 0.44, 0.14], WHITE], ['k', [0.06, 0.16, 5], [0, 0.42, 0.34], ORG, [Math.PI / 2, 0, 0]], ...[-1, 1].map(x => ['s', [0.06, 0.07, 0.05, 5], [x * 0.1, 0.49, 0.26], INK]), ['b', [0.2, 0.05, 0.3], [0, 0.22, -0.32], WHITE, [0.3, 0, 0]],
   ...[-1, 1].map(x => wings ? ['s', [0.72, 0.07, 0.3, 8], [x * 0.44, 0.44, -0.02], WHITE, [0, 0, x * 0.55]] : ['s', [0.1, 0.24, 0.36, 7], [x * 0.2, 0.2, -0.05], 0xe9dcc6])];
 
+// Digby the mole, half out of his hole: miner's hat, pink nose, and a sack of caps on his back
+const digby = () => { const F = 0x7a5a48; return [...[0, 1, 2, 3, 4, 5, 6, 7].map(k => ['s', [0.8, 0.5 + (k % 3) * 0.12, 0.8, 7], [Math.cos(k * 0.785) * 0.85, 0.08, Math.sin(k * 0.785) * 0.7], k % 2 ? 0x6b4226 : 0x82543a]), ['s', [1.15, 1.7, 1.0, 14], [0, 0.85, 0], F],
+  ['s', [0.95, 1.0, 0.8, 12], [0, 1.0, 0.55], 0xd9b27c], ['c', [0.14, 0.24, 0.24, 9], [0, 1.6, 0.62], 0xc99a5f], ['c', [0.2, 0.2, 0.06, 10], [0.12, 1.72, 0.6], gold, [0.5, 0, 0.3]], ['c', [0.2, 0.2, 0.06, 10], [-0.14, 1.7, 0.66], gold, [1.1, 0, -0.4]], ['star', [0.24, 0.06], [0, 1.02, 0.94], gold],
+  ['s', [0.6, 0.42, 0.5, 9], [0, 1.18, -0.5], 0xe9c9b0], ['s', [0.24, 0.2, 0.2, 8], [0, 1.26, -0.76], PINK], ...[-1, 1].flatMap(x => [['s', [0.15, 0.19, 0.12, 7], [x * 0.24, 1.42, -0.42], INK], ['s', [0.42, 0.26, 0.3, 8], [x * 0.7, 0.72, -0.2], 0xe9a08c]]),
+  ['s', [1.05, 0.66, 1.0, 12], [0, 1.72, 0], YEL], ['c', [0.6, 0.62, 0.07, 14], [0, 1.66, -0.06], 0xe0a81e], ['c', [0.15, 0.15, 0.14, 10], [0, 1.86, -0.52], WHITE, [Math.PI / 2, 0, 0]]]; };
+
 // CC0 models packed by tools/fence-kit.py (see CREDITS.txt)
 function kit(...list) { // [name, x, y, z, turn, size]
   const pos = [], nor = [], col = [], idx = [], un = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), m = new THREE.Matrix4(); let base = 0;
@@ -323,6 +329,7 @@ export function makePools(scene) {
   out.jam = new Pool(scene, () => build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, () => build(bubble(), { ao: 1 }), 6, matSpin, false);
   out.soda = new Pool(scene, () => build(soda(), { ao: 1 }), 6, matSpin, false); out.springs = new Pool(scene, () => build(springs(), { ao: 1 }), 6, matSpin, false);
   out.kite = new Pool(scene, () => build(kite(), { ao: 1 }), 6, matSpin, false); out.kiteHeld = new Pool(scene, () => build(kiteHeld(), { ao: 1 }), 6);
+  out.digby = new Pool(scene, () => build(digby(), { top: 0.6 }), 2);
   out.bird = new Pool(scene, () => build(birdy(false), { top: 0.5 }), 24); out.birdFly = new Pool(scene, () => build(birdy(true), { top: 0.5 }), 24, mat, false);
   out.picket = new Pool(scene, () => build(picket()), 60); out.post = new Pool(scene, () => build(post()), 16);
   return out;

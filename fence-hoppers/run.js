@@ -89,6 +89,7 @@ export class Run {
       s.choices = ch;
     }
     if (!o.sky && !o.first && this.fences % 6 === 5) { s.charge = 3; s.dashes = 0; } // every sixth yard Clipper goes wild
+    if (!o.sky && !o.first && this.fences % 6 === 2) s.dig = { got: 0, all: 0, path: [] }; // and halfway between, Digby the mole runs off with a sack of caps
     if (!o.sky) this.fill(s, o);
     this.lastYard = yard;
     this.emit('yard', { s });
@@ -103,6 +104,14 @@ export class Run {
     const step = () => Math.max(S.rowMin, S.row - f * 0.018 - (Y.risk ? 0.08 : 0)) * v * (0.92 + r() * 0.22);
     let powered = false;
     if (s.charge) for (; d < end; d += v * 0.9) { const L = (r() * 3 | 0) - 1; for (let q = 0; q < 4; q++) this.coin(d + q * 1.7, L, 0.6); } // nothing in the way but Clipper
+    if (s.dig) { // follow the trail: lane to lane, with the odd thing to hop in the lanes beside it
+      const P = s.dig.path; s.dig.a = d; P.push({ d, lane });
+      while (d < end) {
+        const len = v * (1.15 + r() * 0.5), mid = d + len * 0.55; for (const L of [-1, 0, 1]) if (L !== lane && r() < 0.4 && mid < end) this.put('low', Y.low, L, mid, s);
+        d += len; if (d < end) { lane = lane ? (r() < 0.7 ? 0 : lane) : r() < 0.5 ? -1 : 1; P.push({ d, lane }); }
+      }
+      s.dig.b = end; for (let q = s.dig.a; q < end; q += 1.75) { const c = this.coin(q, this.digX(s, q) / LANE, 0.6); c.dig = s.dig; s.dig.all++; }
+    }
     while (d < end) {
       const free = L => !lock[L + 1] || lock[L + 1] < d;
       // the way through: every row has one lane that a runner can take
@@ -116,7 +125,7 @@ export class Run {
       if (Y.slick && !early && r() < 0.24 && free(next) && d + v * 1.8 < end) { // something slippery: down you go, on your tummy, faster and faster
         const len = Math.max(9, Math.round(v * 1.05 / 3) * 3); this.obs.push({ t: 'slick', kind: Y.slick, lane: next, d: d + len / 2, len, h: 0, s });
         for (let q = 1; q < len; q += 1.4) this.coin(d + q, next, 0.5);
-        lock[next + 1] = d + len + v * 0.35; row[next] = 1;
+        lock[next + 1] = d + len + v * 0.8; row[next] = 1; // room to land after the splash
       } else if (!early && r() < 0.26 && free(next) && d + v * 2.0 < end) {
         const len = Math.max(9, Math.round(v * (1.1 + r() * 0.8) / 3) * 3), ramp = r() < 0.6; // built from pieces 3 long
         this.obs.push({ t: 'plat', kind: Y.plat, lane: next, d: d + len / 2, len, h: PLAT_H, ramp: ramp ? 3 : 0, s });
@@ -165,7 +174,11 @@ export class Run {
     const kind = kinds[this.r() * kinds.length | 0];
     this.obs.push({ t, kind, lane, d, len: t === 'block' ? 2.0 : t === 'low' ? 0.9 : 0.5, h: t === 'low' ? 0.85 : 2.6, s });
   }
-  coin(d, lane, y, n = 1, air = false) { this.coins.push({ d, lane, x: lane * LANE, y, n, air, got: false }); }
+  coin(d, lane, y, n = 1, air = false) { const c = { d, lane, x: lane * LANE, y, n, air, got: false }; this.coins.push(c); return c; }
+  digX(s, d) { // where the mole's trail is at this distance
+    const P = s.dig.path; let i = P.length - 1; while (i > 0 && P[i].d > d) i--; if (!i) return P[0].lane * LANE;
+    const u = Math.min(1, (d - P[i].d) / 5); return (P[i - 1].lane + (P[i].lane - P[i - 1].lane) * u * u * (3 - 2 * u)) * LANE;
+  }
 
   // ---------- what a player does: 'l' 'r' 'u' 'd' ----------
   input(id, a) {
@@ -315,9 +328,10 @@ export class Run {
       let hit = false;
       if (o.t === 'low') hit = p.y < o.h - 0.25;
       else if (o.t === 'high') hit = p.act !== 'slide' && p.y < 2.2;
-      else if (o.t === 'plat') hit = p.y < this.topOf(o, pd) - 0.45 && !(o.ramp && pd < o.d - o.len / 2 + o.ramp + 0.3);
+      else if (o.t === 'plat') hit = p.y < this.topOf(o, pd) - 0.65 && !(o.ramp && pd < o.d - o.len / 2 + o.ramp + 0.3);
       else hit = p.y < o.h - 0.3;
       if (hit && p.glide) { if (o.t !== 'high') p.y = Math.max(p.y, o.t === 'plat' ? this.topOf(o, pd) : o.h); p.safe = Math.max(p.safe, 0.25); continue; } // floating over
+      if (hit && p.spring > 0 && p.act === 'jump' && p.vy < 0 && (o.t !== 'plat' || pd < o.d)) { p.y = Math.max(p.y, o.h); p.vy = VY * 1.1; p.t = 0; p.safe = Math.max(p.safe, 0.3); this.score += 10; this.emit('boing', { p, o }); continue; } // spring shoes boing off whatever they land on
       if (hit && this.fizz > 0) { if (o.t === 'plat') { p.y = Math.max(p.y, this.topOf(o, pd)); p.vy = 0; break; } o.hit = o.smashed = true; p.stats.smash++; this.gap = Math.min(100, this.gap + 2); this.emit('smash', { p, o }); continue; }
       if (hit) { o.hit = true; this.crash(p, o); break; }
       if (!o['near' + p.id]) { o['near' + p.id] = true; if (p.t < CLOSE && ((o.t === 'low' && p.act === 'jump' && p.vy > 0) || (o.t === 'high' && p.act === 'slide'))) this.close(p, o); }
@@ -357,6 +371,7 @@ export class Run {
       if (tau <= 0) p.crossed = true;
     }
     if (this.dist < s.b) return;
+    if (s.dig && s.dig.got >= s.dig.all * 0.7) { const n = 30 * YARDS[s.yard].pay; this.caps += n; this.emit('dug', { n }); }
     s.passed = true; this.fences++; if (this.fences % 10 === 0) { const n = this.fences * 2; this.caps += n; this.gap = 100; this.emit('mile', { n }); } // a round number: a treat for everyone, and Clipper falls right back
    
     if (this.big) { this.emit('fence', { s, sky: true }); return; }
@@ -404,7 +419,7 @@ export class Run {
         const rider = p.act === 'ride', px = rider ? p.x + p.lean * LANE : p.x, dy = Math.abs(c.y - p.y - 0.8);
         const ok = rider ? p.lean !== 0 && dd < 2.4 && Math.abs(c.x - px) < 1.3 && dy < 3 : dd < 0.7 && Math.abs(c.x - px) < 1.1 && dy < 1.5;
         if (!ok && !(reach && !rider && dd < reach && dy < 3.5)) continue;
-        c.got = true; const n = c.n * pay * (this.loves(p) ? 2 : 1); this.caps += n; this.score += 5 * n; p.stats.caps += n; if (rider) p.stats.grabs++; this.emit('cap', { c, p, n }); break;
+        c.got = true; if (c.dig) c.dig.got++; const n = c.n * pay * (this.loves(p) ? 2 : 1); this.caps += n; this.score += 5 * n; p.stats.caps += n; if (rider) p.stats.grabs++; this.emit('cap', { c, p, n }); break;
       }
     }
     for (const o of this.items) {
