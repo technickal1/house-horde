@@ -20,18 +20,18 @@ export const SKILLS = {
 // What each yard is made of: things to jump (low), slide under (high), go round (block), run on top of (plat), and
 // things that come at you (mover). pay multiplies the bottle caps.
 export const YARDS = {
-  lawn: { name: 'Front Lawn', pay: 1, risk: 0, low: ['gnomes', 'sprinkler'], high: ['washing'], block: ['hedge', 'shed'], plat: 'table', mover: null },
-  pool: { name: 'Pool Party', pay: 1, risk: 0, low: ['floaty', 'cooler'], high: ['noodles'], block: ['umbrella', 'lifeguard'], plat: 'deck', mover: 'beachball' },
-  veggie: { name: 'Veggie Jungle', pay: 1, risk: 0, low: ['cabbages', 'carrots'], high: ['beanpoles'], block: ['pumpkin', 'scarecrow'], plat: 'planter', mover: null },
-  toys: { name: 'Toy Box', pay: 1, risk: 0, low: ['blocks', 'ducky'], high: ['swingbar'], block: ['stackrings', 'toychest'], plat: 'train', mover: 'windup' },
-  dogs: { name: 'Dog Yard', pay: 2, risk: 1, low: ['bowl', 'bone'], high: ['agility'], block: ['doghouse', 'hydrant'], plat: 'kennel', mover: 'dog' },
-  party: { name: 'Lantern Party', pay: 2, risk: 1, low: ['cooler', 'drums'], high: ['lanterns'], block: ['grill', 'cake', 'burger'], plat: 'buffet', mover: 'pinata' },
+  lawn: { name: 'Front Lawn', pay: 1, risk: 0, low: ['gnomes', 'sprinkler', 'flowerpots'], high: ['washing', 'arbor'], block: ['hedge', 'shed'], plat: 'table', mover: null },
+  pool: { name: 'Pool Party', pay: 1, risk: 0, low: ['floaty', 'cooler', 'flamingo'], high: ['noodles', 'volley'], block: ['umbrella', 'lifeguard'], plat: 'deck', mover: 'beachball' },
+  veggie: { name: 'Veggie Jungle', pay: 1, risk: 0, low: ['cabbages', 'carrots', 'watercan'], high: ['beanpoles', 'sunflowers'], block: ['pumpkin', 'scarecrow'], plat: 'planter', mover: null },
+  toys: { name: 'Toy Box', pay: 1, risk: 0, low: ['blocks', 'ducky', 'crayons'], high: ['swingbar', 'blockbridge'], block: ['stackrings', 'toychest'], plat: 'train', mover: 'windup' },
+  dogs: { name: 'Dog Yard', pay: 2, risk: 1, low: ['bowl', 'bone', 'tennis'], high: ['agility', 'bonearch'], block: ['doghouse', 'hydrant'], plat: 'kennel', mover: 'dog' },
+  party: { name: 'Lantern Party', pay: 2, risk: 1, low: ['presents', 'drums', 'cooler'], high: ['lanterns', 'limbo'], block: ['grill', 'cake', 'burger'], plat: 'buffet', mover: 'pinata' },
 };
 // yards that turn up a little later in a run (after this many fences)
 const LATER = { snow: 2, camp: 3 };
 Object.assign(YARDS, {
-  snow: { name: 'Snow Day', pay: 1, risk: 0, low: ['snowballs', 'sled'], high: ['candyarch'], block: ['snowman', 'igloo'], plat: 'snowwall', mover: 'snowball' },
-  camp: { name: 'Campout', pay: 1, risk: 0, low: ['campfire', 'logs'], high: ['hammock'], block: ['tent', 'backpack'], plat: 'biglog', mover: null },
+  snow: { name: 'Snow Day', pay: 1, risk: 0, low: ['snowballs', 'sled', 'penguins'], high: ['candyarch', 'icebranch'], block: ['snowman', 'igloo'], plat: 'snowwall', mover: 'snowball' },
+  camp: { name: 'Campout', pay: 1, risk: 0, low: ['campfire', 'logs', 'marshmallows'], high: ['hammock', 'tarp'], block: ['tent', 'backpack'], plat: 'biglog', mover: null },
 });
 const SAFE_YARDS = Object.keys(YARDS).filter(k => !YARDS[k].risk), RISKY = Object.keys(YARDS).filter(k => YARDS[k].risk);
 
@@ -229,7 +229,7 @@ export class Run {
     this.emit('crash', { p, o });
     p.arc = null; p.vy = 0;
     if (n > 1 && this.ride(p)) return;
-    p.dizzy = 0.7; p.safe = 1.7; p.act = 'run'; this.slow = 0.7;
+    p.dizzy = 0.7; p.safe = p.blink = 1.7; p.act = 'run'; this.slow = 0.7;
   }
   topOf(o, pd) { // the height of a long thing under this distance (its ramp slopes up)
     const q = pd - (o.d - o.len / 2); return o.ramp && q < o.ramp ? Math.max(0, q / o.ramp) * o.h : o.h;
@@ -260,7 +260,7 @@ export class Run {
     while (this.sections.length > 1 && this.sections[0].b < b - 10) this.emit('dropyard', { s: this.sections.shift() });
   }
   stepPlayer(p, dt) {
-    p.t += dt; p.safe = Math.max(0, p.safe - dt); p.dizzy = Math.max(0, p.dizzy - dt); p.spring = Math.max(0, p.spring - dt); p.bufT -= dt; if (p.bufT <= 0) p.buf = null;
+    p.t += dt; p.safe = Math.max(0, p.safe - dt); p.blink = Math.max(0, (p.blink || 0) - dt); p.dizzy = Math.max(0, p.dizzy - dt); p.spring = Math.max(0, p.spring - dt); p.bufT -= dt; if (p.bufT <= 0) p.buf = null;
     if (p.act === 'ride') { p.leanT -= dt; if (p.leanT <= 0) p.lean = 0; p.x = p.on.x; p.lane = p.on.lane; p.y = p.on.y; return; }
     const tx = p.lane * LANE, sp = LANE / LANE_T * dt; p.x += Math.max(-sp, Math.min(sp, tx - p.x));
     const pd = this.dist + p.off;

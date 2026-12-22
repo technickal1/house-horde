@@ -21,7 +21,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powe
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.3, 170), world = new THREE.Group(); scene.add(world);
 scene.fog = new THREE.Fog(0xbfe9ff, 48, 112);
-const hemi = new THREE.HemisphereLight(0xffffff, 0x9fae7a, 1.75), sun = new THREE.DirectionalLight(0xfff0d0, 2.0); scene.add(hemi, sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xffffff, 0xb4bfc4, 1.95), sun = new THREE.DirectionalLight(0xfffaf0, 2.1); scene.add(hemi, sun, sun.target);
 sun.position.set(-7, 14, 6); sun.target.position.set(0, 0, -7);
 sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 24, bottom: -12, near: 1, far: 50 });
 const pools = ART.makePools(world);
@@ -92,7 +92,7 @@ function stepTrail(t, on, x, y, d, off, dt) {
 }
 
 // ---------- the time of day: it gets later as you go ----------
-const DAY = [{ top: '#2f9ff0', low: '#c9efff', fog: 0xc4ecff, sun: 0xfff0d0, s: 2.0, hemi: 0xffffff, h: 1.75 }, { top: '#2a8be0', low: '#fff0c4', fog: 0xf3ecc8, sun: 0xffe6b0, s: 2.2, hemi: 0xfff6e0, h: 1.65 }, { top: '#6a5bd0', low: '#ffb37a', fog: 0xffbd8e, sun: 0xffb070, s: 2.1, hemi: 0xffdcc8, h: 1.45 }, { top: '#231a5a', low: '#8f6fd6', fog: 0x7f68c4, sun: 0xb9a8ff, s: 1.5, hemi: 0xc9c0ff, h: 1.5 }];
+const DAY = [{ top: '#2f9ff0', low: '#c9efff', fog: 0xc4ecff, sun: 0xfffaf0, s: 2.1, hemi: 0xffffff, h: 1.95 }, { top: '#2a8be0', low: '#fff0c4', fog: 0xf3ecc8, sun: 0xffeccb, s: 2.2, hemi: 0xfffaf0, h: 1.8 }, { top: '#6a5bd0', low: '#ffb37a', fog: 0xffbd8e, sun: 0xffb070, s: 2.1, hemi: 0xffdcc8, h: 1.45 }, { top: '#231a5a', low: '#8f6fd6', fog: 0x7f68c4, sun: 0xb9a8ff, s: 1.5, hemi: 0xc9c0ff, h: 1.5 }];
 const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256; const skyG = skyC.getContext('2d'), skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace; scene.background = skyT;
 let day = 0, dayShown = -1;
 function setDay(f) {
@@ -161,7 +161,7 @@ function draw(dt, show = true) {
   for (const s of R.sections) if (s.a < d + SEE) { const w = secView(s); if (!w.track) { w.track = strip(s.yard, s.a, s.b - s.a); if (s.born !== undefined) { w.grow = 0; } } if (!w.pick && s.b < d + SEE) buildFence(w); }
   for (let i = view.secs.length - 1; i >= 0; i--) { const w = view.secs[i]; if (w.grow !== undefined && w.grow < 1) { w.grow = Math.min(1, w.grow + dt * 3.2); w.track.scale.x = 0.34 + 0.66 * (1 - (1 - w.grow) ** 3); } if (w.s.b < d - 12) { clearSec(w); view.secs.splice(i, 1); } }
   for (const o of R.obs) { if (o.d - o.len / 2 > d + SEE) break; if (!o.m) spawn(o); if (o.t === 'mover' && o.m[0]) { const it = o.m[0]; it.z = -o.d; if (ROLLS[o.kind]) it.rx = o.d * -1; else { it.y = Math.abs(Math.sin(time * 9 + o.lane)) * 0.22; it.rz = Math.sin(time * 9 + o.lane) * 0.07; } it.pool.put(it); } if (o.spring > 0 && o.m[0]) { o.spring -= dt; const it = o.m[0]; it.sy = 1 + Math.sin(o.spring * 40) * o.spring * 1.4; it.pool.put(it); } if (o.hit && !o.gone && o.m[0] && o.t !== 'plat') { o.gone = 0.001; } if (o.gone && o.m[0]) { o.gone += dt; const it = o.m[0]; it.y += (7 - o.gone * 16) * dt; it.x += (o.lane || 0.6) * 5 * dt; it.rz += dt * 7; it.rx += dt * 5; it.pool.put(it); if (o.gone > 1.2) { it.pool.remove(it); o.m = []; } } }
-  for (const c of R.coins) { if (c.d > d + 74) break; if (!c.m && !c.got) c.m = pools.cap.add(c.x, c.y, -c.d) || null; if (c.got && c.m) { pools.cap.remove(c.m); c.m = null; } }
+  for (const c of R.coins) { if (c.d > d + 74) break; if (!c.m && !c.got) c.m = pools.cap.add(c.x, c.y, -c.d) || null; if (c.got && c.m) { pools.cap.remove(c.m); c.m = null; } else if (c.m && c.d < d - 2.5) { c.m.pop = Math.max(0, 1 - (d - 2.5 - c.d) / 2.5); pools.cap.put(c.m); } } // missed ones shrink away before they fill the screen
   for (const o of R.items) { if (o.d > d + SEE) break; if (!o.m && !o.got) o.m = pools[o.kind].add(o.lane * LANE, 1.1, -o.d, { s: 1.35 }); if (o.got && o.m) { pools[o.kind].remove(o.m); o.m = null; } }
   scenery();
   for (let i = view.pops.length - 1; i >= 0; i--) { const q = view.pops[i]; q.t += dt; if (q.t < 0) continue; const k = Math.min(1, q.t / 0.38); q.it.pop = k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; if (!q.it.gone) q.it.pool.put(q.it); if (k >= 1 || q.it.gone) view.pops.splice(i, 1); }
@@ -191,7 +191,7 @@ function draw(dt, show = true) {
     else if (p.act === 'jump') pose = 'air'; else if (p.act === 'slide') pose = 'slide'; else if (p.dizzy > 0) pose = 'dizzy';
     c.phase = (c.phase || p.i) + dt * (4.4 + v * 0.34);
     c.pose(pose, pose === 'run' ? c.phase : time + p.i, dt, o); c.root.position.set(x, y, z);
-    c.root.visible = !(p.safe > 0 && !p.dizzy && p.act !== 'hop' && !R.big && mode === 'play' && Math.sin(time * 34) > 0.45);
+    c.root.visible = !(p.blink > 0 && !p.dizzy && p.act !== 'hop' && !R.big && mode === 'play' && Math.sin(time * 34) > 0.45);
     if (p.bubble && !c.bub) { c.bub = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 12), ART.curved(new THREE.MeshLambertMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.34, depthWrite: false }))); c.bub.position.y = 0.95; c.bub.frustumCulled = false; c.root.add(c.bub); } else if (!p.bubble && c.bub) { c.root.remove(c.bub); c.bub = null; }
     stepTrail(c.trail, mode !== 'title' && !R.over && p.act !== 'ride' && (R.big || R.boost > 0 || R.fizz > 0 || (p.act === 'hop' && p.hop && p.hop.how === 'perfect')), x, y, d, p.off, dt);
     if (p.act === 'ride') continue;
@@ -307,7 +307,7 @@ function freshChores() { // swap finished ones for others
   const left = Object.keys(CHORES).filter(k => !chores.on.includes(k) && !(run.chores && run.chores.done.has(k))).sort((a, b) => (chores.lv[a] || 0) - (chores.lv[b] || 0) || Math.random() - 0.5); while (chores.on.length < 3 && left.length) chores.on.push(left.shift()); run.chores = null; store.set('chores', chores);
 }
 function checkChores() { const c = run.chores; if (!c || run.over) return; for (const k of c.list) if (!c.done.has(k) && CHORES[k].now() >= choreN(k)) { c.done.add(k); run.caps += chorePay(k); fx.star(); toast(`✔ ${CHORES[k].say(choreN(k))} <b>+${chorePay(k)}</b>`); } }
-function toast(h) { const t = $('toast'); t.innerHTML = h; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
+function toast(h) { const t = $('toast'); t.innerHTML = h; t.hidden = false; document.body.classList.add('note'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; document.body.classList.remove('note'); }, 2600); }
 const choreList = () => run.chores ? '<ul class="chores">' + run.chores.list.map(k => { const d = run.chores.done.has(k), n = choreN(k); return `<li${d ? ' class="done"' : ''}><i>${d ? '✔' : ''}</i>${CHORES[k].say(n)} <b>${d ? '+' + chorePay(k) : Math.min(n, CHORES[k].now()) + '/' + n}</b></li>`; }).join('') + '</ul>' : '';
 
 // ---------- modes and menus ----------
