@@ -3,7 +3,7 @@
 import * as THREE from './three.module.min.js';
 import { KIT } from './kit.js';
 import { readGlb } from './glb.js';
-import { BLOCKS } from './blocks.js';
+import { BLOCKS, BLOCK_HATS, BLOCK_ROTOR } from './blocks.js';
 
 export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 }, night = { value: 0 };
 const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
@@ -610,19 +610,20 @@ export const HATS = [
   { name: 'Rocket hat', icon: '🚀', cost: 3600, parts: () => [['c', [0.42, 0.46, 0.07, 16], [0, 0.0, 0], 0x5a6478], ['s', [0.4, 0.16, 0.4, 9], [0, 0.07, 0], 0xffa51f], ['c', [0.19, 0.15, 0.5, 12], [0, 0.38, 0], WHITE], ['k', [0.19, 0.34, 12], [0, 0.8, 0], RED], ['c', [0.2, 0.2, 0.06, 12], [0, 0.6, 0], RED], ...[-1, 1].flatMap(z => [['c', [0.1, 0.1, 0.04, 12], [0, 0.45, z * 0.18], 0x5a6478, [Math.PI / 2, 0, 0]], ['c', [0.07, 0.07, 0.05, 12], [0, 0.45, z * 0.185], 0x8fd8ff, [Math.PI / 2, 0, 0]]]), ...[0, 1, 2, 3].map(i => i * 1.5708 + 0.785).map(a => ['b', [0.05, 0.28, 0.22], [Math.sin(a) * 0.23, 0.22, Math.cos(a) * 0.23], RED, [0.35, a, 0]])] },
   { name: 'Rainbow', icon: '🌈', cost: 5000, parts: () => [...[RED, ORG, YEL, GRN, BLUE, PUR].map((c, i) => ['t', [0.62 - i * 0.055, 0.032, Math.PI, 18], [0, 0.08, 0], c]), ...[-1, 1].flatMap(x => [['s', [0.38, 0.26, 0.3, 9], [x * 0.48, 0.1, 0], WHITE], ['s', [0.26, 0.22, 0.26, 8], [x * 0.62, 0.06, 0.06], WHITE], ['s', [0.26, 0.22, 0.26, 8], [x * 0.34, 0.05, -0.04], WHITE]])] },
   { name: 'Star halo', icon: '🌟', cost: 8000, turn: true, parts: () => [['t', [0.44, 0.045, Math.PI * 2, 20], [0, 0.3, 0], gold, [Math.PI / 2, 0, 0]], ...[0, 1, 2, 3, 4, 5].map(i => i * 1.047).map((a, i) => ['star', [0.17, 0.07], [Math.sin(a) * 0.46, 0.34, Math.cos(a) * 0.46], i % 2 ? 0xfff0a8 : YEL, [0, a, 0]])] },
+  { name: 'Snow day hat', icon: '🎅', cost: 150, parts: () => [['c', [0.4, 0.4, 0.14, 16], [0, 0.04, 0], WHITE], ['k', [0.34, 0.56, 14], [0, 0.34, 0], RED], ['s', [0.18, 0.18, 0.18, 8], [0.05, 0.64, 0], WHITE]] },
 ];
-const hatGeo = [];
+const hatGeo = [], blockHats = {};
 // how high each head goes, and how much to shrink the hat to sit between the ears
 // the same for a block runner, in metres above the ground and forward of the middle of its flat head
 const BLOCK_CROWN = { Hare: [1.03, 0, 0.84], Frog: [1.03, -0.05, 0.84], Fox: [1.03, 0, 0.84], Hen: [1.04, 0, 0.92], Raccoon: [1.03, 0, 0.86], Hedgehog: [1.09, -0.03, 0.98], Duck: [1.03, 0.01, 0.92], Goat: [1.05, 0.05, 0.84], Panda: [1.03, 0, 0.88], Dino: [1.05, 0.03, 0.94], Unicorn: [1.05, -0.02, 0.88] };
 const CROWN = { Dino: [0.74, 1, 0.02], Unicorn: [0.76, 0.86, 0.14], Hare: [0.7, 0.86, -0.06], Frog: [0.8, 0.8, 0.12], Goat: [0.7, 0.84, -0.1], Hen: [0.76, 0.9, 0.02], Hedgehog: [0.76, 1, -0.02] };
 export function wearHat(c, k) { // on either kind of runner
   if (c.hat) { c.hat.parent.remove(c.hat); c.hat = null; } const H = HATS[k]; if (!H || !H.parts) return;
-  const g = hatGeo[k] || (hatGeo[k] = build(H.parts(), { ao: 0.86, top: 0.5 })), [y, s, z] = CROWN[RUNNERS[c.i].kind] || [0.71, 0.95, 0], o = c.hat = new THREE.Group(), m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false; o.add(m);
+  const bone = c.body.getObjectByName && c.body.getObjectByName('head'), own = bone && BLOCK_HATS[H.name];
+  const g = own ? blockHats[k] || (blockHats[k] = build(own(), { ao: 0.86, top: 0.5 })) : hatGeo[k] || (hatGeo[k] = build(H.parts(), { ao: 0.86, top: 0.5 })), [y, s, z] = CROWN[RUNNERS[c.i].kind] || [0.71, 0.95, 0], o = c.hat = new THREE.Group(), m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false; o.add(m);
   o.slow = H.turn ? 0.12 : 1; if (H.turn) o.spin = m;
-  if (H.spin) { const q = c.hat.spin = new THREE.Mesh(hatGeo.spin || (hatGeo.spin = build([['s', [0.72, 0.03, 0.13, 10], [0, 0, 0], YEL], ['s', [0.09, 0.09, 0.09, 6], [0, 0.02, 0], RED]], { ao: 1 })), mat); q.position.y = 0.4; q.frustumCulled = false; o.add(q); }
-  const bone = c.body.getObjectByName && c.body.getObjectByName('head');
-  if (bone) { const [h, f, k] = BLOCK_CROWN[RUNNERS[c.i].kind] || [1.03, 0, 0.9]; o.position.set(0, h - 0.665, f); o.rotation.y = Math.PI; o.scale.setScalar(k / 1.72); bone.add(o); } else if (c.head) { o.position.set(0, y, z); o.rotation.x = z * 0.8; o.scale.setScalar(s); c.head.add(o); }
+  if (H.spin) { const q = c.hat.spin = new THREE.Mesh(own ? blockHats.spin || (blockHats.spin = build(BLOCK_ROTOR(), { ao: 1 })) : hatGeo.spin || (hatGeo.spin = build([['s', [0.72, 0.03, 0.13, 10], [0, 0, 0], YEL], ['s', [0.09, 0.09, 0.09, 6], [0, 0.02, 0], RED]], { ao: 1 })), mat); q.position.y = own ? 0.64 : 0.4; q.frustumCulled = false; o.add(q); }
+  if (bone) { const [h, f, k] = BLOCK_CROWN[RUNNERS[c.i].kind] || [1.03, 0, 0.9]; o.position.set(0, h - 0.665, f); o.rotation.y = Math.PI; o.scale.setScalar(k / 1.72 * (own ? 0.72 : 1)); bone.add(o); } else if (c.head) { o.position.set(0, y, z); o.rotation.x = z * 0.8; o.scale.setScalar(s); c.head.add(o); }
 }
 
 // ---------- Clipper, the runaway robot mower ----------
