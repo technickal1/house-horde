@@ -1,0 +1,1 @@
+{ "name": "tools-3d", "private": true, "type": "commonjs", "dependencies": { "@gltf-transform/core": "^4", "@gltf-transform/extensions": "^4", "@gltf-transform/functions": "^4", "pngjs": "^7" } }
