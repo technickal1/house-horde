@@ -252,7 +252,7 @@ function draw(dt, show = true) {
     else if (p.act === 'hop' && p.arc) { const u = p.t / (p.arc.tu + p.arc.td), h = p.hop ? p.hop.how : 'bounce'; pose = h === 'perfect' ? (u > 0.12 && u < 0.7 ? 'star' : 'air') : 'air'; if (h === 'bounce') { o.twist = 6.283 * Math.min(1, u * 1.1); if (u > 0.2 && u < 0.75) pose = 'star'; } else if (h === 'perfect') { const e = Math.min(1, Math.max(0, (u - 0.1) / 0.62)); o.flip = -6.283 * e * e * (3 - 2 * e); } else if (h === 'stumble') { o.twist = Math.sin(u * 3.1) * 3; o.lean = Math.sin(u * 12) * 0.7; } }
     else if (p.act === 'jump') { pose = 'air'; o.hang = p.kite > 0 || p.floating; } else if (p.act === 'slide') pose = p.slick ? 'belly' : 'slide'; else if (p.dizzy > 0) pose = 'dizzy';
     c.phase = (c.phase || p.i) + dt * (4.4 + v * 0.34);
-    if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (6 + v);
+    if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (6 + v) * c.hat.slow;
     c.pose(pose, pose === 'run' ? c.phase : time + p.i, dt, o); c.root.position.set(x, y, z);
     c.root.visible = !(p.blink > 0 && !p.dizzy && p.act !== 'hop' && !R.big && mode === 'play' && Math.sin(time * 34) > 0.45);
     if (p.bubble && !c.bub) { c.bub = new THREE.Mesh(bubGeo, bubMat); c.bub.position.y = 0.95; c.bub.frustumCulled = false; c.root.add(c.bub); } else if (!p.bubble && c.bub) { c.root.remove(c.bub); c.bub = null; }
@@ -306,7 +306,7 @@ function lineup(dt) { // waving on the title screen: someone new does a jump for
   if ((cs.length > 3) !== !!view.stage) { if (view.stage) { view.stage.forEach(q => q.pool.remove(q)); view.stage = null; } else view.stage = [-1.5, 1.5].map(x => pools.deck.add(x, -0.05, -1.95, { ry: Math.PI / 2 })); } // a deck for the back row
   cs.forEach((c, i) => {
     if (c.joy === undefined) c.joy = i === 0 || c.fresh ? 1.3 : 0; if (c.joy <= 0 && Math.random() < dt * 0.09) c.joy = 1.3; c.joy -= dt; const [x, z] = at[i], up = c.joy > 0;
-    if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (up ? 30 : 5);
+    if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (up ? 30 : 5) * c.hat.slow;
     c.pose(up ? 'cheer' : 'idle', time + i, dt, {}); c.root.position.set(x, z < -1 ? 1.45 : 0, z); c.root.rotation.y = Math.PI + Math.sin(time * 0.9 + i * 2) * 0.22 - x * 0.05; c.root.visible = true;
     if (!HQ) rings.add(x, z < -1 ? 1.48 : 0.05, z, { color: 0x3f7a2c, s: 0.5 });
   });
