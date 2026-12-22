@@ -2,6 +2,7 @@
 // colours, and things that repeat are drawn as instances, so a whole yard costs a few dozen draw calls on a TV.
 import * as THREE from './three.module.min.js';
 import { KIT } from './kit.js';
+import { readGlb } from './glb.js';
 
 export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 };
 const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
@@ -301,6 +302,34 @@ export class Critter {
     this.hips.position.y += (hy - this.hips.position.y) * Math.min(1, dt * 22); this.hips.rotation.x += (hx + (o.flip || 0) - this.hips.rotation.x) * (o.flip ? 1 : k); this.hips.rotation.z += (roll - this.hips.rotation.z) * k; this.hips.rotation.y = o.twist || 0;
   }
 }
+
+// Runners modelled in Blender or Blockbench (tools/3d): feet at 0, facing +z, clips named after what they do, and a part
+// called 'team' that takes the player's colour and pattern. They stand in for a code-built runner once they've loaded.
+const MODELS = {}, CLIP = { run: 'run', air: 'hop', star: 'cheer', fly: 'fly', slide: 'slide', ride: 'ride', dizzy: 'stumble', idle: 'idle', cheer: 'cheer' };
+export async function loadModel(i, url) { const f = await fetch(url); if (!f.ok) throw new Error(url); MODELS[i] = await readGlb(await f.arrayBuffer()); }
+const patternTex = i => { const R = RUNNERS[i], pat = inPattern[R.p]; const t = canvas(140, 140, g => { g.fillStyle = R.color; g.fillRect(0, 0, 140, 140); g.fillStyle = '#fff'; for (let u = 0; u < 7; u++) for (let v = 0; v < 7; v++) if (pat(u, v)) g.fillRect(u * 20, v * 20, 20, 20); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+export class ModelCritter {
+  constructor(i) {
+    const M3 = MODELS[i], n = M3.nodes(); this.i = i; this.sq = this.sqv = 0; this.root = new THREE.Group(); this.hips = new THREE.Group(); this.hips.position.y = 0.42; this.root.add(this.hips);
+    this.body = new THREE.Group(); this.body.rotation.y = Math.PI; this.body.position.y = -0.42; this.body.scale.setScalar(1.8); this.hips.add(this.body); this.body.add(n.root); n.root.updateMatrixWorld(true);
+    for (const p of M3.parts) {
+      const team = p.name === 'team'; if (team && !p.uvs) { const a = p.g.attributes.position, uv = new Float32Array(a.count * 2); for (let k = 0; k < a.count; k++) { uv[k * 2] = a.getX(k) * 2 + 0.5; uv[k * 2 + 1] = a.getY(k) * 2; } p.g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); p.uvs = true; }
+      const m = p.mat || (p.mat = curved(new THREE.MeshLambertMaterial({ vertexColors: !!p.g.attributes.color && !team, map: team ? patternTex(i) : p.map, side: team ? THREE.DoubleSide : THREE.FrontSide }))), s = new THREE.SkinnedMesh(p.g, m);
+      s.bind(n.skeleton, new THREE.Matrix4()); s.castShadow = true; s.frustumCulled = false; this.body.add(s);
+    }
+    this.mixer = new THREE.AnimationMixer(n.root); this.acts = {}; for (const k in M3.clips) { const a = this.mixer.clipAction(M3.clips[k]); a.play(); a.weight = 0; this.acts[k] = a; }
+  }
+  squash(v) { this.sqv += v; }
+  pose(kind, t, dt, o = {}) {
+    const k = Math.min(1, dt * 14), want = this.acts[CLIP[kind]] ? CLIP[kind] : 'run'; let total = 0;
+    if (want !== this.at) { this.at = want; if (want === 'hop' || want === 'slide' || want === 'stumble') this.acts[want].time = 0; }
+    for (const q in this.acts) { const a = this.acts[q]; a.weight += ((q === want ? 1 : 0) - a.weight) * (this.fresh ? k : 1); if (a.weight < 0.01) a.weight = 0; a.enabled = a.weight > 0; total += a.weight; } this.fresh = true;
+    for (const q in this.acts) this.acts[q].setEffectiveWeight(this.acts[q].weight / (total || 1)); if (kind === 'run') this.acts.run.time = (t / Math.PI % 1) * this.acts.run.getClip().duration; this.mixer.update(kind === 'run' ? 0 : dt);
+    const ds = Math.min(dt, 0.03); this.sqv += (-this.sq * 260 - this.sqv * 16) * ds; this.sq += this.sqv * ds; const s = Math.max(-0.35, Math.min(0.4, this.sq)), roll = kind === 'ride' ? -(o.reach || 0) * 0.7 : (o.lean || 0); this.hips.scale.set(1 - s * 0.6, 1 + s, 1 - s * 0.6);
+    this.hips.rotation.x += ((o.flip || 0) - this.hips.rotation.x) * (o.flip ? 1 : k); this.hips.rotation.z += (roll - this.hips.rotation.z) * k; this.hips.rotation.y = o.twist || 0;
+  }
+}
+export const makeCritter = i => MODELS[i] ? new ModelCritter(i) : new Critter(i);
 
 // ---------- Clipper, the runaway robot mower ----------
 export class Mower {
