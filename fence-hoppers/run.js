@@ -106,7 +106,9 @@ export class Run {
       let next = r() < 0.62 ? lane + (r() < 0.5 ? -1 : 1) : lane;
       if (next < -1 || next > 1) next = 0;
       if (!free(next)) next = free(lane) ? lane : [0, -1, 1].find(free) ?? lane;
-      const early = o.first && n < 2, row = {};
+      const early = o.first && n < 2, row = {}, stuck = !free(next);
+      // beside something long there's nowhere to dodge to, so a lane with no open neighbour never gets a dead end
+      const boxed = [-1, 0, 1].filter(L => ![L - 1, L + 1].some(q => Math.abs(q) < 2 && free(q)));
       // something long to run along the top of
       if (!early && r() < 0.26 && free(next) && d + v * 2.0 < end) {
         const len = Math.max(9, Math.round(v * (1.1 + r() * 0.8) / 3) * 3), ramp = r() < 0.6; // built from pieces 3 long
@@ -115,7 +117,7 @@ export class Run {
         lock[next + 1] = d + len + v * 0.45;
         row[next] = 1;
       } else {
-        const x = r(); let act = 'free';
+        const x = r(); let act = 'free'; if (stuck) { d += step(); n++; continue; }
         if (early) act = n === 0 ? 'low' : 'high'; else if (x < 0.32 + hard * 0.06) act = 'low'; else if (x < 0.56 + hard * 0.12) act = 'high';
         const tramp = act === 'free' && !early && n > 0 && d + v * 3.2 < end && r() < 0.42;
         if (act !== 'free') this.put(act, act === 'low' ? Y.low : Y.high, next, d, s);
@@ -135,7 +137,7 @@ export class Run {
         const x = r(), fill = 0.5 + hard * 0.38; if (x > fill) continue;
         const w = r();
         if (early) { this.put(n === 0 ? 'low' : 'high', n === 0 ? Y.low : Y.high, L, d, s); continue; }
-        if (w < 0.5 && blocks < 2) {
+        if (w < 0.5 && blocks < 2 && !boxed.includes(L)) {
           blocks++;
           if (Y.mover && r() < 0.35 && d + v * 1.4 < end) {
             this.obs.push({ t: 'mover', kind: Y.mover, lane: L, d, d0: d, len: 1.6, h: 2.2, k: 0.32, s }); lock[L + 1] = d + v * 1.3;
@@ -403,6 +405,7 @@ export class Bot {
     const reach = lanes.filter(q => Math.abs(q.L - p.lane) <= 1 && !q.beside);
     if (here.cost >= 9 && here.t < this.react * 2.2) {
       const best = reach.filter(q => q !== here).sort((a, b) => a.cost - b.cost || b.t - a.t)[0], far = here.t > 0.5 && p.lane !== 0 && lanes[1].cost >= 9 && !lanes[1].beside && lanes[1].t > 0.35;
+      if (best && best.t < 0.5 && best.t > -0.2 && here.t > best.t + 0.35) return; // let that one go by first, there's time
       if (best && (best.cost < 9 || far || best.t > here.t + 0.4)) { if (this.miss(here.o)) return; run.input(this.id, best.L < p.lane ? 'l' : 'r'); this.at = run.time + 0.17; return; }
     }
     if (here.o && here.cost < 9 && here.cost > 0 && (p.act === 'run' || (p.act === 'slide' && here.o.t === 'low'))) {
