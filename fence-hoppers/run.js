@@ -47,7 +47,7 @@ export class Run {
     this.r = rng(seed); this.S = SKILLS[skill] || SKILLS.normal; this.skill = skill; this.rivals = rivals;
     this.dist = 0; this.time = 0; this.v = 0; this.boost = 0; this.slow = 0;
     this.fences = 0; this.caps = 0; this.score = 0; this.gap = 75; this.stars = 0; this.big = null; this.over = false; this.overT = 0;
-    this.magnet = 0; this.fizz = 0;      // power-ups the whole team shares, seconds left
+    this.magnet = 0; this.fizz = 0; this.charge = null; // power-ups the whole team shares, seconds left
     this.obs = []; this.coins = []; this.items = []; this.sections = []; this.events = [];
     this.players = seats.map((id, i) => this.newPlayer(id, i, seats.length));
     this.lastYard = 'lawn'; this.recent = ['lawn'];
@@ -85,6 +85,7 @@ export class Run {
       if (this.fences + (o.sky ? 1 : 0) >= 1) { const rk = RISKY.filter(y => y !== yard); ch[this.r() * 3 | 0] = rk[this.r() * rk.length | 0]; }
       s.choices = ch;
     }
+    if (!o.sky && !o.first && this.fences % 6 === 5) { s.charge = 3; s.dashes = 0; } // every sixth yard Clipper goes wild
     if (!o.sky) this.fill(s, o);
     this.lastYard = yard;
     this.emit('yard', { s });
@@ -98,6 +99,7 @@ export class Run {
     const lock = [null, null, null];                 // lanes taken by something long, until this distance
     const step = () => Math.max(S.rowMin, S.row - f * 0.018 - (Y.risk ? 0.08 : 0)) * v * (0.92 + r() * 0.22);
     let powered = false;
+    if (s.charge) for (; d < end; d += v * 0.9) { const L = (r() * 3 | 0) - 1; for (let q = 0; q < 4; q++) this.coin(d + q * 1.7, L, 0.6); } // nothing in the way but Clipper
     while (d < end) {
       const free = L => !lock[L + 1] || lock[L + 1] < d;
       // the way through: every row has one lane that a runner can take
@@ -172,6 +174,7 @@ export class Run {
         this.gap -= this.S.hit * 0.25 / Math.sqrt(this.players.length); p.safe = 0.35; this.emit('bump', { p, dir: to }); return;
       }
       const from = p.lane; p.lane = to; this.emit('lane', { p, dir: a === 'l' ? -1 : 1 });
+      const c = this.charge; if (c && c.go && !c.hit && c.lanes.includes(from) && !c.lanes.includes(to) && c.z < p.off && c.z > p.off - 14) this.close(p, c);
       const o = !this.big && p.act !== 'hop' && p.safe <= 0 && this.obs.find(q => q.lane === from && !q['near' + p.id] && (q.t === 'block' || q.t === 'mover' || (q.t === 'plat' && !q.ramp && p.y < 1)) && q.d - q.len / 2 > pd && q.d - q.len / 2 - pd < this.v * (q.t === 'mover' ? 1 + q.k : 1) * 0.24 + 0.3);
       if (o) { o['near' + p.id] = true; this.close(p, o); }
       return;
@@ -240,6 +243,7 @@ export class Run {
     const before = this.dist; this.dist += this.v * dt; this.score += this.v * dt;
     if (!this.big) this.gap = Math.min(100, this.gap + Math.max(-0.4, this.S.regen - this.level() * 0.075) * dt);
     for (const p of this.players) this.stepPlayer(p, dt);
+    this.stepCharge(dt);
     this.fenceCheck(before);
     this.pick(dt);
     if (this.big && this.dist >= this.big.end) { this.big = null; for (const p of this.players) { p.act = 'run'; p.arc = null; p.y = 0; p.hop = null; p.safe = 1; } this.emit('bigland', {}); }
@@ -293,6 +297,20 @@ export class Run {
     }
   }
   useBuf(p) { const b = p.buf; p.buf = null; if (b === 'u') this.input(p.id, 'u'); else if (b === 'd') this.slide(p); }
+  // Clipper's charge: a lane (later two) flashes, then the mower comes tearing down it from behind
+  stepCharge(dt) {
+    const s = this.yardNow(), v = Math.max(1, this.v); let c = this.charge;
+    if (!c) {
+      if (!s.charge || this.big || s.passed || s.dashes >= s.charge || this.dist < s.a + v * 1.5 || s.b - this.dist < v * 3.4) return;
+      const act = this.active(), n = [0, 0, 0]; for (const p of act) n[p.lane + 1]++;
+      const first = [-1, 0, 1].sort((a, b) => n[b + 1] - n[a + 1] || this.r() - 0.5), lanes = first.slice(0, this.fences >= 11 && s.dashes > 0 ? 2 : 1);
+      s.dashes++; this.fizz = 0; this.charge = { s, lanes, t: 0, warn: Math.max(0.85, 1.3 - this.fences * 0.012), z: -16, last: s.dashes === s.charge, hit: false }; this.emit('warn', { c: this.charge, n: s.dashes }); return;
+    }
+    c.t += dt; if (c.t < c.warn) return; if (!c.go) { c.go = true; this.emit('dash', { c }); }
+    const was = c.z; c.z += 42 * dt; // z is how far ahead of the leader it is
+    for (const p of this.active()) if (c.lanes.includes(p.lane) && was - 1.6 < p.off && c.z + 1.6 > p.off && Math.abs(p.x - p.lane * LANE) < 1.5 && p.y < 1.7 && p.safe <= 0 && p.act !== 'hop') { c.hit = true; this.crash(p, { t: 'mower', lane: p.lane, kind: 'mower' }); }
+    if (c.z > 70) { this.charge = null; if (c.last) { this.gap = 100; const n = 10 * this.active().length; this.caps += n; this.emit('phew', { n }); } }
+  }
   // the fence at the end of this yard
   fenceCheck(before) {
     const s = this.sections.find(q => !q.passed && q.choices && q.b > before - 4); if (!s) return;
@@ -374,6 +392,7 @@ export class Bot {
       if (this.fence !== s) { this.fence = s; this.aim = HOP_AT + (this.r() + this.r() + this.r() - 1.5) * 1.33 * this.wob * 1.4; this.want = this.r() < 0.5 ? p.lane : (this.r() * 3 | 0) - 1; }
       if (tau < 1.4) { if (tau > 0.7 && p.lane !== this.want) { run.input(this.id, this.want < p.lane ? 'l' : 'r'); this.at = run.time + 0.2; return; } if (tau <= this.aim && !p.hop) { run.input(this.id, 'u'); } return; }
     }
+    const ch = run.charge; if (ch) { if (ch.lanes.includes(p.lane) && ch.t > 0.35 + this.wob * 2 + (this.miss(ch) ? 0.9 : 0)) { const to = [p.lane - 1, p.lane + 1, 0].find(L => L >= -1 && L <= 1 && !ch.lanes.includes(L)) ?? 0; run.input(this.id, to < p.lane ? 'l' : 'r'); this.at = run.time + 0.17; } return; }
     const look = v * 1.5, lanes = [-1, 0, 1].map(L => {
       const ahead = run.obs.filter(o => o.t !== 'tramp' && o.lane === L && o.d + o.len / 2 > pd + 0.3 && o.d - o.len / 2 < pd + look).sort((a, b) => a.d - b.d), o = ahead[0];
       const beside = o && (o.t === 'block' || o.t === 'plat') && o.d - o.len / 2 < pd + 0.8 && p.y < o.h - 0.4;
