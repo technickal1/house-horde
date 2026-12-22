@@ -68,6 +68,8 @@ const rings = new ART.Pool(scene, ringGeo, MAX * 3, ringMat, false);
 const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 6, 32, 32, 31); r.addColorStop(0, 'rgba(20,10,50,.55)'); r.addColorStop(1, 'rgba(20,10,50,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), ART.curved(new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })), 48); blobs.frustumCulled = false; scene.add(blobs);
 
+const bubGeo = new THREE.SphereGeometry(1.15, 18, 12), bubMat = ART.curved(new THREE.MeshLambertMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.34, depthWrite: false }));
+
 // confetti, grass clippings and stars
 const PN = 150, parts = Array.from({ length: PN }, () => ({ life: 0 })), partMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.17, 0.05), ART.curved(new THREE.MeshLambertMaterial()), PN); let partAt = 0;
 partMesh.frustumCulled = false; partMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(partMesh);
@@ -201,7 +203,7 @@ function draw(dt, show = true) {
     if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (6 + v);
     c.pose(pose, pose === 'run' ? c.phase : time + p.i, dt, o); c.root.position.set(x, y, z);
     c.root.visible = !(p.blink > 0 && !p.dizzy && p.act !== 'hop' && !R.big && mode === 'play' && Math.sin(time * 34) > 0.45);
-    if (p.bubble && !c.bub) { c.bub = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 12), ART.curved(new THREE.MeshLambertMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.34, depthWrite: false }))); c.bub.position.y = 0.95; c.bub.frustumCulled = false; c.root.add(c.bub); } else if (!p.bubble && c.bub) { c.root.remove(c.bub); c.bub = null; }
+    if (p.bubble && !c.bub) { c.bub = new THREE.Mesh(bubGeo, bubMat); c.bub.position.y = 0.95; c.bub.frustumCulled = false; c.root.add(c.bub); } else if (!p.bubble && c.bub) { c.root.remove(c.bub); c.bub = null; }
     stepTrail(c.trail, mode !== 'title' && !R.over && p.act !== 'ride' && (R.big || R.boost > 0 || R.fizz > 0 || (p.act === 'hop' && p.hop && p.hop.how === 'perfect')), x, y, d, p.off, dt);
     if (p.act === 'ride') continue;
     if (p.spring > 0 && mode === 'play') rings.add(x, y + 0.06, z, { color: 0xffc83d, s: 0.42 + Math.abs(Math.sin(time * 12)) * 0.08, sy: 1.6 });
@@ -544,9 +546,12 @@ function frame(now) {
   }
 }
 addEventListener('resize', () => { resize(); if (mode !== 'play') showMenu(); });
+const keepMat = ART.curved(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false })); // the same as a runner's streamer: never thrown away, so its program stays ready
 function warm() { // draw one of everything, far below, so nothing has to be uploaded or compiled in the middle of a run
   const ms = Object.values(pools).map(p => p.mesh), was = ms.map(m => [m.count, m.visible]); tm.makeTranslation(0, -60, -30); for (const m of ms) if (!m.count) { m.setMatrixAt(0, tm); m.count = 1; m.visible = true; }
-  const g = Object.values(trackMats).concat(Object.values(signMats), [bannerMat]).map(m => { const q = new THREE.Mesh(signGeo, m); q.position.set(0, -60, -30); q.frustumCulled = false; scene.add(q); return q; }); renderer.render(scene, camera);
+  const g = Object.values(trackMats).concat(Object.values(signMats), [bannerMat, bubMat, keepMat, hopMat.material]).map(m => { const q = new THREE.Mesh(signGeo, m); q.position.set(0, -60, -30); q.frustumCulled = false; scene.add(q); return q; });
+  const hid = []; scene.traverse(o => { if (o !== scene && (!o.visible || o.frustumCulled) && (o.isMesh || o.isPoints || o.isGroup)) { hid.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } }); // the moon, the warning lanes and the like
+  renderer.render(scene, camera); for (const [o, v, f] of hid) { o.visible = v; o.frustumCulled = f; }
   for (const q of g) scene.remove(q); ms.forEach((m, i) => { [m.count, m.visible] = was[i]; });
 }
 quality(HQ); title(); warm(); if (TV) wake();
