@@ -133,12 +133,12 @@ const ROLLS = { beachball: 1, snowball: 1 }, CARS = [0xff6b6b, 0x5aa9ff, 0xffd35
 let SEE = 108; const sight = () => { SEE = [108, 108, 84, 72][trim]; scene.fog.near = SEE * 0.44; scene.fog.far = SEE * 1.03; }; sight();
 function newView() {
   if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) if (c) dropCrit(c); if (view.banner) world.remove(view.banner); if (view.mile) world.remove(view.mile); rings.clear(); }
-  view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [], intro: 1 };
+  view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], air: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [], intro: 1 };
   for (const p of run.players) addCrit(p);
 }
 function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(mode === 'title' && s === seats[0] && title.show !== undefined ? title.show : s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; ART.wearHat(c, mode === 'title' && s === seats[0] && title.hat !== undefined ? title.hat : save.hat[c.i] || 0); c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
 const dropCrit = c => { scene.remove(c.root); scene.remove(c.trail.m); c.trail.m.geometry.dispose(); c.trail.m.material.dispose(); };
-function clearSec(v) { drop(v.track); for (const m of v.peek || []) drop(m); for (const m of v.signs || []) world.remove(m); for (const i of v.pick || []) i.pool.remove(i); }
+function clearSec(v) { drop(v.track); for (const m of v.peek || []) drop(m); for (const m of v.signs || []) world.remove(m); for (const i of v.pick || []) i.pool.remove(i); for (const i of v.birds || []) i.pool.remove(i); v.birds = null; }
 const popIn = (it, delay) => { if (!it) return it; it.pop = 0.001; it.pool.put(it); view.pops.push({ it, t: -delay }); return it; };
 function spawn(o) { // a thing in the yard
   const near = o.d - run.dist, delay = o.s && o.s.born !== undefined && time - o.s.born < 1.2 ? Math.max(0, near) / 130 : -1; let list = [];
@@ -146,12 +146,22 @@ function spawn(o) { // a thing in the yard
   else list.push(pools[o.kind].add(o.lane * LANE, ROLLS[o.kind] ? 1 : 0, -o.d, {}));
   list = list.filter(Boolean); if (delay >= 0) for (const i of list) popIn(i, delay); o.m = list;
 }
+// birds sit on the fences, and flutter off when the runners come close
+const BIRDS = [0x3d8bff, 0xffc83d, 0xff5a5f, 0xffffff, 0x9a6bff, 0xff8a2a];
+function flock(d, dt) {
+  for (const w of view.secs) if (w.birds && w.birds.length) {
+    if (w.s.b - d < 8.5 && run.time > 0) { for (const i of w.birds) { const f = pools.birdFly.add(i.x, i.y, i.z, { s: i.sx, ry: Math.sign(i.x) * (0.6 + Math.random() * 1.2) + Math.PI, color: i.color }); pools.bird.remove(i); if (f) view.air.push({ i: f, s: i.sx, t: -Math.random() * 0.22, up: 3.5 + Math.random() * 3, x: Math.sign(i.x) * (1.5 + Math.random() * 3.5), z: -(9 + Math.random() * 9) }); } if (mode === 'play') fx.birds(w.birds.length); w.birds = []; }
+    else if (w.s.b - d < 50) for (const i of w.birds) { const h = Math.max(0, Math.sin(time * 5 + i.t * 7)) * (Math.sin(time * 0.9 + i.t) > 0.55 ? 0.16 : 0); if (h || i.y > 1.861) { i.y = 1.86 + h; i.pool.put(i); } }
+  }
+  for (let k = view.air.length - 1; k >= 0; k--) { const b = view.air[k], i = b.i; b.t += dt; if (b.t > 0) { i.x += b.x * dt; i.y += b.up * dt; i.z += b.z * dt; } i.sy = b.s * (0.25 + Math.abs(Math.sin(b.t * 19)) * 1.1); i.pool.put(i); if (b.t > 2.4) { i.pool.remove(i); view.air.splice(k, 1); } }
+}
 function secView(s) { let v = view.secs.find(q => q.s === s); if (!v) { v = { s }; view.secs.push(v); } return v; }
 function buildFence(v) {
   const s = v.s, c = s.golden ? 0xffc83d : 0xffffff; v.pick = []; v.signs = []; v.peek = [];
   for (let k = -5; k <= 5; k++) v.pick.push(pools.picket.add(k * LANE, 0, -s.b, { color: c }));
   for (const k of [-1.5, -0.5, 0.5, 1.5]) v.pick.push(pools.post.add(k * LANE, 0, -s.b - 0.25));
-  v.pick = v.pick.filter(Boolean);
+  v.pick = v.pick.filter(Boolean); v.birds = [];
+  for (let n = trim > 1 || Math.random() < 0.25 ? 0 : 2 + Math.random() * 4 | 0; n > 0; n--) { const x = (Math.random() < 0.5 ? -1 : 1) * (4.5 + Math.random() * 7.5), i = pools.bird.add(x, 1.86, -s.b, { s: 1.45 + Math.random() * 0.4, ry: (Math.random() - 0.5) * 1.6, color: BIRDS[Math.random() * BIRDS.length | 0] }); if (i) { i.t = Math.random() * 9; v.birds.push(i); } }
   const num = run.fences + run.sections.filter(q => !q.passed && q.choices && q.b < s.b).length + 1; // the fence that beats the record wears a banner
   if (mode === 'play' && run.bestWas > 1 && num === run.bestWas + 1) { const m = view.banner = new THREE.Mesh(bannerGeo, bannerMat); m.position.set(0, 4.95, -s.b - 0.1); m.frustumCulled = false; world.add(m); }
   else if (mode === 'play' && num % 10 === 0) { paintMile(num); if (view.mile) world.remove(view.mile); const m = view.mile = new THREE.Mesh(bannerGeo, mileMat); m.position.set(0, 4.95, -s.b - 0.1); m.frustumCulled = false; world.add(m); }
@@ -183,6 +193,7 @@ function draw(dt, show = true) {
   // new things come into sight
   for (const s of R.sections) if (s.a < d + SEE && s.b >= d - 12) { const w = secView(s); if (!w.track) { w.track = strip(s.yard, s.a, s.b - s.a); if (s.born !== undefined) { w.grow = 0; } } if (!w.pick && s.b < d + SEE) buildFence(w); }
   for (let i = view.secs.length - 1; i >= 0; i--) { const w = view.secs[i]; if (w.grow !== undefined && w.grow < 1) { w.grow = Math.min(1, w.grow + dt * 3.2); w.track.scale.x = 0.34 + 0.66 * (1 - (1 - w.grow) ** 3); } if (w.s.b < d - 12) { clearSec(w); view.secs.splice(i, 1); } }
+  flock(d, dt);
   let tail = 0; for (const p of R.players) if (p.act !== 'ride') tail = Math.max(tail, -p.off);
   for (const o of R.obs) { if (o.d - o.len / 2 > d + SEE) break; if (!o.m) spawn(o); if (o.t === 'mover' && o.m[0]) { const it = o.m[0]; it.z = -o.d; if (ROLLS[o.kind]) it.rx = o.d * -1; else { it.y = Math.abs(Math.sin(time * 9 + o.lane)) * 0.22; it.rz = Math.sin(time * 9 + o.lane) * 0.07; } it.pool.put(it); } if (o.spring > 0 && o.m[0]) { o.spring -= dt; const it = o.m[0]; it.sy = 1 + Math.sin(o.spring * 40) * o.spring * 1.4; it.pool.put(it); } if (o.hit && !o.gone && o.m[0] && o.t !== 'plat') { o.gone = 0.001; } if (o.gone && o.m[0]) { o.gone += dt; const it = o.m[0]; it.y += (7 - o.gone * 16) * dt; it.x += (o.lane || 0.6) * 5 * dt; it.rz += dt * 7; it.rx += dt * 5; it.pool.put(it); if (o.gone > 1.2) { it.pool.remove(it); o.m = []; } }
     else if (o.d - o.len / 2 < d - tail) for (const it of o.m) { const w = it.z + d - tail - (o.t === 'plat' ? 1.7 : 0.8), k = Math.min(1, w / 1.6); if (k > 0 && it.sunk !== 1) { it.sunk = k; it.sy = Math.max(0.03, 1 - k * k); it.pool.put(it); } } // once everyone is past it, it folds flat, so it never stands between them and the camera
@@ -229,7 +240,7 @@ function draw(dt, show = true) {
     if (p.spring > 0 && mode === 'play') rings.add(x, y + 0.06, z, { color: 0xffc83d, s: 0.42 + Math.abs(Math.sin(time * 12)) * 0.08, sy: 1.6 });
     blob(x, p.floor + 0.05, z, 1.7 / (1 + (y - p.floor) * 0.12));
     const many = R.players.length > 1, col = ART.RUNNERS[c.i].color;
-    if ((p.kite > 0 || p.floating) && p.act !== 'ride' && mode !== 'title') { const k = pools.kiteHeld.add(x, y - (p.act === 'slide' ? 0.7 : 0), z - d + 0.12, { s: many ? 0.86 : 1 }); if (k) { k.rz = Math.sin(time * 3 + c.i) * 0.09; k.rx = p.act === 'jump' ? 0 : 0.32; pools.kiteHeld.put(k); } }
+    if ((p.kite > 0 || p.floating) && p.act !== 'ride' && mode !== 'title') { const k = pools.kiteHeld.add(x, y - (p.act === 'slide' ? 0.7 : 0), z - d + 0.12, { s: (many ? 0.86 : 1) * Math.max(0.55, Math.min(1, R.toFence(p) / 2.6)) }); if (k) { k.rz = Math.sin(time * 3 + c.i) * 0.09; k.rx = p.act === 'jump' ? 0 : 0.32; pools.kiteHeld.put(k); } }
     if (mode !== 'title' && many && !R.big) rings.add(x, p.floor + 0.05, z, { color: col, s: 0.78, sy: 0.6 });
     if (mode !== 'title' && f && !R.big && !p.hop && p.act !== 'hop') { const t2 = (f.b - d - p.off) / Math.max(1, v), e = t2 - HOP_AT; if (t2 < (many ? 0.95 : 1.25) && t2 > 0) { const s = (1 + Math.max(-0.25, e) * (many ? 1.5 : 2.7)) * (many ? 0.8 : 1); rings.add(x, p.floor + 0.09, z, { color: Math.abs(e) < R.S.perfect ? 0xffe14a : 0xffffff, s, sy: 1.4 }); if (!many) rings.add(x, p.floor + 0.07, z, { color: 0x1b1230, s: 1 }); } }
   }

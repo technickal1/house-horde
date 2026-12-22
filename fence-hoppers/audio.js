@@ -54,5 +54,6 @@ export const fx = {
   item: () => [0, 5, 9, 12].forEach((k, i) => beep(hz(76 + k), hz(76 + k), 0.12, 'triangle', 0.2, i * 0.05)),
   ride: () => { beep(300, 760, 0.12, 'sine', 0.3); beep(760, 420, 0.16, 'sine', 0.26, 0.12); }, back: () => beep(420, 1000, 0.2, 'triangle', 0.26),
   over: () => { [0, -2, -5, -9].forEach((k, i) => beep(hz(67 + k), hz(66 + k), 0.3, 'triangle', 0.26, i * 0.17)); hush(200, 90, 1.1, 0.5); },
+  birds: n => { for (let i = 0; i < Math.min(5, n + 1); i++) { hush(1500, 2600, 0.05, 0.16, 1.2, i * 0.07); const f = 2300 + Math.random() * 900; beep(f, f * 1.35, 0.06, 'sine', 0.09, 0.03 + i * 0.09); } },
   click: () => beep(560, 760, 0.07, 'triangle', 0.34), record: () => [0, 4, 7, 12, 16, 12, 16, 19].forEach((k, i) => beep(hz(72 + k), hz(72 + k), 0.2, 'triangle', 0.2, 0.8 + i * 0.1)),
 };
