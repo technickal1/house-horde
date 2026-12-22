@@ -463,13 +463,22 @@ const CHORES = {
 };
 const chores = store.get('chores', { on: ['perfect', 'close', 'fences'], lv: {} }); chores.on = chores.on.filter(k => CHORES[k]);
 const choreN = k => CHORES[k].n[Math.min(3, chores.lv[k] || 0)], chorePay = k => 40 + 30 * Math.min(3, chores.lv[k] || 0);
-function freshChores() { // swap finished ones for others
-  chores.on = chores.on.filter(k => !run.chores || !run.chores.done.has(k)); if (run.chores) for (const k of run.chores.done) chores.lv[k] = Math.min(3, (chores.lv[k] || 0) + 1);
-  const left = Object.keys(CHORES).filter(k => !chores.on.includes(k) && !(run.chores && run.chores.done.has(k))).sort((a, b) => (chores.lv[a] || 0) - (chores.lv[b] || 0) || Math.random() - 0.5); while (chores.on.length < 3 && left.length) chores.on.push(left.shift()); run.chores = null; store.set('chores', chores);
+const choreAt = k => CHORES[k].now() - (run.chores.from[k] || 0); // counted from when the goal was handed out
+function pickChores() { // finished ones make way for others, and come back harder later
+  const was = run.chores ? [...run.chores.done] : []; for (const k of was) chores.lv[k] = Math.min(3, (chores.lv[k] || 0) + 1);
+  chores.on = chores.on.filter(k => !was.includes(k)); const left = Object.keys(CHORES).filter(k => !chores.on.includes(k) && !was.includes(k) && !(k === 'streak' && run.chores && !run.over && CHORES.streak.now() >= choreN(k)) /* already done this run */).sort((a, b) => (chores.lv[a] || 0) - (chores.lv[b] || 0) || Math.random() - 0.5);
+  while (chores.on.length < 3 && left.length) chores.on.push(left.shift()); store.set('chores', chores);
 }
-function checkChores(last) { const c = run.chores; if (!c || (run.over && !last)) return; for (const k of c.list) if (!c.done.has(k) && CHORES[k].now() >= choreN(k)) { c.done.add(k); run.caps += chorePay(k); fx.star(); toast(`✔ ${CHORES[k].say(choreN(k))} <b>+${chorePay(k)}</b>`); } }
+function freshChores() { pickChores(); run.chores = null; }
+function moreChores() { // all three done and still running: three more, starting from here
+  pickChores(); const c = run.chores = { list: chores.on.slice(), done: new Set(), from: {} }; for (const k of c.list) c.from[k] = k === 'streak' ? 0 : CHORES[k].now(); // a streak can't be counted from halfway
+  toast('🎯 3 new goals!');
+}
+function checkChores(last) { const c = run.chores; if (!c || (run.over && !last)) return; for (const k of c.list) if (!c.done.has(k) && choreAt(k) >= choreN(k)) { c.done.add(k); run.caps += chorePay(k); fx.star(); toast(`✔ ${CHORES[k].say(choreN(k))} <b>+${chorePay(k)}</b>`); } 
+  if (!last && c.done.size === c.list.length) { if (!c.next) c.next = run.time + 6; else if (run.time > c.next) moreChores(); }
+}
 function toast(h) { const old = $('toast'), t = old.cloneNode(false); t.innerHTML = h; t.hidden = false; old.replaceWith(t); if (seats.length > 1) $('tip').hidden = true; /* a fresh one starts its animation by itself */ document.body.classList.add('note'); clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; document.body.classList.remove('note'); }, 2600); }
-const choreList = () => run.chores ? '<ul class="chores">' + run.chores.list.map(k => { const d = run.chores.done.has(k), n = choreN(k); return `<li${d ? ' class="done"' : ''}><i>${d ? '✔' : ''}</i>${CHORES[k].say(n)} <b>${d ? '+' + chorePay(k) : Math.min(n, CHORES[k].now()) + '/' + n}</b></li>`; }).join('') + '</ul>' : '';
+const choreList = () => run.chores ? '<ul class="chores">' + run.chores.list.map(k => { const d = run.chores.done.has(k), n = choreN(k); return `<li${d ? ' class="done"' : ''}><i>${d ? '✔' : ''}</i>${CHORES[k].say(n)} <b>${d ? '+' + chorePay(k) : Math.min(n, choreAt(k)) + '/' + n}</b></li>`; }).join('') + '</ul>' : '';
 
 // ---------- modes and menus ----------
 const HOWTO = TV ? '▲&nbsp;hop &nbsp; ▼&nbsp;slide &nbsp; ◀&nbsp;▶&nbsp;dodge' : TOUCH ? 'Swipe: ▲&nbsp;hop, ▼&nbsp;slide, ◀&nbsp;▶&nbsp;dodge' : '▲&nbsp;hop, ▼&nbsp;slide, ◀&nbsp;▶&nbsp;dodge';
@@ -481,7 +490,7 @@ function title() { mode = 'title'; warmRunners(coldRunners.splice(0)); title.sho
 function begin() {
   preload(true);
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
-  wait = 0; run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || (skill === 'today' ? +today() : Math.random() * 1e9 | 0), rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, [0, -1, 1][i]]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } if (save.runs <= 2) run.grace = 3; run.key = bestKey(); run.bestWas = bestNow(); helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
+  wait = 0; run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || (skill === 'today' ? +today() : Math.random() * 1e9 | 0), rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set(), from: {} }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, [0, -1, 1][i]]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } if (save.runs <= 2) run.grace = 3; run.key = bestKey(); run.bestWas = bestNow(); helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').innerHTML = seats.length > 1 ? '' : mug(seats[0].m); showMenu(); fx.click();
   const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${mug(seats[0].m)} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${mug(m2.m)}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, seats.length > 1 ? 4400 : 5200);
 }
