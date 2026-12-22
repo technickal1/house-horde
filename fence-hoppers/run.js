@@ -28,10 +28,11 @@ export const YARDS = {
   party: { name: 'Lantern Party', pay: 2, risk: 1, low: ['presents', 'drums', 'cooler'], high: ['lanterns', 'limbo'], block: ['grill', 'cake', 'burger'], plat: 'buffet', mover: 'pinata' },
 };
 // yards that turn up a little later in a run (after this many fences)
-const LATER = { snow: 2, camp: 3 };
+const LATER = { snow: 2, camp: 3, spooky: 6 };
 Object.assign(YARDS, {
   snow: { name: 'Snow Day', pay: 1, risk: 0, low: ['snowballs', 'sled', 'penguins'], high: ['candyarch', 'icebranch'], block: ['snowman', 'igloo'], plat: 'snowwall', mover: 'snowball' },
   camp: { name: 'Campout', pay: 1, risk: 0, low: ['campfire', 'logs', 'marshmallows'], high: ['hammock', 'tarp'], block: ['tent', 'backpack'], plat: 'biglog', mover: null },
+  spooky: { name: 'Spooky Yard', pay: 2, risk: 1, low: ['jacks', 'candlerow', 'slime'], high: ['webarch', 'batline'], block: ['bigjack', 'ghost', 'cauldron'], plat: 'haybales', mover: 'spook' },
 });
 const SAFE_YARDS = Object.keys(YARDS).filter(k => !YARDS[k].risk), RISKY = Object.keys(YARDS).filter(k => YARDS[k].risk);
 
@@ -83,7 +84,7 @@ export class Run {
       // three different yards over the fence, one of them a risky one that pays double (not on the very first fence)
       const pool = SAFE_YARDS.filter(y => y !== yard && (LATER[y] || 0) <= this.fences), ch = [];
       while (ch.length < 3 && pool.length) ch.push(pool.splice(this.r() * pool.length | 0, 1)[0]);
-      if (this.fences + (o.sky ? 1 : 0) >= 1) { const rk = RISKY.filter(y => y !== yard); ch[this.r() * 3 | 0] = rk[this.r() * rk.length | 0]; }
+      if (this.fences + (o.sky ? 1 : 0) >= 1) { const rk = RISKY.filter(y => y !== yard && (LATER[y] || 0) <= this.fences); ch[this.r() * 3 | 0] = rk[this.r() * rk.length | 0]; }
       s.choices = ch;
     }
     if (!o.sky && !o.first && this.fences % 6 === 5) { s.charge = 3; s.dashes = 0; } // every sixth yard Clipper goes wild

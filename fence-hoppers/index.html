@@ -88,10 +88,11 @@ body.many #tip{bottom:calc(max(5vh,env(safe-area-inset-bottom)) + 11*var(--u))}
 .home #bottom{position:absolute;right:max(5vw,env(safe-area-inset-right));top:max(5vh,env(safe-area-inset-top));bottom:max(5vh,env(safe-area-inset-bottom));width:44vw;margin:0!important;flex-direction:column;align-items:stretch;justify-content:center;gap:calc(2.6*var(--u))}
 .home #card.mid{width:100%;padding:calc(1.8*var(--u));gap:calc(1.3*var(--u))}.home .row{padding:calc(.9*var(--u)) calc(1.2*var(--u))}
 .home #join{grid-template-columns:auto 1fr;justify-items:start;align-items:center;column-gap:calc(3*var(--u));row-gap:calc(.6*var(--u));padding:calc(1.4*var(--u)) calc(1.8*var(--u))}.home #joinQr{grid-row:1/4;width:calc(21*var(--u));height:calc(21*var(--u))}.home #joinWho{max-width:none;flex-wrap:nowrap}}
+#wait{padding:calc(2*var(--u)) 0}#wait i{display:inline-block;width:.24em;height:.24em;margin-left:.22em;border-radius:50%;background:currentColor;animation:wt .9s infinite}#wait i:nth-child(2){animation-delay:.12s}#wait i:nth-child(3){animation-delay:.24s}@keyframes wt{0%,60%,100%{transform:none}30%{transform:translateY(-.5em)}}
 #fps{position:fixed;left:5vw;bottom:5vh;color:#fff;font:700 16px monospace;text-shadow:0 1px 2px #000;pointer-events:none;white-space:pre}
 </style>
 </head>
-<body>
+<body class="home">
 <canvas id="c"></canvas>
 <div id="flash"></div>
 <div id="hud" class="safe" hidden>
@@ -105,8 +106,12 @@ body.many #tip{bottom:calc(max(5vh,env(safe-area-inset-bottom)) + 11*var(--u))}
 <div id="shout"></div>
 <div id="tip" class="pill" hidden></div>
 <div id="toast" class="pill" hidden></div>
-<div id="menu" class="safe"><h1 id="logo">Fence <br><span>Hoppers</span></h1><div id="bottom"><div id="card"><div id="head"></div><div id="rows" style="display:contents"></div></div><div id="join" hidden><b>Phones can play!</b><svg id="joinQr"><path/></svg><div id="joinCode"></div><div id="joinWho"></div></div></div></div>
+<div id="menu" class="safe"><h1 id="logo">Fence <br><span>Hoppers</span></h1><div id="bottom"><div id="card"><div id="head"><div id="wait">Setting up the yard<i></i><i></i><i></i></div></div><div id="rows" style="display:contents"></div></div><div id="join" hidden><b>Phones can play!</b><svg id="joinQr"><path/></svg><div id="joinCode"></div><div id="joinWho"></div></div></div></div>
 <div id="fps" hidden></div>
+<script>
+// if the game can't start (no 3D here, or a file didn't arrive), say so instead of waiting for ever
+addEventListener('error', e => { const w = document.getElementById('wait'); if (w && !(e.target && /\.(mp3|png)/.test(e.target.src || ''))) w.innerHTML = e.target && e.target.src ? 'The game didn\'t load.<br>Check the internet, then try again.' : 'This screen can\'t show the game.<br>Try it in Chrome or Safari.'; }, true);
+</script>
 <script src="qr.js"></script><script src="link.js"></script>
 <script type="module" src="game.js"></script>
 </body>

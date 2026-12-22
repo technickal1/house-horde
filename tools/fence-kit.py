@@ -21,6 +21,9 @@ WANT = {
     'wagon': (CITY, 'car_stationwagon.gltf', (None, None, 4.4), None),
     'giantPumpkin': (HALL, 'pumpkin_orange.gltf', (2.15, 2.2, 2.0), None),
     'lamp': (HALL, 'post_lantern.gltf', (None, 4.2, None), None),
+    'jack': (HALL, 'pumpkin_orange_jackolantern.gltf', (1.5, None, None), None),
+    'bareTree': (HALL, 'tree_dead_medium.gltf', (None, 4.6, None), None),
+    'autumn': (HALL, 'tree_pine_orange_medium.gltf', (None, 5.6, None), None),
     'crateCarrots': (FOOD, 'crate_carrots.gltf', (1.7, None, None), None),
     'burger': (FOOD, 'food_burger.gltf', (2.2, 2.3, 2.2), None),
     'roundTable': (FOOD, 'table_round_B.gltf', (2.6, None, None), None),
@@ -130,6 +133,8 @@ for name, (folder, file, size, cut) in WANT.items():
     N = N / k
     N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     C = np.array([lift(c, name == 'wagon') for c in C])
+    if name == 'jack':  # the face shines yellow, and only the stalk stays dull
+        C[(np.ptp(C, axis=1) < 60) & (P[:, 1] < 0.95)] = (255, 214, 84)
     # weld vertices that come out the same, then pack
     keys, order, tris = {}, [], []
     for i in T.flatten():
