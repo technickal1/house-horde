@@ -116,11 +116,17 @@ let day = 0, dayShown = -1;
 // after dark: stars and a moon, far behind everything (two draws, and none at all by day)
 const stars3 = (() => { const p = new Float32Array(270); for (let i = 0; i < 90; i++) { p[i * 3] = (Math.random() - 0.5) * 260; p[i * 3 + 1] = 14 + Math.random() * 70; p[i * 3 + 2] = 0; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff4d8, size: 0.75, transparent: true, fog: false, depthWrite: false })); m.position.z = -128; m.frustumCulled = false; m.renderOrder = -2; return m; })();
 const moon = new THREE.Mesh(new THREE.CircleGeometry(5.2, 28), new THREE.MeshBasicMaterial({ color: 0xfff0c2, transparent: true, fog: false, depthWrite: false })); moon.position.set(50, 24, -126); moon.renderOrder = -1; stars3.visible = moon.visible = false; scene.add(stars3, moon);
+// rolling hills on the horizon, in two soft layers that drift past slowly (two draws, 160 triangles)
+const hills = [[1, -140, 0], [0, -132, 1.7]].map(([far, z, off]) => {
+  const n = 40, pos = [], ix = [], W = 420; for (let i = 0; i <= n; i++) { const x = (i / n - 0.5) * W, u = i / n * Math.PI * 2; pos.push(x, -70, 0, x, (far ? 7 : 2.5) + Math.sin(u * 3 + off) * (far ? 4 : 2.6) + Math.sin(u * 7 + off * 3) * (far ? 2.4 : 1.6), 0); if (i < n) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ fog: false, depthWrite: false })); m.position.set(0, 0, z); m.renderOrder = far ? -3 : -2; m.frustumCulled = false; m.far = far; scene.add(m); return m;
+});
 function setDay(f) {
   const a = DAY[Math.floor(f) % 4], b = DAY[(Math.floor(f) + 1) % 4], k = f % 1, mix = (x, y) => new THREE.Color(x).lerp(new THREE.Color(y), k);
   const g = skyG.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#' + mix(a.top, b.top).getHexString()); g.addColorStop(0.55, '#' + mix(a.low, b.low).getHexString()); g.addColorStop(1, '#' + mix(a.low, b.low).getHexString()); skyG.fillStyle = g; skyG.fillRect(0, 0, 4, 256); skyT.needsUpdate = true;
   scene.fog.color.copy(mix(a.fog, b.fog)); sun.color.copy(mix(a.sun, b.sun)); hemi.color.copy(mix(a.hemi, b.hemi)); sun.intensity = a.s + (b.s - a.s) * k; hemi.intensity = a.h + (b.h - a.h) * k;
-  const D = [0, 0, 0.45, 1], n = D[Math.floor(f) % 4] + (D[(Math.floor(f) + 1) % 4] - D[Math.floor(f) % 4]) * k; ART.night.value = n; const o = Math.max(0, n * 1.8 - 0.8); stars3.visible = moon.visible = o > 0.02; stars3.material.opacity = o * 0.9; moon.material.opacity = o; moon.position.y = 8 + 16 * o; moon.position.x = camera.aspect < 1 ? 20 : 50;
+  for (const h of hills) h.material.color.copy(scene.fog.color).lerp(tc.set(h.far ? 0x5b8fc4 : 0x3f9a6a), h.far ? 0.3 : 0.36).multiplyScalar(1 - 0.18 * (hemi.intensity < 1.4 ? 1 : 0));
+  const D = [0, 0, 0.45, 1], n = D[Math.floor(f) % 4] + (D[(Math.floor(f) + 1) % 4] - D[Math.floor(f) % 4]) * k; ART.night.value = n; const o = Math.max(0, n * 1.8 - 0.8); stars3.visible = moon.visible = o > 0.02; stars3.material.opacity = o * 0.9; moon.material.opacity = o; moon.position.y = 17 + 8 * o; moon.position.x = camera.aspect < 1 ? 20 : 50;
 }
 
 // ---------- the run on screen ----------
@@ -270,6 +276,7 @@ function draw(dt, show = true) {
     camera.setViewOffset(w, h, tall ? 0 : w * 0.24, h * (tall ? 0.05 : -0.12), w, h);
   }
   const fov = (mode === 'title' ? tall ? 52 : 44 : baseFov) + view.kick * 7; if (Math.abs(camera.fov - fov) > 0.02 || camera.aspect !== view.asp) { camera.fov = fov; view.asp = camera.aspect; camera.updateProjectionMatrix(); }
+  for (const h of hills) h.position.x = view.camX * 0.6 - ART.bend.value.x * (h.far ? 9000 : 14000) + Math.sin(d * (h.far ? 0.0007 : 0.0013)) * 40;
   for (const c of clouds) { c.it.x = c.x + view.camX * 0.4 - ART.bend.value.x * 9000 * 0.5; c.it.y = c.y; c.it.z = c.z - d; pools.cloud.put(c.it); }
   const night = day % 4; if (night > 2.35 && night < 3.75 && Math.random() < dt * 9) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 7), y: 0.8 + Math.random() * 3, z: -14 - Math.random() * 22, vx: Math.random() * 2 - 1, vy: 0.4, vz: 0, g: 0, life: 2.4, r: 0, s: 0.8, drag: 1 }); partMesh.setColorAt(i, tc.setRGB(3, 2.6, 0.7)); partMesh.instanceColor.needsUpdate = true; } // fireflies
   if (now && now.yard === 'snow' && !R.big && Math.random() < dt * 40) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: Math.random() * 20 - 10, y: 5 + Math.random() * 3, z: -4 - Math.random() * 22, vx: Math.random() - 0.5, vy: -2.2, vz: 0, g: 0, life: 2.2, r: 0, s: 0.75, drag: 0.6 }); partMesh.setColorAt(i, tc.setRGB(2, 2, 2.2)); partMesh.instanceColor.needsUpdate = true; } // snow
