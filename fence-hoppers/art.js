@@ -4,6 +4,8 @@ import * as THREE from './three.module.min.js';
 import { KIT } from './kit.js';
 import { readGlb } from './glb.js';
 import { BLOCKS, BLOCK_HATS, BLOCK_ROTOR } from './blocks.js';
+import { RUNNERS, YARD_LOOK, HATS, faces } from './cast.js';
+export { RUNNERS, YARD_LOOK, HATS, PATTERNS, faces } from './cast.js';
 
 export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 }, night = { value: 0 };
 const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
@@ -372,19 +374,6 @@ const HERO = {
 };
 const pineAt = (x, z, q) => [['c', [0.2 * q, 0.26 * q, 0.8 * q, 6], [x, 0.4 * q, z], WOOD2], ...[[1.4, 1.5, 1.3], [1.1, 1.35, 2.1], [0.72, 1.2, 2.9]].map(([w, h, y], i) => ['k', [w * q, h * q, 8], [x, y * q, z], i % 2 ? 0x2f8f5a : 0x37a066])];
 export const YARD_HERO = { lawn: 'treehouse', pool: 'flume', veggie: 'barn', toys: 'fort', dogs: 'topdog', snow: 'chalet', camp: 'camper', spooky: 'manor', party: 'bouncy', moon: 'launchpad', pirate: 'galleon' };
-export const YARD_LOOK = {
-  lawn: { a: 0x7ed957, b: 0x6cc948, side: 0x5fb845, side2: ['bush', 'flowers'], big: ['picnic', 'playset'], rail: 0xffffff },
-  pool: { a: 0x8fe3ee, b: 0x74d3e4, side: 0x6cc06a, side2: ['flowers', 'bush'], big: ['waterslide', 'fountain'], rail: 0xbfeaff, tile: 1 },
-  veggie: { a: 0xa9713f, b: 0x97612f, side: 0x7bb04a, side2: ['corn', 'bush'], big: ['crates'], rail: 0xe8c690 },
-  toys: { a: 0xffdc8a, b: 0xffcf6b, side: 0x86c95a, side2: ['flowers', 'bush'], big: ['playset'], rail: 0xffb3d1 },
-  dogs: { a: 0xc9b06a, b: 0xb99f58, side: 0x8fae4a, side2: ['bush', 'bush'], big: ['bigbone'], rail: 0xc98a56 },
-  snow: { a: 0xe2f1ff, b: 0xbfdaf8, side: 0xcfe5fc, side2: ['drift', 'snowpine'], big: ['snowpine', 'snowman'], rail: 0xffffff, dash: 'rgba(70,120,190,.45)' },
-  camp: { a: 0x8fbf5a, b: 0x7fae4c, side: 0x4f9440, side2: ['bush', 'sidefire'], big: ['pinesS', 'tent', 'sidefire'], rail: 0xb9793f },
-  spooky: { a: 0xe0a05a, b: 0xcf8d48, side: 0x8a9440, side2: ['jackS', 'bareTree'], big: ['autumn', 'lamp', 'jackS'], rail: 0x7a5aa8, dash: 'rgba(90,40,90,.5)' },
-  moon: { a: 0xb7b0d8, b: 0xa59dca, side: 0x7d76a6, side2: ['crater', 'crystal'], big: ['crystal', 'crater', 'satdish'], rail: 0x9fc4ff, dash: 'rgba(255,240,150,.75)' },
-  pirate: { a: 0xf4dba0, b: 0xe9c987, side: 0x7cc06a, side2: ['sandpile', 'flowers'], big: ['palm', 'sandpile', 'palm'], rail: 0xb9793f, dash: 'rgba(120,70,30,.5)' },
-  party: { a: 0xb49aff, b: 0x9f82f5, side: 0x5f9a5a, side2: ['flowers', 'bush'], big: ['lampposts', 'lamp', 'picnic'], rail: 0xffd76a },
-};
 
 const cap = () => [['c', [0.36, 0.46, 0.13, 12], [0, 0, 0.03], (x, y, z) => z > 0.05 ? YEL : 0xe09a10, [Math.PI / 2, 0, 0]], ['c', [0.46, 0.36, 0.13, 12], [0, 0, -0.06], (x, y, z) => z < -0.08 ? YEL : 0xe09a10, [Math.PI / 2, 0, 0]], ['star', [0.27, 0.28], [0, 0, 0], WHITE]]; // a bottle cap with a star on it
 // a party balloon, white so each can be tinted
@@ -456,21 +445,7 @@ export function makePools(scene, blocky) {
 }
 
 // ---------- the runners: six backyard critters (our own), seen mostly from behind ----------
-export const PATTERNS = ['Stripes', 'Dots', 'Checks', 'Zigzag', 'Bars', 'Diamonds'];
 const inPattern = [(u, v) => (u + v) % 3 === 0, (u, v) => u % 2 === 1 && v % 2 === 1, (u, v) => (u + v) % 2 === 0, (u, v) => (v + (u % 4 < 2 ? u % 4 : 4 - u % 4)) % 3 === 0, (u) => u % 2 === 0, (u, v) => Math.abs(u - 3) + Math.abs(v - 3) === 2 || (u === 3 && v === 3)];
-export const RUNNERS = [
-  { name: 'Biscuit', loves: ['veggie', 'veggies'], kind: 'Hare', icon: '🐰', color: '#ff5a5f', fur: 0xe2b27c, belly: 0xfff0d6, p: 0 },
-  { name: 'Pogo', loves: ['pool', 'pools'], kind: 'Frog', icon: '🐸', color: '#3d8bff', fur: 0x6cc93f, belly: 0xf3f7a6, p: 1 },
-  { name: 'Maple', loves: ['camp', 'camping'], kind: 'Fox', icon: '🦊', color: '#1fc7a9', fur: 0xf07a2a, belly: 0xfff0e0, p: 2 },
-  { name: 'Nugget', loves: ['lawn', 'lawns'], kind: 'Hen', icon: '🐔', color: '#ffc83d', fur: 0xfff3e0, belly: 0xffffff, p: 3 },
-  { name: 'Pockets', loves: ['party', 'parties'], kind: 'Raccoon', icon: '🦝', color: '#9a6bff', fur: 0x8d93a6, belly: 0xdfe3ee, p: 4 },
-  { name: 'Thistle', loves: ['spooky', 'spooky'], kind: 'Hedgehog', icon: '🦔', color: '#ff8fc0', fur: 0xd9a878, belly: 0xffe6c8, p: 5 },
-  { name: 'Puddles', loves: ['toys', 'toys'], kind: 'Duck', icon: '🦆', color: '#b6e34a', fur: 0x3f8f6a, belly: 0xe9ded0, p: 2, cost: 300 },
-  { name: 'Clover', loves: ['dogs', 'dogs'], kind: 'Goat', icon: '🐐', color: '#ff9a3d', fur: 0xf2ece0, belly: 0xffffff, p: 0, cost: 700 },
-  { name: 'Mochi', loves: ['snow', 'snow'], kind: 'Panda', icon: '🐼', color: '#58d0ff', fur: 0xfafafa, belly: 0xffffff, p: 1, cost: 1200 },
-  { name: 'Rumble', loves: ['camp', 'camping'], kind: 'Dino', icon: '🦖', color: '#a8324a', fur: 0x45b5b0, belly: 0xf6efc4, p: 4, cost: 2000 },
-  { name: 'Twinkle', loves: ['party', 'parties'], kind: 'Unicorn', icon: '🦄', color: '#e03ec8', fur: 0xfffaf5, belly: 0xffffff, p: 2, cost: 3000 },
-];
 function critter(i) {
   const R = RUNNERS[i], F = R.fur, B = R.belly, D = C.set(F).multiplyScalar(0.72).getHex(), col = new THREE.Color(R.color).getHex(), K = R.kind;
   const limb = K === 'Panda' ? INK : K === 'Hen' || K === 'Duck' ? ORG : K === 'Raccoon' ? 0x565c70 : F, hand = K === 'Hen' ? 0xffe0b8 : K === 'Duck' ? 0x2f6f52 : limb;
@@ -544,6 +519,7 @@ export const dropModels = () => { for (const i in MODELS) delete MODELS[i]; };
 const getGlb = async url => { const f = await fetch(url); if (!f.ok) throw new Error(url); return readGlb(await f.arrayBuffer()); }; let moves = null;
 // let the cape hang lower on a run, so more of it faces the camera
 const calm = clip => { if (!clip || clip.calm) return; clip.calm = true; const q = new THREE.Quaternion(), rest = new THREE.Quaternion(); for (const t of clip.tracks) if (/^cape\d\.quaternion/.test(t.name)) for (let i = 0; i < t.values.length; i += 4) q.fromArray(t.values, i).slerp(rest, 0.2).toArray(t.values, i); };
+export const hasModel = i => !!MODELS[i];
 export async function loadModel(i) { const [m, q] = await Promise.all([getGlb(`models/${RUNNERS[i].name.toLowerCase()}.glb`), moves || (moves = getGlb('models/moves.glb').catch(e => { moves = null; throw e; }))]); calm(q.clips.run); m.clips = q.clips; MODELS[i] = m; }
 export const isModel = c => c instanceof ModelCritter;
 export const retire = c => { for (const [free, m] of c.mats || []) free.push(m); c.mats = null; }; // the next runner of this kind takes over its materials, so nothing is compiled again
@@ -594,33 +570,32 @@ export const makeCritter = i => MODELS[i] ? new ModelCritter(i) : new Critter(i)
 
 // Hats, bought with caps. Each sits on the crown of the head (y 0), with the face towards -z.
 const gold = 0xffc83d;
-export const HATS = [
-  { name: 'No hat', icon: '✖️' },
-  { name: 'Party hat', icon: '🥳', cost: 80, parts: () => [['k', [0.23, 0.56, 14], [0, 0.26, 0], bands([PINK, YEL, TEAL], 0.1)], ['s', [0.16, 0.16, 0.16, 8], [0, 0.56, 0], WHITE]] },
-  { name: 'Sun hat', icon: '👒', cost: 120, parts: () => [['c', [0.56, 0.6, 0.05, 18], [0, 0.02, 0], 0xf4d58a], ['s', [0.58, 0.5, 0.56, 14], [0, 0.08, 0], 0xf7dd9b], ['c', [0.3, 0.31, 0.1, 16], [0, 0.09, 0], RED], ['s', [0.16, 0.16, 0.1, 7], [0.2, 0.12, -0.24], WHITE], ['s', [0.08, 0.08, 0.08, 6], [0.2, 0.12, -0.29], YEL]] },
-  { name: 'Spinner cap', icon: '🧢', cost: 200, spin: true, parts: () => [['s', [0.64, 0.5, 0.62, 14], [0, 0, 0], (x, y, z) => [RED, YEL, BLUE, GRN][Math.floor((Math.atan2(z, x) + 6.2832) / 1.5708) % 4]], ['s', [0.5, 0.05, 0.44, 12], [0, 0.03, -0.36], BLUE], ['c', [0.025, 0.025, 0.16, 6], [0, 0.31, 0], INK]] },
-  { name: 'Flower crown', icon: '🌼', cost: 260, parts: () => [['t', [0.33, 0.05, Math.PI * 2, 16], [0, -0.01, 0], 0x46a83c, [Math.PI / 2, 0, 0]], ...Array.from({ length: 8 }, (_, i) => { const a = i * 0.785; return [Math.sin(a) * 0.34, Math.cos(a) * 0.34, i]; }).flatMap(([x, z, i]) => [['s', [0.2, 0.18, 0.2, 7], [x, 0.03, z], [PINK, YEL, WHITE, PUR][i % 4]], ['s', [0.09, 0.09, 0.09, 6], [x * 1.22, 0.05, z * 1.22], i % 4 === 1 ? ORG : YEL]])] },
-  { name: 'Cowboy hat', icon: '🤠', cost: 350, parts: () => [['s', [1.15, 0.09, 0.8, 16], [0, 0.03, 0], 0xa8683a], ...[-1, 1].map(x => ['s', [0.16, 0.24, 0.74, 9], [x * 0.52, 0.1, 0], 0xb97745, [0, 0, x * -0.5]]), ['s', [0.56, 0.72, 0.6, 14], [0, 0.13, 0], 0xb97745], ['c', [0.285, 0.29, 0.09, 16], [0, 0.12, 0], INK], ['star', [0.09, 0.05], [0, 0.14, -0.3], gold]] },
-  { name: 'Chef hat', icon: '👨‍🍳', cost: 450, parts: () => [['c', [0.29, 0.27, 0.3, 16], [0, 0.12, 0], WHITE], ...[[0, 0], [0.2, 0.05], [-0.2, 0.05], [0.08, 0.2], [-0.08, -0.2], [0.12, -0.17], [-0.12, 0.17]].map(([x, z]) => ['s', [0.38, 0.34, 0.38, 9], [x, 0.36, z], 0xffffff])] },
-  { name: 'Wizard hat', icon: '🧙', cost: 600, parts: () => [['c', [0.56, 0.6, 0.05, 18], [0, 0.02, 0], 0x4b35a8], ['k', [0.31, 0.62, 14], [0, 0.32, 0], 0x5a43c4], ['k', [0.13, 0.34, 10], [0.05, 0.7, 0.05], 0x5a43c4, [0.35, 0, -0.35]], ['c', [0.29, 0.31, 0.08, 14], [0, 0.08, 0], gold], ['star', [0.09, 0.04], [0.02, 0.32, -0.19], gold, [-0.4, 0, 0]], ['star', [0.07, 0.04], [-0.12, 0.46, 0.13], gold, [0.4, 0, 0]], ['star', [0.09, 0.04], [0.08, 0.28, 0.21], gold, [0.4, 0, 0]]] },
-  { name: 'Pirate hat', icon: '🏴‍☠️', cost: 800, parts: () => [['s', [0.62, 0.5, 0.58, 14], [0, 0.05, 0], INK], ...[-1, 1].flatMap(z => [['s', [1.1, 0.5, 0.1, 14], [0, 0.14, z * 0.26], 0x2a2140], ['s', [1.16, 0.1, 0.12, 12], [0, -0.02, z * 0.28], gold]]), ...[-1, 1].flatMap(z => [['s', [0.2, 0.18, 0.06, 9], [0, 0.2, z * 0.32], WHITE], ['s', [0.05, 0.06, 0.04, 5], [-0.045, 0.21, z * 0.35], INK], ['s', [0.05, 0.06, 0.04, 5], [0.045, 0.21, z * 0.35], INK], ['b', [0.3, 0.04, 0.03], [0, 0.1, z * 0.32], WHITE, [0, 0, 0.35]], ['b', [0.3, 0.04, 0.03], [0, 0.1, z * 0.32], WHITE, [0, 0, -0.35]]])] },
-  { name: 'Gold crown', icon: '👑', cost: 1500, parts: () => [['c', [0.33, 0.3, 0.2, 16], [0, 0.08, 0], gold], ...Array.from({ length: 8 }, (_, i) => i * 0.785).flatMap((a, i) => [['k', [0.11, 0.24, 6], [Math.sin(a) * 0.3, 0.27, Math.cos(a) * 0.3], gold], ['s', [0.09, 0.09, 0.09, 6], [Math.sin(a) * 0.3, 0.4, Math.cos(a) * 0.3], WHITE], ['s', [0.1, 0.1, 0.1, 6], [Math.sin(a) * 0.32, 0.08, Math.cos(a) * 0.32], [RED, TEAL][i % 2]]]), ['s', [0.5, 0.34, 0.5, 12], [0, 0.1, 0], 0xb8323a]] },
-  { name: 'Horned helm', icon: '🛡️', cost: 1900, parts: () => [['s', [0.7, 0.62, 0.68, 14], [0, 0.04, 0], 0xaab4c8], ['t', [0.33, 0.05, Math.PI * 2, 18], [0, 0.02, 0], gold, [Math.PI / 2, 0, 0]], ['b', [0.09, 0.34, 0.05], [0, 0.18, 0.31], gold, [-0.5, 0, 0]], ...[-1, 1].flatMap(x => [['c', [0.1, 0.13, 0.22, 9], [x * 0.38, 0.14, 0], 0xfff0d6, [0, 0, -x * 1.2]], ['c', [0.07, 0.1, 0.22, 9], [x * 0.52, 0.27, 0], 0xfff0d6, [0, 0, -x * 0.5]], ['k', [0.07, 0.26, 9], [x * 0.55, 0.48, 0], 0xe8d2a8, [0, 0, x * 0.15]]])] },
-  { name: 'Cake hat', icon: '🎂', cost: 2600, parts: () => [['c', [0.52, 0.52, 0.04, 18], [0, 0.0, 0], WHITE], ['c', [0.38, 0.4, 0.26, 16], [0, 0.15, 0], bands([PINK, 0xffd9ea], 0.13)], ['c', [0.25, 0.26, 0.22, 14], [0, 0.38, 0], 0xb9743f], ...Array.from({ length: 8 }, (_, i) => i * 0.785).map(a => ['s', [0.13, 0.12, 0.13, 7], [Math.sin(a) * 0.36, 0.28, Math.cos(a) * 0.36], WHITE]), ...Array.from({ length: 6 }, (_, i) => i * 1.047).map(a => ['s', [0.1, 0.1, 0.1, 6], [Math.sin(a) * 0.23, 0.49, Math.cos(a) * 0.23], RED]), ...[[-0.1, 0.05, BLUE], [0.1, 0.05, TEAL], [0, -0.1, YEL]].flatMap(([x, z, c]) => [['c', [0.025, 0.025, 0.2, 6], [x, 0.58, z], c], ['s', [0.07, 0.12, 0.07, 6], [x, 0.73, z], 0xffa51f]])] },
-  { name: 'Rocket hat', icon: '🚀', cost: 3600, parts: () => [['c', [0.42, 0.46, 0.07, 16], [0, 0.0, 0], 0x5a6478], ['s', [0.4, 0.16, 0.4, 9], [0, 0.07, 0], 0xffa51f], ['c', [0.19, 0.15, 0.5, 12], [0, 0.38, 0], WHITE], ['k', [0.19, 0.34, 12], [0, 0.8, 0], RED], ['c', [0.2, 0.2, 0.06, 12], [0, 0.6, 0], RED], ...[-1, 1].flatMap(z => [['c', [0.1, 0.1, 0.04, 12], [0, 0.45, z * 0.18], 0x5a6478, [Math.PI / 2, 0, 0]], ['c', [0.07, 0.07, 0.05, 12], [0, 0.45, z * 0.185], 0x8fd8ff, [Math.PI / 2, 0, 0]]]), ...[0, 1, 2, 3].map(i => i * 1.5708 + 0.785).map(a => ['b', [0.05, 0.28, 0.22], [Math.sin(a) * 0.23, 0.22, Math.cos(a) * 0.23], RED, [0.35, a, 0]])] },
-  { name: 'Rainbow', icon: '🌈', cost: 5000, parts: () => [...[RED, ORG, YEL, GRN, BLUE, PUR].map((c, i) => ['t', [0.62 - i * 0.055, 0.032, Math.PI, 18], [0, 0.08, 0], c]), ...[-1, 1].flatMap(x => [['s', [0.38, 0.26, 0.3, 9], [x * 0.48, 0.1, 0], WHITE], ['s', [0.26, 0.22, 0.26, 8], [x * 0.62, 0.06, 0.06], WHITE], ['s', [0.26, 0.22, 0.26, 8], [x * 0.34, 0.05, -0.04], WHITE]])] },
-  { name: 'Star halo', icon: '🌟', cost: 8000, turn: true, parts: () => [['t', [0.44, 0.045, Math.PI * 2, 20], [0, 0.3, 0], gold, [Math.PI / 2, 0, 0]], ...[0, 1, 2, 3, 4, 5].map(i => i * 1.047).map((a, i) => ['star', [0.17, 0.07], [Math.sin(a) * 0.46, 0.34, Math.cos(a) * 0.46], i % 2 ? 0xfff0a8 : YEL, [0, a, 0]])] },
-  { name: 'Snow day hat', icon: '🎅', cost: 150, parts: () => [['c', [0.4, 0.4, 0.14, 16], [0, 0.04, 0], WHITE], ['k', [0.34, 0.56, 14], [0, 0.34, 0], RED], ['s', [0.18, 0.18, 0.18, 8], [0.05, 0.64, 0], WHITE]] },
-];
+const HAT_PARTS = { // the shape of each one
+  'Party hat': () => [['k', [0.23, 0.56, 14], [0, 0.26, 0], bands([PINK, YEL, TEAL], 0.1)], ['s', [0.16, 0.16, 0.16, 8], [0, 0.56, 0], WHITE]],
+  'Sun hat': () => [['c', [0.56, 0.6, 0.05, 18], [0, 0.02, 0], 0xf4d58a], ['s', [0.58, 0.5, 0.56, 14], [0, 0.08, 0], 0xf7dd9b], ['c', [0.3, 0.31, 0.1, 16], [0, 0.09, 0], RED], ['s', [0.16, 0.16, 0.1, 7], [0.2, 0.12, -0.24], WHITE], ['s', [0.08, 0.08, 0.08, 6], [0.2, 0.12, -0.29], YEL]],
+  'Spinner cap': () => [['s', [0.64, 0.5, 0.62, 14], [0, 0, 0], (x, y, z) => [RED, YEL, BLUE, GRN][Math.floor((Math.atan2(z, x) + 6.2832) / 1.5708) % 4]], ['s', [0.5, 0.05, 0.44, 12], [0, 0.03, -0.36], BLUE], ['c', [0.025, 0.025, 0.16, 6], [0, 0.31, 0], INK]],
+  'Flower crown': () => [['t', [0.33, 0.05, Math.PI * 2, 16], [0, -0.01, 0], 0x46a83c, [Math.PI / 2, 0, 0]], ...Array.from({ length: 8 }, (_, i) => { const a = i * 0.785; return [Math.sin(a) * 0.34, Math.cos(a) * 0.34, i]; }).flatMap(([x, z, i]) => [['s', [0.2, 0.18, 0.2, 7], [x, 0.03, z], [PINK, YEL, WHITE, PUR][i % 4]], ['s', [0.09, 0.09, 0.09, 6], [x * 1.22, 0.05, z * 1.22], i % 4 === 1 ? ORG : YEL]])],
+  'Cowboy hat': () => [['s', [1.15, 0.09, 0.8, 16], [0, 0.03, 0], 0xa8683a], ...[-1, 1].map(x => ['s', [0.16, 0.24, 0.74, 9], [x * 0.52, 0.1, 0], 0xb97745, [0, 0, x * -0.5]]), ['s', [0.56, 0.72, 0.6, 14], [0, 0.13, 0], 0xb97745], ['c', [0.285, 0.29, 0.09, 16], [0, 0.12, 0], INK], ['star', [0.09, 0.05], [0, 0.14, -0.3], gold]],
+  'Chef hat': () => [['c', [0.29, 0.27, 0.3, 16], [0, 0.12, 0], WHITE], ...[[0, 0], [0.2, 0.05], [-0.2, 0.05], [0.08, 0.2], [-0.08, -0.2], [0.12, -0.17], [-0.12, 0.17]].map(([x, z]) => ['s', [0.38, 0.34, 0.38, 9], [x, 0.36, z], 0xffffff])],
+  'Wizard hat': () => [['c', [0.56, 0.6, 0.05, 18], [0, 0.02, 0], 0x4b35a8], ['k', [0.31, 0.62, 14], [0, 0.32, 0], 0x5a43c4], ['k', [0.13, 0.34, 10], [0.05, 0.7, 0.05], 0x5a43c4, [0.35, 0, -0.35]], ['c', [0.29, 0.31, 0.08, 14], [0, 0.08, 0], gold], ['star', [0.09, 0.04], [0.02, 0.32, -0.19], gold, [-0.4, 0, 0]], ['star', [0.07, 0.04], [-0.12, 0.46, 0.13], gold, [0.4, 0, 0]], ['star', [0.09, 0.04], [0.08, 0.28, 0.21], gold, [0.4, 0, 0]]],
+  'Pirate hat': () => [['s', [0.62, 0.5, 0.58, 14], [0, 0.05, 0], INK], ...[-1, 1].flatMap(z => [['s', [1.1, 0.5, 0.1, 14], [0, 0.14, z * 0.26], 0x2a2140], ['s', [1.16, 0.1, 0.12, 12], [0, -0.02, z * 0.28], gold]]), ...[-1, 1].flatMap(z => [['s', [0.2, 0.18, 0.06, 9], [0, 0.2, z * 0.32], WHITE], ['s', [0.05, 0.06, 0.04, 5], [-0.045, 0.21, z * 0.35], INK], ['s', [0.05, 0.06, 0.04, 5], [0.045, 0.21, z * 0.35], INK], ['b', [0.3, 0.04, 0.03], [0, 0.1, z * 0.32], WHITE, [0, 0, 0.35]], ['b', [0.3, 0.04, 0.03], [0, 0.1, z * 0.32], WHITE, [0, 0, -0.35]]])],
+  'Gold crown': () => [['c', [0.33, 0.3, 0.2, 16], [0, 0.08, 0], gold], ...Array.from({ length: 8 }, (_, i) => i * 0.785).flatMap((a, i) => [['k', [0.11, 0.24, 6], [Math.sin(a) * 0.3, 0.27, Math.cos(a) * 0.3], gold], ['s', [0.09, 0.09, 0.09, 6], [Math.sin(a) * 0.3, 0.4, Math.cos(a) * 0.3], WHITE], ['s', [0.1, 0.1, 0.1, 6], [Math.sin(a) * 0.32, 0.08, Math.cos(a) * 0.32], [RED, TEAL][i % 2]]]), ['s', [0.5, 0.34, 0.5, 12], [0, 0.1, 0], 0xb8323a]],
+  'Horned helm': () => [['s', [0.7, 0.62, 0.68, 14], [0, 0.04, 0], 0xaab4c8], ['t', [0.33, 0.05, Math.PI * 2, 18], [0, 0.02, 0], gold, [Math.PI / 2, 0, 0]], ['b', [0.09, 0.34, 0.05], [0, 0.18, 0.31], gold, [-0.5, 0, 0]], ...[-1, 1].flatMap(x => [['c', [0.1, 0.13, 0.22, 9], [x * 0.38, 0.14, 0], 0xfff0d6, [0, 0, -x * 1.2]], ['c', [0.07, 0.1, 0.22, 9], [x * 0.52, 0.27, 0], 0xfff0d6, [0, 0, -x * 0.5]], ['k', [0.07, 0.26, 9], [x * 0.55, 0.48, 0], 0xe8d2a8, [0, 0, x * 0.15]]])],
+  'Cake hat': () => [['c', [0.52, 0.52, 0.04, 18], [0, 0.0, 0], WHITE], ['c', [0.38, 0.4, 0.26, 16], [0, 0.15, 0], bands([PINK, 0xffd9ea], 0.13)], ['c', [0.25, 0.26, 0.22, 14], [0, 0.38, 0], 0xb9743f], ...Array.from({ length: 8 }, (_, i) => i * 0.785).map(a => ['s', [0.13, 0.12, 0.13, 7], [Math.sin(a) * 0.36, 0.28, Math.cos(a) * 0.36], WHITE]), ...Array.from({ length: 6 }, (_, i) => i * 1.047).map(a => ['s', [0.1, 0.1, 0.1, 6], [Math.sin(a) * 0.23, 0.49, Math.cos(a) * 0.23], RED]), ...[[-0.1, 0.05, BLUE], [0.1, 0.05, TEAL], [0, -0.1, YEL]].flatMap(([x, z, c]) => [['c', [0.025, 0.025, 0.2, 6], [x, 0.58, z], c], ['s', [0.07, 0.12, 0.07, 6], [x, 0.73, z], 0xffa51f]])],
+  'Rocket hat': () => [['c', [0.42, 0.46, 0.07, 16], [0, 0.0, 0], 0x5a6478], ['s', [0.4, 0.16, 0.4, 9], [0, 0.07, 0], 0xffa51f], ['c', [0.19, 0.15, 0.5, 12], [0, 0.38, 0], WHITE], ['k', [0.19, 0.34, 12], [0, 0.8, 0], RED], ['c', [0.2, 0.2, 0.06, 12], [0, 0.6, 0], RED], ...[-1, 1].flatMap(z => [['c', [0.1, 0.1, 0.04, 12], [0, 0.45, z * 0.18], 0x5a6478, [Math.PI / 2, 0, 0]], ['c', [0.07, 0.07, 0.05, 12], [0, 0.45, z * 0.185], 0x8fd8ff, [Math.PI / 2, 0, 0]]]), ...[0, 1, 2, 3].map(i => i * 1.5708 + 0.785).map(a => ['b', [0.05, 0.28, 0.22], [Math.sin(a) * 0.23, 0.22, Math.cos(a) * 0.23], RED, [0.35, a, 0]])],
+  'Rainbow': () => [...[RED, ORG, YEL, GRN, BLUE, PUR].map((c, i) => ['t', [0.62 - i * 0.055, 0.032, Math.PI, 18], [0, 0.08, 0], c]), ...[-1, 1].flatMap(x => [['s', [0.38, 0.26, 0.3, 9], [x * 0.48, 0.1, 0], WHITE], ['s', [0.26, 0.22, 0.26, 8], [x * 0.62, 0.06, 0.06], WHITE], ['s', [0.26, 0.22, 0.26, 8], [x * 0.34, 0.05, -0.04], WHITE]])],
+  'Star halo': () => [['t', [0.44, 0.045, Math.PI * 2, 20], [0, 0.3, 0], gold, [Math.PI / 2, 0, 0]], ...[0, 1, 2, 3, 4, 5].map(i => i * 1.047).map((a, i) => ['star', [0.17, 0.07], [Math.sin(a) * 0.46, 0.34, Math.cos(a) * 0.46], i % 2 ? 0xfff0a8 : YEL, [0, a, 0]])],
+  'Snow day hat': () => [['c', [0.4, 0.4, 0.14, 16], [0, 0.04, 0], WHITE], ['k', [0.34, 0.56, 14], [0, 0.34, 0], RED], ['s', [0.18, 0.18, 0.18, 8], [0.05, 0.64, 0], WHITE]],
+};
 const hatGeo = [], blockHats = {};
 // how high each head goes, and how much to shrink the hat to sit between the ears
 // the same for a block runner, in metres above the ground and forward of the middle of its flat head
 const BLOCK_CROWN = { Hare: [1.03, 0, 0.84], Frog: [1.03, -0.05, 0.84], Fox: [1.03, 0, 0.84], Hen: [1.04, 0, 0.92], Raccoon: [1.03, 0, 0.86], Hedgehog: [1.09, -0.03, 0.98], Duck: [1.03, 0.01, 0.92], Goat: [1.05, 0.05, 0.84], Panda: [1.03, 0, 0.88], Dino: [1.05, 0.03, 0.94], Unicorn: [1.05, -0.02, 0.88] };
 const CROWN = { Dino: [0.74, 1, 0.02], Unicorn: [0.76, 0.86, 0.14], Hare: [0.7, 0.86, -0.06], Frog: [0.8, 0.8, 0.12], Goat: [0.7, 0.84, -0.1], Hen: [0.76, 0.9, 0.02], Hedgehog: [0.76, 1, -0.02] };
 export function wearHat(c, k) { // on either kind of runner
-  if (c.hat) { c.hat.parent.remove(c.hat); c.hat = null; } const H = HATS[k]; if (!H || !H.parts) return;
+  if (c.hat) { c.hat.parent.remove(c.hat); c.hat = null; } const H = HATS[k], parts = H && HAT_PARTS[H.name]; if (!parts) return;
   const bone = c.body.getObjectByName && c.body.getObjectByName('head'), own = bone && BLOCK_HATS[H.name];
-  const g = own ? blockHats[k] || (blockHats[k] = build(own(), { ao: 0.86, top: 0.5 })) : hatGeo[k] || (hatGeo[k] = build(H.parts(), { ao: 0.86, top: 0.5 })), [y, s, z] = CROWN[RUNNERS[c.i].kind] || [0.71, 0.95, 0], o = c.hat = new THREE.Group(), m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false; o.add(m);
+  const g = own ? blockHats[k] || (blockHats[k] = build(own(), { ao: 0.86, top: 0.5 })) : hatGeo[k] || (hatGeo[k] = build(parts(), { ao: 0.86, top: 0.5 })), [y, s, z] = CROWN[RUNNERS[c.i].kind] || [0.71, 0.95, 0], o = c.hat = new THREE.Group(), m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false; o.add(m);
   o.slow = H.turn ? 0.12 : 1; if (H.turn) o.spin = m;
   if (H.spin) { const q = c.hat.spin = new THREE.Mesh(own ? blockHats.spin || (blockHats.spin = build(BLOCK_ROTOR(), { ao: 1 })) : hatGeo.spin || (hatGeo.spin = build([['s', [0.72, 0.03, 0.13, 10], [0, 0, 0], YEL], ['s', [0.09, 0.09, 0.09, 6], [0, 0.02, 0], RED]], { ao: 1 })), mat); q.position.y = own ? 0.64 : 0.4; q.frustumCulled = false; o.add(q); }
   if (bone) { const [h, f, k] = BLOCK_CROWN[RUNNERS[c.i].kind] || [1.03, 0, 0.9]; o.position.set(0, h - 0.665, f); o.rotation.y = Math.PI; o.scale.setScalar(k / 1.72 * (own ? 0.72 : 1)); bone.add(o); } else if (c.head) { o.position.set(0, y, z); o.rotation.x = z * 0.8; o.scale.setScalar(s); c.head.add(o); }
@@ -673,7 +648,6 @@ const SIGN = {
   dogs(g) { g.fillStyle = '#8a5230'; g.beginPath(); g.ellipse(0, 22, 34, 28, 0, 0, 7); g.fill(); for (const [x, y] of [[-42, -8], [-16, -34], [16, -34], [42, -8]]) { g.beginPath(); g.ellipse(x, y, 13, 18, x / 90, 0, 7); g.fill(); } },
   party(g) { g.strokeStyle = '#1b1230'; g.lineWidth = 5; for (const [x, y, c] of [[-38, 0, '#ff5a5f'], [38, 0, '#1fc7a9'], [0, 14, '#ffc83d']]) { g.beginPath(); g.moveTo(x, -62); g.lineTo(x, y - 30); g.stroke(); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 24, 30, 0, 0, 7); g.fill(); g.stroke(); } },
 };
-export const faces = new Image(); faces.src = 'icons/faces.webp'; // every runner's face in a row, drawn by tools/fence-faces.mjs
 export function signTexture(k, pay, fans = []) { // fans: the runners who love this yard
   return canvas(256, 224, (g, w, h) => {
     g.fillStyle = '#1b1230'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 34); g.fill();
