@@ -1,7 +1,7 @@
 // ?look=test: times the same yards with six of each kind of runner, by itself, and shows the results. Add #hi or #lo to force the drawing quality,
 // ?secs=8 for a quicker look. For later, faster yards: ?look=test&kinds=blender&skill=normal&secs=120 (kinds is a list with commas). Every kind is timed twice, in the opposite order the second time, so a device warming up doesn't favour one.
 // Prints LOOKTEST lines, then LOOKTEST-DONE.
-const ASK = new URLSearchParams(location.search), ALL = [['code', "Today's runners"], ['blender', 'Blender, full'], ['blender-light', 'Blender, light'], ['blockbench', 'Blockbench']], KINDS = ALL.filter(([k]) => !ASK.get('kinds') || ASK.get('kinds').split(',').includes(k));
+const ASK = new URLSearchParams(location.search), ALL = [['code', "Today's runners"], ['blender', 'Blender, full'], ['rounded', 'Blockbench, rounded'], ['blockbench', 'Blockbench']], KINDS = ALL.filter(([k]) => !ASK.get('kinds') || ASK.get('kinds').split(',').includes(k));
 const rng = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
