@@ -51,17 +51,21 @@ function rbox(w, h, d, r) { // a box with rounded edges
   }
   return g;
 }
-// a block with softened edges, like the runners': flat sides joined by one narrow slope that is shaded as if it were round.
-// 24 points and 44 triangles at most. hide: sides nobody sees (d: underneath, n: the back)
-function block(w, h, d, r = 0.05, hide = '') {
-  const H = [w / 2, h / 2, d / 2], pos = [], nor = [], idx = [], S = [-1, 1]; r = Math.min(r, w * 0.3, h * 0.3, d * 0.3);
-  const at = (axis, s) => (s[0] > 0 ? 12 : 0) + (s[1] > 0 ? 6 : 0) + (s[2] > 0 ? 3 : 0) + axis, seen = (axis, sign) => !(sign < 0 && ((axis === 1 && hide.includes('d')) || (axis === 2 && hide.includes('n'))));
-  for (const x of S) for (const y of S) for (const z of S) for (let axis = 0; axis < 3; axis++) [x, y, z].forEach((v, k) => { pos.push(v * (k === axis ? H[k] : H[k] - r)); nor.push(k === axis ? v : 0); });
-  const face = (...v) => { const P = v.map(i => pos.slice(i * 3, i * 3 + 3)), [a, b] = [1, 2].map(k => P[k].map((c, j) => c - P[0][j])); // facing outwards
-    if ((a[1] * b[2] - a[2] * b[1]) * P[0][0] + (a[2] * b[0] - a[0] * b[2]) * P[0][1] + (a[0] * b[1] - a[1] * b[0]) * P[0][2] < 0) v.reverse(); for (let k = 2; k < v.length; k++) idx.push(v[0], v[k - 1], v[k]); };
-  const sign = (a, u, b, v, c, t) => { const s = [0, 0, 0]; s[a] = u; s[b] = v; s[c] = t; return s; };
-  for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, c = (a + 2) % 3; for (const u of S) { if (seen(a, u)) face(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([v, t]) => at(a, sign(a, u, b, v, c, t)))); for (const v of S) if (seen(a, u) && seen(b, v)) face(at(a, sign(a, u, b, v, c, -1)), at(a, sign(a, u, b, v, c, 1)), at(b, sign(a, u, b, v, c, 1)), at(b, sign(a, u, b, v, c, -1))); } }
-  for (const x of S) for (const y of S) for (const z of S) if (seen(0, x) && seen(1, y) && seen(2, z)) face(at(0, [x, y, z]), at(1, [x, y, z]), at(2, [x, y, z]));
+// a block with softened edges, like the runners': flat sides joined by a narrow slope that is shaded as if it were round
+// (24 points, 44 triangles), or by two slopes where the corner is big enough to see (48 points, 92 triangles).
+// hide: sides nobody sees (d: underneath, n: the back), which are left out
+function block(w, h, d, r = 0.1, hide = '') {
+  const H = [w / 2, h / 2, d / 2], pos = [], nor = [], idx = [], S = [-1, 1]; r = Math.min(r, w * 0.4, h * 0.4, d * 0.4);
+  const gone = (axis, sign) => sign < 0 && ((axis === 1 && hide.includes('d')) || (axis === 2 && hide.includes('n'))), two = r > 0.14, known = {};
+  // the point of corner s that belongs to one side (a), or halfway round the edge between two (a, b)
+  const at = (s, a, b = a) => { const key = s.join() + Math.min(a, b) + Math.max(a, b); if (known[key] !== undefined) return known[key];
+    const n = [0, 1, 2].map(k => k === a || k === b ? s[k] * (a === b ? 1 : Math.SQRT1_2) : 0); s.forEach((v, k) => pos.push(gone(k, v) ? v * H[k] : v * (H[k] - r) + n[k] * r)); nor.push(...n); return known[key] = nor.length / 3 - 1; };
+  const face = (...v) => { const P = v.map(i => pos.slice(i * 3, i * 3 + 3)), [a, b] = [1, 2].map(k => P[k].map((c, j) => c - P[0][j])), N = nor.slice(v[0] * 3, v[0] * 3 + 3); // facing outwards
+    if ((a[1] * b[2] - a[2] * b[1]) * N[0] + (a[2] * b[0] - a[0] * b[2]) * N[1] + (a[0] * b[1] - a[1] * b[0]) * N[2] < 0) v.reverse(); for (let k = 2; k < v.length; k++) idx.push(v[0], v[k - 1], v[k]); };
+  const corner = (a, u, b, v, c, t) => { const s = [0, 0, 0]; s[a] = u; s[b] = v; s[c] = t; return s; };
+  for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, c = (a + 2) % 3; for (const u of S) { if (gone(a, u)) continue; face(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([v, t]) => at(corner(a, u, b, v, c, t), a)));
+    for (const v of S) if (!gone(b, v)) { const p = corner(a, u, b, v, c, -1), q = corner(a, u, b, v, c, 1); if (two) { face(at(p, a), at(q, a), at(q, a, b), at(p, a, b)); face(at(p, b), at(q, b), at(q, a, b), at(p, a, b)); } else face(at(p, a), at(q, a), at(q, b), at(p, b)); } } }
+  for (const x of S) for (const y of S) for (const z of S) { const s = [x, y, z]; if (s.some((v, k) => gone(k, v))) continue; if (!two) face(at(s, 0), at(s, 1), at(s, 2)); else { face(at(s, 0, 1), at(s, 1, 2), at(s, 0, 2)); for (const a of [0, 1, 2]) face(at(s, a), at(s, a, (a + 1) % 3), at(s, a, (a + 2) % 3)); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
 }
 let fine = true; // big smooth runners, or lighter ones for a slow screen: set before the first runner is made
