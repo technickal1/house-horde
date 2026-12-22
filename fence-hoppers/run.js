@@ -48,7 +48,7 @@ export class Run {
   constructor({ seats = [0], skill = 'normal', seed = 1, rivals = false } = {}) {
     this.r = rng(seed); this.S = SKILLS[skill] || SKILLS.normal; this.skill = skill; this.rivals = rivals;
     this.dist = 0; this.time = 0; this.v = 0; this.boost = 0; this.slow = 0;
-    this.fences = 0; this.caps = 0; this.score = 0; this.gap = 75; this.stars = 0; this.big = null; this.over = false; this.overT = 0;
+    this.fences = 0; this.caps = 0; this.score = 0; this.gap = 75; this.stars = 0; this.tog = this.togN = 0; this.big = null; this.over = false; this.overT = 0;
     this.magnet = 0; this.fizz = 0; this.charge = null; // power-ups the whole team shares, seconds left
     this.obs = []; this.coins = []; this.items = []; this.sections = []; this.events = [];
     this.players = seats.map((id, i) => this.newPlayer(id, i, seats.length));
@@ -383,6 +383,11 @@ export class Run {
     const bigOk = s.golden && good.length === act.length && (act.length > 1 ? spread < 0.42 : perf.length === 1);
     if (s.golden) this.stars = 0;
     if (!bigOk && perf.length) { this.stars = Math.min(3, this.stars + (act.length > 1 && perf.length === act.length ? 2 : 1)); this.emit('star', { n: this.stars }); }
+    // everyone over cleanly, nobody carried: the pack hopped together, and it's worth more every time in a row
+    if (this.players.length > 1 && !this.rivals) {
+      if (good.length === this.players.length) { this.tog++; this.togN++; const n = 2 * act.length * Math.min(5, this.tog) * this.pay(); this.caps += n; this.gap = Math.min(100, this.gap + 6); if (!bigOk) this.emit('together', { n, row: this.tog, all: perf.length === act.length }); }
+      else this.tog = 0;
+    }
     // the riders are back on their feet
     for (const p of this.players) if (p.act === 'ride') { const c = p.on; p.act = 'hop'; p.on = null; p.hop = { how: 'good', tau: 0, at: this.time }; p.arc = { tu: 0.3, td: 0.5, h: 3.4, y0: c.y }; p.t = 0; p.crossed = true; p.lane = [0, -1, 1].map(q => c.lane + q).find(q => q >= -1 && q <= 1 && q !== c.lane) ?? c.lane; p.safe = 1.5; this.emit('back', { p }); }
     this.emit('fence', { s, lane, yard, golden: s.golden, big: bigOk });
