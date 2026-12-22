@@ -214,7 +214,7 @@ function draw(dt, show = true) {
   const ch = R.charge; warnTex.offset.y = -time * 2.2 % 1; for (let i = 0; i < 3; i++) warnLanes[i].visible = !!ch && !ch.done && ch.lanes.includes(i - 1) && (ch.go ? ch.z < 4 : Math.sin(ch.t * 22) > -0.35);
   mowerTwin.root.visible = !!(ch && ch.go) && ch.lanes.length > 1;
   if (ch) { mowerArt.root.visible = !!ch.go; ch.lanes.forEach((L, i) => { const m = i ? mowerTwin : mowerArt; m.root.position.set(L * LANE, Math.abs(Math.sin(time * 40)) * 0.06, -ch.z); m.root.rotation.z = Math.sin(time * 17) * 0.04; if (i) m.update(time, v + 40, dt); if (ch.go && Math.random() < dt * 60) burst(L * LANE, 0.6, -ch.z + 1.4, [0x7ed957, 0x46a83c, 0xffffff], 2, 4, 6, 0.6); }); view.mz = 9; } else mowerArt.root.rotation.z = 0;
-  mowerNear(ch ? (ch.go && ch.z < 20 ? 1.3 : 0.5) : mode === 'play' && !R.big ? Math.max(0, near - 0.35) * 1.1 : 0);
+  mowerNear(ch ? (ch.go && ch.z < 20 ? 1 : 0.5) : mode === 'play' && !R.big ? Math.max(0, near - 0.35) * 1.1 : 0);
   // the camera follows the middle of the pack
   if (mode !== 'title' && camera.view && camera.view.enabled) camera.clearViewOffset();
   let mx = 0, my = 0, n = 0; for (const p of R.players) if (p.act !== 'ride') { mx += p.x; my = Math.max(my, p.y); n++; } mx /= n || 1;
@@ -370,7 +370,7 @@ function menuRows() {
     r.push({ id: 'runner', label: own ? `${R.icon} ${save.names[show] || R.name}` : `🔒 ${R.name}`, value: own ? 'the ' + R.kind : save.caps >= R.cost ? `buy ${R.cost}` : `${save.caps}/${R.cost}`, adj: true });
     const m2 = mate(); if (m2) r.push({ id: 'mate', label: `${lookOf(m2).icon} ${lookOf(m2).name}`, value: 'on the right', adj: true });
     const hk = title.hat ?? (save.hat[show] || 0), H = ART.HATS[hk], got = save.hats.includes(hk); r.push({ id: 'hat', label: got ? hk ? `${H.icon} ${H.name}` : 'Hat' : `🔒 ${H.name}`, value: got ? hk ? '' : 'none' : save.caps >= H.cost ? `buy ${H.cost}` : `${save.caps}/${H.cost}`, adj: true });
-    r.push({ id: 'skill', label: 'Skill', value: SKILLS[save.skill].name, adj: true }); if (seats.length > 1) r.push({ id: 'mode', label: 'Mode', value: save.play === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork', adj: true }); if (TOUCH && Math.min(innerWidth, innerHeight) >= 600) r.push({ id: 'share', label: mate() ? '👫 Two' : 'One', value: mate() ? 'on one screen' : 'on this screen', adj: true }); return r;
+    r.push({ id: 'skill', label: 'Skill', value: SKILLS[save.skill].name, adj: true }); if (seats.length > 1) r.push({ id: 'mode', label: 'Mode', value: save.play === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork', adj: true }); if (TOUCH && Math.min(innerWidth, innerHeight) >= 600) r.push({ id: 'share', label: mate() ? 'Two' : 'One', value: mate() ? 'on one screen' : 'on this screen', adj: true }); return r;
   }
   if (mode === 'pause') return [{ id: 'resume', label: 'Keep hopping', go: true }, sound, { id: 'again', label: 'Start over' }, { id: 'home', label: 'Quit to title' }];
   if (mode === 'end') return [{ id: 'again', label: 'Go again!', go: true }, { id: 'home', label: 'Title screen' }];
