@@ -316,7 +316,7 @@ function draw(dt, show = true) {
   if (now && now.yard === 'snow' && !R.big && Math.random() < dt * 40) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: Math.random() * 20 - 10, y: 5 + Math.random() * 3, z: -4 - Math.random() * 22, vx: Math.random() - 0.5, vy: -2.2, vz: 0, g: 0, life: 2.2, r: 0, s: 0.75, drag: 0.6 }); partMesh.setColorAt(i, tc.setRGB(2, 2, 2.2)); partMesh.instanceColor.needsUpdate = true; } // snow
   if (R.big && Math.random() < dt * 45) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 7), y: 5 + Math.random() * 8, z: -34, vx: 0, vy: 0, vz: 26, g: 0, life: 1.1, r: 0, s: 0.7, drag: 1, long: 9 }); partMesh.setColorAt(i, tc.setRGB(1.6, 1.7, 1.9)); partMesh.instanceColor.needsUpdate = true; } // wind
   stepParts(dt, v);
-  if (show) renderer.render(scene, camera);
+  if (probe) probe.mark('logic'); if (show) renderer.render(scene, camera); if (probe) probe.mark('gl');
 }
 
 const SPOTS = { 1: [[0, 0]], 2: [[-0.95, 0], [0.95, 0]], 3: [[0, 0.3], [-1.75, -0.2], [1.75, -0.2]], 4: [[-0.95, 0.5], [0.95, 0.5], [-0.95, -1.8], [0.95, -1.8]], 5: [[0, 0.6], [-1.75, 0.4], [1.75, 0.4], [-0.95, -1.8], [0.95, -1.8]], 6: [[0, 0.6], [-1.75, 0.4], [1.75, 0.4], [0, -1.8], [-1.75, -1.8], [1.75, -1.8]] };
@@ -339,6 +339,17 @@ let slowmo = 0;
 function shout(html, cls, ms = 1000) { const e = $('shout'); e.innerHTML = `<div class="${cls}">${html}</div>`; e.classList.toggle('low', /^(BIG|PERFECT)/.test(html) || cls === 'close' && run.toFence(run.players[0]) < 3); clearTimeout(shout.t); shout.t = setTimeout(() => { e.innerHTML = ''; }, ms); }
 const nameOf = p => { const s = seats.find(q => q.n === p.id); return s ? lookOf(s).name : ART.RUNNERS[p.id % 6].name; };
 const at = p => { const c = view.crit[p.i]; return c ? c.root.position : { x: p.x, y: p.y, z: -p.off }; };
+// with #fps: what the page was busy with in any frame that came late, so a skip on the TV can be traced to its cause
+const probe = flags.has('fps') && (() => {
+  const gl = renderer.getContext(), P = { up: 0, n: 0, tex: 0, link: 0, at: {}, was: null, ev: [], fence: 0 }, size = d => d ? d.byteLength || d.length || (d.width || 0) * (d.height || 0) * 4 : 0, wrap = (k, f) => { const o = gl[k].bind(gl); gl[k] = (...a) => { f(a); return o(...a); }; };
+  wrap('bufferData', a => { P.n++; P.up += typeof a[1] === 'number' ? a[1] : size(a[1]); }); wrap('bufferSubData', a => { P.n++; P.up += a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : size(a[2]); }); wrap('texImage2D', a => { P.tex++; }); wrap('texSubImage2D', a => { P.tex++; }); wrap('linkProgram', () => { P.link++; });
+  if (window.PerformanceObserver) try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (mode === 'play') console.log('LONG ' + Math.round(e.duration) + ' at ' + Math.round(e.startTime)); }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
+  P.mark = k => { P.at[k] = performance.now(); };
+  P.done = (gap, now) => { // gap: how long the last frame took to come round; its parts were noted while it ran
+    const w = P.was; if (w && gap > 24 && mode === 'play') console.log('SKIP ' + JSON.stringify({ gap: Math.round(gap), at: Math.round(now), fence: +((now - P.fence) / 1000).toFixed(2), ...w })); const a = P.at, d = (x, y) => +((a[y] || 0) - (a[x] || 0)).toFixed(1), i = renderer.info, m = performance.memory;
+    P.next = () => { const o = P.was, was = o ? [[o.logic, o.gl, o.kb, o.tex, o.ev], ...o.was].slice(0, 2) : []; P.was = { step: d('go', 'step'), logic: d('step', 'logic'), gl: d('logic', 'gl'), page: d('gl', 'end'), kb: Math.round(P.up / 1024), bufs: P.n, tex: P.tex, link: P.link, geo: i.memory.geometries, texs: i.memory.textures, calls: i.render.calls, tris: i.render.triangles, mb: m ? +(m.usedJSHeapSize / 1048576).toFixed(1) : 0, ev: P.ev.join(' '), was }; P.up = P.n = P.tex = P.link = 0; P.ev = []; };
+  }; return P;
+})();
 function events() {
   const live = mode === 'play';
   for (const e of run.events) {
@@ -381,6 +392,7 @@ function events() {
       else if (e.k === 'cap') { fx.cap(); } else if (e.k === 'close') { fx.close(e.n); burst(a.x, 0.7, a.z, [0xffffff, ART.RUNNERS[c.i].color], 8, 5, 4); buzz('good'); if (solo) shout(`Close call!<small>+${2 * run.pay()} caps</small>`, 'close', 650); } else if (e.k === 'bump') { fx.bump(); view.shake = 0.5; buzz('bump'); c.squash(-3); } else if (e.k === 'star') { fx.star(); stars(); } else if (e.k === 'over') { fx.over(); view.shake = 1; for (const q of run.players) feel(q.id, 'over'); }
     } else if (c && (e.k === 'jump' || e.k === 'land')) c.squash(e.k === 'jump' ? 5 : -3.5);
   }
+  if (probe) for (const e of run.events) { if (e.k === 'fence') probe.fence = performance.now(); if (e.k !== 'cap') probe.ev.push(e.k); }
   run.events.length = 0;
 }
 function stars() { [...$('stars').children].forEach((s, i) => s.classList.toggle('on', i < run.stars)); $('stars').classList.toggle('full', run.stars >= 3); }
@@ -479,7 +491,7 @@ function finish() {
 }
 function podium() { // the team lines up to celebrate right where the run ended, with the next fence behind them
   const s = run.yardNow() || run.sections.find(q => q.b > run.dist) || run.sections[0], d = run.dist = s.b - 21, moon = view.moon; s.a = Math.min(s.a, d - 30); run.sections = run.sections.slice(run.sections.indexOf(s)); run.obs = []; run.coins = []; run.items = []; run.balloons = []; run.hoops = []; run.v = 0;
-  newView(); if (run.rivals && run.players.length > 1) ART.wearHat(view.crit[[...run.players].sort((a, b) => points(b) - points(a))[0].i], ART.HATS.findIndex(H => H.icon === '👑')); view.side += d; view.houses += d; view.moon = moon; if (run.fences) for (const x of [-2.4, 0, 2.4]) burst(x, 3, -1, FACE_UP, 22, 5, 9);
+  newView(); if (run.rivals && run.players.length > 1) ART.wearHat(view.crit[[...run.players].sort((a, b) => points(b) - points(a))[0].i], ART.HATS.findIndex(H => H.icon === '👑')); view.side += d; view.houses += d; view.moon = moon; if (run.fences) { fx.cheer(run.players.length); for (const x of [-2.4, 0, 2.4]) burst(x, 3, -1, FACE_UP, 22, 5, 9); }
 }
 function badges() { // something good to say about everyone
   const ps = run.players, out = new Map(), left = new Set(ps); const give = (f, t) => { const b = [...left].sort((a, c) => f(c) - f(a))[0]; if (b && f(b) > 0) { out.set(b, t(b)); left.delete(b); } };
@@ -668,7 +680,7 @@ function step(dt) {
 }
 function frame(now) {
   if (mode === 'title') preload(); requestAnimationFrame(frame); const real = (now - last) / 1000, dt = Math.min(0.05, real); last = now; pads();
-  const t0 = performance.now(), d2 = step(dt); if (mode !== 'pause') draw(d2); if (mode === 'play') hud(now); flushPhones(now); drawMs += performance.now() - t0;
+  if (probe) { probe.done(real * 1000, performance.now()); probe.mark('go'); } const t0 = performance.now(), d2 = step(dt); if (probe) probe.mark('step'); if (mode !== 'pause') draw(d2); if (mode === 'play') hud(now); flushPhones(now); drawMs += performance.now() - t0; if (probe) { probe.mark('end'); probe.next(); }
   fT += real; fN++; worst = Math.max(worst, real);
   if (fT >= 2) {
     const fps = fN / fT; window.__stats = { fps: Math.round(fps), worst: Math.round(1 / worst), ms: +(drawMs / fN).toFixed(1), trim, sharp, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, hq: HQ, mode, players: run.players.length };
@@ -705,14 +717,14 @@ if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Rou
 // the block runners load after the title is up: yours first, then everyone else's. ?look=code keeps the plain ones built in code; ?look=test times both kinds
 const looks = LOOK !== 'blocks' ? Promise.resolve() : (async () => {
   const mine = seats.map(s => s.m), list = [...new Set([...mine, ...save.own, ...ART.RUNNERS.keys()])], got = coldRunners;
-  const show = () => { if (mode !== 'title') return; warmRunners(got.splice(0)); if (view.crit.some(c => c && !ART.isModel(c))) newViewCrit(); };
+  const show = () => { const early = view.crit.some(c => c && !ART.isModel(c)); if (mode !== 'title' && !early) return; warmRunners(got.splice(0)); if (early) newViewCrit(); }; // somebody who started before they loaded gets them as soon as they're here
   await Promise.all(list.slice(0, mine.length).map(i => ART.loadModel(i).then(() => got.push(i)))); awaiting = false; show(); runnersIn();
   for (let k = mine.length; k < list.length; k += 3) await Promise.all(list.slice(k, k + 3).map(i => ART.loadModel(i).then(() => got.push(i))));
   show();
 })().catch(e => { awaiting = false; console.warn('runner model', e); }); looks.then(runnersIn);
 try { sessionStorage.removeItem('fh-retry'); } catch (e) {}
 console.log('READY ' + Math.round(performance.now())); // milliseconds from opening the page to a title screen you can use
-if (BOT) { while (seats.length < Math.min(MAX, +query.get('players') || 1)) newSeat(); begin(); }
+if (BOT) { while (seats.length < Math.min(MAX, +query.get('players') || 1)) newSeat(); looks.then(begin, begin); }
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hooks (tools/fence-*.mjs)
