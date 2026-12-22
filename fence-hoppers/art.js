@@ -15,7 +15,7 @@ export function curved(mat, spin, glow) {
   mat.onBeforeCompile = sh => {
     sh.uniforms.uBend = bend; sh.uniforms.uClock = clock;
     sh.vertexShader = 'uniform vec2 uBend; uniform float uClock;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      ${spin ? 'float sa = uClock * 3.4 + instanceMatrix[3][2] * 0.35, sc = cos(sa), ss = sin(sa); transformed.xz = vec2(transformed.x * sc - transformed.z * ss, transformed.x * ss + transformed.z * sc);' : ''}`)
+      ${spin === 'sway' ? 'float sw = sin(uClock * 1.7 + instanceMatrix[3][0] * 0.8 + instanceMatrix[3][2] * 0.35) * (transformed.y * 0.022 + min(transformed.y, 1.0) * 0.05); transformed.x += sw; transformed.z += sw * 0.5;' : spin ? 'float sa = uClock * 3.4 + instanceMatrix[3][2] * 0.35, sc = cos(sa), ss = sin(sa); transformed.xz = vec2(transformed.x * sc - transformed.z * ss, transformed.x * ss + transformed.z * sc);' : ''}`)
       .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         mvPosition = instanceMatrix * mvPosition;
@@ -30,12 +30,13 @@ export function curved(mat, spin, glow) {
       sh.fragmentShader = 'varying float vGlow; uniform float uNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `float lit = vGlow * uNight; diffuseColor.rgb *= 1.0 - lit * ${glow === PANE ? '1.0' : '0.0'}; totalEmissiveRadiance += lit * ${glow === PANE ? 'vec3(1.0, 0.62, 0.2)' : glow === FLAME ? 'vec3(1.0, 0.75, 0.25)' : 'diffuseColor.rgb * 0.9'};`);
     }
   };
-  mat.customProgramCacheKey = () => 'curved' + (spin ? 1 : 0) + (glow || '');
+  mat.customProgramCacheKey = () => 'curved' + (spin === 'sway' ? 2 : spin ? 1 : 0) + (glow || '');
   return mat;
 }
 export const mat = curved(new THREE.MeshLambertMaterial({ vertexColors: true }));
 export const matSpin = curved(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x5c4210 }), true); // caps glow a little, so they never look brown
 
+const matSway = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), 'sway'), SWAYS = /^(tree|poplar|flowers|corn|snowpine|pines|autumn|bareTree)/; // trees and flowers move in the breeze
 const matPane = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, PANE), matFlame = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, FLAME), matBulb = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, BULB);
 
 // ---------- shapes ----------
@@ -316,8 +317,8 @@ export function makePools(scene) {
   for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, () => build(f()), 40);
   out.tramp = new Pool(scene, () => build(tramp()), 8);
   out.ramp = new Pool(scene, () => build(ramp(WOOD, 0xd2955a)), 10);
-  for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, () => build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, k === 'house' ? matPane : k === 'lampposts' ? matBulb : mat, k !== 'rail' && k !== 'cloud');
-  for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, () => kit(...l), 16, /jack/.test(k) ? matFlame : mat);
+  for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, () => build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, k === 'house' ? matPane : k === 'lampposts' ? matBulb : SWAYS.test(k) ? matSway : mat, k !== 'rail' && k !== 'cloud');
+  for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, () => kit(...l), 16, /jack/.test(k) ? matFlame : SWAYS.test(k) ? matSway : mat);
   out.cap = new Pool(scene, () => build(cap(), { ao: 1 }), 260, matSpin, false);
   out.jam = new Pool(scene, () => build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, () => build(bubble(), { ao: 1 }), 6, matSpin, false);
   out.soda = new Pool(scene, () => build(soda(), { ao: 1 }), 6, matSpin, false); out.springs = new Pool(scene, () => build(springs(), { ao: 1 }), 6, matSpin, false);
