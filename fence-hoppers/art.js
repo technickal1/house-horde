@@ -495,16 +495,24 @@ export class Critter {
 const MODELS = {}, CLIP = { run: 'run', air: 'hop', star: 'cheer', fly: 'fly', belly: 'fly', slide: 'slide', ride: 'ride', dizzy: 'stumble', idle: 'idle', cheer: 'cheer' };
 export const dropModels = () => { for (const i in MODELS) delete MODELS[i]; };
 const getGlb = async url => { const f = await fetch(url); if (!f.ok) throw new Error(url); return readGlb(await f.arrayBuffer()); }; let moves = null;
-export async function loadModel(i) { const [m, q] = await Promise.all([getGlb(`models/${RUNNERS[i].name.toLowerCase()}.glb`), moves || (moves = getGlb('models/moves.glb').catch(e => { moves = null; throw e; }))]); m.clips = q.clips; MODELS[i] = m; }
+// let the cape hang lower on a run, so more of it faces the camera
+const calm = clip => { if (!clip || clip.calm) return; clip.calm = true; const q = new THREE.Quaternion(), rest = new THREE.Quaternion(); for (const t of clip.tracks) if (/^cape\d\.quaternion/.test(t.name)) for (let i = 0; i < t.values.length; i += 4) q.fromArray(t.values, i).slerp(rest, 0.2).toArray(t.values, i); };
+export async function loadModel(i) { const [m, q] = await Promise.all([getGlb(`models/${RUNNERS[i].name.toLowerCase()}.glb`), moves || (moves = getGlb('models/moves.glb').catch(e => { moves = null; throw e; }))]); calm(q.clips.run); m.clips = q.clips; MODELS[i] = m; }
 export const isModel = c => c instanceof ModelCritter;
 export const retire = c => { if (c.bones) c.bones.dispose(); }; // a model's pose lives on the graphics chip: give it back with the runner
 const patternTex = i => { const R = RUNNERS[i], pat = inPattern[R.p]; const t = canvas(140, 140, g => { g.fillStyle = R.color; g.fillRect(0, 0, 140, 140); g.fillStyle = '#fff'; for (let u = 0; u < 7; u++) for (let v = 0; v < 7; v++) if (pat(u, v)) g.fillRect(u * 20, v * 20, 20, 20); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+// A runner is nearly always seen from behind, so the cape is the player's flag: this makes it wider and longer than the model's own
+const bigCape = (g, bones) => {
+  const cape = bones.map(b => +(/^cape(\d)$/.exec(b.name) || [0, 0])[1]), P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
+  for (let k = 0; k < P.count; k++) { let w = 0; for (let q = 0; q < 4; q++) { const c = cape[I.getComponent(k, q)], u = W.getComponent(k, q); if (c) w += u; } if (w) { P.setX(k, P.getX(k) * (1 + 0.5 * w)); P.setY(k, P.getY(k) - 0.42 * w * Math.max(0, 0.64 - P.getY(k))); } }
+};
 export class ModelCritter {
   constructor(i) {
     const M3 = MODELS[i], n = M3.nodes(); this.i = i; this.sq = this.sqv = 0; this.root = new THREE.Group(); this.hips = new THREE.Group(); this.hips.position.y = 0.42; this.root.add(this.hips);
     this.body = new THREE.Group(); this.body.rotation.y = Math.PI; this.body.position.y = -0.42; this.body.scale.setScalar(1.72); this.hips.add(this.body); this.body.add(n.root); n.root.updateMatrixWorld(true);
     for (const p of M3.parts) {
-      const team = p.name === 'team'; if (team && !p.uvs) /* one whole pattern across the cape */ { const a = p.g.attributes.position, uv = new Float32Array(a.count * 2); for (let k = 0; k < a.count; k++) { uv[k * 2] = a.getX(k) * 2.5 + 0.5; uv[k * 2 + 1] = (a.getY(k) - 0.48) * 2.5 + 0.5; } p.g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); p.uvs = true; }
+      const team = p.name === 'team'; if (team && !p.uvs) /* one whole pattern across the cape */ { const a = p.g.attributes.position, uv = new Float32Array(a.count * 2); for (let k = 0; k < a.count; k++) { uv[k * 2] = a.getX(k) * 1.7 + 0.5; uv[k * 2 + 1] = (a.getY(k) - 0.48) * 1.9 + 0.5; } p.g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); p.uvs = true; }
+      if (!p.caped) { p.caped = true; bigCape(p.g, n.skeleton.bones); }
       const m = p.mat || (p.mat = curved(new THREE.MeshLambertMaterial({ vertexColors: !!p.g.attributes.color && !team, map: team ? patternTex(i) : p.map, side: team ? THREE.DoubleSide : THREE.FrontSide }))), s = new THREE.SkinnedMesh(p.g, m);
       this.bones = n.skeleton; s.bind(n.skeleton, new THREE.Matrix4()); s.castShadow = true; s.frustumCulled = false; this.body.add(s);
     }
