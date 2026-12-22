@@ -1,8 +1,10 @@
-# Biscuit the Hare in Blender. Run: blender -b --factory-startup --python build-blender.py -- runner-spec.json outdir
+# Biscuit the Hare in Blender. Run: blender -b --factory-startup --python build-blender.py -- runner-spec.json outdir [light]
+# 'light' builds the same runner with fewer sides and no details too small to see from the couch, for the TV.
 import bpy, bmesh, json, math, sys, os
 from mathutils import Vector, Quaternion, Matrix, Euler
 from mathutils.bvhtree import BVHTree
-SPEC, OUT = sys.argv[sys.argv.index('--')+1:][:2]
+SPEC, OUT, *MORE = sys.argv[sys.argv.index('--')+1:]
+LITE = 'light' in MORE; D = lambda full, light: light if LITE else full; NAME = 'biscuit-light' if LITE else 'biscuit'
 S = json.load(open(SPEC)); os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -73,8 +75,8 @@ def tube(path,rad,n,col,wt,closed=False,mat=0,sq=1.0):  # sweep a circle along p
 
 # ---- head: a soft bean, wider at the cheeks -----------------------------------------------------
 HC=(0,.845,0)
-head_r=[(-1,0),(-.92,.45),(-.68,.82),(-.30,1.03),(.06,1.04),(.42,.90),(.76,.61),(1,0)]
-hv,hf=loft([(0,HC[1]+.195*y,.006*(1-y),.222*q,.198*q) for y,q in head_r],16,fur,'head',2.1,ph=math.pi/16)
+head_r=D([(-1,0),(-.92,.45),(-.68,.82),(-.30,1.03),(.06,1.04),(.42,.90),(.76,.61),(1,0)],[(-1,0),(-.80,.72),(-.36,1.04),(.14,1.05),(.62,.76),(1,0)])
+hv,hf=loft([(0,HC[1]+.195*y,.006*(1-y),.222*q,.198*q) for y,q in head_r],D(16,10),fur,'head',2.1,ph=math.pi/D(16,10))
 def surface(vs,fs):                                     # lets flat features hug a curved form
     bvh=BVHTree.FromPolygons([Vector(v) for v in vs],fs)
     def f(x,y,off,front=1):
@@ -90,27 +92,27 @@ def patch(out,off,col,centre=None,dome=0,bone='head',on=None,rings=1):
     add(vs,fs,col,bone)
 ell=lambda cx,cy,rx,ry,n,ph=0:[(cx+rx*math.cos(ph+2*math.pi*i/n),cy+ry*math.sin(ph+2*math.pi*i/n)) for i in range(n)]
 for s in(1,-1):
-    patch(ell(s*.088,.875,.046,.060,12),.009,'white',dome=.010)
-    patch(ell(s*.080,.872,.027,.040,10),.0185,'ink',dome=.004)
-    patch(ell(s*.080+.010,.890,.009,.012,5),.0255,'white')
+    patch(ell(s*.088,.875,.046,.060,D(12,8)),.009,'white',dome=.010)
+    patch(ell(s*.080,.872,.027,.040,D(10,6)),.0185,'ink',dome=.004)
+    patch(ell(s*.080+.010,.890,.009,.012,D(5,3)),.0255,'white')
     b=[(-.046,.004),(0,.017),(.044,.0),(.040,-.016),(0,.001),(-.040,-.012)]
     patch([(s*.092+x,.955+y+.010*(x*s)*10*-.1) for x,y in b][::-1],.010,'earTip',dome=.006)
-    patch(ell(s*.155,.795,.026,.017,7),.007,'cheek',dome=.003)
-ball((0,.782,.175),(.082,.056,.058),10,5,'cream','head')                     # muzzle
-ball((0,.822,.226),(.026,.019,.018),6,4,'nose','head')
+    if not LITE: patch(ell(s*.155,.795,.026,.017,7),.007,'cheek',dome=.003)
+ball((0,.782,.175),(.082,.056,.058),D(10,7),D(5,4),'cream','head')                     # muzzle
+ball((0,.822,.226),(.026,.019,.018),D(6,4),D(4,2),'nose','head')
 on_muz=surface(*(lambda n,m:([(.082*math.cos(-math.pi/2+math.pi*k/m)*math.cos(2*math.pi*i/n),.782+.056*math.sin(-math.pi/2+math.pi*k/m),.175+.058*math.cos(-math.pi/2+math.pi*k/m)*math.sin(2*math.pi*i/n)) for k in range(m+1) for i in range(n)],[[k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i] for k in range(m) for i in range(n)]))(20,10))
 patch([(-.05,.790),(-.025,.779),(0,.784),(.025,.779),(.05,.790),(.036,.758),(0,.745),(-.036,.758)][::-1],.004,'mouth',(0,.768),on=on_muz)
 for s in(1,-1): x=s*.0105; add([(x+dx,y,.2415+dz) for dx,y,dz in[(-.0092,.784,0),(.0092,.784,0),(.0092,.757,-.004),(-.0092,.757,-.004)]],[[3,2,1,0]],'white','head')
-for k,(a,ln) in enumerate([(-.5,.05),(0,.075),(.5,.05)]):                     # a windswept tuft between the ears
-    p=Vector((a*.05,1.03,-.01)); tube([p,p+Vector((a*.05,ln*.6,-.03)),p+Vector((a*.06,ln*.7,-.09))],lambda t:.026*(1-t)+.003,4,fur,'head')
+for k,(a,ln) in enumerate(D([(-.5,.05),(0,.075),(.5,.05)],[(0,.075)])):                     # a windswept tuft between the ears
+    p=Vector((a*.05,1.03,-.01)); tube([p,p+Vector((a*.05,ln*.6,-.03)),p+Vector((a*.06,ln*.7,-.09))],lambda t:.026*(1-t)+.003,D(4,3),fur,'head')
 # ears: cupped, pink inside, dark tips, two bones each so they can stream, flop and flip
 for s,n1,n2 in((1,'earL1','earL2'),(-1,'earR1','earR2')):
-    prof=[(0,.030),(.14,.050),(.34,.062),(.52,.062),(.72,.052),(.88,.034),(1,0)]; m=7; vs=[];cs=[]
+    prof=D([(0,.030),(.14,.050),(.34,.062),(.52,.062),(.72,.052),(.88,.034),(1,0)],[(0,.032),(.26,.062),(.54,.066),(.80,.048),(1,0)]); m=D(7,5); vs=[];cs=[]
     cen=lambda t:Vector((s*(.082+.070*t),.985+.46*t,-.012-.018*t))
     wt=blend(n2,n1,1.20,.055)
     earcol=lambda v:mixc('fur','earTip',sm(1.33,1.43,v[1]))
     rs=[(*cen(t),w,w*.42) for t,w in prof]; loft(rs,m,earcol,wt,2.0,cap=(False,False))
-    ins=[]; tt=[.10,.30,.52,.74,.92]
+    ins=[]; tt=D([.10,.30,.52,.74,.92],[.12,.54,.90])
     for t in tt:
         w=.036*math.sin(math.pi*(.12+.80*t))**.7; c=cen(t); R=[q[1] for q in prof]; wd=float(__import__('numpy').interp(t,[q[0] for q in prof],R))*.42
         ins+=[(c.x-w,c.y,c.z+wd*.80+.004),(c.x,c.y,c.z+wd+.003),(c.x+w,c.y,c.z+wd*.80+.004)]
@@ -121,21 +123,22 @@ for s,n1,n2 in((1,'earL1','earL2'),(-1,'earR1','earR2')):
 
 # ---- body, belly, tail ----------------------------------------------------------------------------
 bl=blend('chest','hips',.42,.05)
-bv,bf=loft([(0,.232,0,0,0),(0,.252,0,.098,.09),(0,.32,0,.160,.142),(0,.40,0,.170,.150),(0,.50,0,.150,.132),(0,.60,0,.112,.10),(0,.69,0,.07,.07)],12,fur,bl,2.1,cap=(False,False))
-on_body=surface(bv,bf); patch(ell(0,.415,.108,.140,12),.013,'cream',dome=.004,bone=bl,on=on_body,rings=2)
-ball((0,.300,-.180),(.066,.064,.060),8,6,'white','tail')
-ball((.018,.338,-.200),(.034,.032,.032),5,3,'white','tail'); ball((-.026,.288,-.222),(.034,.034,.030),5,3,'white','tail')
+bv,bf=loft(D([(0,.232,0,0,0),(0,.252,0,.098,.09),(0,.32,0,.160,.142),(0,.40,0,.170,.150),(0,.50,0,.150,.132),(0,.60,0,.112,.10),(0,.69,0,.07,.07)],[(0,.232,0,0,0),(0,.29,0,.150,.135),(0,.40,0,.176,.156),(0,.52,0,.148,.130),(0,.69,0,.07,.07)]),D(12,9),fur,bl,2.1,cap=(False,False))
+on_body=surface(bv,bf); patch(ell(0,.415,.108,.140,D(12,8)),D(.013,.02),'cream',dome=.004,bone=bl,on=on_body,rings=D(2,1))
+ball((0,.300,-.180),(.066,.064,.060),D(8,6),D(6,4),'white','tail')
+if not LITE: ball((.018,.338,-.200),(.034,.032,.032),5,3,'white','tail'); ball((-.026,.288,-.222),(.034,.034,.030),5,3,'white','tail')
 
 for L,s in(('L',1),('R',-1)):
     a,f,l,sh,ft=[n+L for n in('arm','fore','leg','shin','foot')]
-    loft([(s*.118,.628,0,.034,.036),(s*.142,.585,0,.044,.044),(s*.158,.525,0,.040,.040),(s*.165,.49,0,.038,.038),(s*.170,.455,0,.038,.038),(s*.174,.42,0,.040,.040)][::-1],7,fur,blend(a,f,.49,.04),cap=(False,True))
-    loft([(s*.174,.432,0,.044,.046),(s*.177,.40,.004,.054,.058),(s*.178,.362,.006,.046,.052),(s*.178,.335,.006,0,0)][::-1],8,'cream',f)
-    tube([(s*.170,.405,.03),(s*.163,.385,.07)],lambda t:.024-.008*t,5,'cream',f)
-    loft([(s*.082,.325,0,.070,.074),(s*.087,.255,0,.064,.068),(s*.088,.205,0,.050,.052),(s*.09,.150,0,.046,.046)][::-1],8,fur,blend(l,sh,.205,.035),cap=(False,False))
+    arm=[(s*.118,.628,0,.034,.036),(s*.142,.585,0,.044,.044),(s*.158,.525,0,.040,.040),(s*.165,.49,0,.038,.038),(s*.170,.455,0,.038,.038),(s*.174,.42,0,.040,.040)]
+    loft(D(arm,[arm[0],arm[1],arm[3],arm[5]])[::-1],D(7,5),fur,blend(a,f,.49,.04),cap=(False,True))
+    loft([(s*.174,.432,0,.044,.046),(s*.177,.40,.004,.054,.058),(s*.178,.362,.006,.046,.052),(s*.178,.335,.006,0,0)][::-1],D(8,6),'cream',f)
+    if not LITE: tube([(s*.170,.405,.03),(s*.163,.385,.07)],lambda t:.024-.008*t,5,'cream',f)
+    loft([(s*.082,.325,0,.070,.074),(s*.087,.255,0,.064,.068),(s*.088,.205,0,.050,.052),(s*.09,.150,0,.046,.046)][::-1],D(8,6),fur,blend(l,sh,.205,.035),cap=(False,False))
     bc='boot'+L
-    loft([(s*.09,.050,-.014,.054,.062),(s*.09,.095,-.006,.056,.062),(s*.09,.135,0,.064,.068,'cream'),(s*.09,.158,0,.066,.070,'cream'),(s*.09,.156,0,.046,.048)],9,bc,blend(sh,ft,.085,.03),cap=(False,False))
-    loft([(s*.092,.060,-.078,.04,.032),(s*.092,.064,-.02,.064,.054),(s*.095,.060,.055,.072,.050),(s*.098,.054,.112,.058,.036),(s*.098,.048,.145,0,0)],9,bc,ft,2.3,axis='z')
-    sole=[(s*.095+x,z) for x,z in[(.055,-.082),(.076,.0),(.076,.09),(.036,.152),(-.036,.152),(-.076,.09),(-.076,.0),(-.055,-.082)]]; n=len(sole)
+    loft(D([(s*.09,.050,-.014,.054,.062),(s*.09,.095,-.006,.056,.062),(s*.09,.135,0,.064,.068,'cream'),(s*.09,.158,0,.066,.070,'cream'),(s*.09,.156,0,.046,.048)],[(s*.09,.050,-.014,.056,.064),(s*.09,.128,0,.062,.066,'cream'),(s*.09,.160,0,.068,.072,'cream'),(s*.09,.158,0,.044,.046)]),D(9,6),bc,blend(sh,ft,.085,.03),cap=(False,False))
+    loft(D([(s*.092,.060,-.078,.04,.032),(s*.092,.064,-.02,.064,.054),(s*.095,.060,.055,.072,.050),(s*.098,.054,.112,.058,.036),(s*.098,.048,.145,0,0)],[(s*.092,.060,-.078,.046,.036),(s*.094,.062,.03,.074,.054),(s*.098,.050,.145,0,0)]),D(9,6),bc,ft,2.3,axis='z')
+    sole=[(s*.095+x,z) for x,z in[(.055,-.082),(.076,.0),(.076,.09),(.036,.152),(-.036,.152),(-.076,.09),(-.076,.0),(-.055,-.082)] if not LITE or abs(x)!=.076 or z]; n=len(sole)
     add([(x,.026,z) for x,z in sole]+[(x,0,z) for x,z in sole],[list(range(n))[::-1],[n+i for i in range(n)]]+[[i,(i+1)%n,n+(i+1)%n,n+i] for i in range(n)],'sole',ft)
 
 # ---- cape: the player's colour (material "team") with this runner's stripes, a star, a knotted collar ----------
@@ -145,25 +148,25 @@ def capew(v):
     w={'chest':k,'cape1':(1-k)*a,'cape2':(1-k)*(1-a)*b,'cape3':(1-k)*(1-a)*(1-b)}; return {n:x for n,x in w.items() if x>1e-4}
 wid=lambda t:.100+.125*t**.75
 def cz(u,y): t=max(0,(TOP-y)/LEN); return -.092-.118*t**.75+.045*u*u*(1-.5*t)+.012*t*math.cos(u*math.pi*3)
-NX,NY=8,8; back=[];front=[]
+NX,NY=D(8,4),8; back=[];front=[]
 for j in range(NY+1):
     for i in range(NX+1):
         u=2*i/NX-1; y=TOP-LEN*j/NY; t=j/NY; z=cz(u,y); yy=y-(.012 if j==NY and i%2 else 0)
         back.append((u*wid(t),yy,z-.006)); front.append((u*wid(t)*.985,y+(.004 if j==NY else 0),z+.016))
 q=lambda i,j:j*(NX+1)+i; n=len(back)
-def quads(js): return [[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)] for j in js for i in range(NX)]
-teamrows=[0,1,2,3,4,6]; white=[5,7]
+def quads(js): return [[q(i,j),q(i+1,j),q(i+1,k),q(i,k)] for j,k in js for i in range(NX)]
+teamrows=D([(0,1),(1,2),(2,3),(3,4),(4,5),(6,7)],[(0,2),(2,5),(6,7)]); white=[(5,6),(7,8)]
 def sub(vs,fs):                                         # keep only the vertices a strip uses
     ids=sorted({k for f in fs for k in f}); m={k:i for i,k in enumerate(ids)}; return [vs[k] for k in ids],[[m[k] for k in f] for f in fs]
 add(*sub(back,quads(teamrows)),'white',capew,1); add(*sub(back,quads(white)),'cream',capew,0)
-CI=[0,2,4,6,8]; JI=[0,2,4,6,8]                          # the inside is rarely seen, so it gets half the detail
-inn=[front[q(i,j)] for j in JI for i in CI]; add(inn,[[a*5+b+5,a*5+b+6,a*5+b+1,a*5+b] for a in range(4) for b in range(4)],'white',capew,1)
+CI=D([0,2,4,6,8],[0,2,4]); JI=[0,2,4,6,8]                          # the inside is rarely seen, so it gets half the detail
+inn=[front[q(i,j)] for j in JI for i in CI]; m=len(CI); add(inn,[[a*m+b+m,a*m+b+m+1,a*m+b+1,a*m+b] for a in range(4) for b in range(m-1)],'white',capew,1)
 star=[(math.sin(math.pi*k/5)*(.066 if k%2==0 else .030),.560+math.cos(math.pi*k/5)*(.066 if k%2==0 else .030)) for k in range(10)]
 def cape_at(x,y): return (x,y,cz(x/wid((TOP-y)/LEN),y)-.017)
 add([cape_at(*p) for p in star]+[cape_at(0,.560)],[[i,(i+1)%10,10] for i in range(10)],'cream',capew)
-tube([(math.cos(2*math.pi*i/11)*.098,.668-.012*math.sin(2*math.pi*i/11),math.sin(2*math.pi*i/11)*.094) for i in range(11)],.024,5,'white','chest',True,1)
-ball((0,.650,.108),(.032,.027,.024),6,4,'white','chest',mat=1)
-for s in(1,-1): tube([(s*.012,.645,.112),(s*.046,.588,.135)],lambda t:.013+.012*t,4,'white','chest',mat=1,sq=.6)
+K=D(11,8); tube([(math.cos(2*math.pi*i/K)*.098,.668-.012*math.sin(2*math.pi*i/K),math.sin(2*math.pi*i/K)*.094) for i in range(K)],.024,D(5,3),'white','chest',True,1)
+ball((0,.650,.108),(.032,.027,.024),D(6,4),D(4,2),'white','chest',mat=1)
+for s in(1,-1): tube([(s*.012,.645,.112),(s*.046,.588,.135)],lambda t:.013+.012*t,D(4,3),'white','chest',mat=1,sq=.6)
 
 # ---- into Blender: mesh, materials, colours, rig --------------------------------------------------
 me=bpy.data.meshes.new('Biscuit'); me.from_pydata([G2B(v) for v in V],[],F); me.validate(clean_customdata=False)
@@ -233,9 +236,9 @@ for name,c in S['clips'].items():
     if hasattr(act,'use_frame_range'): act.use_frame_range=True; act.frame_start=0; act.frame_end=round(c['len']*fps); act.use_cyclic=c['loop']
 rig.animation_data.action=bpy.data.actions['run']
 me.calc_loop_triangles(); print('TRIS',len(me.loop_triangles),'VERTS',len(me.vertices),'BONES',len(arm.bones))
-bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT+'/biscuit.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT+'/'+NAME+'.blend'),compress=True)
 scene.render.fps=60
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=OUT+'/biscuit-blender.glb',export_format='GLB',export_yup=True,export_animations=True,export_animation_mode='ACTIONS',
+bpy.ops.export_scene.gltf(filepath=OUT+'/'+D('biscuit-blender','biscuit-blender-light')+'.glb',export_format='GLB',export_yup=True,export_animations=True,export_animation_mode='ACTIONS',
   export_force_sampling=True,export_frame_step=2,export_optimize_animation_size=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_texcoords=False,export_skins=True,export_influence_nb=4,export_def_bones=False,export_rest_position_armature=True)
-print('GLB',os.path.getsize(OUT+'/biscuit-blender.glb'))
+print('GLB',os.path.getsize(OUT+'/'+D('biscuit-blender','biscuit-blender-light')+'.glb'))
