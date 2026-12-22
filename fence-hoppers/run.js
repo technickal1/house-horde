@@ -21,7 +21,7 @@ export const SKILLS = {
 // things that come at you (mover). pay multiplies the bottle caps.
 export const YARDS = {
   lawn: { name: 'Front Lawn', pay: 1, risk: 0, low: ['gnomes', 'sprinkler', 'flowerpots'], high: ['washing', 'arbor'], block: ['hedge', 'shed'], plat: 'table', mover: null },
-  pool: { name: 'Pool Party', pay: 1, risk: 0, low: ['floaty', 'cooler', 'flamingo'], high: ['noodles', 'volley'], block: ['umbrella', 'lifeguard'], plat: 'deck', mover: 'beachball' },
+  pool: { name: 'Pool Party', pay: 1, risk: 0, low: ['floaty', 'cooler', 'flamingo'], high: ['noodles', 'volley'], block: ['umbrella', 'lifeguard'], plat: 'deck', slick: 'slipmat', mover: 'beachball' },
   veggie: { name: 'Veggie Jungle', pay: 1, risk: 0, low: ['cabbages', 'carrots', 'watercan'], high: ['beanpoles', 'sunflowers'], block: ['pumpkin', 'scarecrow'], plat: 'planter', mover: null },
   toys: { name: 'Toy Box', pay: 1, risk: 0, low: ['blocks', 'ducky', 'crayons'], high: ['swingbar', 'blockbridge'], block: ['stackrings', 'toychest'], plat: 'train', mover: 'windup' },
   dogs: { name: 'Dog Yard', pay: 2, risk: 1, low: ['bowl', 'bone', 'tennis'], high: ['agility', 'bonearch'], block: ['doghouse', 'hydrant'], plat: 'kennel', mover: 'dog' },
@@ -30,7 +30,7 @@ export const YARDS = {
 // yards that turn up a little later in a run (after this many fences)
 const LATER = { snow: 2, camp: 3, spooky: 6 };
 Object.assign(YARDS, {
-  snow: { name: 'Snow Day', pay: 1, risk: 0, low: ['snowballs', 'sled', 'penguins'], high: ['candyarch', 'icebranch'], block: ['snowman', 'igloo'], plat: 'snowwall', mover: 'snowball' },
+  snow: { name: 'Snow Day', pay: 1, risk: 0, low: ['snowballs', 'sled', 'penguins'], high: ['candyarch', 'icebranch'], block: ['snowman', 'igloo'], plat: 'snowwall', slick: 'iceslide', mover: 'snowball' },
   camp: { name: 'Campout', pay: 1, risk: 0, low: ['campfire', 'logs', 'marshmallows'], high: ['hammock', 'tarp'], block: ['tent', 'backpack'], plat: 'biglog', mover: null },
   spooky: { name: 'Spooky Yard', pay: 2, risk: 1, low: ['jacks', 'candlerow', 'slime'], high: ['webarch', 'batline'], block: ['bigjack', 'ghost', 'cauldron'], plat: 'haybales', mover: 'spook' },
 });
@@ -58,7 +58,7 @@ export class Run {
   newPlayer(id, i, n) {
     return { id, i, off: n > 1 ? SEAT_D[i] || 0 : 0, lane: n > 1 ? [0, -1, 1, 0, -1, 1][i] : 0, x: 0, y: 0, vy: 0, act: 'run', t: 0, arc: null, safe: 0, dizzy: 0, buf: null, bufT: 0,
       hop: null, streak: 0, closeN: 0, lat: 0, bubble: false, spring: 0, kite: 0, glide: false, on: null, lean: 0, leanT: 0, floor: 0,
-      stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0, bounce: 0, big: 0, risky: 0, smash: 0 } };
+      stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0, bounce: 0, big: 0, risky: 0, smash: 0, slick: 0 } };
   }
   addPlayer(id) { // someone joins in the middle: they ride until the next fence
     const p = this.newPlayer(id, this.players.length, this.players.length + 1); this.players.push(p);
@@ -113,7 +113,11 @@ export class Run {
       // beside something long there's nowhere to dodge to, so a lane with no open neighbour never gets a dead end
       const boxed = [-1, 0, 1].filter(L => ![L - 1, L + 1].some(q => Math.abs(q) < 2 && free(q)));
       // something long to run along the top of
-      if (!early && r() < 0.26 && free(next) && d + v * 2.0 < end) {
+      if (Y.slick && !early && r() < 0.24 && free(next) && d + v * 1.8 < end) { // something slippery: down you go, on your tummy, faster and faster
+        const len = Math.max(9, Math.round(v * 1.05 / 3) * 3); this.obs.push({ t: 'slick', kind: Y.slick, lane: next, d: d + len / 2, len, h: 0, s });
+        for (let q = 1; q < len; q += 1.4) this.coin(d + q, next, 0.5);
+        lock[next + 1] = d + len + v * 0.35; row[next] = 1;
+      } else if (!early && r() < 0.26 && free(next) && d + v * 2.0 < end) {
         const len = Math.max(9, Math.round(v * (1.1 + r() * 0.8) / 3) * 3), ramp = r() < 0.6; // built from pieces 3 long
         this.obs.push({ t: 'plat', kind: Y.plat, lane: next, d: d + len / 2, len, h: PLAT_H, ramp: ramp ? 3 : 0, s });
         for (let q = 1.2; q < len - 1; q += 1.7) this.coin(d + q, next, PLAT_H + 0.6);
@@ -295,12 +299,18 @@ export class Run {
       if (p.act === 'slide' && p.t > SLIDE_T) p.act = 'run';
       if (p.y > floor + 0.3) { p.act = 'jump'; p.vy = 0; } else p.y = floor;
     }
+    // on something slippery
+    const sl = p.y < 0.35 && (p.act === 'run' || p.act === 'slide') && this.obs.find(o => o.t === 'slick' && Math.abs(o.d - pd) < o.len / 2 && Math.abs(p.x - o.lane * LANE) < 1.1);
+    if (sl) {
+      p.act = 'slide'; p.t = 0; this.boost = Math.max(this.boost, 0.3);
+      if (p.slick !== sl) { p.slick = sl; p.stats.slick++; this.gap = Math.min(100, this.gap + 5 / Math.sqrt(this.players.length)); this.emit('slick', { p, o: sl }); }
+    } else if (p.slick) { if (p.act === 'slide') { p.act = 'jump'; p.vy = VY * 0.45; p.t = 0; this.emit('splash', { p, o: p.slick }); } p.slick = null; }
     // bumping into things
     if (p.safe > 0 || (p.act === 'hop')) return;
     for (const o of this.obs) {
       if (o.t === 'mover') o.d = o.d0 + Math.max(0, Math.min(60, o.d0 - this.dist)) * o.k;
       if (o.d - o.len / 2 > pd + 0.35 || o.d + o.len / 2 < pd - 0.25) { if (o.d - o.len > pd + 40) break; continue; }
-      if (Math.abs(p.x - o.lane * LANE) > 1.25 || o.smashed) continue;
+      if (Math.abs(p.x - o.lane * LANE) > 1.25 || o.smashed || o.t === 'slick') continue;
       if (o.t === 'tramp') { if (!o['near' + p.id] && p.y < 1 && Math.abs(o.d - pd) < 0.8) { o['near' + p.id] = true; p.act = 'hop'; p.t = 0; p.crossed = true; p.buf = null; p.arc = { ...BOUNCE, y0: p.y }; p.stats.bounce++; this.emit('bounce', { p, o }); return; } continue; }
       let hit = false;
       if (o.t === 'low') hit = p.y < o.h - 0.25;
@@ -421,7 +431,7 @@ export class Bot {
     }
     const ch = run.charge; if (ch) { if (ch.lanes.includes(p.lane) && ch.t > 0.35 + this.wob * 2 + (this.miss(ch) ? 0.9 : 0)) { const to = [p.lane - 1, p.lane + 1, 0].find(L => L >= -1 && L <= 1 && !ch.lanes.includes(L)) ?? 0; run.input(this.id, to < p.lane ? 'l' : 'r'); this.at = run.time + 0.17; } return; }
     const look = v * 1.5, lanes = [-1, 0, 1].map(L => {
-      const ahead = run.obs.filter(o => o.t !== 'tramp' && o.lane === L && o.d + o.len / 2 > pd + 0.3 && o.d - o.len / 2 < pd + look).sort((a, b) => a.d - b.d), o = ahead[0];
+      const ahead = run.obs.filter(o => o.t !== 'tramp' && o.t !== 'slick' && o.lane === L && o.d + o.len / 2 > pd + 0.3 && o.d - o.len / 2 < pd + look).sort((a, b) => a.d - b.d), o = ahead[0];
       const beside = o && (o.t === 'block' || o.t === 'plat') && o.d - o.len / 2 < pd + 0.8 && p.y < o.h - 0.4;
       const cost = !o ? 0 : o.t === 'block' || o.t === 'mover' ? 9 : o.t === 'plat' ? (p.y >= o.h - 0.45 && L === p.lane ? 0 : o.ramp ? 1 : 2) : 1;
       return { L, o, t: o ? (o.d - o.len / 2 - pd) / v : 9, beside, cost };
