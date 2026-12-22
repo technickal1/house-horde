@@ -21,6 +21,8 @@ const INTRO = 1.7, CALM = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // how much a slow screen has been let off (0 to 3): fewer dots first, then a shorter view and less along the sides
 let trim = [1, 2, 3].find(k => flags.has('trim' + k)) || (HQ ? 0 : store.get('trim', 0));
+// A lighter screen that keeps up easily earns a sharper picture, one step per run. If a step turns out to be too much it goes back for good.
+const SHARP = [1, 1.25, 1.5], sharpAsked = query.get('sharp'); let sharp = sharpAsked !== null ? Math.min(2, +sharpAsked || 0) : LOOK === 'test' ? 0 : store.get('sharp', 0), smooth = [];
 
 // ---------- the scene ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: trim < 2, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
@@ -34,7 +36,7 @@ const pools = ART.makePools(world);
 let tall = false;
 function resize() {
   const w = innerWidth, h = innerHeight; tall = w / h < 0.9;
-  renderer.setPixelRatio(HQ ? Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.2e6 / (w * h)))) : Math.min(1, Math.sqrt(9.3e5 / (w * h))) * [1, 0.84, 0.72, 0.6][trim]); renderer.setSize(w, h, false);
+  renderer.setPixelRatio(HQ ? Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.2e6 / (w * h)))) : trim ? Math.min(1, Math.sqrt(9.3e5 / (w * h))) * [1, 0.84, 0.72, 0.6][trim] : Math.min(devicePixelRatio || 1, Math.min(1, Math.sqrt(9.3e5 / (w * h))) * SHARP[sharp])); renderer.setSize(w, h, false);
   camera.aspect = w / h; baseFov = tall ? 74 : w / h < 1.4 ? 64 : 56;
 }
 let baseFov = 56;
@@ -379,8 +381,12 @@ function begin() {
 function pause() { if (mode !== 'play' || run.over) return; mode = 'pause'; menuAt = 0; $('tip').hidden = true; mowerNear(0); duck(0.4); showMenu(); fx.click(); }
 function resume() { mode = 'play'; duck(1); showMenu(); }
 function quit() { freshChores(); $('toast').hidden = true; fx.click(); title(); }
+function sharpen() { // between runs, where a hiccup doesn't matter
+  const n = smooth.length, ok = n >= 6 && smooth.filter(f => f > 56).length > n * 0.85 && Math.min(...smooth) > 51; smooth = [];
+  if (ok && !trim && !HQ && sharpAsked === null && LOOK !== 'test' && sharp < store.get('sharpTop', 2) && SHARP[sharp] < (devicePixelRatio || 1)) { sharp++; store.set('sharp', sharp); resize(); }
+}
 function finish() {
-  checkChores(true); mode = 'end'; menuAt = 0; mowerNear(0); $('shout').innerHTML = ''; $('tip').hidden = $('toast').hidden = true; duck(0.6); const key = run.skill + (run.players.length > 1 ? '-team' : ''); run.record = run.fences > (save.best[key] || 0); run.bestWas = save.best[key] || 0;
+  checkChores(true); sharpen(); mode = 'end'; menuAt = 0; mowerNear(0); $('shout').innerHTML = ''; $('tip').hidden = $('toast').hidden = true; duck(0.6); const key = run.skill + (run.players.length > 1 ? '-team' : ''); run.record = run.fences > (save.best[key] || 0); run.bestWas = save.best[key] || 0;
   if (run.record) { save.best[key] = run.fences; keep('best'); fx.record(); } save.caps += run.caps; keep('caps'); showMenu();
 }
 function badges() { // something good to say about everyone
@@ -557,9 +563,11 @@ function frame(now) {
   const t0 = performance.now(), d2 = step(dt); if (mode !== 'pause') draw(d2); if (mode === 'play') hud(now); flushPhones(now); drawMs += performance.now() - t0;
   fT += real; fN++; worst = Math.max(worst, real);
   if (fT >= 2) {
-    const fps = fN / fT; window.__stats = { fps: Math.round(fps), worst: Math.round(1 / worst), ms: +(drawMs / fN).toFixed(1), trim, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, hq: HQ, mode, players: run.players.length };
+    const fps = fN / fT; window.__stats = { fps: Math.round(fps), worst: Math.round(1 / worst), ms: +(drawMs / fN).toFixed(1), trim, sharp, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, hq: HQ, mode, players: run.players.length };
     if (flags.has('fps')) { $('fps').hidden = false; $('fps').textContent = Object.entries(window.__stats).map(e => e.join(' ')).join('  '); } console.log('FPS ' + JSON.stringify(window.__stats));
-    if (LOOK === 'test') slowT = 0; // measured as it is
+    if (mode === 'play' && !HQ && run.time > 3 && !document.hidden) smooth.push(fps);
+    if (LOOK === 'test' || sharpAsked !== null) slowT = 0; // measured as it is
+    else if (mode === 'play' && !HQ && sharp && fps < 51 && run.time > 3 && !document.hidden) { if (++slowT >= 2) { sharp--; store.set('sharp', sharp); store.set('sharpTop', sharp); slowT = 0; smooth = []; resize(); } }
     else if (mode === 'play' && HQ && !FORCED && fps < 47 && !document.hidden) { if (++slowT >= 2) { store.set('quality', 'lo'); quality(false); } } 
     else if (mode === 'play' && !HQ && trim < 3 && fps < 44 && run.time > 3 && !document.hidden) { if (++slowT >= 2) { trim++; store.set('trim', trim); slowT = 0; sight(); resize(); } } else slowT = 0;
     fT = fN = worst = drawMs = 0;
@@ -585,7 +593,7 @@ if (BOT) begin();
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hooks (tools/fence-*.mjs)
-window.fhDebug = { looks, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
+window.fhDebug = { looks, sharpen(list) { smooth = list; sharpen(); return sharp; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
   advance(t, drawLast = true) { const n = Math.round(t * 60); for (let i = 0; i < n; i++) { const d = step(1 / 60); if (drawLast && (i > n - 25 || i % 6 === 0)) draw(i > n - 25 ? d : 0.1, i === n - 1); } hudAt = 0; if (mode === 'play') hud(1e9); },
   until(f, max = 90) { let i = 0; for (; i < max * 60 && !f(run); i++) { step(1 / 60); if (i % 6 === 0) draw(0.1, false); } return i / 60; }, // play on, not showing it, until something happens
   phones: { open: n => { fakes.add(n); phoneLink.open(n); }, say: phoneLink.heard, gone: n => { phoneLink.gone(n); fakes.delete(n); }, sent: n => sent.get(n) || [], set hook(f) { fakeHook = f; }, flush: () => { tellDue = true; tellAt = -1e9; flushPhones(performance.now()); } } };
