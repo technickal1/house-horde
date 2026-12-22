@@ -161,6 +161,14 @@ function flock(d, dt) {
   }
   for (let k = view.air.length - 1; k >= 0; k--) { const b = view.air[k], i = b.i; b.t += dt; if (b.t > 0) { i.x += b.x * dt; i.y += b.up * dt; i.z += b.z * dt; } i.sy = b.s * (0.25 + Math.abs(Math.sin(b.t * 19)) * 1.1); i.pool.put(i); if (b.t > 2.4) { i.pool.remove(i); view.air.splice(k, 1); } }
 }
+// Digby pops along ahead of the runners, and waves from the end of his trail
+function chase(d, v, dt) {
+  const s = run.sections.find(q => q.dig && !q.passed && q.a < d + SEE); let m = view.mole; if (!s || run.over) { if (m) { m.it.pool.remove(m.it); view.mole = null; } return; }
+  if (!m || m.s !== s) { if (m) m.it.pool.remove(m.it); const it = pools.digby.add(run.digX(s, s.dig.a), 0, -s.dig.a - 1, { s: 1.15 }); if (!it) return; m = view.mole = { s, it, d: s.dig.a + 1 }; }
+  const lead = Math.max(9, v * 0.85), want = Math.min(s.dig.b + 1.5, d + lead), it = m.it, going = m.d < s.dig.b + 1; if (want > m.d) m.d = Math.min(want, m.d + v * 1.6 * dt + 0.001);
+  const run1 = d + lead > s.dig.a, x = run.digX(s, Math.min(m.d, s.dig.b)); it.rz = (it.x - x) * 0.5 + (going ? 0 : Math.sin(time * 9) * 0.14); it.x = x; it.z = -m.d; it.y = run1 && going ? -0.35 + Math.abs(Math.sin(time * 8)) * 0.5 : -0.25; it.ry = run1 && going ? 0 : Math.PI; it.pool.put(it);
+  if (run1 && going && mode === 'play') { if (!m.told) { m.told = true; shout('Follow Digby!', 'good', 1100); fx.item(); } if (Math.random() < dt * 34) burst(x + (Math.random() - 0.5) * 1.6, 0.25, d - m.d + 0.6, [0x6b4226, 0x82543a, 0x9c6b48], 1, 3, 4.5, 0.6); }
+}
 function secView(s) { let v = view.secs.find(q => q.s === s); if (!v) { v = { s }; view.secs.push(v); } return v; }
 function buildFence(v) {
   const s = v.s, c = s.golden ? 0xffc83d : 0xffffff; v.pick = []; v.signs = []; v.peek = [];
@@ -199,7 +207,7 @@ function draw(dt, show = true) {
   // new things come into sight
   for (const s of R.sections) if (s.a < d + SEE && s.b >= d - 12) { const w = secView(s); if (!w.track) { w.track = strip(s.yard, s.a, s.b - s.a); if (s.born !== undefined) { w.grow = 0; } } if (!w.pick && s.b < d + SEE) buildFence(w); }
   for (let i = view.secs.length - 1; i >= 0; i--) { const w = view.secs[i]; if (w.grow !== undefined && w.grow < 1) { w.grow = Math.min(1, w.grow + dt * 3.2); w.track.scale.x = 0.34 + 0.66 * (1 - (1 - w.grow) ** 3); } if (w.s.b < d - 12) { clearSec(w); view.secs.splice(i, 1); } }
-  flock(d, dt);
+  flock(d, dt); chase(d, v, dt);
   let tail = 0; for (const p of R.players) if (p.act !== 'ride') tail = Math.max(tail, -p.off);
   for (const o of R.obs) { if (o.d - o.len / 2 > d + SEE) break; if (!o.m) spawn(o); if (o.t === 'mover' && o.m[0]) { const it = o.m[0]; it.z = -o.d; if (ROLLS[o.kind]) it.rx = o.d * -1; else { it.y = Math.abs(Math.sin(time * 9 + o.lane)) * 0.22; it.rz = Math.sin(time * 9 + o.lane) * 0.07; } it.pool.put(it); } if (o.spring > 0 && o.m[0]) { o.spring -= dt; const it = o.m[0]; it.sy = 1 + Math.sin(o.spring * 40) * o.spring * 1.4; it.pool.put(it); } if (o.hit && !o.gone && o.m[0] && o.t !== 'plat') { o.gone = 0.001; } if (o.gone && o.m[0]) { o.gone += dt; const it = o.m[0]; it.y += (7 - o.gone * 16) * dt; it.x += (o.lane || 0.6) * 5 * dt; it.rz += dt * 7; it.rx += dt * 5; it.pool.put(it); if (o.gone > 1.2) { it.pool.remove(it); o.m = []; } }
     else if (o.d - o.len / 2 < d - tail) for (const it of o.m) { const w = it.z + d - tail - (o.t === 'plat' || o.t === 'slick' ? 1.7 : 0.8), k = Math.min(1, w / 1.6); if (k > 0 && it.sunk !== 1) { it.sunk = k; it.sy = Math.max(0.03, 1 - k * k); it.pool.put(it); } } // once everyone is past it, it folds flat, so it never stands between them and the camera
@@ -310,6 +318,7 @@ function events() {
     if (e.k === 'yard') { if (time > 0.5 && run.time > 0.5) e.s.born = time; }
     else if (e.k === 'fence') { const w = view.secs.find(q => q.s === e.s); if (w) { for (const m of w.peek || []) drop(m); w.peek = []; for (const m of w.signs || []) m.visible = false; } $('fenceN').textContent = run.fences; if (live && run.bestWas > 1 && run.fences === run.bestWas + 1) { setTimeout(() => { if (mode === 'play') { shout('New record!', 'perfect', 1200); fx.record(); burst(0, 3, -4, FACE_UP, 50, 9, 9); } }, 500); } if (live && e.sky) { fx.good(); } }
     else if (e.k === 'mile') { const n = run.fences; if (live && n !== run.bestWas + 1) setTimeout(() => { if (mode === 'play') { shout(`${n} fences!<small>+${e.n} caps</small>`, 'perfect', 1500); fx.record(); burst(0, 3, -4, FACE_UP, 50, 9, 9); } }, 500); }
+    else if (e.k === 'dug') { if (live) setTimeout(() => { if (mode === 'play') { shout(`Digby’s treasure!<small>+${e.n} caps</small>`, 'good', 1300); fx.star(); burst(0, 3, -4, [0xffc83d, 0xffe08a], 40, 8, 9); } }, 550); }
     else if (e.k === 'golden') { const w = view.secs.find(q => q.s === e.s); if (w) for (const i of w.pick || []) if (i.pool === pools.picket) { i.color = 0xffc83d; i.pool.mesh.setColorAt(i.i, tc.set(0xffc83d)); i.pool.mesh.instanceColor.needsUpdate = true; } if (live) { fx.golden(); shout(solo ? 'BIG HOP next!' : 'BIG HOP next!<small>Everyone hop together</small>', 'good', 1700); } }
     else if (e.k === 'drop') { const o = e.o; if (o.m) for (const i of [].concat(o.m)) i.pool.remove(i); }
     else if (e.k === 'yardname') {}
@@ -321,6 +330,7 @@ function events() {
     else if (e.k === 'splash') { c.squash(6); burst(a.x, 0.3, a.z, e.o.kind === 'slipmat' ? [0x8fd6ff, 0xffffff, 0x36a7ff] : [0xffffff, 0xd6f3ff], 14, 4, 5); if (live) fx.splash(); }
     else if (e.k === 'bounce') { c.squash(10); if (e.o.m && e.o.m[0]) { e.o.m[0].sy = 0.45; e.o.spring = 0.35; } burst(a.x, 0.5, a.z, [0x3d8bff, 0xffc83d, 0xffffff], 12, 5, 6); if (live) { fx.bounce(); buzz('good'); } }
     else if (e.k === 'item') { burst(a.x, 1.4, a.z, [0xffffff, 0xffc83d], 14); if (live) { fx.item(); shout({ jam: 'Sticky Jam!', bubble: 'Bubble!', soda: 'FIZZ DASH!', springs: 'Spring boots!', kite: 'Kite!<small>hop to float</small>' }[e.o.kind], 'good', 800); if (e.o.kind === 'soda') fx.fizz(); buzz('good'); } }
+    else if (e.k === 'boing') { c.squash(9); burst(a.x, a.y, a.z, [0xffc83d, 0xffffff], 9, 5, 5); if (live) { fx.bounce(); buzz('good'); shout('Boing!', 'good', 700); } }
     else if (e.k === 'smash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0x7ed957], 12, 6, 7, 0.3); view.shake = Math.max(view.shake, 0.35); if (live) { fx.smash(); buzz('good'); } }
     else if (e.k === 'pop') { burst(a.x, 1.2, a.z, [0xaee8ff, 0xffffff], 20, 6, 6); if (live) { fx.item(); buzz('bump'); } }
     else if (e.k === 'crash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0xb9793f], 16, 5, 8, 0.3); c.squash(-7); view.shake = Math.max(view.shake, solo ? 1 : 0.55); if (live) { fx.crash(); buzz('crash'); if (solo) { const el = $('flash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } } }

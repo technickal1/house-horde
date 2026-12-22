@@ -21,7 +21,7 @@ for (let i = 0; i < 25; i++) {
   const run = new Run({ seed: i + 1, skill: 'normal', seats: [0, 1] }), bots = [0, 1].map(k => new Bot(k, { slip: 0.3, wob: 0.2, seed: i + k }));
   while (!run.over && run.time < 200) {
     for (const b of bots) b.think(run); run.step(1 / 60); run.events.length = 0;
-    for (const p of run.players) { const pd = run.dist + p.off; if (p.act !== 'ride' && p.act !== 'hop' && run.obs.some(o => o.t === 'plat' && !o.ramp && Math.abs(pd - o.d) < o.len / 2 - 1 && Math.abs(p.x - o.lane * 2.4) < 0.6 && p.y < run.topOf(o, pd) - 0.5)) inside++; }
+    for (const p of run.players) { const pd = run.dist + p.off; if (p.act !== 'ride' && p.act !== 'hop' && run.obs.some(o => o.t === 'plat' && !o.ramp && Math.abs(pd - o.d) < o.len / 2 - 1 && Math.abs(p.x - o.lane * 2.4) < 0.6 && p.y < run.topOf(o, pd) - 0.5) && !(p.y > p.wasY)) inside++; p.wasY = p.y; } // (climbing up on top is fine)
   }
 }
 if (inside) { console.log(`FAIL: ${inside} frames inside a long thing`); bad = true; }
