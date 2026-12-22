@@ -28,11 +28,12 @@ export const YARDS = {
   party: { name: 'Lantern Party', pay: 2, risk: 1, low: ['presents', 'drums', 'cooler'], high: ['lanterns', 'limbo'], block: ['grill', 'cake', 'burger'], plat: 'buffet', mover: 'pinata' },
 };
 // yards that turn up a little later in a run (after this many fences)
-const LATER = { snow: 2, camp: 3, spooky: 6 };
+const LATER = { snow: 2, camp: 3, spooky: 6, moon: 9 };
 Object.assign(YARDS, {
   snow: { name: 'Snow Day', pay: 1, risk: 0, low: ['snowballs', 'sled', 'penguins'], high: ['candyarch', 'icebranch'], block: ['snowman', 'igloo'], plat: 'snowwall', slick: 'iceslide', mover: 'snowball' },
   camp: { name: 'Campout', pay: 1, risk: 0, low: ['campfire', 'logs', 'marshmallows'], high: ['hammock', 'tarp'], block: ['tent', 'backpack'], plat: 'biglog', mover: null },
   spooky: { name: 'Spooky Yard', pay: 2, risk: 1, low: ['jacks', 'candlerow', 'slime'], high: ['webarch', 'batline'], block: ['bigjack', 'ghost', 'cauldron'], plat: 'haybales', mover: 'spook' },
+  moon: { name: 'Moon Yard', pay: 2, risk: 1, low: ['moonrocks', 'rover', 'peeker'], high: ['lasers', 'solar'], block: ['lander', 'cardrocket', 'alien'], plat: 'cargo', mover: 'saucer', float: 0.66 }, // everyone floats: gravity is two thirds
 });
 const SAFE_YARDS = Object.keys(YARDS).filter(k => !YARDS[k].risk), RISKY = Object.keys(YARDS).filter(k => YARDS[k].risk);
 
@@ -75,6 +76,7 @@ export class Run {
   baseSpeed() { const S = this.S; return S.v1 - (S.v1 - S.v0) * Math.exp(-this.level() / 14); }
   yardNow() { return this.sections.find(s => this.dist < s.b) || this.sections[this.sections.length - 1]; }
   loves(p) { return !!p.loves && !this.big && this.yardNow().yard === p.loves; } // every runner has a favourite yard, where the caps they pick up count double
+  gravity() { const s = this.yardNow(); return s && YARDS[s.yard].float || 1; }
   pay() { const s = this.yardNow(); return s ? YARDS[s.yard].pay : 1; }
 
   // ---------- building the track ----------
@@ -101,7 +103,7 @@ export class Run {
     let d = Math.max(s.a, this.dist) + v * (o.first ? 3.2 : 2.5), lane = 0, n = 0;
     const end = s.b - v * 1.45;                      // a clear run-up to every fence
     const lock = [null, null, null];                 // lanes taken by something long, until this distance
-    const step = () => Math.max(S.rowMin, S.row - f * 0.018 - (Y.risk ? 0.08 : 0)) * v * (0.92 + r() * 0.22);
+    const step = () => Math.max(S.rowMin, S.row - f * 0.018 - (Y.risk ? 0.08 : 0)) * v * (0.92 + r() * 0.22) * (Y.float ? 1.38 : 1); // floaty jumps need more room
     let powered = false;
     if (s.charge) for (; d < end; d += v * 0.9) { const L = (r() * 3 | 0) - 1; for (let q = 0; q < 4; q++) this.coin(d + q * 1.7, L, 0.6); } // nothing in the way but Clipper
     if (s.dig) { // follow the trail: lane to lane, with the odd thing to hop in the lanes beside it
@@ -304,7 +306,7 @@ export class Run {
       p.y = p.t < A.tu ? A.y0 + (A.h - A.y0) * (1 - (1 - p.t / A.tu) ** 2) : A.h * (1 - ((p.t - A.tu) / A.td) ** 2);
       if (p.t > A.tu && p.y <= floor) { p.y = floor; const how = p.hop && p.hop.how; p.arc = null; p.act = 'run'; p.t = 0; this.emit('land', { p, how }); if (!how) p.safe = Math.max(p.safe, 0.5); if (how === 'stumble') { p.dizzy = 0.35; p.safe = 0.8; } this.useBuf(p); }
     } else if (p.act === 'jump') {
-      p.vy -= G * dt;
+      p.vy -= G * this.gravity() * dt;
       if (p.vy < -1.7 && p.vy > -12 && (p.kite > 0 || p.floating) && this.toFence(p) > 0.75) { p.vy = -1.7; p.floating = true; } else if (p.vy < -1.7) p.floating = false; // the kite holds you up (press down to drop), and lets go in time for the fence
       p.glide = !!p.floating && p.vy <= 0; p.y += p.vy * dt;
       if (p.y <= floor && p.vy < 0) { p.y = floor; p.vy = 0; p.act = 'run'; p.t = 0; p.floating = p.glide = false; this.emit('land', { p }); this.useBuf(p); }
