@@ -346,9 +346,9 @@ function attract() { // the title: the team lined up in the garden, facing you, 
 function title() { mode = 'title'; title.show = title.hat = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = BOT ? seats.map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n })) : [];
-  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
+  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; if (mate()) for (const [n, l] of [[seats[0].n, -1], [mate().n, 1]]) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').textContent = seats.length > 1 ? '' : lookOf(seats[0]).icon; showMenu(); fx.click();
-  const tip = $('tip'); tip.innerHTML = run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
+  const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${lookOf(seats[0]).icon} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${lookOf(m2).icon}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
 }
 function pause() { if (mode !== 'play' || run.over) return; mode = 'pause'; menuAt = 0; $('tip').hidden = true; mowerNear(0); duck(0.4); showMenu(); fx.click(); }
 function resume() { mode = 'play'; duck(1); showMenu(); }
@@ -368,8 +368,9 @@ function menuRows() {
   if (mode === 'title') {
     const show = title.show ?? s0.m, R = ART.RUNNERS[show], own = save.own.includes(show), r = [{ id: 'play', label: 'Hop!', go: true }];
     r.push({ id: 'runner', label: own ? `${R.icon} ${save.names[show] || R.name}` : `🔒 ${R.name}`, value: own ? 'the ' + R.kind : save.caps >= R.cost ? `buy ${R.cost}` : `${save.caps}/${R.cost}`, adj: true });
+    const m2 = mate(); if (m2) r.push({ id: 'mate', label: `${lookOf(m2).icon} ${lookOf(m2).name}`, value: 'on the right', adj: true });
     const hk = title.hat ?? (save.hat[show] || 0), H = ART.HATS[hk], got = save.hats.includes(hk); r.push({ id: 'hat', label: got ? hk ? `${H.icon} ${H.name}` : 'Hat' : `🔒 ${H.name}`, value: got ? hk ? '' : 'none' : save.caps >= H.cost ? `buy ${H.cost}` : `${save.caps}/${H.cost}`, adj: true });
-    r.push({ id: 'skill', label: 'Skill', value: SKILLS[save.skill].name, adj: true }); if (seats.length > 1) r.push({ id: 'mode', label: 'Mode', value: save.play === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork', adj: true }); return r;
+    r.push({ id: 'skill', label: 'Skill', value: SKILLS[save.skill].name, adj: true }); if (seats.length > 1) r.push({ id: 'mode', label: 'Mode', value: save.play === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork', adj: true }); if (TOUCH && Math.min(innerWidth, innerHeight) >= 600) r.push({ id: 'share', label: mate() ? '👫 Two' : 'One', value: mate() ? 'on one screen' : 'on this screen', adj: true }); return r;
   }
   if (mode === 'pause') return [{ id: 'resume', label: 'Keep hopping', go: true }, sound, { id: 'again', label: 'Start over' }, { id: 'home', label: 'Quit to title' }];
   if (mode === 'end') return [{ id: 'again', label: 'Go again!', go: true }, { id: 'home', label: 'Title screen' }];
@@ -397,6 +398,8 @@ function act(i, dir = 0) {
   fx.click();
   if (r.id === 'sound') { const k = save.music ? 0 : save.fx ? 1 : 2, n = (k + (dir || 1) + 3) % 3; save.music = n === 0; save.fx = n < 2; keep('music'); keep('fx'); setSound(save.music, save.fx); }
   if (r.id === 'skill') { const k = Object.keys(SKILLS); save.skill = k[(k.indexOf(save.skill) + (dir || 1) + k.length) % k.length]; keep('skill'); }
+  if (r.id === 'share') { const m = mate(); if (m) dropSeat(m); else newSeat({ side: true }); }
+  if (r.id === 'mate') { const m = mate(), N = ART.RUNNERS.length; let n = m.m; do { n = (n + (dir || 1) + N) % N; } while (!save.own.includes(n) || seats.some(q => q !== m && q.m === n)); setRunner(m, n); }
   if (r.id === 'mode') { save.play = save.play === 'rivals' ? 'team' : 'rivals'; keep('play'); }
   if (r.id === 'hat') {
     const me = title.show ?? seats[0].m, cur = title.hat ?? (save.hat[me] || 0), N = ART.HATS.length;
@@ -428,16 +431,19 @@ addEventListener('keydown', e => {
     let s = seats.find(q => q.kbd); if (!s && mode === 'title' && w === 'ArrowUp') { s = newSeat({ kbd: true }); showMenu(); return; } return key(w, s ? s.n : 0); }
   if (MOVE[k] || k === 'Back') { e.preventDefault(); key(k); }
 });
-let touch = null;
-addEventListener('pointerdown', e => { wake(); if (e.target.closest('button')) return; touch = { x: e.clientX, y: e.clientY, id: e.pointerId, done: false, t: performance.now() }; });
+// Two people can share a tablet: the left half of the screen is player one's, the right half player two's.
+const touches = new Map(), mate = () => seats.find(q => q.side), half = x => { const m = mate(); return m && x > innerWidth / 2 ? m.n : 0; };
+const swiped = (t, k) => { if (mode === 'play') run.input(t.seat, k); };
+addEventListener('pointerdown', e => { wake(); if (e.target.closest('button')) return; if (!mate()) touches.clear(); touches.set(e.pointerId, { x: e.clientX, y: e.clientY, seat: half(e.clientX), done: false, fired: 0 }); });
+// one swipe is one move: after it goes, the finger gets a moment before the next
 function swipe(e, end) {
-  if (!touch || e.pointerId !== touch.id) return; const dx = e.clientX - touch.x, dy = e.clientY - touch.y, far = Math.max(18, Math.min(innerWidth, innerHeight) * 0.045);
-  if (Math.max(Math.abs(dx), Math.abs(dy)) > far) { if (mode === 'play') run.input(0, Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 'l' : 'r' : dy < 0 ? 'u' : 'd'); touch = { x: e.clientX, y: e.clientY, id: e.pointerId, done: true, t: 0 }; if (!end) return; }
-  else if (end && !touch.done && mode === 'play') run.input(0, 'u'); if (end) touch = null;
+  const t = touches.get(e.pointerId); if (!t) return; const now = performance.now(), dx = e.clientX - t.x, dy = e.clientY - t.y, far = Math.max(18, Math.min(innerWidth, innerHeight) * 0.045);
+  if (!end && now - t.fired < 130) { t.x = e.clientX; t.y = e.clientY; return; }
+  if (Math.max(Math.abs(dx), Math.abs(dy)) > far && now - t.fired >= 130) { swiped(t, Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 'l' : 'r' : dy < 0 ? 'u' : 'd'); t.x = e.clientX; t.y = e.clientY; t.done = true; t.fired = now; }
+  else if (end && !t.done) swiped(t, 'u');
+  if (end) touches.delete(e.pointerId);
 }
-// one swipe is one move: after it fires, wait until the finger has nearly stopped or turned before the next
-addEventListener('pointermove', e => { if (touch && touch.done && mode === 'play') { if (performance.now() - (touch.fired || (touch.fired = performance.now())) < 130) { touch.x = e.clientX; touch.y = e.clientY; return; } } swipe(e, false); });
-addEventListener('pointerup', e => swipe(e, true)); addEventListener('pointercancel', () => { touch = null; }); addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('pointermove', e => swipe(e, false)); addEventListener('pointerup', e => swipe(e, true)); addEventListener('pointercancel', e => touches.delete(e.pointerId)); addEventListener('contextmenu', e => e.preventDefault());
 $('card').addEventListener('click', e => { const b = e.target.closest('.row'); if (!b) return; const a = e.target.closest('[data-a]'); act(+b.dataset.i, a ? +a.dataset.a : 0); });
 $('pauseBtn').addEventListener('click', () => (mode === 'play' ? pause() : resume()));
 addEventListener('visibilitychange', () => { if (document.hidden) { pause(); suspend(true); } else if (sound.ctx) suspend(false); });
@@ -463,7 +469,7 @@ function tell() { tellDue = true; }
 function stateFor(s) {
   const o = { v: LINK_V, mode, play: save.play }; if (!s) return Object.assign(o, { full: true });
   o.me = s.m; o.help = !!s.help; o.player = Object.assign({ n: s.n + 1, many: seats.length > 1 }, lookOf(s)); o.runners = ART.RUNNERS.map((R, i) => ({ name: save.names[i] || R.name, kind: R.kind, icon: R.icon, color: R.color, pattern: ART.PATTERNS[R.p], taken: seats.some(q => q !== s && q.m === i), locked: !save.own.includes(i), cost: R.cost || 0 })); o.caps = save.caps; o.hat = save.hat[s.m] || 0; o.hats = ART.HATS.map((H, i) => ({ name: H.name, icon: H.icon, cost: H.cost || 0, locked: !save.hats.includes(i) }));
-  if (mode !== 'play') { o.menu = { at: menuAt, rows: rows.map((r, i) => ({ i, id: r.id, label: r.label, value: r.value || '', adj: !!r.adj, go: !!r.go })).filter(r => r.id !== 'runner' && r.id !== 'hat'), title: mode === 'end' ? `${run.fences} fence${run.fences === 1 ? '' : 's'} hopped!` : mode === 'pause' ? 'Paused' : 'Fence Hoppers' }; if (mode === 'end' && run.players.length > 1) { const p = run.players.find(q => q.id === s.n); if (p) o.badge = run.rivals ? points(p) + ' points' : badges().get(p); } }
+  if (mode !== 'play') { o.menu = { at: menuAt, rows: rows.map((r, i) => ({ i, id: r.id, label: r.label, value: r.value || '', adj: !!r.adj, go: !!r.go })).filter(r => !['runner', 'hat', 'mate', 'share'].includes(r.id)), title: mode === 'end' ? `${run.fences} fence${run.fences === 1 ? '' : 's'} hopped!` : mode === 'pause' ? 'Paused' : 'Fence Hoppers' }; if (mode === 'end' && run.players.length > 1) { const p = run.players.find(q => q.id === s.n); if (p) o.badge = run.rivals ? points(p) + ' points' : badges().get(p); } }
   return o;
 }
 function flushPhones(now) { if (!tellDue || !phones.size || now - tellAt < 50) return; tellDue = false; tellAt = now; for (const [n, s] of phones) sendTo(n, JSON.stringify(stateFor(s))); }
