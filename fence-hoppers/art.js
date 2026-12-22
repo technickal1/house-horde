@@ -345,6 +345,8 @@ export const YARD_LOOK = {
 };
 
 const cap = () => [['c', [0.36, 0.46, 0.13, 12], [0, 0, 0.03], (x, y, z) => z > 0.05 ? YEL : 0xe09a10, [Math.PI / 2, 0, 0]], ['c', [0.46, 0.36, 0.13, 12], [0, 0, -0.06], (x, y, z) => z < -0.08 ? YEL : 0xe09a10, [Math.PI / 2, 0, 0]], ['star', [0.27, 0.28], [0, 0, 0], WHITE]]; // a bottle cap with a star on it
+// a party balloon, white so each can be tinted
+const balloon = () => [['s', [1.15, 1.35, 1.15, 14], [0, 0, 0], WHITE], ['k', [0.13, 0.2, 7], [0, -0.74, 0], WHITE], ['c', [0.02, 0.02, 0.9, 4], [0, -1.2, 0], WHITE], ['s', [0.2, 0.32, 0.06, 7], [-0.3, 0.3, 0.42], 0xffffff, [0, -0.5, 0.4]]];
 // a ring of stars to fly through on a Big Hop
 const hoop = () => [['t', [1.3, 0.13, Math.PI * 2, 22], [0, 0, 0], YEL], ['t', [1.3, 0.05, Math.PI * 2, 22], [0, 0, 0.12], WHITE], ...[0, 1, 2, 3, 4, 5].map(i => i * 1.0472 + 0.5236).map((a, i) => ['star', [0.36, 0.2], [Math.cos(a) * 1.36, Math.sin(a) * 1.36, 0.02], i % 2 ? RED : TEAL])];
 const jam = () => [['c', [0.42, 0.42, 0.7, 14], [0, 0, 0], 0xd6304a], ['c', [0.46, 0.46, 0.2, 14], [0, 0.44, 0], stripes(WHITE, RED, 0.18)], ['r', [0.6, 0.36, 0.5, 0.05], [0, 0, 0.2], WHITE], ['s', [0.24, 0.24, 0.1, 8], [0, 0, 0.46], RED]];
@@ -398,6 +400,7 @@ export function makePools(scene) {
   out.jam = new Pool(scene, () => build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, () => build(bubble(), { ao: 1 }), 6, matSpin, false);
   out.soda = new Pool(scene, () => build(soda(), { ao: 1 }), 6, matSpin, false); out.springs = new Pool(scene, () => build(springs(), { ao: 1 }), 6, matSpin, false);
   out.kite = new Pool(scene, () => build(kite(), { ao: 1 }), 6, matSpin, false); out.kiteHeld = new Pool(scene, () => build(kiteHeld(), { ao: 1 }), 6);
+  out.balloon = new Pool(scene, () => build(balloon(), { ao: 0.86, floor: -0.7 }), 40, mat, false);
   out.hoop = new Pool(scene, () => build(hoop(), { ao: 1 }), 12, mat, false);
   out.digby = new Pool(scene, () => build(digby(), { top: 0.6 }), 2);
   out.bird = new Pool(scene, () => build(birdy(false), { top: 0.5 }), 24); out.birdFly = new Pool(scene, () => build(birdy(true), { top: 0.5 }), 24, mat, false);
