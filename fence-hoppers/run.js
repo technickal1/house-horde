@@ -53,7 +53,7 @@ export class Run {
     this.dist = 0; this.time = 0; this.v = 0; this.boost = 0; this.slow = 0;
     this.fences = 0; this.caps = 0; this.score = 0; this.gap = 75; this.stars = 0; this.tog = this.togN = 0; this.big = null; this.over = false; this.overT = 0;
     this.magnet = 0; this.fizz = 0; this.charge = null; // power-ups the whole team shares, seconds left
-    this.obs = []; this.coins = []; this.items = []; this.hoops = []; this.sections = []; this.events = [];
+    this.obs = []; this.coins = []; this.items = []; this.hoops = []; this.balloons = []; this.sections = []; this.events = [];
     this.players = seats.map((id, i) => this.newPlayer(id, i, seats.length));
     this.lastYard = 'lawn'; this.recent = ['lawn'];
     this.addYard('lawn', -14, 9.6 * this.S.v0 + 14, { first: true });
@@ -95,6 +95,7 @@ export class Run {
     }
     if (!o.sky && !o.first && this.fences % 6 === 5) { s.charge = 3; s.dashes = 0; } // every sixth yard Clipper goes wild
     if (!o.sky && !o.first && this.fences % 6 === 2) s.dig = { got: 0, all: 0, path: [] }; // and halfway between, Digby the mole runs off with a sack of caps
+    if (!o.sky && !o.first && this.fences % 6 === 0 && this.fences) s.party = { got: 0, rows: 0 }; // and once he's been shaken off, a yard full of balloons to pop
     if (!o.sky) this.fill(s, o);
     this.lastYard = yard;
     this.emit('yard', { s });
@@ -110,6 +111,10 @@ export class Run {
     const busy = [d, d, d], dull = L => d - busy[L + 1] > v * (S.help ? 3.6 : 2.6); // where each lane last had something in it: nobody should just run along for long
     let powered = false;
     if (s.charge) for (; d < end; d += v * 0.9) { const L = (r() * 3 | 0) - 1; for (let q = 0; q < 4; q++) this.coin(d + q * 1.7, L, 0.6); } // nothing in the way but Clipper
+    if (s.party) for (let hi = false; d < end; d += v * 0.62) { // balloons low enough to run through, or high enough to jump for; more of them than one runner can reach
+      s.party.rows++; if (r() < 0.62) lane = lane ? 0 : r() < 0.5 ? -1 : 1; hi = !hi && r() < 0.55;
+      const all = [lane, ...[-1, 0, 1].filter(L => L !== lane && r() < 0.42)]; all.forEach((L, i) => this.balloons.push({ d: d + i * 0.4, lane: L, y: (i ? r() < 0.4 : hi) ? 3.0 : 1.25, s, got: false }));
+    }
     if (s.dig) { // follow the trail: lane to lane, with the odd thing to hop in the lanes beside it
       const P = s.dig.path; s.dig.a = d; P.push({ d, lane });
       while (d < end) {
@@ -380,6 +385,7 @@ export class Run {
       if (tau <= 0) p.crossed = true;
     }
     if (this.dist < s.b) return;
+    if (s.party && s.party.got >= s.party.rows * Math.min(1, 0.55 + 0.15 * this.players.length)) { const n = 30 * YARDS[s.yard].pay; this.caps += n; this.emit('popped', { n, got: s.party.got }); }
     if (s.dig && s.dig.got >= s.dig.all * 0.7) { const n = 30 * YARDS[s.yard].pay; this.caps += n; this.emit('dug', { n }); }
     s.passed = true; this.fences++; if (this.fences % 10 === 0) { const n = this.fences * 2; this.caps += n; this.gap = 100; this.emit('mile', { n }); } // a round number: a treat for everyone, and Clipper falls right back
    
@@ -437,6 +443,12 @@ export class Run {
         c.got = true; if (c.dig) c.dig.got++; const n = c.n * pay * (this.loves(p) ? 2 : 1); this.caps += n; this.score += 5 * n; p.stats.caps += n; if (rider) p.stats.grabs++; this.emit('cap', { c, p, n }); break;
       }
     }
+    if (this.balloons.length) { let j = 0; while (j < this.balloons.length && this.balloons[j].d < this.dist - 8) j++; if (j) for (const o of this.balloons.splice(0, j)) this.emit('drop', { o }); }
+    for (const h of this.balloons) {
+      if (h.got) continue; if (h.d > this.dist + 4) break;
+      const p = this.active().find(p => Math.abs(h.d - this.dist - p.off) < 0.8 && Math.abs(h.lane * LANE - p.x) < 1.2 && (p.help || Math.abs(h.y - p.y - 0.9) < 1.15));
+      if (p) { h.got = true; h.s.party.got++; const n = 2 * pay; this.caps += n; p.stats.caps += n; this.score += 15; this.emit('pip', { h, p, n, got: h.s.party.got }); }
+    }
     for (const h of this.hoops) {
       if (h.got || h.by) continue; if (h.d > this.dist + 4) break;
       const p = this.players.find(p => p.act === 'big' && Math.abs(h.d - this.dist - p.off) < 0.9 && Math.abs(h.lane * LANE - p.x) < 1.25);
@@ -465,6 +477,7 @@ export class Bot {
       if (this.fence !== s) { this.fence = s; this.aim = HOP_AT + (this.r() + this.r() + this.r() - 1.5) * 1.33 * this.wob * 1.4; this.want = this.r() < 0.5 ? p.lane : (this.r() * 3 | 0) - 1; }
       if (tau < 1.4) { if (tau > 0.7 && p.lane !== this.want) { run.input(this.id, this.want < p.lane ? 'l' : 'r'); this.at = run.time + 0.2; return; } if (tau <= this.aim && !p.hop) { run.input(this.id, 'u'); } return; }
     }
+    if (s && s.party && !s.passed) { const h = run.balloons.find(q => !q.got && q.d > pd + v * 0.12 && q.d < pd + v * 0.9 && Math.abs(q.lane - p.lane) < 2); if (h && !this.miss(h)) { const t = (h.d - pd) / v; if (h.lane !== p.lane) { if (t > 0.25) { run.input(this.id, h.lane < p.lane ? 'l' : 'r'); this.at = run.time + 0.2; } return; } if (h.y > 2 && t < 0.3 && p.act === 'run') { run.input(this.id, 'u'); this.at = run.time + 0.2; } } return; }
     const ch = run.charge; if (ch) { if (ch.lanes.includes(p.lane) && ch.t > 0.35 + this.wob * 2 + (this.miss(ch) ? 0.9 : 0)) { const to = [p.lane - 1, p.lane + 1, 0].find(L => L >= -1 && L <= 1 && !ch.lanes.includes(L)) ?? 0; run.input(this.id, to < p.lane ? 'l' : 'r'); this.at = run.time + 0.17; } return; }
     const look = v * 1.5, lanes = [-1, 0, 1].map(L => {
       const ahead = run.obs.filter(o => o.t !== 'tramp' && o.t !== 'slick' && o.lane === L && o.d + o.len / 2 > pd + 0.3 && o.d - o.len / 2 < pd + look).sort((a, b) => a.d - b.d), o = ahead[0];
