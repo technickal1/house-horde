@@ -43,6 +43,7 @@ export const fx = {
   stumble: () => { [0, 0.06, 0.13].forEach((w, i) => { hush(900 - i * 180, 300, 0.1, 0.5, 2, w); beep(210 - i * 40, 120, 0.09, 'square', 0.13, w); }); },
   crash: () => { hush(600, 130, 0.3, 0.8, 0.7); beep(190, 60, 0.3, 'sawtooth', 0.24); beep(700, 240, 0.3, 'triangle', 0.16, 0.08); },
   bump: () => { hush(900, 300, 0.12, 0.8); beep(190, 100, 0.14, 'square', 0.22); },
+  together: k => { const r = Math.min(4, k - 1) * 2; [0, 4, 7, 12].forEach((q, i) => { beep(hz(62 + r + q), hz(62 + r + q), 0.5, 'triangle', 0.07, 0.1); beep(hz(74 + r + q), hz(74 + r + q), 0.14, 'square', 0.045, 0.1 + i * 0.05); }); [0, 0.12, 0.2].forEach(w => hush(1900, 1200, 0.07, 0.2, 1.2, w + 0.1)); }, // a chord and a little clap
   star: () => [0, 7, 12].forEach((k, i) => beep(hz(79 + k), hz(79 + k), 0.16, 'square', 0.09, 0.25 + i * 0.07)),
   bounce: () => { beep(160, 1000, 0.34, 'sine', 0.42); beep(320, 1600, 0.3, 'triangle', 0.24, 0.04); },
   fizz: () => { hush(5200, 2400, 1.6, 0.3, 0.6); beep(200, 1200, 0.5, 'sawtooth', 0.12); }, smash: () => { hush(2200, 400, 0.2, 1, 0.8); beep(260, 90, 0.14, 'square', 0.22); },
