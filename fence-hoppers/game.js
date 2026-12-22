@@ -49,6 +49,9 @@ function strip(yard, a, len, lane) { // a yard's ground (or one lane of it, seen
   const m = new THREE.Mesh(g, trackMats[yard]); m.position.set(lane === undefined ? 0 : lane * LANE, lane === undefined ? 0 : -0.012, -(a + len / 2)); m.receiveShadow = true; m.frustumCulled = false; world.add(m); return m;
 }
 const drop = m => { if (m) { world.remove(m); m.geometry.dispose(); } };
+const bannerMat = ART.curved(new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide })), bannerGeo = new THREE.PlaneGeometry(TW + 0.6, 1.25, 8, 1);
+function paintBanner() { const c = document.createElement('canvas'); c.width = 768; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#1b1230'; g.fillRect(0, 0, 768, 128); for (let i = 0; i < 24; i++) for (const y of [0, 1]) { g.fillStyle = (i + y) % 2 ? '#fff' : '#1b1230'; g.fillRect(i * 32, y ? 104 : 0, 32, 24); } g.fillStyle = '#ffc83d'; g.fillRect(0, 22, 768, 84); g.fillStyle = '#1b1230'; g.font = '900 74px "HH Round", "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('NEW RECORD FENCE', 384, 68, 720); if (bannerMat.map) bannerMat.map.dispose(); bannerMat.map = new THREE.CanvasTexture(c); bannerMat.map.colorSpace = THREE.SRGBColorSpace; bannerMat.needsUpdate = true; }
+paintBanner();
 const signGeo = new THREE.PlaneGeometry(2.15, 1.88);
 
 // where to hop: a painted mat in front of the fence (its bright middle is a perfect hop), and a ring round each runner
@@ -67,12 +70,25 @@ const PN = 150, parts = Array.from({ length: PN }, () => ({ life: 0 })), partMes
 partMesh.frustumCulled = false; partMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(partMesh);
 const tc = new THREE.Color(), tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), te = new THREE.Euler(), tv = new THREE.Vector3(), ts = new THREE.Vector3();
 for (let i = 0; i < PN; i++) { partMesh.setColorAt(i, tc.set(0xffffff)); partMesh.setMatrixAt(i, tm.makeScale(0, 0, 0)); }
-function burst(x, y, z, colors, n, sp = 4, up = 6, drag = 0) { for (let k = 0; k < n; k++) { const i = partAt; partAt = (partAt + 1) % PN; const a = Math.random() * 6.283, s = sp * (0.3 + Math.random() * 0.7); Object.assign(parts[i], { x, y, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: up * (0.4 + Math.random() * 0.7), life: 0.6 + Math.random() * 0.6, r: Math.random() * 6, s: 0.7 + Math.random() * 0.9, drag }); partMesh.setColorAt(i, tc.set(colors[k % colors.length])); } partMesh.instanceColor.needsUpdate = true; }
+function burst(x, y, z, colors, n, sp = 4, up = 6, drag = 0) { for (let k = 0; k < n; k++) { const i = partAt; partAt = (partAt + 1) % PN; const a = Math.random() * 6.283, s = sp * (0.3 + Math.random() * 0.7); Object.assign(parts[i], { x, y, z, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: up * (0.4 + Math.random() * 0.7), g: 13, life: 0.6 + Math.random() * 0.6, r: Math.random() * 6, s: 0.7 + Math.random() * 0.9, drag }); partMesh.setColorAt(i, tc.set(colors[k % colors.length])); } partMesh.instanceColor.needsUpdate = true; }
 let partsLive = false;
 function stepParts(dt, v) {
   let any = false;
-  for (let i = 0; i < PN; i++) { const p = parts[i]; if (p.life <= 0) { if (p.s) { p.s = 0; partMesh.setMatrixAt(i, tm.makeScale(0, 0, 0)); any = true; } continue; } any = true; p.life -= dt; p.vy -= 13 * dt; p.x += p.vx * dt; p.y = Math.max(0.05, p.y + p.vy * dt); p.z += (p.vz + v * p.drag) * dt; const s = Math.min(1, p.life * 3) * p.s; partMesh.setMatrixAt(i, tm.compose(tv.set(p.x, p.y, p.z), tq.setFromEuler(te.set(p.r + p.life * 9, p.life * 7, 0)), ts.set(s, s, s))); }
+  for (let i = 0; i < PN; i++) { const p = parts[i]; if (p.life <= 0) { if (p.s) { p.s = 0; partMesh.setMatrixAt(i, tm.makeScale(0, 0, 0)); any = true; } continue; } any = true; p.life -= dt; p.vy -= (p.g ?? 13) * dt; p.x += p.vx * dt; p.y = Math.max(0.05, p.y + p.vy * dt); p.z += (p.vz + v * p.drag) * dt; const s = Math.min(1, p.life * 3) * p.s; partMesh.setMatrixAt(i, tm.compose(tv.set(p.x, p.y, p.z), tq.setFromEuler(te.set(p.r + p.life * 9, p.life * 7, 0)), ts.set(s, s, s))); }
   if (any) partMesh.instanceMatrix.needsUpdate = true; partMesh.visible = any; partsLive = any;
+}
+
+// a ribbon behind anyone on a perfect hop, a boost or a Big Hop
+const TRAIL = 9;
+function newTrail(color) {
+  const g = new THREE.BufferGeometry(), pos = new Float32Array((TRAIL + 1) * 6), idx = []; for (let i = 0; i < TRAIL; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, ART.curved(new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }))); m.frustumCulled = false; m.visible = false; scene.add(m); return { m, pts: [], w: 0 };
+}
+function stepTrail(t, on, x, y, d, off, dt) {
+  t.w += ((on ? 1 : 0) - t.w) * Math.min(1, dt * (on ? 12 : 5)); if (t.w < 0.03) { t.m.visible = false; t.pts.length = 0; return; }
+  const p = t.pts; if (!p.length || d + off - p[0][2] > 0.55) p.unshift([x, y, d + off]); else p[0] = [x, y, d + off]; if (p.length > TRAIL + 1) p.length = TRAIL + 1;
+  const a = t.m.geometry.attributes.position; for (let i = 0; i <= TRAIL; i++) { const q = p[Math.min(i, p.length - 1)], w = 0.34 * t.w * (1 - i / TRAIL); a.setXYZ(i * 2, q[0] - w, q[1] + 0.62, d - q[2]); a.setXYZ(i * 2 + 1, q[0] + w, q[1] + 0.62, d - q[2]); } a.needsUpdate = true; t.m.visible = true;
 }
 
 // ---------- the time of day: it gets later as you go ----------
@@ -89,20 +105,21 @@ function setDay(f) {
 let run = null, bots = [], view = null, mode = 'title', time = 0;
 const mowerArt = new ART.Mower(); scene.add(mowerArt.root);
 const clouds = []; for (let i = 0; i < 7; i++) { const it = pools.cloud.add(0, 0, 0, { s: 1 + Math.random() }); clouds.push({ it, x: -60 + i * 20 + Math.random() * 8, y: 22 + Math.random() * 12, z: -96 - Math.random() * 10 }); }
-const CARS = [0xff6b6b, 0x5aa9ff, 0xffd35a, 0x5fd6b4, 0xfff4e0], NEAR = ['shopA', 'pines', 'shopB', 'garage', 'pinesTall', 'shopD', 'pines'], HOUSE = [0xffd9a0, 0xa8dcf0, 0xffb8b0, 0xc4e8b0, 0xe0c8ff, 0xfff0c0];
+const ROLLS = { beachball: 1, snowball: 1 }, CARS = [0xff6b6b, 0x5aa9ff, 0xffd35a, 0x5fd6b4, 0xfff4e0], NEAR = ['shopA', 'pines', 'shopB', 'garage', 'pinesTall', 'shopD', 'pines'], HOUSE = [0xffd9a0, 0xa8dcf0, 0xffb8b0, 0xc4e8b0, 0xe0c8ff, 0xfff0c0];
 const SEE = 108;
 function newView() {
-  if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) scene.remove(c.root); rings.clear(); }
+  if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) if (c) dropCrit(c); if (view.banner) world.remove(view.banner); rings.clear(); }
   view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [] };
   for (const p of run.players) addCrit(p);
 }
-function addCrit(p) { const s = seats.find(q => q.n === p.id), c = new ART.Critter(s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
+function addCrit(p) { const s = seats.find(q => q.n === p.id), c = new ART.Critter(s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
+const dropCrit = c => { scene.remove(c.root); scene.remove(c.trail.m); c.trail.m.geometry.dispose(); c.trail.m.material.dispose(); };
 function clearSec(v) { drop(v.track); for (const m of v.peek || []) drop(m); for (const m of v.signs || []) world.remove(m); for (const i of v.pick || []) i.pool.remove(i); }
 const popIn = (it, delay) => { if (!it) return it; it.pop = 0.001; it.pool.put(it); view.pops.push({ it, t: -delay }); return it; };
 function spawn(o) { // a thing in the yard
   const near = o.d - run.dist, delay = o.s && o.s.born !== undefined && time - o.s.born < 1.2 ? Math.max(0, near) / 130 : -1; let list = [];
   if (o.t === 'plat') { const a = o.d - o.len / 2; for (let q = 0; q < o.len / 3; q++) list.push(pools[q === 0 && o.ramp ? 'ramp' : o.kind].add(o.lane * LANE, 0, -(a + 1.5 + q * 3))); }
-  else list.push(pools[o.kind].add(o.lane * LANE, o.kind === 'beachball' ? 1 : 0, -o.d, {}));
+  else list.push(pools[o.kind].add(o.lane * LANE, ROLLS[o.kind] ? 1 : 0, -o.d, {}));
   list = list.filter(Boolean); if (delay >= 0) for (const i of list) popIn(i, delay); o.m = list;
 }
 function secView(s) { let v = view.secs.find(q => q.s === s); if (!v) { v = { s }; view.secs.push(v); } return v; }
@@ -111,11 +128,14 @@ function buildFence(v) {
   for (let k = -5; k <= 5; k++) v.pick.push(pools.picket.add(k * LANE, 0, -s.b, { color: c }));
   for (const k of [-1.5, -0.5, 0.5, 1.5]) v.pick.push(pools.post.add(k * LANE, 0, -s.b - 0.25));
   v.pick = v.pick.filter(Boolean);
+  const num = run.fences + run.sections.filter(q => !q.passed && q.choices && q.b < s.b).length + 1; // the fence that beats the record wears a banner
+  if (mode === 'play' && run.bestWas > 1 && num === run.bestWas + 1) { const m = view.banner = new THREE.Mesh(bannerGeo, bannerMat); m.position.set(0, 4.95, -s.b - 0.1); m.frustumCulled = false; world.add(m); }
   if (s.choices) [-1, 0, 1].forEach((L, i) => { const y = s.choices[i], m = new THREE.Mesh(signGeo, signMats[y]); m.position.set(L * LANE, 3.15, -s.b + 0.1); m.frustumCulled = false; world.add(m); v.signs.push(m); if (!s.passed) v.peek.push(strip(y, s.b, 84, L)); });
 }
 const sideAt = d => { const s = run.sections.find(q => d >= q.a - 0.1 && d < q.b); return s; };
 const nearFence = d => run.sections.some(s => Math.abs(s.b - d) < 1.6);
 function scenery() {
+  view.houses = Math.max(view.houses, run.dist - 16); view.side = Math.max(view.side, run.sections[0].a + 1);
   while (view.houses < run.dist + SEE) { // the neighbours' houses, always there
     const d = view.houses; view.houses += 11;
     for (const x of [-1, 1]) { const q = Math.random(), k = q < 0.5 ? 'house' : NEAR[q * 100 % NEAR.length | 0], home = k === 'house';
@@ -138,7 +158,7 @@ function draw(dt, show = true) {
   // new things come into sight
   for (const s of R.sections) if (s.a < d + SEE) { const w = secView(s); if (!w.track) { w.track = strip(s.yard, s.a, s.b - s.a); if (s.born !== undefined) { w.grow = 0; } } if (!w.pick && s.b < d + SEE) buildFence(w); }
   for (let i = view.secs.length - 1; i >= 0; i--) { const w = view.secs[i]; if (w.grow !== undefined && w.grow < 1) { w.grow = Math.min(1, w.grow + dt * 3.2); w.track.scale.x = 0.34 + 0.66 * (1 - (1 - w.grow) ** 3); } if (w.s.b < d - 12) { clearSec(w); view.secs.splice(i, 1); } }
-  for (const o of R.obs) { if (o.d - o.len / 2 > d + SEE) break; if (!o.m) spawn(o); if (o.t === 'mover' && o.m[0]) { const it = o.m[0]; it.z = -o.d; if (o.kind === 'beachball') it.rx = o.d * -1; else { it.y = Math.abs(Math.sin(time * 9 + o.lane)) * 0.22; it.rz = Math.sin(time * 9 + o.lane) * 0.07; } it.pool.put(it); } if (o.hit && !o.gone && o.m[0] && o.t !== 'plat') { o.gone = 0.001; } if (o.gone && o.m[0]) { o.gone += dt; const it = o.m[0]; it.y += (7 - o.gone * 16) * dt; it.x += (o.lane || 0.6) * 5 * dt; it.rz += dt * 7; it.rx += dt * 5; it.pool.put(it); if (o.gone > 1.2) { it.pool.remove(it); o.m = []; } } }
+  for (const o of R.obs) { if (o.d - o.len / 2 > d + SEE) break; if (!o.m) spawn(o); if (o.t === 'mover' && o.m[0]) { const it = o.m[0]; it.z = -o.d; if (ROLLS[o.kind]) it.rx = o.d * -1; else { it.y = Math.abs(Math.sin(time * 9 + o.lane)) * 0.22; it.rz = Math.sin(time * 9 + o.lane) * 0.07; } it.pool.put(it); } if (o.spring > 0 && o.m[0]) { o.spring -= dt; const it = o.m[0]; it.sy = 1 + Math.sin(o.spring * 40) * o.spring * 1.4; it.pool.put(it); } if (o.hit && !o.gone && o.m[0] && o.t !== 'plat') { o.gone = 0.001; } if (o.gone && o.m[0]) { o.gone += dt; const it = o.m[0]; it.y += (7 - o.gone * 16) * dt; it.x += (o.lane || 0.6) * 5 * dt; it.rz += dt * 7; it.rx += dt * 5; it.pool.put(it); if (o.gone > 1.2) { it.pool.remove(it); o.m = []; } } }
   for (const c of R.coins) { if (c.d > d + 74) break; if (!c.m && !c.got) c.m = pools.cap.add(c.x, c.y, -c.d) || null; if (c.got && c.m) { pools.cap.remove(c.m); c.m = null; } }
   for (const o of R.items) { if (o.d > d + SEE) break; if (!o.m && !o.got) o.m = pools[o.kind].add(o.lane * LANE, 1.1, -o.d, { s: 1.35 }); if (o.got && o.m) { pools[o.kind].remove(o.m); o.m = null; } }
   scenery();
@@ -165,19 +185,20 @@ function draw(dt, show = true) {
     if (mode === 'end' || R.over) pose = 'dizzy';
     else if (R.big) pose = 'fly';
     else if (p.act === 'ride') { pose = 'ride'; o.reach = p.lean; }
-    else if (p.act === 'hop' && p.arc) { const u = p.t / (p.arc.tu + p.arc.td), h = p.hop.how; pose = h === 'perfect' ? (u > 0.12 && u < 0.7 ? 'star' : 'air') : 'air'; if (h === 'perfect') { const e = Math.min(1, Math.max(0, (u - 0.1) / 0.62)); o.flip = -6.283 * e * e * (3 - 2 * e); } else if (h === 'stumble') { o.twist = Math.sin(u * 3.1) * 3; o.lean = Math.sin(u * 12) * 0.7; } }
+    else if (p.act === 'hop' && p.arc) { const u = p.t / (p.arc.tu + p.arc.td), h = p.hop ? p.hop.how : 'bounce'; pose = h === 'perfect' ? (u > 0.12 && u < 0.7 ? 'star' : 'air') : 'air'; if (h === 'bounce') { o.twist = 6.283 * Math.min(1, u * 1.1); if (u > 0.2 && u < 0.75) pose = 'star'; } else if (h === 'perfect') { const e = Math.min(1, Math.max(0, (u - 0.1) / 0.62)); o.flip = -6.283 * e * e * (3 - 2 * e); } else if (h === 'stumble') { o.twist = Math.sin(u * 3.1) * 3; o.lean = Math.sin(u * 12) * 0.7; } }
     else if (p.act === 'jump') pose = 'air'; else if (p.act === 'slide') pose = 'slide'; else if (p.dizzy > 0) pose = 'dizzy';
     c.phase = (c.phase || p.i) + dt * (4.4 + v * 0.34);
     c.pose(pose, pose === 'run' ? c.phase : time + p.i, dt, o); c.root.position.set(x, y, z);
     c.root.visible = !(p.safe > 0 && !p.dizzy && p.act !== 'hop' && !R.big && mode === 'play' && Math.sin(time * 34) > 0.45);
     if (p.bubble && !c.bub) { c.bub = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 12), ART.curved(new THREE.MeshLambertMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.34, depthWrite: false }))); c.bub.position.y = 0.95; c.bub.frustumCulled = false; c.root.add(c.bub); } else if (!p.bubble && c.bub) { c.root.remove(c.bub); c.bub = null; }
+    stepTrail(c.trail, mode !== 'title' && !R.over && p.act !== 'ride' && (R.big || R.boost > 0 || (p.act === 'hop' && p.hop && p.hop.how === 'perfect')), x, y, d, p.off, dt);
     if (p.act === 'ride') continue;
     blob(x, p.floor + 0.05, z, 1.7 / (1 + (y - p.floor) * 0.12));
     const many = R.players.length > 1, col = ART.RUNNERS[c.i].color;
     if (mode !== 'title' && many && !R.big) rings.add(x, p.floor + 0.05, z, { color: col, s: 0.78, sy: 0.6 });
     if (mode !== 'title' && f && !R.big && !p.hop && p.act !== 'hop') { const t2 = (f.b - d - p.off) / Math.max(1, v), e = t2 - HOP_AT; if (t2 < (many ? 0.95 : 1.25) && t2 > 0) { const s = (1 + Math.max(-0.25, e) * (many ? 1.5 : 2.7)) * (many ? 0.8 : 1); rings.add(x, p.floor + 0.09, z, { color: Math.abs(e) < R.S.perfect ? 0xffe14a : 0xffffff, s, sy: 1.4 }); if (!many) rings.add(x, p.floor + 0.07, z, { color: 0x1b1230, s: 1 }); } }
   }
-  if (!HQ) { for (const o of R.obs) { if (o.d > d + 46) break; if (o.d < d - 4 || o.t === 'plat' || o.gone) continue; blob(o.lane * LANE, 0.03, d - o.d, 2.9); } blobs.count = bi; blobs.instanceMatrix.needsUpdate = true; }
+  if (!HQ) { for (const o of R.obs) { if (o.d > d + 46) break; if (o.d < d - 4 || o.t === 'plat' || o.t === 'tramp' || o.gone) continue; blob(o.lane * LANE, 0.03, d - o.d, 2.9); } blobs.count = bi; blobs.instanceMatrix.needsUpdate = true; }
   // Clipper: out of sight when you're clear of it, right on your heels when you're not
   const near = 1 - R.gap / 100, wantZ = R.over ? -0.3 : R.big ? 16 : 2.8 + Math.max(0, R.gap - 6) * 0.115; view.mz += (wantZ - view.mz) * Math.min(1, dt * (R.over ? 6 : 2.4));
   mowerArt.root.visible = mode !== 'title' && view.mz < 9.5; const lead = R.active()[0] || R.players[0]; view.mx = (view.mx || 0) + ((lead ? lead.x : 0) * 0.85 - (view.mx || 0)) * Math.min(1, dt * 2.2);
@@ -190,6 +211,8 @@ function draw(dt, show = true) {
   camera.position.set(view.camX + Math.sin(time * 71) * sh, up + many * 0.6 + view.camY * 0.62 + view.sky * 2.5 + Math.cos(time * 63) * sh, back + many + view.sky * 1.5); camera.lookAt(view.camX * 0.75, 1.0 - many * 0.35 + view.camY * (0.6 + view.sky * 0.28), -8.5);
   const fov = baseFov + view.kick * 7; if (Math.abs(camera.fov - fov) > 0.02 || camera.aspect !== view.asp) { camera.fov = fov; view.asp = camera.aspect; camera.updateProjectionMatrix(); }
   for (const c of clouds) { c.it.x = c.x + view.camX * 0.4 - ART.bend.value.x * 9000 * 0.5; c.it.y = c.y; c.it.z = c.z - d; pools.cloud.put(c.it); }
+  const night = day % 4; if (night > 2.35 && night < 3.75 && Math.random() < dt * 9) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 7), y: 0.8 + Math.random() * 3, z: -14 - Math.random() * 22, vx: Math.random() * 2 - 1, vy: 0.4, vz: 0, g: 0, life: 2.4, r: 0, s: 0.8, drag: 1 }); partMesh.setColorAt(i, tc.setRGB(3, 2.6, 0.7)); partMesh.instanceColor.needsUpdate = true; } // fireflies
+  if (now && now.yard === 'snow' && !R.big && Math.random() < dt * 40) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: Math.random() * 20 - 10, y: 5 + Math.random() * 3, z: -4 - Math.random() * 22, vx: Math.random() - 0.5, vy: -2.2, vz: 0, g: 0, life: 2.2, r: 0, s: 0.75, drag: 0.6 }); partMesh.setColorAt(i, tc.setRGB(2, 2, 2.2)); partMesh.instanceColor.needsUpdate = true; } // snow
   stepParts(dt, v);
   if (show) renderer.render(scene, camera);
 }
@@ -204,11 +227,12 @@ function events() {
   for (const e of run.events) {
     const p = e.p, c = p && view.crit[p.i], solo = run.players.length === 1, a = p && at(p), buzz = k => live && feel(p.id, k);
     if (e.k === 'yard') { if (time > 0.5 && run.time > 0.5) e.s.born = time; }
-    else if (e.k === 'fence') { const w = view.secs.find(q => q.s === e.s); if (w) { for (const m of w.peek || []) drop(m); w.peek = []; for (const m of w.signs || []) m.visible = false; } $('fenceN').textContent = run.fences; if (live && e.sky) { fx.good(); } }
+    else if (e.k === 'fence') { const w = view.secs.find(q => q.s === e.s); if (w) { for (const m of w.peek || []) drop(m); w.peek = []; for (const m of w.signs || []) m.visible = false; } $('fenceN').textContent = run.fences; if (live && run.bestWas > 1 && run.fences === run.bestWas + 1) { setTimeout(() => { if (mode === 'play') { shout('New record!', 'perfect', 1200); fx.record(); burst(0, 3, -4, FACE_UP, 50, 9, 9); } }, 500); } if (live && e.sky) { fx.good(); } }
     else if (e.k === 'golden') { const w = view.secs.find(q => q.s === e.s); if (w) for (const i of w.pick || []) if (i.pool === pools.picket) { i.color = 0xffc83d; i.pool.mesh.setColorAt(i.i, tc.set(0xffc83d)); i.pool.mesh.instanceColor.needsUpdate = true; } if (live) { fx.golden(); shout(solo ? 'BIG HOP next!' : 'BIG HOP next!<small>Everyone hop together</small>', 'good', 1700); } }
     else if (e.k === 'drop') { const o = e.o; if (o.m) for (const i of [].concat(o.m)) i.pool.remove(i); }
     else if (e.k === 'yardname') {}
     else if (e.k === 'edge') { if (c) c.squash(-1.5); }
+    else if (e.k === 'bounce') { c.squash(10); if (e.o.m && e.o.m[0]) { e.o.m[0].sy = 0.45; e.o.spring = 0.35; } burst(a.x, 0.5, a.z, [0x3d8bff, 0xffc83d, 0xffffff], 12, 5, 6); if (live) { fx.bounce(); buzz('good'); } }
     else if (e.k === 'item') { burst(a.x, 1.4, a.z, [0xffffff, 0xffc83d], 14); if (live) { fx.item(); shout(e.o.kind === 'jam' ? 'Sticky Jam!' : 'Bubble!', 'good', 800); buzz('good'); } }
     else if (e.k === 'pop') { burst(a.x, 1.2, a.z, [0xaee8ff, 0xffffff], 20, 6, 6); if (live) { fx.item(); buzz('bump'); } }
     else if (e.k === 'crash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0xb9793f], 16, 5, 8, 0.3); c.squash(-7); view.shake = Math.max(view.shake, solo ? 1 : 0.55); if (live) { fx.crash(); buzz('crash'); if (solo) { const el = $('flash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } } }
@@ -231,7 +255,7 @@ function events() {
 function stars() { [...$('stars').children].forEach((s, i) => s.classList.toggle('on', i < run.stars)); $('stars').classList.toggle('full', run.stars >= 3); }
 let hudAt = 0, crewKey = '', capShown = -1, payShown = null;
 function hud(now) {
-  if (now - hudAt < 90) return; hudAt = now;
+  if (now - hudAt < 90) return; hudAt = now; checkChores();
   if (run.caps !== capShown) $('capN').textContent = capShown = run.caps;
   const pay = run.pay() > 1; if (pay !== payShown) { payShown = pay; $('pay').hidden = !pay; }
   const g = Math.round(100 - run.gap), ch = $('chase'); if (ch.g !== g) { ch.g = g; ch.children[0].style.width = g * 0.9 + '%'; ch.children[1].style.left = 4 + g * 0.86 + '%'; ch.classList.toggle('hot', g > 72); }
@@ -248,10 +272,28 @@ const face = L => `<i class="face" style="background:${PCSS[L.pattern]},${L.colo
 const seats = [{ n: 0, m: ART.RUNNERS[save.me] && save.own.includes(save.me) ? save.me : 0, phone: null }];
 const freeRunner = () => save.own.find(i => !seats.some(s => s.m === i)) ?? 0;
 function newSeat(o = {}) { if (seats.length >= MAX) return null; let n = 1; while (seats.some(s => s.n === n)) n++; const s = Object.assign({ n, m: freeRunner(), phone: null }, o); seats.push(s); if (mode === 'title') attract(); else if (mode === 'play' && run && !run.over) addCrit(run.addPlayer(s.n)); return s; }
-function dropSeat(s) { const i = seats.indexOf(s); if (i <= 0) return; seats.splice(i, 1); if (mode === 'title') attract(); else if (run) { const c = view.crit[run.players.findIndex(p => p.id === s.n)], old = view.crit.slice(); run.removePlayer(s.n); if (c) scene.remove(c.root); view.crit = []; run.players.forEach((p) => { const k = old.find(q => q && q.p === p); p.i = run.players.indexOf(p); view.crit[p.i] = k; }); if (!run.players.length) quit(); } }
+function dropSeat(s) { const i = seats.indexOf(s); if (i <= 0) return; seats.splice(i, 1); if (mode === 'title') attract(); else if (run) { const c = view.crit[run.players.findIndex(p => p.id === s.n)], old = view.crit.slice(); run.removePlayer(s.n); if (c) dropCrit(c); view.crit = []; run.players.forEach((p) => { const k = old.find(q => q && q.p === p); p.i = run.players.indexOf(p); view.crit[p.i] = k; }); if (!run.players.length) quit(); } }
 function setRunner(s, i) { if (!save.own.includes(i) || seats.some(q => q !== s && q.m === i)) return false; s.m = i; if (s.n === 0) { save.me = i; keep('me'); } if (mode === 'title') attract(); else if (run && mode !== 'play') { newViewCrit(); } return true; }
 function unlock(i) { const R = ART.RUNNERS[i]; if (!R || save.own.includes(i) || mode !== 'title' || save.caps < R.cost) return false; save.caps -= R.cost; save.own.push(i); keep('caps'); keep('own'); fx.record(); return true; }
-function newViewCrit() { for (const c of view.crit) if (c) scene.remove(c.root); view.crit = []; for (const p of run.players) addCrit(p); }
+function newViewCrit() { for (const c of view.crit) if (c) dropCrit(c); view.crit = []; for (const p of run.players) addCrit(p); }
+
+// ---------- chores: three little goals at a time, worth caps, shared by the whole team ----------
+const sum = k => run.players.reduce((a, p) => a + p.stats[k], 0);
+const CHORES = {
+  perfect: { n: [3, 6, 10, 15], say: n => `Land ${n} perfect hops`, now: () => sum('perfect') }, streak: { n: [2, 3, 4, 6], say: n => `${n} perfect hops in a row`, now: () => Math.max(...run.players.map(p => p.stats.bestStreak)) },
+  close: { n: [4, 8, 14, 22], say: n => `${n} close calls`, now: () => sum('close') }, big: { n: [1, 2, 3, 4], say: n => n > 1 ? `${n} Big Hops` : 'Do a Big Hop', now: () => Math.max(...run.players.map(p => p.stats.big)) },
+  caps: { n: [80, 180, 350, 600], say: n => `Collect ${n} caps`, now: () => run.caps }, fences: { n: [5, 10, 18, 28], say: n => `Hop ${n} fences`, now: () => run.fences },
+  bounce: { n: [2, 4, 7, 10], say: n => `Bounce on ${n} trampolines`, now: () => sum('bounce') }, risky: { n: [1, 2, 4, 6], say: n => n > 1 ? `Pick ${n} ×2 yards` : 'Pick a ×2 yard', now: () => run.players.length ? run.players[0].stats.risky : 0 },
+};
+const chores = store.get('chores', { on: ['perfect', 'close', 'fences'], lv: {} }); chores.on = chores.on.filter(k => CHORES[k]);
+const choreN = k => CHORES[k].n[Math.min(3, chores.lv[k] || 0)], chorePay = k => 40 + 30 * Math.min(3, chores.lv[k] || 0);
+function freshChores() { // swap finished ones for others
+  chores.on = chores.on.filter(k => !run.chores || !run.chores.done.has(k)); if (run.chores) for (const k of run.chores.done) chores.lv[k] = Math.min(3, (chores.lv[k] || 0) + 1);
+  const left = Object.keys(CHORES).filter(k => !chores.on.includes(k) && !(run.chores && run.chores.done.has(k))).sort((a, b) => (chores.lv[a] || 0) - (chores.lv[b] || 0) || Math.random() - 0.5); while (chores.on.length < 3 && left.length) chores.on.push(left.shift()); run.chores = null; store.set('chores', chores);
+}
+function checkChores() { const c = run.chores; if (!c || run.over) return; for (const k of c.list) if (!c.done.has(k) && CHORES[k].now() >= choreN(k)) { c.done.add(k); run.caps += chorePay(k); fx.star(); toast(`✔ ${CHORES[k].say(choreN(k))} <b>+${chorePay(k)}</b>`); } }
+function toast(h) { const t = $('toast'); t.innerHTML = h; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); }
+const choreList = () => run.chores ? '<ul class="chores">' + run.chores.list.map(k => { const d = run.chores.done.has(k), n = choreN(k); return `<li${d ? ' class="done"' : ''}><i>${d ? '✔' : ''}</i>${CHORES[k].say(n)} <b>${d ? '+' + chorePay(k) : Math.min(n, CHORES[k].now()) + '/' + n}</b></li>`; }).join('') + '</ul>' : '';
 
 // ---------- modes and menus ----------
 const HOWTO = TV ? '▲&nbsp;hop &nbsp; ▼&nbsp;slide &nbsp; ◀&nbsp;▶&nbsp;dodge' : TOUCH ? 'Swipe to dodge, up to hop, down to slide' : 'Arrow keys: ▲&nbsp;hop, ▼&nbsp;slide, ◀&nbsp;▶&nbsp;dodge';
@@ -260,16 +302,16 @@ function attract() { // the title: the chosen runners, running by themselves
 }
 function title() { mode = 'title'; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
-  const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); bots = BOT ? seats.map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n })) : [];
-  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
+  if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); bots = BOT ? seats.map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n })) : [];
+  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').textContent = seats.length > 1 ? '' : lookOf(seats[0]).icon; showMenu(); fx.click();
   const tip = $('tip'); tip.innerHTML = HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
 }
 function pause() { if (mode !== 'play' || run.over) return; mode = 'pause'; menuAt = 0; $('tip').hidden = true; mowerNear(0); duck(0.4); showMenu(); fx.click(); }
 function resume() { mode = 'play'; duck(1); showMenu(); }
-function quit() { fx.click(); title(); }
+function quit() { freshChores(); $('toast').hidden = true; fx.click(); title(); }
 function finish() {
-  mode = 'end'; menuAt = 0; mowerNear(0); $('shout').innerHTML = ''; $('tip').hidden = true; duck(0.6); const key = run.skill + (run.players.length > 1 ? '-team' : ''); run.record = run.fences > (save.best[key] || 0); run.bestWas = save.best[key] || 0;
+  mode = 'end'; menuAt = 0; mowerNear(0); $('shout').innerHTML = ''; $('tip').hidden = $('toast').hidden = true; duck(0.6); const key = run.skill + (run.players.length > 1 ? '-team' : ''); run.record = run.fences > (save.best[key] || 0); run.bestWas = save.best[key] || 0;
   if (run.record) { save.best[key] = run.fences; keep('best'); fx.record(); } save.caps += run.caps; keep('caps'); showMenu();
 }
 function badges() { // something good to say about everyone
@@ -290,19 +332,20 @@ function menuRows() {
   return [];
 }
 function showMenu() {
-  const m = $('menu'), open = mode !== 'play'; m.hidden = !open; $('hud').hidden = mode === 'title' || mode === 'end'; $('crew').hidden = mode !== 'play' && mode !== 'pause'; $('logo').hidden = mode !== 'title'; $('bottom').style.margin = mode === 'title' ? '' : 'auto 0'; tell();
+  const m = $('menu'), open = mode !== 'play'; m.hidden = !open; $('hud').hidden = mode === 'title' || mode === 'end'; $('crew').hidden = mode !== 'play' && mode !== 'pause'; document.body.classList.toggle('many', seats.length > 1); $('logo').hidden = mode !== 'title'; $('bottom').style.margin = mode === 'title' ? '' : 'auto 0'; tell();
   if (!open) return;
   rows = menuRows(); menuAt = Math.min(menuAt, rows.length - 1);
   $('rows').innerHTML = rows.map((r, i) => `<button class="row${r.go ? ' go' : ''}${i === menuAt && (!TOUCH || r.go) ? ' on' : ''}" data-i="${i}">${r.adj ? '<i data-a="-1">◀</i>' : ''}<span>${r.label}${r.value ? ` <em>${r.value}</em>` : ''}</span>${r.adj ? '<i class="r" data-a="1">▶</i>' : ''}</button>`).join('');
   let h = '';
   if (mode === 'title') { const b = bestNow(); h = b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'}</p>` : `<p id="best">${HOWTO}</p>`; }
-  if (mode === 'pause') h = '<h2>Paused</h2>';
+  if (mode === 'pause') h = '<h2>Paused</h2>' + choreList();
   if (mode === 'end') {
     const n = run.fences; h = `<h2>${n} fence${n === 1 ? '' : 's'} hopped!</h2><p>${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps</p>`;
     if (run.players.length > 1) { const b = badges(), list = [...run.players]; if (run.rivals) list.sort((a, c) => points(c) - points(a)); h += `<div class="crew" style="--n:${list.length > 2 ? tall ? 2 : 3 : list.length}">` + list.map((p, i) => { const L = lookOf(seats.find(s => s.n === p.id) || { m: 0 }); return `<div class="res">${face(L)}<span>${run.rivals && i === 0 ? '👑 ' : ''}${esc(L.name)}<small>${run.rivals ? points(p) + ' points' : b.get(p)}</small></span></div>`; }).join('') + '</div>'; }
-    else { const p = run.players[0]; h += `<p>Perfect hops: ${p.stats.perfect}${p.stats.bestStreak > 1 ? ` &nbsp; Best streak: ${p.stats.bestStreak}` : ''}${p.stats.close ? ` &nbsp; Close calls: ${p.stats.close}` : ''}</p>`; }
+    else { const p = run.players[0]; h += `<p>Perfect&nbsp;hops:&nbsp;${p.stats.perfect}${p.stats.bestStreak > 1 ? ` &nbsp; Best&nbsp;streak:&nbsp;${p.stats.bestStreak}` : ''}</p>`; }
   }
-  $('card').classList.toggle('wide', mode === 'end' && run.players.length > 2); $('head').innerHTML = h; showJoin();
+  if (mode === 'end') h += choreList();
+  $('card').classList.toggle('wide', mode === 'end' && run.players.length > 2); $('card').classList.toggle('mid', mode === 'end'); $('head').innerHTML = h; showJoin();
 }
 function act(i, dir = 0) {
   const r = rows[i]; if (!r) return; menuAt = i; wake();
@@ -393,11 +436,28 @@ function showJoin() {
 }
 if (window.hhHost && window.RTCPeerConnection && crypto.subtle && !window.FH_SOLO && !STILL && !BOT) hhHost({ code: roomCode, secret, name: 'Fence Hoppers', address: () => { try { const a = window.hhApp; return a && a.address ? String(a.address()) : ''; } catch (e) { return ''; } }, ...phoneLink }).then(h => { host = h; showJoin(); }).catch(() => {});
 
+// ---------- coaching: the first few times each move comes up, say what to do ----------
+const learn = store.get('learn', { u: 0, d: 0, s: 0, f: 0 }); let coachNow = null;
+function coach() {
+  const p = run.players[0], s = run.yardNow(), v = Math.max(1, run.v), pd = p ? run.dist + p.off : 0; let k = null, slow = 0;
+  if (p && !run.big && !run.over && p.act !== 'ride' && !BOT) {
+    const tau = s && s.choices && !s.passed ? (s.b - pd) / v : 9;
+    if (tau < 1.7 && tau > 0 && !p.hop) { if (learn.f < 3) { k = 'f'; slow = run.players.length === 1 && tau < 0.9 && learn.f < 2 ? 0.55 : 0; } }
+    else { const o = run.obs.find(q => q.lane === p.lane && q.d - q.len / 2 > pd && q.t !== 'tramp' && !(q.t === 'plat' && q.ramp)); if (o && (o.d - o.len / 2 - pd) / v < 1 && p.act === 'run' && p.y < 0.5) { const w = o.t === 'low' ? 'u' : o.t === 'high' ? 'd' : 's'; if (learn[w] < 2) { k = w; } } }
+  }
+  if (k !== coachNow) {
+    if (coachNow && run.time > 1) { learn[coachNow]++; store.set('learn', learn); } coachNow = k;
+    const S = TOUCH || (p && seats[0].phone != null), t = $('tip'); clearTimeout(begin.t); t.hidden = !k;
+    if (k) t.innerHTML = k === 'f' ? `${S ? 'Swipe up' : 'Press ▲'} when the ring turns gold!` : S ? { u: 'Swipe up to jump', d: 'Swipe down to slide', s: 'Swipe sideways to dodge' }[k] : { u: '▲ to jump', d: '▼ to slide', s: '◀ ▶ to dodge' }[k];
+  }
+  return slow;
+}
+
 // ---------- the clock ----------
 let last = performance.now(), acc = 0, fT = 0, fN = 0, worst = 0, slowT = 0, drawMs = 0;
 function step(dt) {
   if (mode === 'play' || mode === 'title') {
-    if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } acc += dt; let n = 0;
+    const ease = mode === 'play' ? coach() : 0; if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } else if (ease) dt *= ease; acc += dt; let n = 0;
     while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; for (const b of bots) b.think(run); if (mode === 'title') run.gap = 100; run.step(1 / 60); } if (n > 5) acc = 0;
     events(); if (mode === 'play') { tempo(0.94 + (run.baseSpeed() - run.S.v0) / run.S.v1 * 0.32 + (run.big ? 0.05 : 0)); if (run.over && run.overT > 1.3) finish(); }
   } else if (mode === 'end') { run.overT += dt; }
@@ -416,11 +476,12 @@ function frame(now) {
 }
 addEventListener('resize', () => { resize(); if (mode !== 'play') showMenu(); });
 quality(HQ); title(); if (TV) wake();
-if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(makeSigns).catch(() => {});
+if (document.fonts && document.fonts.load) document.fonts.load('900 40px "HH Round"', '×2').then(() => { makeSigns(); paintBanner(); }).catch(() => {});
 if (BOT) begin();
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hooks (tools/fence-*.mjs)
 window.fhDebug = { info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
   advance(t, drawLast = true) { const n = Math.round(t * 60); for (let i = 0; i < n; i++) { const d = step(1 / 60); if (drawLast && (i > n - 25 || i % 6 === 0)) draw(i > n - 25 ? d : 0.1, i === n - 1); } hudAt = 0; if (mode === 'play') hud(1e9); },
+  until(f, max = 90) { let i = 0; for (; i < max * 60 && !f(run); i++) { step(1 / 60); if (i % 6 === 0) draw(0.1, false); } return i / 60; }, // play on, not showing it, until something happens
   phones: { open: n => { fakes.add(n); phoneLink.open(n); }, say: phoneLink.heard, gone: n => { phoneLink.gone(n); fakes.delete(n); }, sent: n => sent.get(n) || [], set hook(f) { fakeHook = f; }, flush: () => { tellDue = true; tellAt = -1e9; flushPhones(performance.now()); } } };
