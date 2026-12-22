@@ -282,14 +282,14 @@ function events() {
     else if (e.k === 'smash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0x7ed957], 12, 6, 7, 0.3); view.shake = Math.max(view.shake, 0.35); if (live) { fx.smash(); buzz('good'); } }
     else if (e.k === 'pop') { burst(a.x, 1.2, a.z, [0xaee8ff, 0xffffff], 20, 6, 6); if (live) { fx.item(); buzz('bump'); } }
     else if (e.k === 'crash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0xb9793f], 16, 5, 8, 0.3); c.squash(-7); view.shake = Math.max(view.shake, solo ? 1 : 0.55); if (live) { fx.crash(); buzz('crash'); if (solo) { const el = $('flash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } } }
-    else if (e.k === 'ride') { if (live) { fx.ride(); buzz('ride'); shout(`${nameOf(p)} hitches a ride`, 'bad', 1000); } }
+    else if (e.k === 'ride') { if (live) { fx.ride(); buzz('ride'); shout(`${esc(nameOf(p))} hitches a ride`, 'bad', 1000); } }
     else if (e.k === 'back') { if (live) { fx.back(); buzz('back'); } }
     else if (e.k === 'bigland') { for (const q of view.crit) q.squash(-6); view.shake = 0.7; burst(0, 0.3, 0, FACE_UP, 40, 9, 9); if (live) { fx.land(); fx.crash(); } }
     else if (e.k === 'big') { slowmo = 0.3; burst(0, 2, 0, FACE_UP, 60, 9, 12); if (live) { fx.big(); shout('BIG HOP!', 'big', 1800); for (const q of run.players) feel(q.id, 'big'); } }
     else if (e.k === 'hop') {
       c.squash(e.how === 'perfect' ? 9 : 5);
       if (e.how === 'perfect') { slowmo = Math.max(slowmo, solo ? 0.13 : 0.06); burst(a.x, 0.3, a.z, [ART.RUNNERS[c.i].color, 0xffffff, 0xffc83d], solo ? 26 : 12, 6, 7); }
-      if (live) { fx[e.how](e.streak); buzz(e.how); if (solo) shout(e.how === 'perfect' ? `PERFECT!${e.streak > 1 ? `<small>${e.streak} in a row</small>` : ''}` : e.how === 'good' ? 'Nice hop' : e.side === 'early' ? 'Too early!' : 'Too late!', e.how === 'stumble' ? 'bad' : e.how, 1000); else if (e.how === 'perfect') { const k = run.players.filter(q => q.hop && q.hop.how === 'perfect').length; shout(k > 1 ? `PERFECT ×${k}!` : `PERFECT!<small>${nameOf(p)}</small>`, 'perfect', 1000); } }
+      if (live) { fx[e.how](e.streak); buzz(e.how); if (solo) shout(e.how === 'perfect' ? `PERFECT!${e.streak > 1 ? `<small>${e.streak} in a row</small>` : ''}` : e.how === 'good' ? 'Nice hop' : e.side === 'early' ? 'Too early!' : 'Too late!', e.how === 'stumble' ? 'bad' : e.how, 1000); else if (e.how === 'perfect') { const k = run.players.filter(q => q.hop && q.hop.how === 'perfect').length; shout(k > 1 ? `PERFECT ×${k}!` : `PERFECT!<small>${esc(nameOf(p))}</small>`, 'perfect', 1000); } }
     }
     else if (live) {
       if (e.k === 'jump') { fx.jump(); c.squash(5); } else if (e.k === 'slide') { fx.slide(); c.squash(-4); } else if (e.k === 'lane') fx.lane(); else if (e.k === 'land') { c.squash(e.how === 'perfect' ? -6 : -3.5); fx.land(); burst(a.x, 0.1, a.z, [0xffffff], 4, 3, 2, 0.4); }
@@ -401,7 +401,7 @@ function showMenu() {
   const m = $('menu'), open = mode !== 'play'; m.hidden = !open; $('hud').hidden = mode === 'title' || mode === 'end'; $('crew').hidden = mode !== 'play' && mode !== 'pause'; document.body.classList.toggle('many', seats.length > 1); $('logo').hidden = mode !== 'title'; document.body.classList.toggle('home', mode === 'title'); $('bottom').style.margin = mode === 'title' ? '' : 'auto 0'; tell();
   if (!open) return;
   rows = menuRows(); menuAt = Math.min(menuAt, rows.length - 1);
-  $('rows').innerHTML = rows.map((r, i) => `<button class="row${r.go ? ' go' : ''}${(r.label + (r.value || '')).length > 19 ? ' long' : ''}${i === menuAt && (!TOUCH || r.go) ? ' on' : ''}" data-i="${i}">${r.adj ? '<i data-a="-1">◀</i>' : ''}<span>${r.label}${r.value ? ` <em>${r.value}</em>` : ''}</span>${r.adj ? '<i class="r" data-a="1">▶</i>' : ''}</button>`).join('');
+  $('rows').innerHTML = rows.map((r, i) => `<button class="row${r.go ? ' go' : ''}${(r.label + (r.value || '')).length > 19 ? ' long' : ''}${i === menuAt && (!TOUCH || r.go) ? ' on' : ''}" data-i="${i}">${r.adj ? '<i data-a="-1">◀</i>' : ''}<span>${esc(r.label)}${r.value ? ` <em>${esc(r.value)}</em>` : ''}</span>${r.adj ? '<i class="r" data-a="1">▶</i>' : ''}</button>`).join('');
   let h = '';
   if (mode === 'title') { const b = bestNow(); h = SKILLS[save.skill].help ? '<p id="best">Just pick a lane!</p>' : b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'} &nbsp; ${save.caps}&nbsp;caps</p>` : `<p id="best">${HOWTO}</p>`; }
   if (mode === 'pause') h = '<h2>Paused</h2>' + choreList();
@@ -489,7 +489,7 @@ function feel(id, k) { const s = seats.find(q => q.n === id); if (s && s.phone !
 function tell() { tellDue = true; }
 function stateFor(s) {
   const o = { v: LINK_V, mode, play: save.play }; if (!s) return Object.assign(o, { full: true });
-  o.me = s.m; o.help = !!s.help; o.player = Object.assign({ n: s.n + 1, many: seats.length > 1 }, lookOf(s)); o.runners = ART.RUNNERS.map((R, i) => ({ name: save.names[i] || R.name, kind: R.kind, icon: R.icon, color: R.color, pattern: ART.PATTERNS[R.p], taken: seats.some(q => q !== s && q.m === i), locked: !save.own.includes(i), cost: R.cost || 0 })); o.caps = save.caps; o.hat = save.hat[s.m] || 0; o.hats = ART.HATS.map((H, i) => ({ name: H.name, icon: H.icon, cost: H.cost || 0, locked: !save.hats.includes(i) }));
+  o.me = s.m; o.help = !!s.help; o.player = Object.assign({ n: s.n + 1, many: seats.length > 1 }, lookOf(s)); o.runners = ART.RUNNERS.map((R, i) => ({ name: save.names[i] || R.name, kind: R.kind, loves: R.loves[1], icon: R.icon, color: R.color, pattern: ART.PATTERNS[R.p], taken: seats.some(q => q !== s && q.m === i), locked: !save.own.includes(i), cost: R.cost || 0 })); o.caps = save.caps; o.hat = save.hat[s.m] || 0; o.hats = ART.HATS.map((H, i) => ({ name: H.name, icon: H.icon, cost: H.cost || 0, locked: !save.hats.includes(i) }));
   if (mode !== 'play') { o.menu = { at: menuAt, rows: rows.map((r, i) => ({ i, id: r.id, label: r.label, value: r.value || '', adj: !!r.adj, go: !!r.go })).filter(r => !['runner', 'hat', 'mate', 'share'].includes(r.id)), title: mode === 'end' ? `${run.fences} fence${run.fences === 1 ? '' : 's'} hopped!` : mode === 'pause' ? 'Paused' : 'Fence Hoppers' }; if (mode === 'end' && run.players.length > 1) { const p = run.players.find(q => q.id === s.n); if (p) o.badge = run.rivals ? points(p) + ' points' : badges().get(p); } }
   return o;
 }
