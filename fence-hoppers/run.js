@@ -115,13 +115,17 @@ export class Run {
       s.party.rows++; if (r() < 0.62) lane = lane ? 0 : r() < 0.5 ? -1 : 1; hi = !hi && r() < 0.55;
       const all = [lane, ...[-1, 0, 1].filter(L => L !== lane && r() < 0.42)]; all.forEach((L, i) => this.balloons.push({ d: d + i * 0.4, lane: L, y: (i ? r() < 0.4 : hi) ? 3.0 : 1.25, s, got: false }));
     }
-    if (s.dig) { // follow the trail: lane to lane, with the odd thing to hop in the lanes beside it
-      const P = s.dig.path; s.dig.a = d; P.push({ d, lane });
+    if (s.dig) { // follow the trail: lane to lane, hopping what is in the way, with plenty to do in the lanes beside it too
+      const P = s.dig.path, hops = [], idle = (L, q) => q - busy[L + 1] > v * 2.6; s.dig.a = d; P.push({ d, lane });
       while (d < end) {
-        const len = v * (1.15 + r() * 0.5), mid = d + len * 0.55; for (const L of [-1, 0, 1]) if (L !== lane && r() < 0.4 && mid < end) this.put('low', Y.low, L, mid, s);
+        const len = v * (1.15 + r() * 0.5), mid = d + len * 0.55, was = P.length; let shut = S.help; // little ones never get a dead end here
+        if (mid < end) for (const L of [-1, 0, 1]) if (L === lane ? was > 1 && (idle(L, mid) || r() < 0.3) : idle(L, mid) || r() < 0.55) { // in the trail itself, only things to hop
+          const w = L === lane ? 0 : r(), t = w < 0.45 ? 'low' : w < 0.8 || shut ? 'high' : 'block'; if (t === 'block') shut = true;
+          this.put(t, Y[t], L, mid, s); busy[L + 1] = mid; if (L === lane) hops.push(mid);
+        }
         d += len; if (d < end) { lane = lane ? (r() < 0.7 ? 0 : lane) : r() < 0.5 ? -1 : 1; P.push({ d, lane }); }
       }
-      s.dig.b = end; for (let q = s.dig.a; q < end; q += 1.75) { const c = this.coin(q, this.digX(s, q) / LANE, 0.6); c.dig = s.dig; s.dig.all++; }
+      s.dig.b = end; for (let q = s.dig.a; q < end; q += 1.75) { const c = this.coin(q, this.digX(s, q) / LANE, 0.6 + hops.reduce((y, m) => Math.max(y, 1.75 * (1 - ((q - m) / 4.4) ** 2)), 0)); c.dig = s.dig; s.dig.all++; }
     }
     while (d < end) {
       const free = L => !lock[L + 1] || lock[L + 1] < d;
