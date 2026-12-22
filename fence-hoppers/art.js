@@ -76,7 +76,7 @@ export function build(parts, { ao = 0.72, floor = 0, top = 1.4 } = {}) {
 export class Pool {
   constructor(scene, geo, max = 40, material = mat, shadow = true) {
     this.mesh = new THREE.InstancedMesh(geo, material, max); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.castShadow = shadow; this.max = max; this.list = [];
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.visible = false; scene.add(this.mesh);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.setColorAt(0, C.set(0xffffff)); this.mesh.visible = false; scene.add(this.mesh); // colours from the start, so nothing recompiles mid-run
   }
   add(x, y, z, o = {}) {
     if (this.list.length >= this.max) return null;
@@ -201,6 +201,8 @@ export const YARD_LOOK = {
 const cap = () => [['c', [0.36, 0.46, 0.13, 12], [0, 0, 0.03], (x, y, z) => z > 0.05 ? YEL : 0xe09a10, [Math.PI / 2, 0, 0]], ['c', [0.46, 0.36, 0.13, 12], [0, 0, -0.06], (x, y, z) => z < -0.08 ? YEL : 0xe09a10, [Math.PI / 2, 0, 0]], ['star', [0.27, 0.28], [0, 0, 0], WHITE]]; // a bottle cap with a star on it
 const jam = () => [['c', [0.42, 0.42, 0.7, 14], [0, 0, 0], 0xd6304a], ['c', [0.46, 0.46, 0.2, 14], [0, 0.44, 0], stripes(WHITE, RED, 0.18)], ['r', [0.6, 0.36, 0.5, 0.05], [0, 0, 0.2], WHITE], ['s', [0.24, 0.24, 0.1, 8], [0, 0, 0.46], RED]];
 const bubble = () => [['c', [0.3, 0.36, 0.6, 12], [0, -0.1, 0], BLUE], ['c', [0.12, 0.12, 0.2, 8], [0, 0.28, 0], WHITE], ['t', [0.26, 0.06], [0, 0.6, 0], PINK], ['s', [0.3, 0.3, 0.05], [0, 0.6, 0], 0xcff4ff]];
+const soda = () => [['c', [0.27, 0.3, 0.72, 12], [0, -0.08, 0], GRN], ['c', [0.3, 0.3, 0.3, 12], [0, -0.06, 0], WHITE], ['star', [0.2, 0.64], [0, -0.06, 0], RED], ['c', [0.1, 0.25, 0.22, 10], [0, 0.38, 0], GRN], ['c', [0.12, 0.12, 0.1, 8], [0, 0.53, 0], RED], ...[[0, 0.72, 0, 0.2], [0.14, 0.84, 0.05, 0.15], [-0.12, 0.9, 0, 0.17]].map(([x, y, z, k]) => ['s', [k, k, k, 6], [x, y, z], 0xffffff])];
+const springs = () => [-0.27, 0.27].flatMap(x => [['r', [0.34, 0.36, 0.42, 0.12], [x, 0.3, 0], PUR], ['r', [0.36, 0.24, 0.62, 0.11], [x, 0.16, 0.08], PUR], ['b', [0.38, 0.07, 0.64], [x, 0.03, 0.08], WHITE], ...[0, 1, 2].map(i => ['t', [0.15, 0.04, Math.PI * 2, 9], [x, -0.08 - i * 0.13, 0.05], YEL, [Math.PI / 2, 0.16, 0]])]);
 const picket = () => [-0.96, -0.48, 0, 0.48, 0.96].flatMap(x => [['y', [0.42, 2.04, 0.14], [x, 0, 0], WHITE]]).concat([['b', [2.4, 0.2, 0.12], [0, 0.5, 0.12], 0xe6d8c0], ['b', [2.4, 0.2, 0.12], [0, 1.35, 0.12], 0xe6d8c0]]);
 const post = () => [['r', [0.34, 4.0, 0.34, 0.08], [0, 2.0, -0.1], WOOD], ['s', [0.44, 0.44, 0.44], [0, 4.1, -0.1], RED]];
 
@@ -231,6 +233,7 @@ export function makePools(scene) {
   for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, kit(...l), 16);
   out.cap = new Pool(scene, build(cap(), { ao: 1 }), 260, matSpin, false);
   out.jam = new Pool(scene, build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, build(bubble(), { ao: 1 }), 6, matSpin, false);
+  out.soda = new Pool(scene, build(soda(), { ao: 1 }), 6, matSpin, false); out.springs = new Pool(scene, build(springs(), { ao: 1 }), 6, matSpin, false);
   out.picket = new Pool(scene, build(picket()), 60); out.post = new Pool(scene, build(post()), 16);
   return out;
 }
@@ -299,7 +302,7 @@ export class Critter {
     else { const w = Math.sin(t * (kind === 'cheer' ? 9 : 2.5)); mix(L[0], 'x', 0); mix(L[1], 'x', 0); hy = 0.42 + (kind === 'cheer' ? Math.abs(w) * 0.35 : w * 0.02); mix(A[0], 'z', kind === 'cheer' ? -2.6 : -0.3); mix(A[1], 'z', kind === 'cheer' ? 2.6 : 0.3); mix(A[0], 'x', 0); mix(A[1], 'x', 0); this.head.rotation.x = w * 0.04; }
     if (kind !== 'star') { mix(L[0], 'z', 0); mix(L[1], 'z', 0); } if (kind !== 'dizzy') this.head.rotation.z = roll * 0.5; if (kind === 'air' || kind === 'star') mix(this.head, 'x', 0.05);
     if (kind === 'run' || kind === 'slide') { mix(A[0], 'z', -0.35); mix(A[1], 'z', 0.35); }
-    this.hips.position.y += (hy - this.hips.position.y) * Math.min(1, dt * 22); this.hips.rotation.x += (hx + (o.flip || 0) - this.hips.rotation.x) * (o.flip ? 1 : k); this.hips.rotation.z += (roll - this.hips.rotation.z) * k; this.hips.rotation.y = o.twist || 0;
+    this.hips.position.y += (hy - this.hips.position.y) * Math.min(1, dt * 22); if (!o.flip && this.hips.rotation.x < -4) this.hips.rotation.x += Math.PI * 2; this.hips.rotation.x += (hx + (o.flip || 0) - this.hips.rotation.x) * (o.flip ? 1 : k); this.hips.rotation.z += (roll - this.hips.rotation.z) * k; this.hips.rotation.y = o.twist || 0;
   }
 }
 
@@ -311,7 +314,7 @@ const patternTex = i => { const R = RUNNERS[i], pat = inPattern[R.p]; const t = 
 export class ModelCritter {
   constructor(i) {
     const M3 = MODELS[i], n = M3.nodes(); this.i = i; this.sq = this.sqv = 0; this.root = new THREE.Group(); this.hips = new THREE.Group(); this.hips.position.y = 0.42; this.root.add(this.hips);
-    this.body = new THREE.Group(); this.body.rotation.y = Math.PI; this.body.position.y = -0.42; this.body.scale.setScalar(1.8); this.hips.add(this.body); this.body.add(n.root); n.root.updateMatrixWorld(true);
+    this.body = new THREE.Group(); this.body.rotation.y = Math.PI; this.body.position.y = -0.42; this.body.scale.setScalar(1.72); this.hips.add(this.body); this.body.add(n.root); n.root.updateMatrixWorld(true);
     for (const p of M3.parts) {
       const team = p.name === 'team'; if (team && !p.uvs) { const a = p.g.attributes.position, uv = new Float32Array(a.count * 2); for (let k = 0; k < a.count; k++) { uv[k * 2] = a.getX(k) * 2 + 0.5; uv[k * 2 + 1] = a.getY(k) * 2; } p.g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); p.uvs = true; }
       const m = p.mat || (p.mat = curved(new THREE.MeshLambertMaterial({ vertexColors: !!p.g.attributes.color && !team, map: team ? patternTex(i) : p.map, side: team ? THREE.DoubleSide : THREE.FrontSide }))), s = new THREE.SkinnedMesh(p.g, m);
@@ -326,7 +329,7 @@ export class ModelCritter {
     for (const q in this.acts) { const a = this.acts[q]; a.weight += ((q === want ? 1 : 0) - a.weight) * (this.fresh ? k : 1); if (a.weight < 0.01) a.weight = 0; a.enabled = a.weight > 0; total += a.weight; } this.fresh = true;
     for (const q in this.acts) this.acts[q].setEffectiveWeight(this.acts[q].weight / (total || 1)); if (kind === 'run') this.acts.run.time = (t / Math.PI % 1) * this.acts.run.getClip().duration; this.mixer.update(kind === 'run' ? 0 : dt);
     const ds = Math.min(dt, 0.03); this.sqv += (-this.sq * 260 - this.sqv * 16) * ds; this.sq += this.sqv * ds; const s = Math.max(-0.35, Math.min(0.4, this.sq)), roll = kind === 'ride' ? -(o.reach || 0) * 0.7 : (o.lean || 0); this.hips.scale.set(1 - s * 0.6, 1 + s, 1 - s * 0.6);
-    this.hips.rotation.x += ((o.flip || 0) - this.hips.rotation.x) * (o.flip ? 1 : k); this.hips.rotation.z += (roll - this.hips.rotation.z) * k; this.hips.rotation.y = o.twist || 0;
+    if (!o.flip && this.hips.rotation.x < -4) this.hips.rotation.x += Math.PI * 2; this.hips.rotation.x += ((o.flip || 0) - this.hips.rotation.x) * (o.flip ? 1 : k); this.hips.rotation.z += (roll - this.hips.rotation.z) * k; this.hips.rotation.y = o.twist || 0;
   }
 }
 export const makeCritter = i => MODELS[i] ? new ModelCritter(i) : new Critter(i);

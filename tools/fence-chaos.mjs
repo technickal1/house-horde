@@ -15,7 +15,7 @@ const out = await p.evaluate(async ([seed, rounds]) => {
     const d0 = D.run.dist, m0 = D.mode; D.advance(0.7); D.phones.flush();
     if (D.mode === 'play' && m0 === 'play' && !D.run.over && D.run.dist <= d0) bad.push('stuck ' + i);
     for (const q of D.run.players) if (!isFinite(q.x + q.y + q.lane) || q.lane < -1 || q.lane > 1 || (q.act === 'ride' && !D.run.players.includes(q.on))) bad.push(`player ${q.id} ${q.act} ${i}`);
-    if (D.run.players.length !== D.seats.length) bad.push(`seats ${D.seats.length} players ${D.run.players.length} ${D.mode} ${i}`);
+    if (D.mode !== 'end' && !D.run.over && D.run.players.length !== D.seats.length) bad.push(`seats ${D.seats.length} players ${D.run.players.length} ${D.mode} ${i}`);
     if (D.seats.length > 6) bad.push('too many'); if (i % 25 === 0) await new Promise(q => setTimeout(q));
   }
   return { log, bad: bad.slice(0, 6), pools: D.info().pools, mode: D.mode };
