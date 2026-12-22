@@ -669,6 +669,7 @@ const modelFile = k => `models/biscuit-${k}.glb`;
 const looks = (LOOK === 'code' || LOOK === 'test' ? Promise.resolve() : LOOK === 'both' ? Promise.all(['rounded', 'blockbench', 'soft'].map((k, i) => ART.loadModel(i, modelFile(k)))).then(() => {
   ['Slight', 'Sharp', 'Soft'].forEach((name, i) => Object.assign(ART.RUNNERS[i], { name, kind: 'Hare', icon: '🐰' })); seats[0].m = 0; for (const m of [1, 2]) newSeat({ m, bot: true }); showMenu();
 }) : ART.loadModel(0, modelFile(LOOK))).then(() => { if (mode === 'title' && LOOK !== 'code') newViewCrit(); }).catch(e => console.warn('runner model', e));
+try { sessionStorage.removeItem('fh-retry'); } catch (e) {}
 console.log('READY ' + Math.round(performance.now())); // milliseconds from opening the page to a title screen you can use
 if (BOT) { while (seats.length < Math.min(MAX, +query.get('players') || 1)) newSeat(); begin(); }
 if (!STILL) requestAnimationFrame(frame);

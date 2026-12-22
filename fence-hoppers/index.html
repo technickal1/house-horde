@@ -117,6 +117,13 @@ body.many #tip{bottom:calc(max(5vh,env(safe-area-inset-bottom)) + 11*var(--u))}
 addEventListener('error', e => { const w = document.getElementById('wait'); if (w && !(e.target && /\.(mp3|png)/.test(e.target.src || ''))) w.innerHTML = e.target && e.target.src ? 'The game didn\'t load.<br>Check the internet, then try again.' : 'This screen can\'t show the game.<br>Try it in Chrome or Safari.'; }, true);
 </script>
 <script src="qr.js"></script><script src="link.js"></script>
+<script>
+// if the game can't start because an update left a mix of old and new files behind, fetch them all afresh and try once more
+addEventListener('error', () => {
+  if (window.fhDebug || window.FH_SOLO) return; try { if (sessionStorage.getItem('fh-retry')) return; sessionStorage.setItem('fh-retry', '1'); } catch (e) { return; }
+  Promise.all(['game.js', 'run.js', 'art.js', 'kit.js', 'glb.js', 'audio.js', 'link.js', 'qr.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {}))).then(() => location.reload());
+}, true);
+</script>
 <script type="module" src="game.js"></script>
 </body>
 </html>
