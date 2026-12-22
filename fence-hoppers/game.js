@@ -465,7 +465,7 @@ function freshChores() { // swap finished ones for others
   const left = Object.keys(CHORES).filter(k => !chores.on.includes(k) && !(run.chores && run.chores.done.has(k))).sort((a, b) => (chores.lv[a] || 0) - (chores.lv[b] || 0) || Math.random() - 0.5); while (chores.on.length < 3 && left.length) chores.on.push(left.shift()); run.chores = null; store.set('chores', chores);
 }
 function checkChores(last) { const c = run.chores; if (!c || (run.over && !last)) return; for (const k of c.list) if (!c.done.has(k) && CHORES[k].now() >= choreN(k)) { c.done.add(k); run.caps += chorePay(k); fx.star(); toast(`✔ ${CHORES[k].say(choreN(k))} <b>+${chorePay(k)}</b>`); } }
-function toast(h) { const old = $('toast'), t = old.cloneNode(false); t.innerHTML = h; t.hidden = false; old.replaceWith(t); /* a fresh one starts its animation by itself */ document.body.classList.add('note'); clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; document.body.classList.remove('note'); }, 2600); }
+function toast(h) { const old = $('toast'), t = old.cloneNode(false); t.innerHTML = h; t.hidden = false; old.replaceWith(t); if (seats.length > 1) $('tip').hidden = true; /* a fresh one starts its animation by itself */ document.body.classList.add('note'); clearTimeout(toast.t); toast.t = setTimeout(() => { $('toast').hidden = true; document.body.classList.remove('note'); }, 2600); }
 const choreList = () => run.chores ? '<ul class="chores">' + run.chores.list.map(k => { const d = run.chores.done.has(k), n = choreN(k); return `<li${d ? ' class="done"' : ''}><i>${d ? '✔' : ''}</i>${CHORES[k].say(n)} <b>${d ? '+' + chorePay(k) : Math.min(n, CHORES[k].now()) + '/' + n}</b></li>`; }).join('') + '</ul>' : '';
 
 // ---------- modes and menus ----------
