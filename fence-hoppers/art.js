@@ -379,6 +379,31 @@ export class ModelCritter {
 }
 export const makeCritter = i => MODELS[i] ? new ModelCritter(i) : new Critter(i);
 
+// Hats, bought with caps. Each sits on the crown of the head (y 0), with the face towards -z.
+const gold = 0xffc83d;
+export const HATS = [
+  { name: 'No hat', icon: '✖️' },
+  { name: 'Party hat', icon: '🥳', cost: 80, parts: () => [['k', [0.23, 0.56, 14], [0, 0.26, 0], bands([PINK, YEL, TEAL], 0.1)], ['s', [0.16, 0.16, 0.16, 8], [0, 0.56, 0], WHITE]] },
+  { name: 'Sun hat', icon: '👒', cost: 120, parts: () => [['c', [0.56, 0.6, 0.05, 18], [0, 0.02, 0], 0xf4d58a], ['s', [0.58, 0.5, 0.56, 14], [0, 0.08, 0], 0xf7dd9b], ['c', [0.3, 0.31, 0.1, 16], [0, 0.09, 0], RED], ['s', [0.16, 0.16, 0.1, 7], [0.2, 0.12, -0.24], WHITE], ['s', [0.08, 0.08, 0.08, 6], [0.2, 0.12, -0.29], YEL]] },
+  { name: 'Spinner cap', icon: '🧢', cost: 200, spin: true, parts: () => [['s', [0.64, 0.5, 0.62, 14], [0, 0, 0], (x, y, z) => [RED, YEL, BLUE, GRN][Math.floor((Math.atan2(z, x) + 6.2832) / 1.5708) % 4]], ['s', [0.5, 0.05, 0.44, 12], [0, 0.03, -0.36], BLUE], ['c', [0.025, 0.025, 0.16, 6], [0, 0.31, 0], INK]] },
+  { name: 'Flower crown', icon: '🌼', cost: 260, parts: () => [['t', [0.33, 0.05, Math.PI * 2, 16], [0, -0.01, 0], 0x46a83c, [Math.PI / 2, 0, 0]], ...Array.from({ length: 8 }, (_, i) => { const a = i * 0.785; return [Math.sin(a) * 0.34, Math.cos(a) * 0.34, i]; }).flatMap(([x, z, i]) => [['s', [0.2, 0.18, 0.2, 7], [x, 0.03, z], [PINK, YEL, WHITE, PUR][i % 4]], ['s', [0.09, 0.09, 0.09, 6], [x * 1.22, 0.05, z * 1.22], i % 4 === 1 ? ORG : YEL]])] },
+  { name: 'Cowboy hat', icon: '🤠', cost: 350, parts: () => [['s', [1.15, 0.09, 0.8, 16], [0, 0.03, 0], 0xa8683a], ...[-1, 1].map(x => ['s', [0.16, 0.24, 0.74, 9], [x * 0.52, 0.1, 0], 0xb97745, [0, 0, x * -0.5]]), ['s', [0.56, 0.72, 0.6, 14], [0, 0.13, 0], 0xb97745], ['c', [0.285, 0.29, 0.09, 16], [0, 0.12, 0], INK], ['star', [0.09, 0.05], [0, 0.14, -0.3], gold]] },
+  { name: 'Chef hat', icon: '👨‍🍳', cost: 450, parts: () => [['c', [0.29, 0.27, 0.3, 16], [0, 0.12, 0], WHITE], ...[[0, 0], [0.2, 0.05], [-0.2, 0.05], [0.08, 0.2], [-0.08, -0.2], [0.12, -0.17], [-0.12, 0.17]].map(([x, z]) => ['s', [0.38, 0.34, 0.38, 9], [x, 0.36, z], 0xffffff])] },
+  { name: 'Wizard hat', icon: '🧙', cost: 600, parts: () => [['c', [0.56, 0.6, 0.05, 18], [0, 0.02, 0], 0x4b35a8], ['k', [0.31, 0.62, 14], [0, 0.32, 0], 0x5a43c4], ['k', [0.13, 0.34, 10], [0.05, 0.7, 0.05], 0x5a43c4, [0.35, 0, -0.35]], ['c', [0.29, 0.31, 0.08, 14], [0, 0.08, 0], gold], ['star', [0.09, 0.04], [0.02, 0.32, -0.19], gold, [-0.4, 0, 0]], ['star', [0.07, 0.04], [-0.12, 0.46, 0.13], gold, [0.4, 0, 0]], ['star', [0.09, 0.04], [0.08, 0.28, 0.21], gold, [0.4, 0, 0]]] },
+  { name: 'Pirate hat', icon: '🏴‍☠️', cost: 800, parts: () => [['s', [0.62, 0.5, 0.58, 14], [0, 0.05, 0], INK], ...[-1, 1].flatMap(z => [['s', [1.1, 0.5, 0.1, 14], [0, 0.14, z * 0.26], 0x2a2140], ['s', [1.16, 0.1, 0.12, 12], [0, -0.02, z * 0.28], gold]]), ...[-1, 1].flatMap(z => [['s', [0.2, 0.18, 0.06, 9], [0, 0.2, z * 0.32], WHITE], ['s', [0.05, 0.06, 0.04, 5], [-0.045, 0.21, z * 0.35], INK], ['s', [0.05, 0.06, 0.04, 5], [0.045, 0.21, z * 0.35], INK], ['b', [0.3, 0.04, 0.03], [0, 0.1, z * 0.32], WHITE, [0, 0, 0.35]], ['b', [0.3, 0.04, 0.03], [0, 0.1, z * 0.32], WHITE, [0, 0, -0.35]]])] },
+  { name: 'Gold crown', icon: '👑', cost: 1500, parts: () => [['c', [0.33, 0.3, 0.2, 16], [0, 0.08, 0], gold], ...Array.from({ length: 8 }, (_, i) => i * 0.785).flatMap((a, i) => [['k', [0.11, 0.24, 6], [Math.sin(a) * 0.3, 0.27, Math.cos(a) * 0.3], gold], ['s', [0.09, 0.09, 0.09, 6], [Math.sin(a) * 0.3, 0.4, Math.cos(a) * 0.3], WHITE], ['s', [0.1, 0.1, 0.1, 6], [Math.sin(a) * 0.32, 0.08, Math.cos(a) * 0.32], [RED, TEAL][i % 2]]]), ['s', [0.5, 0.34, 0.5, 12], [0, 0.1, 0], 0xb8323a]] },
+];
+const hatGeo = [];
+// how high each head goes, and how much to shrink the hat to sit between the ears
+const CROWN = { Hare: [0.7, 0.86, -0.06], Frog: [0.8, 0.8, 0.12], Goat: [0.7, 0.84, -0.1], Hen: [0.76, 0.9, 0.02], Hedgehog: [0.76, 1, -0.02] };
+export function wearHat(c, k) { // on either kind of runner
+  if (c.hat) { c.hat.parent.remove(c.hat); c.hat = null; } const H = HATS[k]; if (!H || !H.parts) return;
+  const g = hatGeo[k] || (hatGeo[k] = build(H.parts(), { ao: 0.86, top: 0.5 })), [y, s, z] = CROWN[RUNNERS[c.i].kind] || [0.71, 0.95, 0], o = c.hat = new THREE.Group(), m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false; o.add(m);
+  if (H.spin) { const q = c.hat.spin = new THREE.Mesh(hatGeo.spin || (hatGeo.spin = build([['s', [0.72, 0.03, 0.13, 10], [0, 0, 0], YEL], ['s', [0.09, 0.09, 0.09, 6], [0, 0.02, 0], RED]], { ao: 1 })), mat); q.position.y = 0.4; q.frustumCulled = false; o.add(q); }
+  const bone = c.body.getObjectByName && c.body.getObjectByName('head');
+  if (bone) { o.position.set(0, y / 1.72 - 0.05, 0.01); o.rotation.y = Math.PI; o.scale.setScalar(s / 1.72); bone.add(o); } else if (c.head) { o.position.set(0, y, z); o.rotation.x = z * 0.8; o.scale.setScalar(s); c.head.add(o); }
+}
+
 // ---------- Clipper, the runaway robot mower ----------
 export class Mower {
   constructor() {

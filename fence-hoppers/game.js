@@ -10,7 +10,7 @@ const flags = new Set(location.hash.slice(1).split(/[,&]/)), query = new URLSear
 const TV = query.has('tv') || flags.has('tv') || window.FH_TV === true, BOT = flags.has('bot'), STILL = flags.has('still');
 const TOUCH = !TV && matchMedia('(pointer:coarse)').matches;
 const store = { get(k, d) { try { const v = localStorage.getItem(SAVE + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SAVE + k, JSON.stringify(v)); } catch (e) {} } };
-const save = { caps: store.get('caps', 0), best: store.get('best', {}), own: store.get('own', [0, 1, 2, 3, 4, 5]), me: store.get('me', 0), skill: store.get('skill', 'normal'), play: store.get('play', 'team'), music: store.get('music', true), fx: store.get('fx', true), names: store.get('names', {}), runs: store.get('runs', 0) };
+const save = { caps: store.get('caps', 0), best: store.get('best', {}), own: store.get('own', [0, 1, 2, 3, 4, 5]), me: store.get('me', 0), skill: store.get('skill', 'normal'), play: store.get('play', 'team'), music: store.get('music', true), fx: store.get('fx', true), names: store.get('names', {}), hats: store.get('hats', [0]), hat: store.get('hat', {}), runs: store.get('runs', 0) };
 const keep = k => store.set(k, save[k]);
 setSound(save.music, save.fx);
 const FORCED = flags.has('hi') ? 'hi' : flags.has('lo') ? 'lo' : null;
@@ -117,7 +117,7 @@ function newView() {
   view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [] };
   for (const p of run.players) addCrit(p);
 }
-function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(mode === 'title' && s === seats[0] && title.show !== undefined ? title.show : s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
+function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(mode === 'title' && s === seats[0] && title.show !== undefined ? title.show : s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; ART.wearHat(c, mode === 'title' && s === seats[0] && title.hat !== undefined ? title.hat : save.hat[c.i] || 0); c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
 const dropCrit = c => { scene.remove(c.root); scene.remove(c.trail.m); c.trail.m.geometry.dispose(); c.trail.m.material.dispose(); };
 function clearSec(v) { drop(v.track); for (const m of v.peek || []) drop(m); for (const m of v.signs || []) world.remove(m); for (const i of v.pick || []) i.pool.remove(i); }
 const popIn = (it, delay) => { if (!it) return it; it.pop = 0.001; it.pool.put(it); view.pops.push({ it, t: -delay }); return it; };
@@ -194,6 +194,7 @@ function draw(dt, show = true) {
     else if (p.act === 'hop' && p.arc) { const u = p.t / (p.arc.tu + p.arc.td), h = p.hop ? p.hop.how : 'bounce'; pose = h === 'perfect' ? (u > 0.12 && u < 0.7 ? 'star' : 'air') : 'air'; if (h === 'bounce') { o.twist = 6.283 * Math.min(1, u * 1.1); if (u > 0.2 && u < 0.75) pose = 'star'; } else if (h === 'perfect') { const e = Math.min(1, Math.max(0, (u - 0.1) / 0.62)); o.flip = -6.283 * e * e * (3 - 2 * e); } else if (h === 'stumble') { o.twist = Math.sin(u * 3.1) * 3; o.lean = Math.sin(u * 12) * 0.7; } }
     else if (p.act === 'jump') pose = 'air'; else if (p.act === 'slide') pose = 'slide'; else if (p.dizzy > 0) pose = 'dizzy';
     c.phase = (c.phase || p.i) + dt * (4.4 + v * 0.34);
+    if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (6 + v);
     c.pose(pose, pose === 'run' ? c.phase : time + p.i, dt, o); c.root.position.set(x, y, z);
     c.root.visible = !(p.blink > 0 && !p.dizzy && p.act !== 'hop' && !R.big && mode === 'play' && Math.sin(time * 34) > 0.45);
     if (p.bubble && !c.bub) { c.bub = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 12), ART.curved(new THREE.MeshLambertMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.34, depthWrite: false }))); c.bub.position.y = 0.95; c.bub.frustumCulled = false; c.root.add(c.bub); } else if (!p.bubble && c.bub) { c.root.remove(c.bub); c.bub = null; }
@@ -239,6 +240,7 @@ function lineup(dt) { // waving on the title screen: someone new does a jump for
   if ((cs.length > 3) !== !!view.stage) { if (view.stage) { view.stage.forEach(q => q.pool.remove(q)); view.stage = null; } else view.stage = [-1.5, 1.5].map(x => pools.deck.add(x, -0.05, -1.95, { ry: Math.PI / 2 })); } // a deck for the back row
   cs.forEach((c, i) => {
     if (c.joy === undefined) c.joy = i === 0 || c.fresh ? 1.3 : 0; if (c.joy <= 0 && Math.random() < dt * 0.09) c.joy = 1.3; c.joy -= dt; const [x, z] = at[i], up = c.joy > 0;
+    if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (up ? 30 : 5);
     c.pose(up ? 'cheer' : 'idle', time + i, dt, {}); c.root.position.set(x, z < -1 ? 1.45 : 0, z); c.root.rotation.y = Math.PI + Math.sin(time * 0.9 + i * 2) * 0.22 - x * 0.05; c.root.visible = true;
     if (!HQ) rings.add(x, z < -1 ? 1.48 : 0.05, z, { color: 0x3f7a2c, s: 0.5 });
   });
@@ -312,6 +314,9 @@ function helpers() { if (run) for (const p of run.players) { const s = seats.fin
 function dropSeat(s) { const i = seats.indexOf(s); if (i <= 0) return; seats.splice(i, 1); if (mode === 'title') attract(); else if (run) { const c = view.crit[run.players.findIndex(p => p.id === s.n)], old = view.crit.slice(); run.removePlayer(s.n); if (c) dropCrit(c); view.crit = []; run.players.forEach((p) => { const k = old.find(q => q && q.p === p); p.i = run.players.indexOf(p); view.crit[p.i] = k; }); if (!run.players.length) quit(); } }
 function setRunner(s, i) { if (!save.own.includes(i) || seats.some(q => q !== s && q.m === i)) return false; s.m = i; if (s.n === 0) { save.me = i; keep('me'); } if (mode === 'title') attract(); else if (run && mode !== 'play') { newViewCrit(); } return true; }
 function unlock(i) { const R = ART.RUNNERS[i]; if (!R || save.own.includes(i) || mode !== 'title' || save.caps < R.cost) return false; save.caps -= R.cost; save.own.push(i); keep('caps'); keep('own'); fx.record(); return true; }
+// hats: bought once for everyone, worn by whichever runners you like
+function buyHat(k) { const H = ART.HATS[k]; if (!H || save.hats.includes(k) || save.caps < H.cost) return false; save.caps -= H.cost; save.hats.push(k); keep('caps'); keep('hats'); fx.record(); return true; }
+function setHat(s, k) { if (!save.hats.includes(k)) return; save.hat[s.m] = k; keep('hat'); const c = view.crit.find(q => q && q.p.id === s.n); if (c) { ART.wearHat(c, k); c.joy = 1; } }
 function newViewCrit() { for (const c of view.crit) if (c) dropCrit(c); view.crit = []; for (const p of run.players) addCrit(p); }
 
 // ---------- chores: three little goals at a time, worth caps, shared by the whole team ----------
@@ -338,7 +343,7 @@ function attract() { // the title: the team lined up in the garden, facing you, 
   bots = []; if (view && run && run.lineup) { run.players = seats.map((s, i) => run.newPlayer(s.n, i, seats.length)); newViewCrit(); return; }
   run = new Run({ seats: seats.map(s => s.n), skill: 'easy', seed: Math.random() * 1e9 | 0 }); run.lineup = true; run.sections[0].b = 21; run.obs = []; run.coins = []; run.items = []; newView(); day = dayShown = 0; setDay(0);
 }
-function title() { mode = 'title'; title.show = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
+function title() { mode = 'title'; title.show = title.hat = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = BOT ? seats.map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n })) : [];
   run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
@@ -362,8 +367,9 @@ function menuRows() {
   const s0 = seats[0], sound = { id: 'sound', label: 'Sound', value: save.music ? 'All on' : save.fx ? 'Effects only' : 'Off', adj: true };
   if (mode === 'title') {
     const show = title.show ?? s0.m, R = ART.RUNNERS[show], own = save.own.includes(show), r = [{ id: 'play', label: 'Hop!', go: true }];
-    r.push({ id: 'runner', label: own ? `${R.icon} ${save.names[show] || R.name}` : `🔒 ${R.name}`, value: own ? 'the ' + R.kind : save.caps >= R.cost ? `Unlock: ${R.cost} caps` : `${save.caps} of ${R.cost} caps`, adj: true });
-    r.push({ id: 'skill', label: 'Skill', value: SKILLS[save.skill].name, adj: true }); if (seats.length > 1) r.push({ id: 'mode', label: 'Mode', value: save.play === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork', adj: true }); r.push(sound); return r;
+    r.push({ id: 'runner', label: own ? `${R.icon} ${save.names[show] || R.name}` : `🔒 ${R.name}`, value: own ? 'the ' + R.kind : save.caps >= R.cost ? `buy ${R.cost}` : `${save.caps}/${R.cost}`, adj: true });
+    const hk = title.hat ?? (save.hat[show] || 0), H = ART.HATS[hk], got = save.hats.includes(hk); r.push({ id: 'hat', label: got ? hk ? `${H.icon} ${H.name}` : 'Hat' : `🔒 ${H.name}`, value: got ? hk ? '' : 'none' : save.caps >= H.cost ? `buy ${H.cost}` : `${save.caps}/${H.cost}`, adj: true });
+    r.push({ id: 'skill', label: 'Skill', value: SKILLS[save.skill].name, adj: true }); if (seats.length > 1) r.push({ id: 'mode', label: 'Mode', value: save.play === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork', adj: true }); return r;
   }
   if (mode === 'pause') return [{ id: 'resume', label: 'Keep hopping', go: true }, sound, { id: 'again', label: 'Start over' }, { id: 'home', label: 'Quit to title' }];
   if (mode === 'end') return [{ id: 'again', label: 'Go again!', go: true }, { id: 'home', label: 'Title screen' }];
@@ -373,12 +379,12 @@ function showMenu() {
   const m = $('menu'), open = mode !== 'play'; m.hidden = !open; $('hud').hidden = mode === 'title' || mode === 'end'; $('crew').hidden = mode !== 'play' && mode !== 'pause'; document.body.classList.toggle('many', seats.length > 1); $('logo').hidden = mode !== 'title'; document.body.classList.toggle('home', mode === 'title'); $('bottom').style.margin = mode === 'title' ? '' : 'auto 0'; tell();
   if (!open) return;
   rows = menuRows(); menuAt = Math.min(menuAt, rows.length - 1);
-  $('rows').innerHTML = rows.map((r, i) => `<button class="row${r.go ? ' go' : ''}${i === menuAt && (!TOUCH || r.go) ? ' on' : ''}" data-i="${i}">${r.adj ? '<i data-a="-1">◀</i>' : ''}<span>${r.label}${r.value ? ` <em>${r.value}</em>` : ''}</span>${r.adj ? '<i class="r" data-a="1">▶</i>' : ''}</button>`).join('');
+  $('rows').innerHTML = rows.map((r, i) => `<button class="row${r.go ? ' go' : ''}${(r.label + (r.value || '')).length > 19 ? ' long' : ''}${i === menuAt && (!TOUCH || r.go) ? ' on' : ''}" data-i="${i}">${r.adj ? '<i data-a="-1">◀</i>' : ''}<span>${r.label}${r.value ? ` <em>${r.value}</em>` : ''}</span>${r.adj ? '<i class="r" data-a="1">▶</i>' : ''}</button>`).join('');
   let h = '';
-  if (mode === 'title') { const b = bestNow(); h = SKILLS[save.skill].help ? '<p id="best">Just pick a lane!</p>' : b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'}</p>` : `<p id="best">${HOWTO}</p>`; }
+  if (mode === 'title') { const b = bestNow(); h = SKILLS[save.skill].help ? '<p id="best">Just pick a lane!</p>' : b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'} &nbsp; ${save.caps}&nbsp;caps</p>` : `<p id="best">${HOWTO}</p>`; }
   if (mode === 'pause') h = '<h2>Paused</h2>' + choreList();
   if (mode === 'end') {
-    const n = run.fences, said = `${n} fence${n === 1 ? '' : 's'} hopped`, top = run.rivals && run.players.length > 1 ? [...run.players].sort((a, c) => points(c) - points(a))[0] : null; h = `<h2>${top ? esc(nameOf(top)) + ' wins!' : said + '!'}</h2><p>${top ? said + ' &nbsp; ' : ''}${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps</p>`;
+    const n = run.fences, said = `${n} fence${n === 1 ? '' : 's'} hopped`, top = run.rivals && run.players.length > 1 ? [...run.players].sort((a, c) => points(c) - points(a))[0] : null; h = `<h2>${top ? esc(nameOf(top)) + ' wins!' : said + '!'}</h2><p>${top ? said + ' &nbsp; ' : ''}${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps${save.caps > run.caps ? ` (${save.caps}&nbsp;saved)` : ''}</p>`;
     if (run.players.length > 1) { const b = badges(), list = [...run.players]; if (run.rivals) list.sort((a, c) => points(c) - points(a)); h += `<div class="crew" style="--n:${list.length === 4 || (tall && list.length > 2) ? 2 : Math.min(3, list.length)}">` + list.map((p, i) => { const L = lookOf(seats.find(s => s.n === p.id) || { m: 0 }); return `<div class="res">${face(L)}<span>${run.rivals && i === 0 ? '👑 ' : ''}${esc(L.name)}<small>${run.rivals ? points(p) + ' points' : b.get(p)}</small></span></div>`; }).join('') + '</div>'; }
     else { const p = run.players[0]; h += `<p>Perfect&nbsp;hops:&nbsp;${p.stats.perfect}${p.stats.bestStreak > 1 ? ` &nbsp; Best&nbsp;streak:&nbsp;${p.stats.bestStreak}` : ''}</p>`; }
   }
@@ -392,7 +398,13 @@ function act(i, dir = 0) {
   if (r.id === 'sound') { const k = save.music ? 0 : save.fx ? 1 : 2, n = (k + (dir || 1) + 3) % 3; save.music = n === 0; save.fx = n < 2; keep('music'); keep('fx'); setSound(save.music, save.fx); }
   if (r.id === 'skill') { const k = Object.keys(SKILLS); save.skill = k[(k.indexOf(save.skill) + (dir || 1) + k.length) % k.length]; keep('skill'); }
   if (r.id === 'mode') { save.play = save.play === 'rivals' ? 'team' : 'rivals'; keep('play'); }
+  if (r.id === 'hat') {
+    const me = title.show ?? seats[0].m, cur = title.hat ?? (save.hat[me] || 0), N = ART.HATS.length;
+    if (!dir && !save.hats.includes(cur)) { if (buyHat(cur)) { setHat(seats[0], cur); title.hat = undefined; burst(0, 2, 0, FACE_UP, 50, 8, 10); } else fx.bump(); }
+    else { const n = (cur + (dir || 1) + N) % N; if (save.hats.includes(n) && title.show === undefined) { title.hat = undefined; setHat(seats[0], n); } else { title.hat = n; attract(); } }
+  }
   if (r.id === 'runner') {
+    title.hat = undefined;
     const cur = title.show ?? seats[0].m, N = ART.RUNNERS.length;
     if (!dir && !save.own.includes(cur)) { if (unlock(cur)) { title.show = undefined; setRunner(seats[0], cur); burst(0, 2, 0, FACE_UP, 50, 8, 10); } else fx.bump(); }
     else { let n = cur; do { n = (n + (dir || 1) + N) % N; } while (seats.some((s, k) => k && s.m === n)); if (save.own.includes(n)) { title.show = undefined; setRunner(seats[0], n); } else { title.show = n; attract(); } }
@@ -439,7 +451,7 @@ window.onRemoteKey = (player, k, down) => { if (!down) return; const s = seats[p
 window.fhBack = () => { wake(); return back(); };
 
 // ---------- phones as controllers (link.js), the party kit ----------
-// Phone to TV:  J l|r|u|d a move   M <row> <-1|0|1> a tap on its copy of the menu   M back   F i pick a runner   L 0|1 the helper for little ones
+// Phone to TV:  J l|r|u|d a move   M <row> <-1|0|1> a tap on its copy of the menu   M back   F i pick a runner   L 0|1 the helper for little ones   T i wear (or buy) a hat
 //               N name rename my runner   K key 0|1 a remote key   P t ping (link.js echoes)
 // TV to phone:  JSON {v, mode, full, me, player, runners, menu, best} and 'H kind' to buzz
 const LINK_V = 1, phones = new Map(), fakes = new Set(), sent = new Map(); let host = null, fakeHook = null, tellDue = false, tellAt = 0;
@@ -450,8 +462,8 @@ function feel(id, k) { const s = seats.find(q => q.n === id); if (s && s.phone !
 function tell() { tellDue = true; }
 function stateFor(s) {
   const o = { v: LINK_V, mode, play: save.play }; if (!s) return Object.assign(o, { full: true });
-  o.me = s.m; o.help = !!s.help; o.player = Object.assign({ n: s.n + 1, many: seats.length > 1 }, lookOf(s)); o.runners = ART.RUNNERS.map((R, i) => ({ name: save.names[i] || R.name, kind: R.kind, icon: R.icon, color: R.color, pattern: ART.PATTERNS[R.p], taken: seats.some(q => q !== s && q.m === i), locked: !save.own.includes(i), cost: R.cost || 0 })); o.caps = save.caps;
-  if (mode !== 'play') { o.menu = { at: menuAt, rows: rows.map((r, i) => ({ i, id: r.id, label: r.label, value: r.value || '', adj: !!r.adj, go: !!r.go })).filter(r => r.id !== 'runner'), title: mode === 'end' ? `${run.fences} fence${run.fences === 1 ? '' : 's'} hopped!` : mode === 'pause' ? 'Paused' : 'Fence Hoppers' }; if (mode === 'end' && run.players.length > 1) { const p = run.players.find(q => q.id === s.n); if (p) o.badge = run.rivals ? points(p) + ' points' : badges().get(p); } }
+  o.me = s.m; o.help = !!s.help; o.player = Object.assign({ n: s.n + 1, many: seats.length > 1 }, lookOf(s)); o.runners = ART.RUNNERS.map((R, i) => ({ name: save.names[i] || R.name, kind: R.kind, icon: R.icon, color: R.color, pattern: ART.PATTERNS[R.p], taken: seats.some(q => q !== s && q.m === i), locked: !save.own.includes(i), cost: R.cost || 0 })); o.caps = save.caps; o.hat = save.hat[s.m] || 0; o.hats = ART.HATS.map((H, i) => ({ name: H.name, icon: H.icon, cost: H.cost || 0, locked: !save.hats.includes(i) }));
+  if (mode !== 'play') { o.menu = { at: menuAt, rows: rows.map((r, i) => ({ i, id: r.id, label: r.label, value: r.value || '', adj: !!r.adj, go: !!r.go })).filter(r => r.id !== 'runner' && r.id !== 'hat'), title: mode === 'end' ? `${run.fences} fence${run.fences === 1 ? '' : 's'} hopped!` : mode === 'pause' ? 'Paused' : 'Fence Hoppers' }; if (mode === 'end' && run.players.length > 1) { const p = run.players.find(q => q.id === s.n); if (p) o.badge = run.rivals ? points(p) + ' points' : badges().get(p); } }
   return o;
 }
 function flushPhones(now) { if (!tellDue || !phones.size || now - tellAt < 50) return; tellDue = false; tellAt = now; for (const [n, s] of phones) sendTo(n, JSON.stringify(stateFor(s))); }
@@ -462,6 +474,7 @@ const phoneLink = {
     if (t[0] === 'J') { if (mode === 'play') run.input(s.n, t[2]); return; }
     if (t === 'M back') return back(); if ((m = /^M (\d) (-1|0|1)$/.exec(t))) { if (mode !== 'play' && (mode !== 'end' || run.overT > 0.4)) act(+m[1], +m[2]); return; }
     if ((m = /^F (\d+)$/.exec(t))) { unlock(+m[1]); setRunner(s, +m[1]); if (mode !== 'play') showMenu(); return tell(); }
+    if ((m = /^T (\d+)$/.exec(t))) { buyHat(+m[1]); setHat(s, +m[1]); if (mode !== 'play') showMenu(); return tell(); }
     if ((m = /^L ([01])$/.exec(t))) { s.help = m[1] === '1'; helpers(); crewKey = ''; return tell(); }
     if ((m = /^N (.{1,10})$/s.exec(t))) { save.names[s.m] = m[1].trim() || undefined; keep('names'); crewKey = ''; if (mode !== 'play') showMenu(); return tell(); }
     if ((m = /^K (Arrow(?:Left|Right|Up|Down)|Enter|Back) 1$/.exec(t))) key(m[1], s.n);
