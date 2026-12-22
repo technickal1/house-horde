@@ -381,6 +381,7 @@ export class Critter {
 // Runners modelled in Blender or Blockbench (tools/3d): feet at 0, facing +z, clips named after what they do, and a part
 // called 'team' that takes the player's colour and pattern. They stand in for a code-built runner once they've loaded.
 const MODELS = {}, CLIP = { run: 'run', air: 'hop', star: 'cheer', fly: 'fly', slide: 'slide', ride: 'ride', dizzy: 'stumble', idle: 'idle', cheer: 'cheer' };
+export const dropModels = () => { for (const i in MODELS) delete MODELS[i]; };
 export async function loadModel(i, url) { const f = await fetch(url); if (!f.ok) throw new Error(url); MODELS[i] = await readGlb(await f.arrayBuffer()); }
 const patternTex = i => { const R = RUNNERS[i], pat = inPattern[R.p]; const t = canvas(140, 140, g => { g.fillStyle = R.color; g.fillRect(0, 0, 140, 140); g.fillStyle = '#fff'; for (let u = 0; u < 7; u++) for (let v = 0; v < 7; v++) if (pat(u, v)) g.fillRect(u * 20, v * 20, 20, 20); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 export class ModelCritter {
