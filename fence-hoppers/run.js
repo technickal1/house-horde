@@ -262,7 +262,7 @@ export class Run {
     this.gap -= this.S.hit * (p.help ? 0.5 : 1) * (n > 1 ? 1.05 / n + 0.05 : 1);
     this.emit('crash', { p, o });
     p.arc = null; p.vy = 0;
-    if (n > 1 && this.ride(p)) return;
+    if (n > 1 && this.ride(p)) { for (const z of this.players) if (z.act === 'ride' && z.on === p) z.on = p.on; return; } // whoever was on their back comes along
     p.dizzy = 0.7; p.safe = p.blink = 1.7; p.act = 'run'; this.slow = 0.7;
   }
   topOf(o, pd) { // the height of a long thing under this distance (its ramp slopes up)
