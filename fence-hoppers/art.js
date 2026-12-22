@@ -4,11 +4,14 @@ import * as THREE from './three.module.min.js';
 import { KIT } from './kit.js';
 import { readGlb } from './glb.js';
 
-export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 };
+export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 }, night = { value: 0 };
 const C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S3 = new THREE.Vector3();
 
+// window panes are the one dark blue-grey on a house; about three houses in four have somebody home
+const PANE = 'color.b > color.r * 1.8 && color.b < 0.4 && color.b > color.g * 1.3 && color.r < 0.2 && fract(instanceMatrix[3][2] * 0.137) < 0.78', BULB = 'max(color.r, color.g) > 0.3';
 // The world curves away from the camera (down, and gently left or right), like running over a little planet.
-export function curved(mat, spin) {
+// glow: a GLSL test on the painted colour that picks out what lights up after dark (windows, bulbs). No real lights, so it costs nothing.
+export function curved(mat, spin, glow) {
   mat.onBeforeCompile = sh => {
     sh.uniforms.uBend = bend; sh.uniforms.uClock = clock;
     sh.vertexShader = 'uniform vec2 uBend; uniform float uClock;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -20,12 +23,20 @@ export function curved(mat, spin) {
       mvPosition = modelViewMatrix * mvPosition;
       float bz = max(0.0, -mvPosition.z - 8.0); mvPosition.y -= uBend.y * bz * bz; mvPosition.x += uBend.x * bz * bz;
       gl_Position = projectionMatrix * mvPosition;`);
+    if (glow) {
+      sh.uniforms.uNight = night;
+      sh.vertexShader = 'varying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vGlow = (${glow}) ? 1.0 : 0.0;`);
+      sh.fragmentShader = 'varying float vGlow; uniform float uNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `float lit = vGlow * uNight; diffuseColor.rgb *= 1.0 - lit * ${glow === BULB ? '0.0' : '1.0'}; totalEmissiveRadiance += lit * ${glow === BULB ? 'diffuseColor.rgb * 0.9' : 'vec3(1.0, 0.62, 0.2)'};`);
+    }
   };
-  mat.customProgramCacheKey = () => 'curved' + (spin ? 1 : 0);
+  mat.customProgramCacheKey = () => 'curved' + (spin ? 1 : 0) + (glow || '');
   return mat;
 }
 export const mat = curved(new THREE.MeshLambertMaterial({ vertexColors: true }));
 export const matSpin = curved(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x5c4210 }), true); // caps glow a little, so they never look brown
+
+const matPane = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, PANE), matBulb = curved(new THREE.MeshLambertMaterial({ vertexColors: true }), false, BULB);
 
 // ---------- shapes ----------
 function rbox(w, h, d, r) { // a box with rounded edges
@@ -274,7 +285,7 @@ export function makePools(scene) {
   for (const [k, f] of Object.entries(LONG)) out[k] = new Pool(scene, build(f()), 40);
   out.tramp = new Pool(scene, build(tramp()), 8);
   out.ramp = new Pool(scene, build(ramp(WOOD, 0xd2955a)), 10);
-  for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, mat, k !== 'rail' && k !== 'cloud');
+  for (const [k, f] of Object.entries(SIDE)) out[k] = new Pool(scene, build(f(), { top: k === 'house' ? 5 : 3 }), k === 'rail' ? 120 : 40, k === 'house' ? matPane : k === 'lampposts' ? matBulb : mat, k !== 'rail' && k !== 'cloud');
   for (const [k, l] of Object.entries(FROM_KIT)) out[k] = new Pool(scene, kit(...l), 16);
   out.cap = new Pool(scene, build(cap(), { ao: 1 }), 260, matSpin, false);
   out.jam = new Pool(scene, build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, build(bubble(), { ao: 1 }), 6, matSpin, false);

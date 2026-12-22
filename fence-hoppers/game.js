@@ -98,10 +98,14 @@ function stepTrail(t, on, x, y, d, off, dt) {
 const DAY = [{ top: '#2f9ff0', low: '#c9efff', fog: 0xc4ecff, sun: 0xfffaf0, s: 2.1, hemi: 0xffffff, h: 1.95 }, { top: '#2a8be0', low: '#fff0c4', fog: 0xf3ecc8, sun: 0xffeccb, s: 2.2, hemi: 0xfffaf0, h: 1.8 }, { top: '#6a5bd0', low: '#ffb37a', fog: 0xffbd8e, sun: 0xffb070, s: 2.1, hemi: 0xffdcc8, h: 1.45 }, { top: '#231a5a', low: '#8f6fd6', fog: 0x7f68c4, sun: 0xb9a8ff, s: 1.5, hemi: 0xc9c0ff, h: 1.5 }];
 const skyC = document.createElement('canvas'); skyC.width = 4; skyC.height = 256; const skyG = skyC.getContext('2d'), skyT = new THREE.CanvasTexture(skyC); skyT.colorSpace = THREE.SRGBColorSpace; scene.background = skyT;
 let day = 0, dayShown = -1;
+// after dark: stars and a moon, far behind everything (two draws, and none at all by day)
+const stars3 = (() => { const p = new Float32Array(270); for (let i = 0; i < 90; i++) { p[i * 3] = (Math.random() - 0.5) * 260; p[i * 3 + 1] = 14 + Math.random() * 70; p[i * 3 + 2] = 0; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff4d8, size: 0.75, transparent: true, fog: false, depthWrite: false })); m.position.z = -128; m.frustumCulled = false; m.renderOrder = -2; return m; })();
+const moon = new THREE.Mesh(new THREE.CircleGeometry(5.2, 28), new THREE.MeshBasicMaterial({ color: 0xfff0c2, transparent: true, fog: false, depthWrite: false })); moon.position.set(50, 24, -126); moon.renderOrder = -1; stars3.visible = moon.visible = false; scene.add(stars3, moon);
 function setDay(f) {
   const a = DAY[Math.floor(f) % 4], b = DAY[(Math.floor(f) + 1) % 4], k = f % 1, mix = (x, y) => new THREE.Color(x).lerp(new THREE.Color(y), k);
   const g = skyG.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#' + mix(a.top, b.top).getHexString()); g.addColorStop(0.55, '#' + mix(a.low, b.low).getHexString()); g.addColorStop(1, '#' + mix(a.low, b.low).getHexString()); skyG.fillStyle = g; skyG.fillRect(0, 0, 4, 256); skyT.needsUpdate = true;
   scene.fog.color.copy(mix(a.fog, b.fog)); sun.color.copy(mix(a.sun, b.sun)); hemi.color.copy(mix(a.hemi, b.hemi)); sun.intensity = a.s + (b.s - a.s) * k; hemi.intensity = a.h + (b.h - a.h) * k;
+  const D = [0, 0, 0.45, 1], n = D[Math.floor(f) % 4] + (D[(Math.floor(f) + 1) % 4] - D[Math.floor(f) % 4]) * k; ART.night.value = n; const o = Math.max(0, n * 1.8 - 0.8); stars3.visible = moon.visible = o > 0.02; stars3.material.opacity = o * 0.9; moon.material.opacity = o; moon.position.y = 8 + 16 * o; moon.position.x = camera.aspect < 1 ? 20 : 50;
 }
 
 // ---------- the run on screen ----------
