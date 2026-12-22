@@ -314,15 +314,15 @@ export function makePools(scene) {
 export const PATTERNS = ['Stripes', 'Dots', 'Checks', 'Zigzag', 'Bars', 'Diamonds'];
 const inPattern = [(u, v) => (u + v) % 3 === 0, (u, v) => u % 2 === 1 && v % 2 === 1, (u, v) => (u + v) % 2 === 0, (u, v) => (v + (u % 4 < 2 ? u % 4 : 4 - u % 4)) % 3 === 0, (u) => u % 2 === 0, (u, v) => Math.abs(u - 3) + Math.abs(v - 3) === 2 || (u === 3 && v === 3)];
 export const RUNNERS = [
-  { name: 'Biscuit', kind: 'Hare', icon: '🐰', color: '#ff5a5f', fur: 0xe2b27c, belly: 0xfff0d6, p: 0 },
-  { name: 'Pogo', kind: 'Frog', icon: '🐸', color: '#3d8bff', fur: 0x6cc93f, belly: 0xf3f7a6, p: 1 },
-  { name: 'Maple', kind: 'Fox', icon: '🦊', color: '#1fc7a9', fur: 0xf07a2a, belly: 0xfff0e0, p: 2 },
-  { name: 'Nugget', kind: 'Hen', icon: '🐔', color: '#ffc83d', fur: 0xfff3e0, belly: 0xffffff, p: 3 },
-  { name: 'Pockets', kind: 'Raccoon', icon: '🦝', color: '#9a6bff', fur: 0x8d93a6, belly: 0xdfe3ee, p: 4 },
-  { name: 'Thistle', kind: 'Hedgehog', icon: '🦔', color: '#ff8fc0', fur: 0xd9a878, belly: 0xffe6c8, p: 5 },
-  { name: 'Puddles', kind: 'Duck', icon: '🦆', color: '#b6e34a', fur: 0x3f8f6a, belly: 0xe9ded0, p: 2, cost: 300 },
-  { name: 'Clover', kind: 'Goat', icon: '🐐', color: '#ff9a3d', fur: 0xf2ece0, belly: 0xffffff, p: 0, cost: 700 },
-  { name: 'Mochi', kind: 'Panda', icon: '🐼', color: '#58d0ff', fur: 0xfafafa, belly: 0xffffff, p: 1, cost: 1200 },
+  { name: 'Biscuit', loves: ['veggie', 'veggies'], kind: 'Hare', icon: '🐰', color: '#ff5a5f', fur: 0xe2b27c, belly: 0xfff0d6, p: 0 },
+  { name: 'Pogo', loves: ['pool', 'pools'], kind: 'Frog', icon: '🐸', color: '#3d8bff', fur: 0x6cc93f, belly: 0xf3f7a6, p: 1 },
+  { name: 'Maple', loves: ['camp', 'camping'], kind: 'Fox', icon: '🦊', color: '#1fc7a9', fur: 0xf07a2a, belly: 0xfff0e0, p: 2 },
+  { name: 'Nugget', loves: ['lawn', 'lawns'], kind: 'Hen', icon: '🐔', color: '#ffc83d', fur: 0xfff3e0, belly: 0xffffff, p: 3 },
+  { name: 'Pockets', loves: ['party', 'parties'], kind: 'Raccoon', icon: '🦝', color: '#9a6bff', fur: 0x8d93a6, belly: 0xdfe3ee, p: 4 },
+  { name: 'Thistle', loves: ['spooky', 'spooky'], kind: 'Hedgehog', icon: '🦔', color: '#ff8fc0', fur: 0xd9a878, belly: 0xffe6c8, p: 5 },
+  { name: 'Puddles', loves: ['toys', 'toys'], kind: 'Duck', icon: '🦆', color: '#b6e34a', fur: 0x3f8f6a, belly: 0xe9ded0, p: 2, cost: 300 },
+  { name: 'Clover', loves: ['dogs', 'dogs'], kind: 'Goat', icon: '🐐', color: '#ff9a3d', fur: 0xf2ece0, belly: 0xffffff, p: 0, cost: 700 },
+  { name: 'Mochi', loves: ['snow', 'snow'], kind: 'Panda', icon: '🐼', color: '#58d0ff', fur: 0xfafafa, belly: 0xffffff, p: 1, cost: 1200 },
 ];
 function critter(i) {
   const R = RUNNERS[i], F = R.fur, B = R.belly, D = C.set(F).multiplyScalar(0.72).getHex(), col = new THREE.Color(R.color).getHex(), K = R.kind;
@@ -476,12 +476,13 @@ const SIGN = {
   dogs(g) { g.fillStyle = '#8a5230'; g.beginPath(); g.ellipse(0, 22, 34, 28, 0, 0, 7); g.fill(); for (const [x, y] of [[-42, -8], [-16, -34], [16, -34], [42, -8]]) { g.beginPath(); g.ellipse(x, y, 13, 18, x / 90, 0, 7); g.fill(); } },
   party(g) { g.strokeStyle = '#1b1230'; g.lineWidth = 5; for (const [x, y, c] of [[-38, 0, '#ff5a5f'], [38, 0, '#1fc7a9'], [0, 14, '#ffc83d']]) { g.beginPath(); g.moveTo(x, -62); g.lineTo(x, y - 30); g.stroke(); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 24, 30, 0, 0, 7); g.fill(); g.stroke(); } },
 };
-export function signTexture(k, pay) {
+export function signTexture(k, pay, fans = []) { // fans: faces of the runners who love this yard
   return canvas(256, 224, (g, w, h) => {
     g.fillStyle = '#1b1230'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 34); g.fill();
     g.fillStyle = pay > 1 ? '#ffe08a' : '#fff4e0'; g.beginPath(); g.roundRect(16, 16, w - 32, h - 32, 24); g.fill();
     g.save(); g.translate(pay > 1 ? 84 : w / 2, h / 2); g.scale(pay > 1 ? 0.95 : 1.2, pay > 1 ? 0.95 : 1.2); SIGN[k](g); g.restore();
     if (pay > 1) { g.fillStyle = '#b3202c'; g.font = '900 92px "HH Round", "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×2', 188, h / 2 + 4); }
+    fans.slice(0, 2).forEach((f, i) => { g.save(); g.translate(w - 58 - i * 84, 56); g.scale(1.55, 1.55); g.fillStyle = '#ff5a8a'; g.strokeStyle = '#1b1230'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 34); g.bezierCurveTo(-56, -4, -31, -46, 0, -20); g.bezierCurveTo(31, -46, 56, -4, 0, 34); g.closePath(); g.stroke(); g.fill(); g.font = '34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(f, 0, -1); g.restore(); });
   });
 }
 export const signIcon = k => { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.translate(80, 84); SIGN[k](g); return c; };

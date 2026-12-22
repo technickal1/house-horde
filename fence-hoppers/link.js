@@ -161,7 +161,7 @@
     })().catch(() => finish(null));
   });
 
-  /** Party kit standard (Nick, 2026-12-13): every couch game offers these two ways to play, picked before a round
+  /** Party kit standard: every couch game offers these two ways to play, picked before a round
    * with more than one player, Teamwork first. Teamwork: one shared game (one board, one goal), anyone can buy, and
    * the players' results add up to a team total with a team best. Rivals: each person's own progress, and the best
    * result wins. The TV and the phones show the same pick, with these names and words. See kit/README.md. */

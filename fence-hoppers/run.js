@@ -74,6 +74,7 @@ export class Run {
   level() { return this.fences * 0.72; } // how far along, for speed and difficulty
   baseSpeed() { const S = this.S; return S.v1 - (S.v1 - S.v0) * Math.exp(-this.level() / 14); }
   yardNow() { return this.sections.find(s => this.dist < s.b) || this.sections[this.sections.length - 1]; }
+  loves(p) { return !!p.loves && !this.big && this.yardNow().yard === p.loves; } // every runner has a favourite yard, where the caps they pick up count double
   pay() { const s = this.yardNow(); return s ? YARDS[s.yard].pay : 1; }
 
   // ---------- building the track ----------
@@ -391,7 +392,7 @@ export class Run {
         const rider = p.act === 'ride', px = rider ? p.x + p.lean * LANE : p.x, dy = Math.abs(c.y - p.y - 0.8);
         const ok = rider ? p.lean !== 0 && dd < 2.4 && Math.abs(c.x - px) < 1.3 && dy < 3 : dd < 0.7 && Math.abs(c.x - px) < 1.1 && dy < 1.5;
         if (!ok && !(reach && !rider && dd < reach && dy < 3.5)) continue;
-        c.got = true; const n = c.n * pay; this.caps += n; this.score += 5 * n; p.stats.caps += n; if (rider) p.stats.grabs++; this.emit('cap', { c, p, n }); break;
+        c.got = true; const n = c.n * pay * (this.loves(p) ? 2 : 1); this.caps += n; this.score += 5 * n; p.stats.caps += n; if (rider) p.stats.grabs++; this.emit('cap', { c, p, n }); break;
       }
     }
     for (const o of this.items) {
