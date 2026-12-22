@@ -8,7 +8,7 @@ const MAX = 6;
 const $ = i => document.getElementById(i);
 const flags = new Set(location.hash.slice(1).split(/[,&]/)), query = new URLSearchParams(location.search);
 const LOOK = ['code', 'test'].find(k => k === query.get('look')) || 'blocks', SAVE = LOOK === 'test' ? 'fh-try-' : flags.has('bot') ? 'fh-bot-' : 'fh-'; // the speed test and the bots keep their own saves
-const BLOCKY = query.get('scenery') === 'blocks'; // the Front Lawn in the runners' block style, to look at before every yard changes
+const BLOCKY = query.get('scenery') !== 'round'; // the yards in the runners' block style; round shows the older pieces
 const TV = query.has('tv') || flags.has('tv') || window.FH_TV === true, BOT = flags.has('bot'), STILL = flags.has('still');
 const TOUCH = !TV && matchMedia('(pointer:coarse)').matches;
 const store = { get(k, d) { try { const v = localStorage.getItem(SAVE + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SAVE + k, JSON.stringify(v)); } catch (e) {} } };
@@ -48,7 +48,7 @@ const lawnTex = (() => { const c = document.createElement('canvas'); c.width = c
 const lawnMat = ART.curved(new THREE.MeshLambertMaterial({ map: lawnTex })), lawn = new THREE.Mesh(new THREE.PlaneGeometry(128, 160, 1, 50).rotateX(-Math.PI / 2), lawnMat);
 lawn.position.set(0, -0.03, -64); lawn.receiveShadow = true; lawn.frustumCulled = false; scene.add(lawn);
 const trackMats = {}, signMats = {};
-for (const k of Object.keys(YARDS)) trackMats[k] = ART.curved(new THREE.MeshLambertMaterial({ map: ART.trackTexture(k, BLOCKY && k === 'lawn') }));
+for (const k of Object.keys(YARDS)) trackMats[k] = ART.curved(new THREE.MeshLambertMaterial({ map: ART.trackTexture(k, BLOCKY) }));
 let fans = {}; // yard: the faces of today's runners who love it
 const toSend = []; // new pictures go to the graphics chip one a frame, not all at once or in the middle of a hop
 const makeSigns = () => { toSend.length = 0; for (const k of Object.keys(YARDS)) { const t = ART.signTexture(k, YARDS[k].pay, fans[k]); toSend.push(t); if (signMats[k]) { signMats[k].map.dispose(); signMats[k].map = t; signMats[k].needsUpdate = true; } else signMats[k] = ART.curved(new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: true })); } };
