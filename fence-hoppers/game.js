@@ -452,7 +452,7 @@ function menuRows() {
     r.push({ id: 'skill', label: 'Skill', value: SKILLS[save.skill].name, adj: true }); if (seats.length > 1) r.push({ id: 'mode', label: 'Mode', value: save.play === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork', adj: true }); if (TOUCH && Math.min(innerWidth, innerHeight) >= 600) r.push({ id: 'share', label: mate() ? 'Two' : 'One', value: mate() ? 'on one screen' : 'on this screen', adj: true }); return r;
   }
   if (mode === 'pause') return [{ id: 'resume', label: 'Keep hopping', go: true }, sound, { id: 'again', label: 'Start over' }, { id: 'home', label: 'Quit to title' }];
-  if (mode === 'end') return [{ id: 'again', label: 'Go again!', go: true }, (q => q ? q.can ? { id: 'prize', label: `${q.icon} Get ${q.name}`, value: `${q.cost} caps` } : { id: 'home', label: 'Title screen', value: `${q.icon} ${q.name} in ${q.cost - save.caps} caps` } : { id: 'home', label: 'Title screen' })(prize())];
+  if (mode === 'end') return [{ id: 'again', label: 'Go again!', go: true }, (q => q ? q.can ? { id: 'prize', label: `${q.icon} Get ${q.name}`, value: `${q.cost} caps` } : { id: 'home', label: 'Home', value: `${q.icon} ${q.name} in ${q.cost - save.caps} caps` } : { id: 'home', label: 'Home' })(prize())];
   return [];
 }
 function showMenu() {
@@ -500,7 +500,7 @@ function menuKey(k) {
 }
 function back() { if (mode === 'play') { pause(); return true; } if (mode === 'pause') { resume(); return true; } if (mode === 'end') { quit(); return true; } return false; }
 const MOVE = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', Enter: 'u' };
-function key(k, seat = 0) { wake(); if (k === 'Back') return back(); if (mode === 'play') { if (run.over || !MOVE[k]) return; run.input(seat, MOVE[k]); } else if (mode !== 'end' || run.overT > 0.4) menuKey(k); }
+function key(k, seat = 0) { wake(); if (k === 'Back') return back(); if (mode === 'play') { if (run.over || !MOVE[k]) return; move(seat, MOVE[k]); } else if (mode !== 'end' || run.overT > 0.4) menuKey(k); }
 
 // ---------- buttons, swipes, remotes and pads ----------
 const KEYS = { ' ': 'Enter', Escape: 'Back', Backspace: 'Back', p: 'Back' }, WASD = { w: 'ArrowUp', a: 'ArrowLeft', s: 'ArrowDown', d: 'ArrowRight' };
@@ -512,7 +512,7 @@ addEventListener('keydown', e => {
 });
 // Two people can share a tablet: the left half of the screen is player one's, the right half player two's.
 const touches = new Map(), mate = () => seats.find(q => q.side), half = x => { const m = mate(); return m && x > innerWidth / 2 ? m.n : 0; };
-const swiped = (t, k) => { if (mode === 'play') run.input(t.seat, k); };
+const swiped = (t, k) => { if (mode === 'play') move(t.seat, k); };
 addEventListener('pointerdown', e => { wake(); if (e.target.closest('button')) return; if (!mate()) touches.clear(); touches.set(e.pointerId, { x: e.clientX, y: e.clientY, seat: half(e.clientX), done: false, fired: 0 }); });
 // one swipe is one move: after it goes, the finger gets a moment before the next
 function swipe(e, end) {
@@ -556,7 +556,7 @@ const phoneLink = {
   open: n => { let s = seats[0].phone == null && seats[0].pad === undefined && !(mode === 'play' && !TV) ? seats[0] : newSeat(); phones.set(n, s); if (s) s.phone = n; fx.back(); if (mode !== 'play') showMenu(); tell(); },
   heard: (n, t) => {
     const s = phones.get(n); if (!s || typeof t !== 'string') return; wake(); let m;
-    if (t[0] === 'J') { if (mode === 'play') run.input(s.n, t[2]); return; }
+    if (t[0] === 'J') { if (mode === 'play') move(s.n, t[2]); return; }
     if (t === 'M back') return back(); if ((m = /^M (\d) (-1|0|1)$/.exec(t))) { if (mode !== 'play' && (mode !== 'end' || run.overT > 0.4)) act(+m[1], +m[2]); return; }
     if ((m = /^F (\d+)$/.exec(t))) { unlock(+m[1]); setRunner(s, +m[1]); if (mode !== 'play') showMenu(); return tell(); }
     if ((m = /^T (\d+)$/.exec(t))) { buyHat(+m[1]); setHat(s, +m[1]); if (mode !== 'play') showMenu(); return tell(); }
@@ -573,28 +573,39 @@ function showJoin() {
 }
 if (window.hhHost && window.RTCPeerConnection && crypto.subtle && !window.FH_SOLO && !STILL && !BOT) hhHost({ code: roomCode, secret, name: 'Fence Hoppers', address: () => { try { const a = window.hhApp; return a && a.address ? String(a.address()) : ''; } catch (e) { return ''; } }, ...phoneLink }).then(h => { host = h; showJoin(); }).catch(() => {});
 
-// ---------- coaching: the first few times each move comes up, say what to do ----------
-const learn = store.get('learn', { u: 0, d: 0, s: 0, f: 0 }); let coachNow = null;
-function coach() {
-  const p = run.players[0], s = run.yardNow(), v = Math.max(1, run.v), pd = p ? run.dist + p.off : 0; let k = null, slow = 0;
-  if (p && !run.big && !run.over && p.act !== 'ride' && !BOT && !p.help && !run.S.help) {
+// ---------- coaching: the first few times each move comes up, say what to do. The very first time, a runner on their own gets all the time they need: the yard stops and waits for the right move ----------
+const learn = store.get('learn', { u: 0, d: 0, s: 0, f: 0 }), tries = { u: 0, d: 0, s: 0, f: 0 }; let coachNow = null, hold = null, waited = 0;
+const DID = { u: p => p.act === 'jump', d: p => p.act === 'slide', s: (p, L) => p.lane !== L, f: p => p.hop || p.act === 'hop' || p.act === 'big' };
+function coach(dt) {
+  const p = run.players[0], s = run.yardNow(), v = Math.max(1, run.v), pd = p ? run.dist + p.off : 0; let k = null, slow = 0, near = 9, side = '';
+  if (p && !run.big && !run.over && p.act !== 'ride' && !BOT && !bots.length && !p.help && !run.S.help) {
     const tau = s && s.choices && !s.passed ? (s.b - pd) / v : 9;
-    if (tau < 1.7 && tau > 0 && !p.hop) { if (learn.f < 3) { k = 'f'; slow = run.players.length === 1 && tau < 0.9 && learn.f < 2 ? 0.55 : 0; } }
-    else { const o = run.obs.find(q => q.lane === p.lane && q.d - q.len / 2 > pd && q.t !== 'tramp' && q.t !== 'slick' && !(q.t === 'plat' && q.ramp)); if (o && (o.d - o.len / 2 - pd) / v < 1 && p.act === 'run' && p.y < 0.5) { const w = o.t === 'low' ? 'u' : o.t === 'high' ? 'd' : 's'; if (learn[w] < 2) { k = w; } } }
+    if (tau < 1.7 && tau > 0 && !p.hop) { if (learn.f < 3) { k = 'f'; near = tau - HOP_AT; slow = run.players.length === 1 && tau < 0.9 && learn.f < 2 ? 0.55 : 0; } }
+    else {
+      const o = run.obs.find(q => q.lane === p.lane && q.d - q.len / 2 > pd && q.t !== 'tramp' && q.t !== 'slick' && !(q.t === 'plat' && q.ramp)), t = o ? (o.d - o.len / 2 - pd) / v : 9;
+      if (t < 1 && p.act === 'run' && p.y < 0.5) {
+        const w = o.t === 'low' ? 'u' : o.t === 'high' ? 'd' : 's'; if (learn[w] < 2 && tries[w] < 4) { k = w; near = t - 0.3; }
+        const open = [-1, 1].filter(q => Math.abs(p.lane + q) < 2 && !run.obs.some(b => b.lane === p.lane + q && 'block mover plat'.includes(b.t) && b.d + b.len / 2 > pd - 1 && b.d - b.len / 2 < pd + v * 0.7)); side = open.length === 1 ? (open[0] < 0 ? '◀' : '▶') : '◀ ▶';
+      }
+    }
   }
-  if (k !== coachNow) {
-    if (coachNow && run.time > 1) { learn[coachNow]++; store.set('learn', learn); } coachNow = k;
-    const S = TOUCH || (p && seats[0].phone != null), t = $('tip'); clearTimeout(begin.t); t.hidden = !k;
-    if (k) t.innerHTML = k === 'f' ? `${S ? 'Swipe up' : 'Press ▲'} when the ring turns gold!` : S ? { u: 'Swipe up to jump', d: 'Swipe down to slide', s: 'Swipe sideways to dodge' }[k] : { u: '▲ to jump', d: '▼ to slide', s: '◀ ▶ to dodge' }[k];
+  if (k !== (coachNow && coachNow.k)) {
+    if (coachNow && p) { const c = coachNow; if (p.stats.crash === c.crash && DID[c.k](p, c.lane)) { learn[c.k]++; store.set('learn', learn); if (c.held && mode === 'play') shout('That’s it!', 'good', 800); } else tries[c.k]++; }
+    coachNow = k && { k, crash: p.stats.crash, lane: p.lane }; waited = 0;
+    const S = TOUCH || (p && seats[0].phone != null), t = $('tip'); clearTimeout(begin.t); t.hidden = !k; t.classList.remove('now');
+    if (k) t.innerHTML = k === 'f' ? `${S ? 'Swipe up' : 'Press ▲'} when the ring turns gold!` : S ? { u: 'Swipe up to jump', d: 'Swipe down to slide', s: `Swipe ${side} to dodge` }[k] : { u: '▲ to jump', d: '▼ to slide', s: `${side} to dodge` }[k];
   }
+  hold = null;
+  if (k && near <= 0 && !learn[k] && run.players.length === 1 && waited < 8 && !DID[k](p, coachNow.lane)) { waited += dt; hold = { u: 'u', d: 'd', s: 'lr', f: 'ulr' }[k]; slow = 0.003; if (!coachNow.held) { coachNow.held = true; $('tip').classList.add('now'); if (k === 'f') $('tip').textContent = TOUCH || seats[0].phone != null ? 'Now! Swipe up!' : 'Now! Press ▲'; } }
   return slow;
 }
+const move = (seat, k) => { if (!hold || hold.includes(k)) run.input(seat, k); };
 
 // ---------- the clock ----------
 let last = performance.now(), acc = 0, fT = 0, fN = 0, worst = 0, slowT = 0, drawMs = 0;
 function step(dt) {
   if (mode === 'play' || mode === 'title') {
-    const ease = mode === 'play' ? coach() : 0; if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } else if (ease) dt *= ease; acc += dt; let n = 0;
+    const ease = mode === 'play' ? coach(dt) : 0; if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } else if (ease) dt *= ease; acc += dt; let n = 0;
     while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; if (mode === 'title') continue; for (const b of bots) b.think(run); run.step(1 / 60); } if (n > 5) acc = 0;
     events(); if (mode === 'play') { tempo(0.94 + (run.baseSpeed() - run.S.v0) / run.S.v1 * 0.32 + (run.big ? 0.05 : 0)); if (run.over && run.overT > 1.3) finish(); }
   } else if (mode === 'end') { run.overT += dt; }
