@@ -28,6 +28,7 @@ button:active{transform:translateY(calc(3*var(--u)));box-shadow:0 calc(1*var(--u
 #whoBtn{display:flex;align-items:center;gap:calc(6*var(--u));padding:calc(4*var(--u)) calc(12*var(--u)) calc(4*var(--u)) calc(4*var(--u));background:var(--pp);border-color:#b49a6e;box-shadow:0 calc(4*var(--u)) 0 #b49a6e;border-radius:calc(30*var(--u));max-width:50%;white-space:nowrap;overflow:hidden}
 #back{width:calc(44*var(--u));height:calc(44*var(--u));display:grid;place-items:center;flex:none}#back svg{width:55%}
 .face{display:inline-grid;place-items:center;flex:none;border-radius:50%;font:normal calc(20*var(--u))/1 sans-serif;width:calc(34*var(--u));height:calc(34*var(--u));border:calc(2.5*var(--u)) solid var(--ik)}
+.mug{display:inline-block;width:1em;height:1em;background:url(icons/faces.webp) calc(var(--m)*10%) 0/1100% 100%;vertical-align:-.18em}.face .mug{width:112%;height:112%;margin:-10% -6% -2%}#mid .mug{font-size:1.5em}
 /* the pad: the whole surface is one big swipe area */
 #swipe{flex:1;min-height:0;position:relative;border:calc(5*var(--u)) solid var(--me);border-radius:calc(28*var(--u));background:#463a6e;overflow:hidden;display:grid;place-items:center}
 #swipe .dir{position:absolute;color:#ffffff66;font-size:calc(17*var(--u));display:grid;justify-items:center;gap:calc(4*var(--u));transition:color .05s,transform .08s}
@@ -88,12 +89,13 @@ function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.
 // ---- what the TV says is on ----
 const LINK_V = 1;
 const P = { Stripes: 'repeating-linear-gradient(45deg,#fffc 0 14%,transparent 0 34%)', Dots: 'radial-gradient(#fffc 28%,transparent 32%) 0 0/34% 34%', Checks: 'conic-gradient(#fffb 25%,transparent 0 50%,#fffb 0 75%,transparent 0) 0 0/50% 50%', Zigzag: 'linear-gradient(135deg,#fffb 25%,transparent 25%) 0 0/40% 40%,linear-gradient(225deg,#fffb 25%,transparent 25%) 0 0/40% 40%', Bars: 'repeating-linear-gradient(90deg,#fffc 0 14%,transparent 0 30%)', Diamonds: 'conic-gradient(from 45deg,#fffb 25%,transparent 0 50%,#fffb 0 75%,transparent 0) 0 0/36% 36%' };
-const face = m => `<i class="face" style="background:${P[m.pattern] || 'none'},${hex(m.color)}">${esc(m.icon)}</i>`;
+const mug = m => m.m >= 0 ? `<b class="mug" style="--m:${+m.m}"></b>` : esc(m.icon); // the runner's own face, from the strip the TV uses too
+const face = m => `<i class="face" style="background:${P[m.pattern] || 'none'},${hex(m.color)}">${mug(m)}</i>`;
 function show(o) {
   if (o.v > LINK_V) try { if (sessionStorage.getItem('fh-c-up') !== String(o.v)) { sessionStorage.setItem('fh-c-up', o.v); location.reload(); } } catch (e) {}
   shown = o; const play = o.mode === 'play' || o.full; $('swipe').hidden = !play; $('menu').hidden = play; $('back').hidden = o.full || o.mode === 'title' || o.mode === 'end'; $('whoBtn').hidden = !!o.full;
   if (o.full) { $('mid').innerHTML = '<i>🪑</i>All six places are taken'; return; }
-  document.body.style.setProperty('--me', hex(o.player.color)); $('whoBtn').innerHTML = face(o.player) + `<span>${esc(o.player.name)}</span>`; padMid = `<i>${esc(o.player.icon)}</i>${esc(o.player.name)}`; if (!play || !$('mid').innerHTML.includes('🎒') || o.mode !== 'play') $('mid').innerHTML = padMid; $('status').textContent = '✓ TV' + (o.player.many ? o.play === 'rivals' ? ' · 🏁 Rivals' : ' · 🤝 Teamwork' : '');
+  document.body.style.setProperty('--me', hex(o.player.color)); $('whoBtn').innerHTML = face(o.player) + `<span>${esc(o.player.name)}</span>`; padMid = `<i>${mug(o.player)}</i>${esc(o.player.name)}`; if (!play || !$('mid').innerHTML.includes('🎒') || o.mode !== 'play') $('mid').innerHTML = padMid; $('status').textContent = '✓ TV' + (o.player.many ? o.play === 'rivals' ? ' · 🏁 Rivals' : ' · 🤝 Teamwork' : '');
   if (o.menu) { const key = JSON.stringify([o.menu, o.badge]); if ($('menu').dataset.k !== key) { $('menu').dataset.k = key; $('menu').innerHTML = `<h2>${esc(o.menu.title)}</h2>${o.badge ? `<p>${esc(o.badge)}</p>` : ''}` + o.menu.rows.map(r => `<div class="row${r.adj ? '' : ' one'}">${r.adj ? `<button data-m="${+r.i} -1">◀</button>` : ''}<button class="m${r.go ? ' go' : ''}" data-m="${+r.i} 0">${esc(r.label)}${r.value ? ` <em>${esc(r.value)}</em>` : ''}</button>${r.adj ? `<button data-m="${+r.i} 1">▶</button>` : ''}</div>`).join(''); } }
   if (!asked) { asked = true; if (store('help') === '1' && !o.help) send('L 1'); const was = parseInt(store('me'), 10), w = o.runners[was]; if (w && !w.taken && !w.locked) { if (was !== o.me) send('F ' + was); } else if (o.mode !== 'play') $('who').hidden = false; }
   if (!$('who').hidden) drawWho();

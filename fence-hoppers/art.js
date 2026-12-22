@@ -646,13 +646,14 @@ const SIGN = {
   dogs(g) { g.fillStyle = '#8a5230'; g.beginPath(); g.ellipse(0, 22, 34, 28, 0, 0, 7); g.fill(); for (const [x, y] of [[-42, -8], [-16, -34], [16, -34], [42, -8]]) { g.beginPath(); g.ellipse(x, y, 13, 18, x / 90, 0, 7); g.fill(); } },
   party(g) { g.strokeStyle = '#1b1230'; g.lineWidth = 5; for (const [x, y, c] of [[-38, 0, '#ff5a5f'], [38, 0, '#1fc7a9'], [0, 14, '#ffc83d']]) { g.beginPath(); g.moveTo(x, -62); g.lineTo(x, y - 30); g.stroke(); g.fillStyle = c; g.beginPath(); g.ellipse(x, y, 24, 30, 0, 0, 7); g.fill(); g.stroke(); } },
 };
-export function signTexture(k, pay, fans = []) { // fans: faces of the runners who love this yard
+export const faces = new Image(); faces.src = 'icons/faces.webp'; // every runner's face in a row, drawn by tools/fence-faces.mjs
+export function signTexture(k, pay, fans = []) { // fans: the runners who love this yard
   return canvas(256, 224, (g, w, h) => {
     g.fillStyle = '#1b1230'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 34); g.fill();
     g.fillStyle = pay > 1 ? '#ffe08a' : '#fff4e0'; g.beginPath(); g.roundRect(16, 16, w - 32, h - 32, 24); g.fill();
     g.save(); g.translate(pay > 1 ? 84 : w / 2, h / 2); g.scale(pay > 1 ? 0.95 : 1.2, pay > 1 ? 0.95 : 1.2); SIGN[k](g); g.restore();
     if (pay > 1) { g.fillStyle = '#b3202c'; g.font = '900 92px "HH Round", "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×2', 188, h / 2 + 4); }
-    fans.slice(0, 2).forEach((f, i) => { g.save(); g.translate(w - 58 - i * 84, 56); g.scale(1.55, 1.55); g.fillStyle = '#ff5a8a'; g.strokeStyle = '#1b1230'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 34); g.bezierCurveTo(-56, -4, -31, -46, 0, -20); g.bezierCurveTo(31, -46, 56, -4, 0, 34); g.closePath(); g.stroke(); g.fill(); g.font = '34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(f, 0, -1); g.restore(); });
+    fans.slice(0, 2).forEach((f, i) => { g.save(); g.translate(w - 58 - i * 84, 56); g.scale(1.55, 1.55); g.fillStyle = '#ff5a8a'; g.strokeStyle = '#1b1230'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 34); g.bezierCurveTo(-56, -4, -31, -46, 0, -20); g.bezierCurveTo(31, -46, 56, -4, 0, 34); g.closePath(); g.stroke(); g.fill(); g.font = '34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; if (faces.naturalWidth) { const q = faces.naturalHeight; g.drawImage(faces, f * q, 0, q, q, -22, -27, 44, 44); } g.restore(); });
   });
 }
 export const signIcon = k => { const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.translate(80, 84); SIGN[k](g); return c; };
