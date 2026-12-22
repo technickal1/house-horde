@@ -602,15 +602,15 @@ if (window.hhHost && window.RTCPeerConnection && crypto.subtle && !window.FH_SOL
 const learn = store.get('learn', { u: 0, d: 0, s: 0, f: 0 }), tries = { u: 0, d: 0, s: 0, f: 0 }; let coachNow = null, hold = null, waited = 0;
 const DID = { u: p => p.act === 'jump', d: p => p.act === 'slide', s: (p, L) => p.lane !== L, f: p => p.hop || p.act === 'hop' || p.act === 'big' };
 function coach(dt) {
-  const p = run.players[0], s = run.yardNow(), v = Math.max(1, run.v), pd = p ? run.dist + p.off : 0; let k = null, slow = 0, near = 9, side = '';
+  const p = run.players[0], s = run.yardNow(), v = Math.max(1, run.v), pd = p ? run.dist + p.off : 0; let k = null, slow = 0, near = 9, side = '', boxed = false;
   if (p && !run.big && !run.over && p.act !== 'ride' && !BOT && !bots.length && !p.help && !run.S.help) {
     const tau = s && s.choices && !s.passed ? (s.b - pd) / v : 9;
     if (tau < 1.7 && tau > 0 && !p.hop) { if (learn.f < 3) { k = 'f'; near = tau - HOP_AT; slow = run.players.length === 1 && tau < 0.9 && learn.f < 2 ? 0.55 : 0; } }
     else {
       const o = run.obs.find(q => q.lane === p.lane && q.d - q.len / 2 > pd && q.t !== 'tramp' && q.t !== 'slick' && !(q.t === 'plat' && q.ramp)), t = o ? (o.d - o.len / 2 - pd) / v : 9;
       if (t < 1 && p.act === 'run' && p.y < 0.5) {
-        const w = o.t === 'low' ? 'u' : o.t === 'high' ? 'd' : 's'; if (learn[w] < 2 && tries[w] < 4) { k = w; near = t - 0.3; }
-        const open = [-1, 1].filter(q => Math.abs(p.lane + q) < 2 && !run.obs.some(b => b.lane === p.lane + q && 'block mover plat'.includes(b.t) && b.d + b.len / 2 > pd - 1 && b.d - b.len / 2 < pd + v * 0.7)); side = open.length === 1 ? (open[0] < 0 ? '◀' : '▶') : '◀ ▶';
+        const w = o.t === 'low' || o.t === 'plat' ? 'u' : o.t === 'high' ? 'd' : 's'; if (learn[w] < 2 && tries[w] < 4) { k = w; near = t - 0.3; }
+        const open = [-1, 1].filter(q => Math.abs(p.lane + q) < 2 && !run.obs.some(b => b.lane === p.lane + q && 'block mover plat'.includes(b.t) && b.d + b.len / 2 > pd - 1 && b.d - b.len / 2 < pd + v * 0.7)); boxed = k === 's' && !open.length; side = open.length === 1 ? (open[0] < 0 ? '◀' : '▶') : '◀ ▶';
       }
     }
   }
@@ -621,7 +621,8 @@ function coach(dt) {
     if (k) t.innerHTML = k === 'f' ? `${S ? 'Swipe up' : 'Press ▲'} when the ring turns gold!` : S ? { u: 'Swipe up to jump', d: 'Swipe down to slide', s: `Swipe ${side} to dodge` }[k] : { u: '▲ to jump', d: '▼ to slide', s: `${side} to dodge` }[k];
   }
   hold = null;
-  if (k && near <= 0 && !learn[k] && run.players.length === 1 && waited < 8 && !DID[k](p, coachNow.lane)) { waited += dt; hold = { u: 'u', d: 'd', s: 'lr', f: 'ulr' }[k]; slow = 0.003; if (!coachNow.held) { coachNow.held = true; $('tip').classList.add('now'); if (k === 'f') $('tip').textContent = TOUCH || seats[0].phone != null ? 'Now! Swipe up!' : 'Now! Press ▲'; } }
+  const stuck = boxed || (p && p.act === 'jump' && p.y >= 0.5); // nowhere to go, or still in the air: don't stop and wait for a move that can't be made
+  if (k && !stuck && near <= 0 && !learn[k] && run.players.length === 1 && waited < 8 && !DID[k](p, coachNow.lane)) { waited += dt; hold = { u: 'u', d: 'd', s: 'lr', f: 'ulr' }[k]; slow = 0.003; if (!coachNow.held) { coachNow.held = true; $('tip').classList.add('now'); if (k === 'f') $('tip').textContent = TOUCH || seats[0].phone != null ? 'Now! Swipe up!' : 'Now! Press ▲'; } }
   return slow;
 }
 const move = (seat, k) => { if (!hold || hold.includes(k)) run.input(seat, k); };
