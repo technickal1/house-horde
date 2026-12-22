@@ -104,6 +104,7 @@ export class Run {
     const end = s.b - v * 1.45;                      // a clear run-up to every fence
     const lock = [null, null, null];                 // lanes taken by something long, until this distance
     const step = () => Math.max(S.rowMin, S.row - f * 0.018 - (Y.risk ? 0.08 : 0)) * v * (0.92 + r() * 0.22) * (Y.float ? 1.38 : 1); // floaty jumps need more room
+    const busy = [d, d, d], dull = L => d - busy[L + 1] > v * (S.help ? 3.6 : 2.6); // where each lane last had something in it: nobody should just run along for long
     let powered = false;
     if (s.charge) for (; d < end; d += v * 0.9) { const L = (r() * 3 | 0) - 1; for (let q = 0; q < 4; q++) this.coin(d + q * 1.7, L, 0.6); } // nothing in the way but Clipper
     if (s.dig) { // follow the trail: lane to lane, with the odd thing to hop in the lanes beside it
@@ -138,6 +139,7 @@ export class Run {
         const x = r(); let act = 'free'; if (stuck) { d += step(); n++; continue; }
         if (early) act = n === 0 ? 'low' : 'high'; else if (x < 0.32 + hard * 0.06) act = 'low'; else if (x < 0.56 + hard * 0.12) act = 'high';
         const tramp = act === 'free' && !early && n > 0 && d + v * 3.2 < end && r() < 0.42;
+        if (act === 'free' && !tramp && !early && dull(next)) act = r() < 0.55 ? 'low' : 'high';
         if (act !== 'free') this.put(act, act === 'low' ? Y.low : Y.high, next, d, s);
         row[next] = 1;
         if (tramp) { // a trampoline, and the arc of caps it throws you through
@@ -152,7 +154,7 @@ export class Run {
       let blocks = 0;
       for (const L of [-1, 0, 1]) {
         if (row[L] || !free(L)) continue;
-        const x = r(), fill = 0.5 + hard * 0.38; if (x > fill) continue;
+        const x = r(), fill = 0.5 + hard * 0.38; if (x > fill && !dull(L)) continue;
         const w = r();
         if (early) { this.put(n === 0 ? 'low' : 'high', n === 0 ? Y.low : Y.high, L, d, s); continue; }
         if (w < 0.5 && blocks < 2 && !boxed.includes(L)) {
@@ -163,6 +165,7 @@ export class Run {
         } else this.put(w < 0.76 ? 'low' : 'high', w < 0.76 ? Y.low : Y.high, L, d, s);
       }
       if (!powered && !o.first && n >= 2 && r() < 0.2) { powered = true; this.items.push({ kind: ITEMS[r() * ITEMS.length | 0], d: d + step() * 0.5, lane: next, y: 1, got: false }); }
+      for (const o of this.obs) if (o.s === s) busy[o.lane + 1] = Math.max(busy[o.lane + 1], o.d + o.len / 2);
       lane = next; n++; d += step();
     }
     // the reward for a perfect hop: an arc of caps only a high jump reaches, in every lane
