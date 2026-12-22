@@ -49,12 +49,14 @@ function rbox(w, h, d, r) { // a box with rounded edges
   }
   return g;
 }
+let fine = true; // big smooth runners, or lighter ones for a slow screen: set before the first runner is made
+export const fineRunners = on => { fine = on; };
 const shapes = {
   b: (w, h, d) => new THREE.BoxGeometry(w, h, d),
   r: (w, h, d, r = 0.12) => Math.min(w, h, d) < 0.21 ? new THREE.BoxGeometry(w, h, d) : rbox(w, h, d, r), // nobody sees the rounding on thin things
   s: (w, h, d, q = 12) => { const big = Math.max(w, h, d); q = Math.min(q, big < 0.2 ? 5 : big < 0.42 ? 7 : big < 0.7 ? 9 : 14); return new THREE.SphereGeometry(0.5, q, Math.max(4, q * 0.62 | 0)).scale(w, h, d); },
-  S: (w, h, d) => new THREE.SphereGeometry(0.5, 20, 14).scale(w, h, d), // the runners' heads and bodies, which people look at closely
-  e: (w, h, d) => new THREE.SphereGeometry(0.5, 11, 7).scale(w, h, d), // ears, eyes, muzzles
+  S: (w, h, d) => new THREE.SphereGeometry(0.5, fine ? 20 : 14, fine ? 14 : 10).scale(w, h, d), // the runners' heads and bodies, which people look at closely
+  e: (w, h, d) => new THREE.SphereGeometry(0.5, fine ? 11 : 8, fine ? 7 : 5).scale(w, h, d), // ears, eyes, muzzles
   c: (r1, r2, h, q = 12) => new THREE.CylinderGeometry(r1, r2, h, q),
   k: (r, h, q = 10) => new THREE.ConeGeometry(r, h, q),
   t: (R, r, arc = Math.PI * 2, q = 16) => new THREE.TorusGeometry(R, r, r < 0.12 ? 4 : 7, q, arc),

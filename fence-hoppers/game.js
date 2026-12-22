@@ -16,6 +16,8 @@ const keep = k => store.set(k, save[k]);
 setSound(save.music, save.fx);
 const FORCED = flags.has('hi') ? 'hi' : flags.has('lo') ? 'lo' : null;
 let HQ = (FORCED || store.get('quality', TV ? 'lo' : 'hi')) === 'hi';
+ART.fineRunners(HQ);
+const INTRO = 1.7, CALM = matchMedia('(prefers-reduced-motion: reduce)').matches; // seconds the opening camera move takes; skipped for people who ask for less motion
 
 // how much a slow screen has been let off (0 to 3): fewer dots first, then a shorter view and less along the sides
 let trim = [1, 2, 3].find(k => flags.has('trim' + k)) || (HQ ? 0 : store.get('trim', 0));
@@ -122,7 +124,7 @@ const ROLLS = { beachball: 1, snowball: 1 }, CARS = [0xff6b6b, 0x5aa9ff, 0xffd35
 let SEE = 108; const sight = () => { SEE = [108, 108, 84, 72][trim]; scene.fog.near = SEE * 0.44; scene.fog.far = SEE * 1.03; }; sight();
 function newView() {
   if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) if (c) dropCrit(c); if (view.banner) world.remove(view.banner); rings.clear(); }
-  view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [] };
+  view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [], intro: 1 };
   for (const p of run.players) addCrit(p);
 }
 function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(mode === 'title' && s === seats[0] && title.show !== undefined ? title.show : s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; ART.wearHat(c, mode === 'title' && s === seats[0] && title.hat !== undefined ? title.hat : save.hat[c.i] || 0); c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
@@ -178,7 +180,7 @@ function draw(dt, show = true) {
   for (let i = view.pops.length - 1; i >= 0; i--) { const q = view.pops[i]; q.t += dt; if (q.t < 0) continue; const k = Math.min(1, q.t / 0.38); q.it.pop = k >= 1 ? 1 : 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; if (!q.it.gone) q.it.pool.put(q.it); if (k >= 1 || q.it.gone) view.pops.splice(i, 1); }
   // the lawn takes the colour of the yard you're in
   const now = R.yardNow(); if (now) sideColor.lerp(tc.set(ART.YARD_LOOK[now.yard].side), Math.min(1, dt * 2.5)); lawnMat.color.copy(sideColor);
-  if (now && now !== view.loved && mode === 'play' && !R.big && R.dist > now.a + v * 0.9) { // landed in somebody's favourite yard
+  if (now && now !== view.loved && view.intro > 0.9 && mode === 'play' && !R.big && R.dist > now.a + v * 0.9) { // landed in somebody's favourite yard
     view.loved = now; const p = R.players.filter(q => q.loves === now.yard); if (p.length && !R.over) { shout(`${esc(nameOf(p[0]))} loves this!<small>caps count ×2</small>`, 'love', 1300); fx.star(); for (const q of p) burst(q.x, 2.4, -q.off, [0xff5a8a, 0xff8fb8, 0xffffff], 16, 4, 7); }
   }
   ART.bend.value.x = Math.sin(d * 0.0045) * 0.0011;
@@ -220,7 +222,7 @@ function draw(dt, show = true) {
   }
   if (!HQ) { for (const o of R.obs) { if (o.d > d + 46) break; if (o.d < d - 4 || o.t === 'plat' || o.t === 'tramp' || o.gone) continue; blob(o.lane * LANE, 0.03, d - o.d, 2.9); } blobs.count = bi; blobs.instanceMatrix.needsUpdate = true; }
   // Clipper: out of sight when you're clear of it, right on your heels when you're not
-  const near = 1 - R.gap / 100, wantZ = R.over ? -0.3 : R.big ? 16 : 2.8 + Math.max(0, R.gap - 6) * 0.115; view.mz += (wantZ - view.mz) * Math.min(1, dt * (R.over ? 6 : 2.4));
+  const near = 1 - R.gap / 100, wantZ = R.over ? -0.3 : R.big ? 16 : 2.8 + Math.max(0, R.gap - 6) * 0.115; if (view.intro > 0.4 || R.over) view.mz += (wantZ - view.mz) * Math.min(1, dt * (R.over ? 6 : 2.4));
   if (mode !== 'title') { mowerArt.root.visible = view.mz < 9.5; mowerArt.root.rotation.y = 0; } const lead = R.active()[0] || R.players[0]; view.mx = (view.mx || 0) + ((lead ? lead.x : 0) * 0.85 - (view.mx || 0)) * Math.min(1, dt * 2.2);
   if (mode !== 'title') { mowerArt.root.position.set(view.mx, 0, view.mz); mowerArt.update(time, v, dt); } if (mowerArt.root.visible && mode === 'play' && Math.random() < dt * 26) burst(view.mx + (Math.random() < 0.5 ? -1.5 : 1.5), 0.5, view.mz - 0.5, [0x7ed957, 0x46a83c], 1, 2, 5, 0.5);
   const ch = R.charge; warnTex.offset.y = -time * 2.2 % 1; for (let i = 0; i < 3; i++) warnLanes[i].visible = !!ch && !ch.done && ch.lanes.includes(i - 1) && (ch.go ? ch.z < 4 : Math.sin(ch.t * 22) > -0.35);
@@ -233,6 +235,11 @@ function draw(dt, show = true) {
   view.camX += (mx * (tall ? 0.8 : 0.62) - view.camX) * Math.min(1, dt * 7); view.camY += (my - view.camY) * Math.min(1, dt * 5); view.shake = Math.max(0, view.shake - dt * 2.4); if (R.fizz > 0 && Math.random() < dt * 50) burst((lead ? lead.x : 0) + Math.random() - 0.5, 0.5 + Math.random(), 0.4, [0xffffff, 0xcff4ff], 1, 2, 3, 1); view.kick += ((R.boost > 0 || R.big || R.fizz > 0 ? 1 : 0) - view.kick) * Math.min(1, dt * 4);
   const sh = view.shake * view.shake * 0.45, up = tall ? 6.9 : 5.0, back = tall ? 9.2 : 7.6, many = [0, 0, 1.6, 2, 2.6, 3, 3.2][R.players.length] || 0, sky = R.big ? 1 : 0; view.sky = (view.sky || 0) + (sky - (view.sky || 0)) * Math.min(1, dt * 2);
   camera.position.set(view.camX + Math.sin(time * 71) * sh, up + many * 0.6 + view.camY * 0.62 + view.sky * 2.5 + Math.cos(time * 63) * sh, back + many - view.sky * 1.6); camera.lookAt(view.camX * 0.75, 1.0 - many * 0.35 + view.camY * (0.6 + view.sky * 0.28), -8.5);
+  if (view.intro < 1 && mode !== 'title') { // a run opens on everyone's faces, with Clipper behind them, then swings round to its usual place before anything needs dodging
+    if (mode === 'play') view.intro = Math.min(1, view.intro + dt / (R.players.some(p => p.act !== 'run' || Math.abs(p.x - p.lane * LANE) > 0.4) ? 0.5 : INTRO));
+    const u = Math.max(0, view.intro - 0.22) / 0.78, e = u * u * (3 - 2 * u), a = 2.75 * (1 - e), P = camera.position, rad = (tall ? 8.4 : 5.6) + many * 0.7, r = rad + (P.z - rad) * e * e;
+    P.set(view.camX * e + Math.sin(a) * r, 1.9 + many * 0.3 + (P.y - 1.9 - many * 0.3) * e, Math.cos(a) * r); camera.lookAt(view.camX * 0.75 * e, 1.0 - many * 0.35 * e, -8.5 * e * e);
+  }
   if (mode === 'title') { // in front of the lineup, which stands clear of the menu
     const n = R.players.length, w = innerWidth, h = innerHeight, far = (tall ? 9.6 : 8.4) + Math.min(n - 1, 2) * (tall ? 1.5 : 1.25) + (n > 3 ? 1 : 0); camera.position.set(Math.sin(time * 0.3) * 0.5, 2.5 + (n > 3 ? 0.9 : 0), far); camera.lookAt(0, n > 3 ? 1.7 : 1.15, 0);
     camera.setViewOffset(w, h, tall ? 0 : w * 0.24, h * (tall ? 0.05 : -0.12), w, h);
@@ -362,7 +369,7 @@ function attract() { // the title: the team lined up in the garden, facing you, 
 function title() { mode = 'title'; title.show = title.hat = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
-  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const pair = mate() || seats.find(s => s.bot); if (pair) for (const [n, l] of [[seats[0].n, -1], [pair.n, 1]]) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); favourites(true); newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
+  run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; const pair = mate() || seats.find(s => s.bot); if (pair) for (const [n, l] of [[seats[0].n, -1], [pair.n, 1]]) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').textContent = seats.length > 1 ? '' : lookOf(seats[0]).icon; showMenu(); fx.click();
   const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${lookOf(seats[0]).icon} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${lookOf(m2).icon}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, 5200);
 }
@@ -406,7 +413,7 @@ function showMenu() {
   if (mode === 'title') { const b = bestNow(); h = SKILLS[save.skill].help ? '<p id="best">Just pick a lane!</p>' : b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'} &nbsp; ${save.caps}&nbsp;caps</p>` : `<p id="best">${HOWTO}</p>`; }
   if (mode === 'pause') h = '<h2>Paused</h2>' + choreList();
   if (mode === 'end') {
-    const n = run.fences, said = `${n} fence${n === 1 ? '' : 's'} hopped`, top = run.rivals && run.players.length > 1 ? [...run.players].sort((a, c) => points(c) - points(a))[0] : null; h = `<h2>${top ? esc(nameOf(top)) + ' wins!' : said + '!'}</h2><p>${top ? said + ' &nbsp; ' : ''}${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps${save.caps > run.caps ? ` (${save.caps}&nbsp;saved)` : ''}</p>`;
+    const n = run.fences, said = n ? `${n} fence${n === 1 ? '' : 's'} hopped` : 'Good try', top = run.rivals && run.players.length > 1 ? [...run.players].sort((a, c) => points(c) - points(a))[0] : null; h = `<h2>${top ? esc(nameOf(top)) + ' wins!' : said + '!'}</h2><p>${top ? said + ' &nbsp; ' : ''}${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps${save.caps > run.caps ? ` (${save.caps}&nbsp;saved)` : ''}</p>`;
     if (run.players.length > 1) { const b = badges(), list = [...run.players]; if (run.rivals) list.sort((a, c) => points(c) - points(a)); h += `<div class="crew" style="--n:${list.length === 4 || (tall && list.length > 2) ? 2 : Math.min(3, list.length)}">` + list.map((p, i) => { const L = lookOf(seats.find(s => s.n === p.id) || { m: 0 }); return `<div class="res">${face(L)}<span>${run.rivals && i === 0 ? '👑 ' : ''}${esc(L.name)}<small>${run.rivals ? points(p) + ' points' : b.get(p)}</small></span></div>`; }).join('') + '</div>'; }
     else { const p = run.players[0]; h += `<p>Perfect&nbsp;hops:&nbsp;${p.stats.perfect}${p.stats.bestStreak > 1 ? ` &nbsp; Best&nbsp;streak:&nbsp;${p.stats.bestStreak}` : ''}</p>`; }
   }
@@ -490,7 +497,7 @@ function tell() { tellDue = true; }
 function stateFor(s) {
   const o = { v: LINK_V, mode, play: save.play }; if (!s) return Object.assign(o, { full: true });
   o.me = s.m; o.help = !!s.help; o.player = Object.assign({ n: s.n + 1, many: seats.length > 1 }, lookOf(s)); o.runners = ART.RUNNERS.map((R, i) => ({ name: save.names[i] || R.name, kind: R.kind, loves: R.loves[1], icon: R.icon, color: R.color, pattern: ART.PATTERNS[R.p], taken: seats.some(q => q !== s && q.m === i), locked: !save.own.includes(i), cost: R.cost || 0 })); o.caps = save.caps; o.hat = save.hat[s.m] || 0; o.hats = ART.HATS.map((H, i) => ({ name: H.name, icon: H.icon, cost: H.cost || 0, locked: !save.hats.includes(i) }));
-  if (mode !== 'play') { o.menu = { at: menuAt, rows: rows.map((r, i) => ({ i, id: r.id, label: r.label, value: r.value || '', adj: !!r.adj, go: !!r.go })).filter(r => !['runner', 'hat', 'mate', 'share'].includes(r.id)), title: mode === 'end' ? `${run.fences} fence${run.fences === 1 ? '' : 's'} hopped!` : mode === 'pause' ? 'Paused' : 'Fence Hoppers' }; if (mode === 'end' && run.players.length > 1) { const p = run.players.find(q => q.id === s.n); if (p) o.badge = run.rivals ? points(p) + ' points' : badges().get(p); } }
+  if (mode !== 'play') { o.menu = { at: menuAt, rows: rows.map((r, i) => ({ i, id: r.id, label: r.label, value: r.value || '', adj: !!r.adj, go: !!r.go })).filter(r => !['runner', 'hat', 'mate', 'share'].includes(r.id)), title: mode === 'end' ? run.fences ? `${run.fences} fence${run.fences === 1 ? '' : 's'} hopped!` : 'Good try!' : mode === 'pause' ? 'Paused' : 'Fence Hoppers' }; if (mode === 'end' && run.players.length > 1) { const p = run.players.find(q => q.id === s.n); if (p) o.badge = run.rivals ? points(p) + ' points' : badges().get(p); } }
   return o;
 }
 function flushPhones(now) { if (!tellDue || !phones.size || now - tellAt < 50) return; tellDue = false; tellAt = now; for (const [n, s] of phones) sendTo(n, JSON.stringify(stateFor(s))); }
