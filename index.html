@@ -384,7 +384,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.56';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.57';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -993,7 +993,7 @@ function drawLane(S){
   if(S.shake>0&&!calm.matches)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
   // house line
   ctx.fillStyle=S.home>35?'#ffffff30':'#ff5a5f55';quad(-RW,RW,3.6,5);ctx.fillStyle=S.home>35?'#3a405026':'#c81e3355';quad(-RW,RW,5,6.6);
-  const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120&&!(g.rs>0)){if(gs==='mat'&&g.t!=='b'){if(!P3D)drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF&&(!P3D||e.giant))dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
+  const gs=WD().gs;dl.length=0;for(const g of S.gates)if(g.z<1120&&!(g.rs>0)){if(gs==='mat'&&g.t!=='b'){if(!P3D)drawMat(g);g.lb=g.lb||{lab:g};g.lb.z=g.z-MD*.8;dl.push(g.lb)}else dl.push(g)}if(!SK.enemies)for(const e of S.en)if(e.z<ZF&&(!P3D||e.giant||BX.oe))dl.push(e);if(!SK.crowd){const L=teamOn?G:[S];let tot=0;for(const T of L)tot+=T.units.length;
     // the TV is limited by how many images it stamps per frame, so past a budget only every k-th ball beyond the nearest stretch is drawn (all of them still play)
     const B=teamOn?130:[180,100,60,50][G.length-1]||50,k=tot>B?Math.ceil(tot/B):1;if(P3D){for(const T of L)for(const u of T.units)if(u.champ&&!PET(u.m))dl.push(u)}else for(const T of L)for(const u of T.units)if(k===1||u.z<160||(u.id|0)%k===0)dl.push(u)}if(b&&b.z<ZF)dl.push(b);
   dl.sort((p,q)=>q.z-p.z);
@@ -1019,7 +1019,8 @@ function drawLane(S){
         if(hs){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-hs*zw*.42,y-zh*.5,(2+zw*.09)*f,0,7);ctx.fill()}}else aDraw(o.sock?'sock':'bunny',x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant&&(o.z<820||o.fl>0))stext(Math.ceil(o.hp),x,y-z*.3,Math.max(12,19*k*fz),'#fff','#b3202c')}
     else if(!P3D){const z=16*k*(o.born>0?1+o.born*3.5:1)*(o.h>1?.8:1)*(1+.16*(o.tr|0));if(o.h)aDraw(UK[o.k|0][o.m],x-z/4,y-z*.86,z/2,z,1);else aDraw(UK[o.k|0][o.m],x-z/2,y-z*.86,z,z)}}
   // sparks: little paper scraps with an ink edge in Paper. Batched into one path per colour and fade step, so a burst costs a handful of draw calls
-  if(S.parts.length){SPB.clear();for(const p of S.parts){const s=sc(p.z),a=Math.max(0,Math.min(1,p.life*2.5)),q=Math.round(a*4);if(!q)continue;const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1),px=X(p.x,s),py=Y(s)-p.y*K*s;
+  if(!BX.ns){for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1),px=X(p.x,s),py=Y(s)-p.y*K*s;if(P3D){const o=Math.max(1,r*.45);ctx.fillStyle=GINK;ctx.fillRect(px-r-o,py-r-o,r*2+o*2,r*2+o*2)}ctx.fillStyle=p.c;ctx.fillRect(px-r,py-r,r*2,r*2)}ctx.globalAlpha=1} // two rects each. Bench switch 'batched sparks' (ns) tries one path per colour; on the TV it wasn't faster
+  else if(S.parts.length){SPB.clear();for(const p of S.parts){const s=sc(p.z),a=Math.max(0,Math.min(1,p.life*2.5)),q=Math.round(a*4);if(!q)continue;const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1),px=X(p.x,s),py=Y(s)-p.y*K*s;
       if(P3D){const o=Math.max(1,r*.45),k='\u0000'+q;let L=SPB.get(k);if(!L)SPB.set(k,L=[]);L.push(px-r-o,py-r-o,r*2+o*2)}const k=p.c+'\u0001'+q;let L=SPB.get(k);if(!L)SPB.set(k,L=[]);L.push(px-r,py-r,r*2)}
     for(const pass of [0,1])for(const [k,L] of SPB){const ink=k[0]==='\u0000';if(ink!==(pass===0))continue;const i=k.lastIndexOf(ink?'\u0000':'\u0001');ctx.globalAlpha=+k.slice(i+1)/4;ctx.fillStyle=ink?GINK:k.slice(0,i);ctx.beginPath();for(let j=0;j<L.length;j+=3)ctx.rect(L[j],L[j+1],L[j+2],L[j+2]);ctx.fill()}ctx.globalAlpha=1}ctx.globalAlpha=1;
   if(!SK.text){const top=tv?10+34*UI():10;for(const p of S.pops){const s=sc(p.z),fs=Math.max(14,22*K*s*(1+Math.min(.9,p.z/800))),hw=p.txt.length*fs*.3;ctx.globalAlpha=Math.min(1,p.life*2);stext(p.txt,clamp(X(p.x,s),hw+4,VW-hw-4),Math.max(top+fs,Y(s)-p.y*K*s),fs,p.c,'#170d29');ctx.globalAlpha=1}}
@@ -1403,11 +1404,11 @@ function setTv(v){tv=v;$('app').classList.toggle('tv',tv);document.body.classLis
 $('mTv').onclick=()=>setTv(true);$('mPhone').onclick=()=>setTv(false);
 chips();setTv(location.hash==='#tv'||touch&&players>1);wake();requestAnimationFrame(loop);
 // The bench: Teamwork Runner, six bot players, level 8, Cannon 6, then each switch for 13 seconds (3 to settle, 10 measured):
-// the 3D layer at 1x and .75x instead of 1.5x, no 3D balls, gates, shadows or enemies, no 2D layer on top, and Classic.
+// paper (v3.57: v3.55 sparks and gate meshes, short enemy list) against each v3.56 change and the full v3.55 way, no 2D layer, no 3D gates, Classic with and without batched sparks.
 // Prints one HHBENCH line per run and HHBENCH-DONE at the end, and shows the table on screen.
 if(BENCH)setTimeout(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),out=[],had=P3D,c3=document.getElementById('cv3');
   setTv(true);team=true;players=6;mode='B';
-  const runs=[['warm-up',{}],['paper',{}],['3D at 1.5x',{s3:1.5}],['3D at .75x',{s3:.75}],['no 3D balls',{nb:1}],['no 3D gates',{ng:1}],['no shadows',{nbl:1}],['no 3D enemies',{ne:1}],['no 2D layer',{n2:1}],['classic',{cl:1}],['paper again',{}]];
+  const runs=[['warm-up',{}],['paper',{}],['batched sparks',{ns:1}],['full enemy list',{oe:1}],['kept gate meshes',{sg:1}],['all three v3.56',{ns:1,sg:1}],['v3.55 way',{oe:1}],['paper 2',{}],['no 2D layer',{n2:1}],['no 3D gates',{ng:1}],['classic',{cl:1}],['classic batched',{cl:1,ns:1}],['paper again',{}]];
   for(const[name,bx]of runs){if(bx.cl&&!had)continue;BX=bx;P3D=had&&!bx.cl;if(c3)c3.style.display=P3D?'':'none';rs=1;start(8);fit();
     for(const S of G){S.auto=true;S.up={c:6,b:6,m:6}}await W(3000);bF=bD=0;bT=bDr=0;const p1=pmsSum();const t0=performance.now();await W(10000);const s=(performance.now()-t0)/1000;
     const r={run:name,fps:+(bF/s).toFixed(1),drawn:+(bD/s).toFixed(1),tick:+(bT/Math.max(1,bF)).toFixed(1),draw:+(bDr/Math.max(1,bD)).toFixed(1),p3d:+((pmsSum()-p1)/Math.max(1,bD)).toFixed(1),units:G.reduce((a,S)=>a+S.units.length,0),en:G.reduce((a,S)=>a+S.en.length,0),size:cv.width+'x'+cv.height};

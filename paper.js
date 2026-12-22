@@ -447,6 +447,22 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
     for (const m of sPool) if (m.userData.f !== sFrame) m.visible = false;
   }
   function finish(bx) { blobs.count = bx.nbl ? 0 : nb; blobs.instanceMatrix.needsUpdate = true; if (bx.ne) { for (const k in crowd) crowd[k].count = 0; for (const k in bosses) bosses[k].count = 0; } }
+  // gate pictures: meshes handed out in order each frame (the v3.55 way, still the default). stand() below keeps one mesh per picture; bench switch 'kept gate meshes' (sg) tries it
+  const sP0 = [];
+  function stand0(S, p) {
+    const L = p.gates(S); let n = 0; sBy.clear();
+    for (const q of L) {
+      let b = sBy.get(q.c);
+      if (!b || b.count >= SB) {
+        let m = sP0[n]; if (!m) { m = sP0[n] = new T.InstancedMesh(sGeo, new T.MeshBasicMaterial({ transparent: true, alphaTest: .08, side: T.DoubleSide, toneMapped: false }), SB); m.frustumCulled = false; gGroup.add(m); }
+        const t = gTex(q.c, m.material.map); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
+        m.count = 0; m.visible = true; b = m; sBy.set(q.c, m); n++;
+      }
+      put(b.instanceMatrix.array, b.count++, q.x, q.y, q.z, q.w, q.h, 1, 0); b.instanceMatrix.needsUpdate = true;
+      blob(q.x, q.z, q.sh, 14);
+    }
+    for (let i = n; i < sP0.length; i++) sP0[i].visible = false;
+  }
   // Kitchen mats lie on the 3D floor (so the enemies walk over them); the game paints each one from above
   const mats = new T.Group(), matTx = new Map(), matPool = [];
   const matTex = (c, old) => { let t = matTx.get(c); if (t) { matTx.delete(c); matTx.set(c, t); return t; } if (old && ups >= 2) return old; ups++; trim(matTx, 80); t = tex(c); matTx.set(c, t); return t; };
@@ -475,7 +491,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
       p.G.forEach((S, i) => {
         const v = p.views[i]; if (!v) return;
         const y = p.FH - v.y - p.VH; R.setViewport(v.x, y, p.VW, p.VH); R.setScissor(v.x, y, p.VW, p.VH);
-        camSet(p, v.rot); lane(S, p, t); if (bx.ng) { for (const m of matPool) m.visible = false; for (const m of sPool) m.visible = false; } else { lay(S, p); stand(S, p); } if (bx.nb) balls.count = 0; else shoot(S, p); drive(S, p); finish(bx); R.clear(); R.render(scene, cam);
+        camSet(p, v.rot); lane(S, p, t); if (bx.ng) { for (const m of matPool) m.visible = false; for (const m of sPool) m.visible = false; for (const m of sP0) m.visible = false; } else { lay(S, p); if (!bx.sg) { for (const m of sPool) m.visible = false; stand0(S, p); } else { for (const m of sP0) m.visible = false; stand(S, p); } } if (bx.nb) balls.count = 0; else shoot(S, p); drive(S, p); finish(bx); R.clear(); R.render(scene, cam);
       });
       R.setScissorTest(false);
     },
