@@ -347,7 +347,8 @@ export class Run {
       if (tau <= 0) p.crossed = true;
     }
     if (this.dist < s.b) return;
-    s.passed = true; this.fences++;
+    s.passed = true; this.fences++; if (this.fences % 10 === 0) { const n = this.fences * 2; this.caps += n; this.gap = 100; this.emit('mile', { n }); } // a round number: a treat for everyone, and Clipper falls right back
+   
     if (this.big) { this.emit('fence', { s, sky: true }); return; }
     const act = this.active(), good = act.filter(p => p.hop && p.hop.how !== 'stumble'), perf = act.filter(p => p.hop && (p.hop.how === 'perfect' || ((p.help || this.S.help) && p.hop.how === 'good')));
     // which yard: the lane most runners are in; a tie goes to the best hopper's lane
