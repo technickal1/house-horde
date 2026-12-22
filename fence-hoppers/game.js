@@ -249,7 +249,7 @@ function draw(dt, show = true) {
     const c = view.crit[p.i]; if (!c || mode === 'title') continue;
     let y = p.y, x = p.x, z = -p.off;
     if (p.act !== 'ride') { const m = byLane[p.lane + 1], k = m.indexOf(p), want = m.length > 1 ? (k - (m.length - 1) / 2) * Math.min(0.85, 1.7 / m.length) : 0; view.off[p.i] += (want - view.off[p.i]) * Math.min(1, dt * 9); x += view.off[p.i]; }
-    else { const n = (riders.get(p.on) || 0) + 1; riders.set(p.on, n); const q = p.on; x = q.x + (view.off[q.i] || 0); z = -q.off + 0.1; y = q.y + 0.85 + (n - 1) * 0.95; }
+    else { const n = (riders.get(p.on) || 0) + 1; riders.set(p.on, n); const q = p.on; x = q.x + (view.off[q.i] || 0); z = -q.off + 0.1; y = q.y + 0.85 + (n - 1) * 0.95; const at = c.root.position, k = Math.min(1, dt * (26 - n * 3)); if (c.rode) { x = at.x + (x - at.x) * k; y = at.y + (y - at.y) * k; } } c.rode = p.act === 'ride'; // a pile sways as it goes
     const lx = x - (c.lx ?? x); c.lx = x; const lean = Math.max(-0.5, Math.min(0.5, -lx / Math.max(dt, 0.004) * 0.035));
     let pose = 'run', o = { lean };
     if (mode === 'end' || R.over) pose = 'dizzy';
