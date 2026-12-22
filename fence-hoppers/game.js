@@ -26,7 +26,10 @@ let trim = [1, 2, 3].find(k => flags.has('trim' + k)) || (HQ ? 0 : store.get('tr
 const SHARP = [1, 1.25, 1.5], sharpAsked = query.get('sharp'); let sharp = sharpAsked !== null ? Math.min(2, +sharpAsked || 0) : LOOK === 'test' ? 0 : store.get('sharp', 0), smooth = [];
 
 // ---------- the scene ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: trim < 2, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
+const DRAW = { antialias: trim < 2, powerPreference: 'high-performance', preserveDrawingBuffer: STILL };
+// #solid: a canvas the page needn't blend with what is behind it. Three always asks for a see-through one. To be timed on the TV before it is the default.
+const solid = flags.has('solid') ? $('c').getContext('webgl2', { ...DRAW, alpha: false }) : null;
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), ...DRAW, ...(solid && { context: solid }) });
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.3, 170), world = new THREE.Group(); scene.add(world);
 scene.fog = new THREE.Fog(0xbfe9ff, 48, 112);
