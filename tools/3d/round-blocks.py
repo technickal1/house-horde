@@ -1,9 +1,10 @@
 # Rounds a blocky model: every cube in a Blockbench .glb gets soft edges and corners, and keeps its paint, bones and clips.
-# Run: blender -b --factory-startup --python round-blocks.py -- in.glb out.glb [out.blend] [softness 0..1, default .75]
+# Run: blender -b --factory-startup --python round-blocks.py -- in.glb out.glb [out.blend] [radius in metres, default .018]
+# One small radius for every cube, like a border radius. 'soft' in place of the radius gives big, toy-like curves that grow with each cube.
 import bpy, math, sys
 from mathutils import Vector
 SRC, DST, *MORE = sys.argv[sys.argv.index('--')+1:]
-SOFT = next((float(m) for m in MORE if not m.endswith('.blend')), .75); BLEND = next((m for m in MORE if m.endswith('.blend')), None)
+WANT = next((m for m in MORE if not m.endswith('.blend')), '.018'); SOFT = WANT == 'soft'; BLEND = next((m for m in MORE if m.endswith('.blend')), None)
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 60
 bpy.ops.import_scene.gltf(filepath=SRC)
 rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); ob = next(o for o in bpy.data.objects if o.type == 'MESH' and o.vertex_groups)
@@ -41,7 +42,8 @@ for c in cubes:
         continue
     pts = [Vector(p) for p in set().union(*(s['pts'] for s in c))]; mid = sum(pts, Vector())/8
     size = sorted({round(s[k].length, 5) for s in c for k in 'ab'}); thin, big = size[0], size[-1]
-    r = min(thin*.499, (.22+.28*SOFT)*thin if thin < .1 else (.10+.28*SOFT)*thin); steps = 2 if thin > .3 else 1 if big > .2 and thin > .05 or thin > .12 else 0
+    if SOFT: r = thin*(.43 if thin < .1 else .31); steps = 2 if thin > .3 else 1 if big > .2 and thin > .05 or thin > .12 else 0
+    else: r = min(float(WANT), thin*.3); steps = 1 if thin > .3 else 0
     if not steps:                                        # small cubes: one flat strip along each edge, shaded round
         far = {}
         for n, s in enumerate(c):
