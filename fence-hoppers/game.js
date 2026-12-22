@@ -102,16 +102,23 @@ function stepParts(dt, v) {
 const TRAIL = 9;
 const ribbonT = cols => { const c = document.createElement('canvas'); c.width = cols.length * 8; c.height = 2; const g = c.getContext('2d'); cols.forEach((q, i) => { g.fillStyle = q; g.fillRect(i * 8, 0, 8, 2); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
 const plainT = ribbonT(['#fff']), rainbowT = ribbonT(['#ff5a5f', '#ff9a3d', '#ffd84a', '#5fd06a', '#3d9bff', '#9a6bff']); renderer.initTexture(rainbowT); // on a Big Hop everybody's ribbon is a rainbow
-function newTrail(color) {
-  const g = new THREE.BufferGeometry(), pos = new Float32Array((TRAIL + 1) * 6), idx = []; for (let i = 0; i < TRAIL; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: (TRAIL + 1) * 4 }, (_, i) => i % 4 === 2 ? 1 : 0), 2));
-  const m = new THREE.Mesh(g, ART.curved(new THREE.MeshBasicMaterial({ color, map: plainT, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }))); m.frustumCulled = false; m.visible = false; scene.add(m); return { m, pts: [], w: 0, color, big: false };
-}
+// everyone's ribbon is part of one mesh: one draw and one buffer to send, where six made the TV miss frames on every hop
+const RP = (TRAIL + 1) * 2, ribbons = (() => {
+  const g = new THREE.BufferGeometry(), idx = [], a = n => new THREE.BufferAttribute(new Float32Array(MAX * RP * n), n); for (let k = 0; k < MAX; k++) for (let i = 0; i < TRAIL; i++) { const o = k * RP + i * 2; idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
+  g.setAttribute('position', a(3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', a(3)); g.setAttribute('uv', a(2)); g.setIndex(idx); for (let i = 0; i < MAX * RP; i++) g.attributes.uv.setX(i, i % 2);
+  const m = new THREE.Mesh(g, ART.curved(new THREE.MeshBasicMaterial({ map: plainT, vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }))); m.frustumCulled = false; m.visible = false; scene.add(m); return { m, slots: Array(MAX).fill(null), big: false };
+})();
+function newTrail(color) { const t = { k: ribbons.slots.indexOf(null), pts: [], w: 0, color }; if (t.k >= 0) { ribbons.slots[t.k] = t; paintTrail(t); } return t; }
+function paintTrail(t) { const a = ribbons.m.geometry.attributes.color, c = new THREE.Color(ribbons.big ? 0xffffff : t.color); for (let i = 0; i < RP; i++) a.setXYZ(t.k * RP + i, c.r, c.g, c.b); a.needsUpdate = true; }
+function flatten(t) { const a = ribbons.m.geometry.attributes.position; for (let i = 0; i < RP; i++) a.setXYZ(t.k * RP + i, 0, 0, 0); a.needsUpdate = true; t.pts.length = 0; }
+function dropTrail(t) { if (t.k >= 0) { flatten(t); ribbons.slots[t.k] = null; } }
 function stepTrail(t, on, x, y, d, off, dt, streak = 0) { // wider for every perfect hop in a row
-  const big = !!run.big; if (big !== t.big && (big || t.w < 0.1)) { t.big = big; t.m.material.map = big ? rainbowT : plainT; t.m.material.color.set(big ? 0xffffff : t.color); }
-  t.w += ((on ? 1 : 0) - t.w) * Math.min(1, dt * (on ? 12 : 5)); if (t.w < 0.03) { t.m.visible = false; t.pts.length = 0; return; }
+  if (t.k < 0) return; const was = t.w; t.w += ((on ? 1 : 0) - t.w) * Math.min(1, dt * (on ? 12 : 5)); if (t.w < 0.03) { if (was >= 0.03) flatten(t); return; }
   const p = t.pts; if (p.length < 2 || p[0][2] - p[1][2] > 0.55) p.unshift([x, y, d + off]); else p[0] = [x, y, d + off]; /* the first point stays with the runner, and one is left behind every half metre */ if (p.length > TRAIL + 1) p.length = TRAIL + 1;
-  const a = t.m.geometry.attributes.position; for (let i = 0; i <= TRAIL; i++) { const q = p[Math.min(i, p.length - 1)], /* it starts just behind, so a flip never goes through it */ w = (t.big && run.players.length < 4 ? 0.62 : 0.3 + Math.min(5, streak) * 0.05) * t.w * (1 - i / TRAIL), z = Math.max(d - q[2], 1 - off); a.setXYZ(i * 2, q[0] - w, q[1] + 0.3, z); a.setXYZ(i * 2 + 1, q[0] + w, q[1] + 0.3, z); } a.needsUpdate = true; t.m.visible = true;
+  const a = ribbons.m.geometry.attributes.position, o = t.k * RP; for (let i = 0; i <= TRAIL; i++) { const q = p[Math.min(i, p.length - 1)], /* it starts just behind, so a flip never goes through it */ w = (ribbons.big && run.players.length < 4 ? 0.62 : 0.3 + Math.min(5, streak) * 0.05) * t.w * (1 - i / TRAIL), z = Math.max(d - q[2], 1 - off); a.setXYZ(o + i * 2, q[0] - w, q[1] + 0.3, z); a.setXYZ(o + i * 2 + 1, q[0] + w, q[1] + 0.3, z); } a.needsUpdate = true;
+}
+function stepRibbons() { // on a Big Hop they are all rainbows, until they have faded
+  const on = ribbons.slots.some(t => t && t.w >= 0.03), big = !!run.big; ribbons.m.visible = on; if (big !== ribbons.big && (big || !ribbons.slots.some(t => t && t.w > 0.1))) { ribbons.big = big; ribbons.m.material.map = big ? rainbowT : plainT; for (const t of ribbons.slots) if (t) paintTrail(t); }
 }
 
 // ---------- the time of day: it gets later as you go ----------
@@ -149,11 +156,11 @@ const ROLLS = { beachball: 1, snowball: 1, barrelroll: 1 }, CARS = [0xff6b6b, 0x
 let SEE = 108; const sight = () => { SEE = [108, 108, 84, 72][trim]; scene.fog.near = SEE * 0.44; scene.fog.far = SEE * 1.03; }; sight();
 function newView() {
   if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) if (c) dropCrit(c); if (view.banner) world.remove(view.banner); if (view.mile) world.remove(view.mile); rings.clear(); }
-  view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], air: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [], intro: 1, moon: 0, moonShown: 0 };
+  view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], air: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [], intro: 1, moon: 0, moonShown: 0, fresh: 3 };
   for (const p of run.players) addCrit(p);
 }
 function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(mode === 'title' && s === seats[0] && title.show !== undefined ? title.show : s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; ART.wearHat(c, mode === 'title' && s === seats[0] && title.hat !== undefined ? title.hat : save.hat[c.i] || 0); c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
-const dropCrit = c => { ART.retire(c); scene.remove(c.root); scene.remove(c.trail.m); c.trail.m.geometry.dispose(); c.trail.m.material.dispose(); };
+const dropCrit = c => { ART.retire(c); scene.remove(c.root); dropTrail(c.trail); };
 function clearSec(v) { drop(v.track); for (const m of v.peek || []) drop(m); for (const m of v.signs || []) world.remove(m); for (const i of v.pick || []) i.pool.remove(i); for (const i of v.birds || []) i.pool.remove(i); v.birds = null; }
 const popIn = (it, delay) => { if (!it) return it; it.pop = 0.001; it.pool.put(it); view.pops.push({ it, t: -delay }); return it; };
 function spawn(o) { // a thing in the yard
@@ -203,8 +210,9 @@ function scenery() {
       if (q < 0.88) { pools[k].add(x * (17 + Math.random() * 3), 0, -d, { ry: -x * (Math.PI / 2 - 0.25), s: 0.9 + Math.random() * (home ? 0.35 : 0.2), color: home ? HOUSE[Math.random() * HOUSE.length | 0] : undefined }); if (home && Math.random() < 0.3 && ![0, 3, -3].some(e => nearFence(d + e))) pools.wagon.add(x * 11.2, 0, -d, { ry: x * 1.3, color: CARS[Math.random() * CARS.length | 0] }); }
       if (Math.random() < 0.8) pools[treeAt(d + 5.5)].add(x * (10.5 + Math.random() * 3), 0, -d - 5.5, { s: 0.8 + Math.random() * 0.6, ry: Math.random() * 6 }); }
   }
-  while (view.side < run.dist + SEE) {
-    const d = view.side, s = sideAt(d); if (!s) break; view.side += 4; const L = ART.YARD_LOOK[s.yard], fresh = s.born !== undefined && time - s.born < 1.2 ? Math.max(0, d - run.dist) / 130 : -1, put = (k, x, z, o) => { if ((k === 'crates' || k === 'picnic') && pools[k].list.length > (HQ ? 9 : 3)) k = 'bush'; const it = pools[k].add(x, 0, z, o); if (fresh >= 0) popIn(it, fresh); };
+  let left = view.fresh || run.over ? 99 : HQ ? 8 : 4; // a new yard rolls out over a few frames: all of it at once made the TV miss some
+  while (view.side < run.dist + SEE && left-- > 0) {
+    const d = view.side, s = sideAt(d); if (!s) break; view.side += 4; const L = ART.YARD_LOOK[s.yard], fresh = HQ && s.born !== undefined && time - s.born < 1.2 ? Math.max(0, d - run.dist) / 130 : -1, put = (k, x, z, o) => { if ((k === 'crates' || k === 'picnic') && pools[k].list.length > (HQ ? 9 : 3)) k = 'bush'; const it = pools[k].add(x, 0, z, o); if (fresh >= 0) popIn(it, fresh); };
     if (!s.hero && d > s.a + 16) { // each yard's landmark, one on each side, with the trees and houses cleared out of its way
       s.hero = [Math.random() < 0.5 ? -1 : 1, 0]; const at = [d + 14, d + 14 + Math.min(46, (s.b - d) * 0.45)];
       at.forEach((q, i) => { const x = i ? -s.hero[0] : s.hero[0]; if (q > s.b - 9) return; for (const k of CLEAR) for (const it of [...pools[k].list]) if (it.x * x > 0 && Math.abs(it.z + q) < 7.5) pools[k].remove(it); put(ART.YARD_HERO[s.yard], x * 13.2, -q, { ry: -x * 0.75, s: 1 }); });
@@ -228,8 +236,9 @@ function draw(dt, show = true) {
   for (const s of R.sections) if (s.a < d + SEE && s.b >= d - 12) { const w = secView(s); if (!w.track) { w.track = strip(s.yard, s.a, s.b - s.a); if (s.born !== undefined) { w.grow = 0; } } if (!w.pick && s.b < d + SEE) buildFence(w); }
   for (let i = view.secs.length - 1; i >= 0; i--) { const w = view.secs[i]; if (w.grow !== undefined && w.grow < 1) { w.grow = Math.min(1, w.grow + dt * 3.2); w.track.scale.x = 0.34 + 0.66 * (1 - (1 - w.grow) ** 3); } if (w.s.b < d - 12) { clearSec(w); view.secs.splice(i, 1); } }
   flock(d, dt); chase(d, v, dt);
+  let most = view.fresh ? 99 : HQ ? 8 : 3; if (view.fresh) view.fresh--;
   let tail = 0; for (const p of R.players) if (p.act !== 'ride') tail = Math.max(tail, -p.off);
-  for (const o of R.obs) { if (o.d - o.len / 2 > d + SEE) break; if (!o.m) spawn(o); if (o.t === 'mover' && o.m[0]) { const it = o.m[0]; it.z = -o.d; if (ROLLS[o.kind]) it.rx = o.d * -1; else { it.y = Math.abs(Math.sin(time * 9 + o.lane)) * 0.22; it.rz = Math.sin(time * 9 + o.lane) * 0.07; } it.pool.put(it); } if (o.spring > 0 && o.m[0]) { o.spring -= dt; const it = o.m[0]; it.sy = 1 + Math.sin(o.spring * 40) * o.spring * 1.4; it.pool.put(it); } if (o.hit && !o.gone && o.m[0] && o.t !== 'plat') { o.gone = 0.001; } if (o.gone && o.m[0]) { o.gone += dt; const it = o.m[0]; it.y += (7 - o.gone * 16) * dt; it.x += (o.lane || 0.6) * 5 * dt; it.rz += dt * 7; it.rx += dt * 5; it.pool.put(it); if (o.gone > 1.2) { it.pool.remove(it); o.m = []; } }
+  for (const o of R.obs) { if (o.d - o.len / 2 > d + SEE) break; if (!o.m) { if (most-- <= 0) break; spawn(o); } if (o.t === 'mover' && o.m[0]) { const it = o.m[0]; it.z = -o.d; if (ROLLS[o.kind]) it.rx = o.d * -1; else { it.y = Math.abs(Math.sin(time * 9 + o.lane)) * 0.22; it.rz = Math.sin(time * 9 + o.lane) * 0.07; } it.pool.put(it); } if (o.spring > 0 && o.m[0]) { o.spring -= dt; const it = o.m[0]; it.sy = 1 + Math.sin(o.spring * 40) * o.spring * 1.4; it.pool.put(it); } if (o.hit && !o.gone && o.m[0] && o.t !== 'plat') { o.gone = 0.001; } if (o.gone && o.m[0]) { o.gone += dt; const it = o.m[0]; it.y += (7 - o.gone * 16) * dt; it.x += (o.lane || 0.6) * 5 * dt; it.rz += dt * 7; it.rx += dt * 5; it.pool.put(it); if (o.gone > 1.2) { it.pool.remove(it); o.m = []; } }
     else if (o.d - o.len / 2 < d - tail) for (const it of o.m) { const w = it.z + d - tail - (o.t === 'plat' || o.t === 'slick' ? 1.7 : 0.8), k = Math.min(1, w / 1.6); if (k > 0 && it.sunk !== 1) { it.sunk = k; it.sy = Math.max(0.03, 1 - k * k); it.pool.put(it); } } // once everyone is past it, it folds flat, so it never stands between them and the camera
     }
   for (const c of R.coins) { if (c.d > d + 74) break; if (!c.m && !c.got) c.m = pools.cap.add(c.x, c.y, -c.d) || null; if (c.got && c.m) { pools.cap.remove(c.m); c.m = null; } else if (c.m && c.d < d - 2.5) { c.m.pop = Math.max(0, 1 - (d - 2.5 - c.d) / 2.5); pools.cap.put(c.m); } } // missed ones shrink away before they fill the screen
@@ -283,6 +292,7 @@ function draw(dt, show = true) {
     if (!posed && many && !R.big) rings.add(x, p.floor + 0.05, z, { color: col, s: 0.78, sy: 0.6 });
     if (!posed && f && !R.big && !p.hop && p.act !== 'hop') { const t2 = (f.b - d - p.off) / Math.max(1, v), e = t2 - HOP_AT; if (t2 < (many ? 0.95 : 1.25) && t2 > 0) { const s = (1 + Math.max(-0.25, e) * (many ? 1.5 : 2.7)) * (many ? 0.8 : 1); rings.add(x, p.floor + 0.09, z, { color: Math.abs(e) < R.S.perfect ? 0xffe14a : 0xffffff, s, sy: 1.4 }); if (!many) rings.add(x, p.floor + 0.07, z, { color: 0x1b1230, s: 1 }); } }
   }
+  stepRibbons();
   if (!HQ) { for (const o of R.obs) { if (o.d > d + 46) break; if (o.d < d - 4 || o.t === 'plat' || o.t === 'slick' || o.t === 'tramp' || o.gone) continue; blob(o.lane * LANE, 0.03, d - o.d, 2.9); } blobs.count = bi; blobs.instanceMatrix.needsUpdate = true; }
   // Clipper: out of sight when you're clear of it, right on your heels when you're not
   const near = 1 - R.gap / 100, wantZ = R.over ? -0.3 : R.big ? 16 : 4 - Math.min(0, ...R.players.map(p => p.off)) * 0.75 + Math.max(0, R.gap - 6) * 0.1 - Math.max(0, 1 - R.gap / 26) * 0.7 * Math.max(0, Math.sin(time * 4.2)) ** 3; /* snapping at your heels, but never so close that it hides you */ if (view.intro > 0.4 || R.over) view.mz += (wantZ - view.mz) * Math.min(1, dt * (R.over ? 6 : 2.4));
