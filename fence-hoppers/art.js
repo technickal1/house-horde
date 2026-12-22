@@ -286,6 +286,10 @@ const kite = () => kiteAt(0.15, 1), kiteHeld = () => [...kiteAt(3.95, 1.45), ...
 const picket = () => [-0.96, -0.48, 0, 0.48, 0.96].flatMap(x => [['y', [0.42, 2.04, 0.14], [x, 0, 0], WHITE]]).concat([['b', [2.4, 0.2, 0.12], [0, 0.5, 0.12], 0xe6d8c0], ['b', [2.4, 0.2, 0.12], [0, 1.35, 0.12], 0xe6d8c0]]);
 const post = () => [['r', [0.34, 4.0, 0.34, 0.08], [0, 2.0, -0.1], WOOD], ['s', [0.44, 0.44, 0.44], [0, 4.1, -0.1], RED]];
 
+// little garden birds, white so each can be tinted: one sitting on the fence (facing you), one with its wings out
+const birdy = wings => [['s', [0.4, 0.38, 0.5, 9], [0, 0.2, 0], WHITE], ['s', [0.32, 0.3, 0.3, 9], [0, 0.44, 0.14], WHITE], ['k', [0.06, 0.16, 5], [0, 0.42, 0.34], ORG, [Math.PI / 2, 0, 0]], ...[-1, 1].map(x => ['s', [0.06, 0.07, 0.05, 5], [x * 0.1, 0.49, 0.26], INK]), ['b', [0.2, 0.05, 0.3], [0, 0.22, -0.32], WHITE, [0.3, 0, 0]],
+  ...[-1, 1].map(x => wings ? ['s', [0.72, 0.07, 0.3, 8], [x * 0.44, 0.44, -0.02], WHITE, [0, 0, x * 0.55]] : ['s', [0.1, 0.24, 0.36, 7], [x * 0.2, 0.2, -0.05], 0xe9dcc6])];
+
 // CC0 models packed by tools/fence-kit.py (see CREDITS.txt)
 function kit(...list) { // [name, x, y, z, turn, size]
   const pos = [], nor = [], col = [], idx = [], un = (s, T) => new T(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), m = new THREE.Matrix4(); let base = 0;
@@ -316,6 +320,7 @@ export function makePools(scene) {
   out.jam = new Pool(scene, () => build(jam(), { ao: 1 }), 6, matSpin, false); out.bubble = new Pool(scene, () => build(bubble(), { ao: 1 }), 6, matSpin, false);
   out.soda = new Pool(scene, () => build(soda(), { ao: 1 }), 6, matSpin, false); out.springs = new Pool(scene, () => build(springs(), { ao: 1 }), 6, matSpin, false);
   out.kite = new Pool(scene, () => build(kite(), { ao: 1 }), 6, matSpin, false); out.kiteHeld = new Pool(scene, () => build(kiteHeld(), { ao: 1 }), 6);
+  out.bird = new Pool(scene, () => build(birdy(false), { top: 0.5 }), 24); out.birdFly = new Pool(scene, () => build(birdy(true), { top: 0.5 }), 24, mat, false);
   out.picket = new Pool(scene, () => build(picket()), 60); out.post = new Pool(scene, () => build(post()), 16);
   return out;
 }
