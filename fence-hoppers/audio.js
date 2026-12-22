@@ -14,14 +14,14 @@ export function wake() {
     fetchTune(1).then(b => { tunes[0] = tune = b; startTune(); return fetchTune(2); }).then(b => { tunes[1] = b; }).catch(() => {});
     // the mower's rumble: always running, louder as it gets closer
     const o = ax.createOscillator(), o2 = ax.createOscillator(), lp = ax.createBiquadFilter(); mower = ax.createGain(); mower.gain.value = 0;
-    o.type = 'sawtooth'; o.frequency.value = 52; o2.type = 'square'; o2.frequency.value = 78.5; lp.frequency.value = 320; o.connect(lp); o2.connect(lp); lp.connect(mower); mower.connect(fxBus); o.start(); o2.start(); mower.osc = o;
+    o.type = 'sawtooth'; o.frequency.value = 52; o2.type = 'square'; o2.frequency.value = 78.5; lp.frequency.value = 520; o.connect(lp); o2.connect(lp); lp.connect(mower); mower.connect(fxBus); o.start(); o2.start(); mower.osc = o;
   }
   if (ax.state !== 'running') ax.resume().catch(() => {});
 }
 export function setSound(music, fx) { on = { music, fx }; if (!ax) return; musicBus.gain.setTargetAtTime(music ? 0.42 : 0, ax.currentTime, 0.05); fxBus.gain.setTargetAtTime(fx ? 0.8 : 0, ax.currentTime, 0.05); }
 export function duck(v) { if (ax && on.music) musicBus.gain.setTargetAtTime(0.42 * v, ax.currentTime, 0.12); }
 export function tempo(r) { if (Math.abs(r - wantRate) < 0.004) return; wantRate = r; if (src) src.playbackRate.setTargetAtTime(r, ax.currentTime, 0.8); }
-export function mowerNear(k) { if (mower) { mower.gain.setTargetAtTime(k * 0.5, ax.currentTime, 0.1); mower.osc.frequency.setTargetAtTime(48 + k * 26, ax.currentTime, 0.1); } }
+export function mowerNear(k) { if (mower) { mower.gain.setTargetAtTime(k * 0.16, ax.currentTime, 0.1); mower.osc.frequency.setTargetAtTime(48 + k * 26, ax.currentTime, 0.1); } }
 const fetchTune = n => fetch(`music-${n}.mp3`).then(r => { if (!r.ok) throw new Error('music'); return r.arrayBuffer(); }).then(b => ax.decodeAudioData(b));
 const BARS = 32, LOOP = [BARS * 4 * 60 / 138, BARS * 4 * 60 / 126]; // seconds in each loop; the files run a little over, so any stretch this long joins up
 export function nextTune() { // the other tune, faded in
@@ -36,23 +36,23 @@ let nb = null;
 function hush(f0, f1, d, g = 0.3, q = 0.8, when = 0) { if (!ax || ax.state !== 'running') return; if (!nb) { nb = ax.createBuffer(1, ax.sampleRate, ax.sampleRate); const a = nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const t = ax.currentTime + when, s = ax.createBufferSource(), b = ax.createBiquadFilter(), v = ax.createGain(); s.buffer = nb; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(b); b.connect(v); v.connect(fxBus); s.start(t, Math.random() * 0.4, d + 0.05); }
 let capAt = 0, capN = 0;
 export const fx = {
-  jump: () => beep(300, 620, 0.16, 'triangle', 0.26), slide: () => hush(1400, 500, 0.3, 0.22), lane: () => hush(900, 1500, 0.09, 0.13), land: () => hush(300, 120, 0.09, 0.3, 1),
+  jump: () => { beep(360, 860, 0.17, 'triangle', 0.4); hush(700, 1600, 0.12, 0.2); }, slide: () => hush(2400, 800, 0.32, 0.65), lane: () => { hush(1100, 2200, 0.12, 0.6); beep(480, 640, 0.07, 'triangle', 0.12); }, land: () => { hush(900, 300, 0.1, 0.7); beep(190, 90, 0.1, 'triangle', 0.3); },
   cap: () => { const t = performance.now(); capN = t - capAt < 500 ? Math.min(capN + 1, 14) : 0; if (t - capAt < 28) return; capAt = t; const f = hz(81 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 24, 26, 28, 28][capN]); beep(f, f * 1.01, 0.09, 'square', 0.07); beep(f * 1.5, f * 1.5, 0.12, 'sine', 0.1, 0.03); },
   perfect: n => { const r = Math.min(5, n) * 2; [0, 4, 7, 12, 16].forEach((k, i) => beep(hz(74 + r + k), hz(74 + r + k), 0.22, 'triangle', 0.24, i * 0.045)); beep(180, 760, 0.28, 'sine', 0.4); hush(700, 4200, 0.4, 0.2); },
   good: () => { beep(260, 640, 0.2, 'triangle', 0.3); beep(hz(78), hz(78), 0.14, 'triangle', 0.16, 0.07); },
   stumble: () => { [0, 0.06, 0.13].forEach((w, i) => { hush(900 - i * 180, 300, 0.1, 0.5, 2, w); beep(210 - i * 40, 120, 0.09, 'square', 0.13, w); }); },
   crash: () => { hush(600, 130, 0.3, 0.8, 0.7); beep(190, 60, 0.3, 'sawtooth', 0.24); beep(700, 240, 0.3, 'triangle', 0.16, 0.08); },
-  bump: () => { hush(400, 200, 0.1, 0.5); beep(150, 90, 0.12, 'square', 0.16); },
+  bump: () => { hush(900, 300, 0.12, 0.8); beep(190, 100, 0.14, 'square', 0.22); },
   star: () => [0, 7, 12].forEach((k, i) => beep(hz(79 + k), hz(79 + k), 0.16, 'square', 0.09, 0.25 + i * 0.07)),
-  bounce: () => { beep(140, 900, 0.34, 'sine', 0.42); beep(280, 1400, 0.3, 'triangle', 0.14, 0.04); },
-  fizz: () => { hush(5200, 2400, 1.6, 0.3, 0.6); beep(200, 1200, 0.5, 'sawtooth', 0.12); }, smash: () => { hush(1800, 300, 0.16, 0.5, 0.8); beep(240, 90, 0.12, 'square', 0.14); },
+  bounce: () => { beep(160, 1000, 0.34, 'sine', 0.42); beep(320, 1600, 0.3, 'triangle', 0.24, 0.04); },
+  fizz: () => { hush(5200, 2400, 1.6, 0.3, 0.6); beep(200, 1200, 0.5, 'sawtooth', 0.12); }, smash: () => { hush(2200, 400, 0.2, 1, 0.8); beep(260, 90, 0.14, 'square', 0.22); },
   warn: () => [0, 0.16, 0.32].forEach(w => { beep(620, 600, 0.1, 'square', 0.2, w); beep(930, 900, 0.1, 'square', 0.1, w); }), dash: () => { beep(70, 210, 0.7, 'sawtooth', 0.34); hush(300, 2600, 0.8, 0.4, 0.7); beep(210, 90, 0.5, 'sawtooth', 0.2, 0.7); },
   close: n => { const k = [0, 2, 4, 7, 9, 12][Math.min(5, (n - 1) % 6)]; hush(2600, 700, 0.14, 0.3, 1.4); beep(hz(76 + k), hz(83 + k), 0.12, 'triangle', 0.2, 0.03); },
   golden: () => [0, 4, 7, 12, 7, 12, 16].forEach((k, i) => beep(hz(69 + k), hz(69 + k), 0.18, 'square', 0.1, i * 0.09)),
-  tick: k => beep(hz(k ? 84 : 72), hz(k ? 84 : 72), 0.09, 'square', 0.14),
-  big: () => { hush(300, 5000, 1.1, 0.5); [0, 4, 7, 12, 16, 19, 24].forEach((k, i) => beep(hz(62 + k), hz(62 + k), 0.5, 'triangle', 0.22, i * 0.06)); },
+  tick: k => beep(hz(k ? 84 : 72), hz(k ? 84 : 72), 0.09, 'square', 0.24),
+  big: () => { hush(300, 5000, 1.1, 0.45); [0, 4, 7, 12, 16, 19, 24].forEach((k, i) => beep(hz(62 + k), hz(62 + k), 0.5, 'triangle', 0.15, i * 0.06)); },
   item: () => [0, 5, 9, 12].forEach((k, i) => beep(hz(76 + k), hz(76 + k), 0.12, 'triangle', 0.2, i * 0.05)),
   ride: () => { beep(300, 760, 0.12, 'sine', 0.3); beep(760, 420, 0.16, 'sine', 0.26, 0.12); }, back: () => beep(420, 1000, 0.2, 'triangle', 0.26),
   over: () => { [0, -2, -5, -9].forEach((k, i) => beep(hz(67 + k), hz(66 + k), 0.3, 'triangle', 0.26, i * 0.17)); hush(200, 90, 1.1, 0.5); },
-  click: () => beep(520, 700, 0.06, 'triangle', 0.2), record: () => [0, 4, 7, 12, 16, 12, 16, 19].forEach((k, i) => beep(hz(72 + k), hz(72 + k), 0.2, 'triangle', 0.2, 0.8 + i * 0.1)),
+  click: () => beep(560, 760, 0.07, 'triangle', 0.34), record: () => [0, 4, 7, 12, 16, 12, 16, 19].forEach((k, i) => beep(hz(72 + k), hz(72 + k), 0.2, 'triangle', 0.2, 0.8 + i * 0.1)),
 };
