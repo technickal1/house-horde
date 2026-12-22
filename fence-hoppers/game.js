@@ -114,7 +114,7 @@ function newView() {
   view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [] };
   for (const p of run.players) addCrit(p);
 }
-function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
+function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(mode === 'title' && s === seats[0] && title.show !== undefined ? title.show : s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
 const dropCrit = c => { scene.remove(c.root); scene.remove(c.trail.m); c.trail.m.geometry.dispose(); c.trail.m.material.dispose(); };
 function clearSec(v) { drop(v.track); for (const m of v.peek || []) drop(m); for (const m of v.signs || []) world.remove(m); for (const i of v.pick || []) i.pool.remove(i); }
 const popIn = (it, delay) => { if (!it) return it; it.pop = 0.001; it.pool.put(it); view.pops.push({ it, t: -delay }); return it; };
@@ -177,8 +177,9 @@ function draw(dt, show = true) {
   rings.clear(); let bi = 0;
   const blob = (x, y, z, s) => { if (HQ || bi >= 48) return; blobs.setMatrixAt(bi++, tm.compose(tv.set(x, y, z), tq.identity(), ts.set(s, 1, s))); };
   const riders = new Map();
+  if (mode === 'title') lineup(dt);
   for (const p of R.players) {
-    const c = view.crit[p.i]; if (!c) continue;
+    const c = view.crit[p.i]; if (!c || mode === 'title') continue;
     let y = p.y, x = p.x, z = -p.off;
     if (p.act !== 'ride') { const m = byLane[p.lane + 1], k = m.indexOf(p), want = m.length > 1 ? (k - (m.length - 1) / 2) * Math.min(0.85, 1.7 / m.length) : 0; view.off[p.i] += (want - view.off[p.i]) * Math.min(1, dt * 9); x += view.off[p.i]; }
     else { const n = (riders.get(p.on) || 0) + 1; riders.set(p.on, n); const q = p.on; x = q.x + (view.off[q.i] || 0); z = -q.off + 0.1; y = q.y + 0.85 + (n - 1) * 0.95; }
@@ -204,23 +205,40 @@ function draw(dt, show = true) {
   if (!HQ) { for (const o of R.obs) { if (o.d > d + 46) break; if (o.d < d - 4 || o.t === 'plat' || o.t === 'tramp' || o.gone) continue; blob(o.lane * LANE, 0.03, d - o.d, 2.9); } blobs.count = bi; blobs.instanceMatrix.needsUpdate = true; }
   // Clipper: out of sight when you're clear of it, right on your heels when you're not
   const near = 1 - R.gap / 100, wantZ = R.over ? -0.3 : R.big ? 16 : 2.8 + Math.max(0, R.gap - 6) * 0.115; view.mz += (wantZ - view.mz) * Math.min(1, dt * (R.over ? 6 : 2.4));
-  mowerArt.root.visible = mode !== 'title' && view.mz < 9.5; const lead = R.active()[0] || R.players[0]; view.mx = (view.mx || 0) + ((lead ? lead.x : 0) * 0.85 - (view.mx || 0)) * Math.min(1, dt * 2.2);
-  mowerArt.root.position.set(view.mx, 0, view.mz); mowerArt.update(time, v, dt); if (mowerArt.root.visible && mode === 'play' && Math.random() < dt * 26) burst(view.mx + (Math.random() < 0.5 ? -1.5 : 1.5), 0.5, view.mz - 0.5, [0x7ed957, 0x46a83c], 1, 2, 5, 0.5);
+  if (mode !== 'title') { mowerArt.root.visible = view.mz < 9.5; mowerArt.root.rotation.y = 0; } const lead = R.active()[0] || R.players[0]; view.mx = (view.mx || 0) + ((lead ? lead.x : 0) * 0.85 - (view.mx || 0)) * Math.min(1, dt * 2.2);
+  if (mode !== 'title') { mowerArt.root.position.set(view.mx, 0, view.mz); mowerArt.update(time, v, dt); } if (mowerArt.root.visible && mode === 'play' && Math.random() < dt * 26) burst(view.mx + (Math.random() < 0.5 ? -1.5 : 1.5), 0.5, view.mz - 0.5, [0x7ed957, 0x46a83c], 1, 2, 5, 0.5);
   const ch = R.charge; warnTex.offset.y = -time * 2.2 % 1; for (let i = 0; i < 3; i++) warnLanes[i].visible = !!ch && !ch.done && ch.lanes.includes(i - 1) && (ch.go ? ch.z < 4 : Math.sin(ch.t * 22) > -0.35);
   mowerTwin.root.visible = !!(ch && ch.go) && ch.lanes.length > 1;
   if (ch) { mowerArt.root.visible = !!ch.go; ch.lanes.forEach((L, i) => { const m = i ? mowerTwin : mowerArt; m.root.position.set(L * LANE, Math.abs(Math.sin(time * 40)) * 0.06, -ch.z); m.root.rotation.z = Math.sin(time * 17) * 0.04; if (i) m.update(time, v + 40, dt); if (ch.go && Math.random() < dt * 60) burst(L * LANE, 0.6, -ch.z + 1.4, [0x7ed957, 0x46a83c, 0xffffff], 2, 4, 6, 0.6); }); view.mz = 9; } else mowerArt.root.rotation.z = 0;
   mowerNear(ch ? (ch.go && ch.z < 20 ? 1.3 : 0.5) : mode === 'play' && !R.big ? Math.max(0, near - 0.35) * 1.1 : 0);
   // the camera follows the middle of the pack
+  if (mode !== 'title' && camera.view && camera.view.enabled) camera.clearViewOffset();
   let mx = 0, my = 0, n = 0; for (const p of R.players) if (p.act !== 'ride') { mx += p.x; my = Math.max(my, p.y); n++; } mx /= n || 1;
   view.camX += (mx * (tall ? 0.8 : 0.62) - view.camX) * Math.min(1, dt * 7); view.camY += (my - view.camY) * Math.min(1, dt * 5); view.shake = Math.max(0, view.shake - dt * 2.4); if (R.fizz > 0 && Math.random() < dt * 50) burst((lead ? lead.x : 0) + Math.random() - 0.5, 0.5 + Math.random(), 0.4, [0xffffff, 0xcff4ff], 1, 2, 3, 1); view.kick += ((R.boost > 0 || R.big || R.fizz > 0 ? 1 : 0) - view.kick) * Math.min(1, dt * 4);
   const sh = view.shake * view.shake * 0.45, up = tall ? 6.9 : 5.0, back = tall ? 9.2 : 7.6, many = [0, 0, 1.6, 2, 2.6, 3, 3.2][R.players.length] || 0, sky = R.big ? 1 : 0; view.sky = (view.sky || 0) + (sky - (view.sky || 0)) * Math.min(1, dt * 2);
   camera.position.set(view.camX + Math.sin(time * 71) * sh, up + many * 0.6 + view.camY * 0.62 + view.sky * 2.5 + Math.cos(time * 63) * sh, back + many + view.sky * 1.5); camera.lookAt(view.camX * 0.75, 1.0 - many * 0.35 + view.camY * (0.6 + view.sky * 0.28), -8.5);
-  const fov = baseFov + view.kick * 7; if (Math.abs(camera.fov - fov) > 0.02 || camera.aspect !== view.asp) { camera.fov = fov; view.asp = camera.aspect; camera.updateProjectionMatrix(); }
+  if (mode === 'title') { // in front of the lineup, which stands clear of the menu
+    const n = R.players.length, w = innerWidth, h = innerHeight, far = (tall ? 9.6 : 8.4) + Math.min(n - 1, 2) * (tall ? 1.5 : 1.25) + (n > 3 ? 1 : 0); camera.position.set(Math.sin(time * 0.3) * 0.5, 2.5 + (n > 3 ? 0.9 : 0), far); camera.lookAt(0, n > 3 ? 1.7 : 1.15, 0);
+    camera.setViewOffset(w, h, tall ? 0 : w * 0.24, h * (tall ? 0.05 : -0.12), w, h);
+  }
+  const fov = (mode === 'title' ? tall ? 52 : 44 : baseFov) + view.kick * 7; if (Math.abs(camera.fov - fov) > 0.02 || camera.aspect !== view.asp) { camera.fov = fov; view.asp = camera.aspect; camera.updateProjectionMatrix(); }
   for (const c of clouds) { c.it.x = c.x + view.camX * 0.4 - ART.bend.value.x * 9000 * 0.5; c.it.y = c.y; c.it.z = c.z - d; pools.cloud.put(c.it); }
   const night = day % 4; if (night > 2.35 && night < 3.75 && Math.random() < dt * 9) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 7), y: 0.8 + Math.random() * 3, z: -14 - Math.random() * 22, vx: Math.random() * 2 - 1, vy: 0.4, vz: 0, g: 0, life: 2.4, r: 0, s: 0.8, drag: 1 }); partMesh.setColorAt(i, tc.setRGB(3, 2.6, 0.7)); partMesh.instanceColor.needsUpdate = true; } // fireflies
   if (now && now.yard === 'snow' && !R.big && Math.random() < dt * 40) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: Math.random() * 20 - 10, y: 5 + Math.random() * 3, z: -4 - Math.random() * 22, vx: Math.random() - 0.5, vy: -2.2, vz: 0, g: 0, life: 2.2, r: 0, s: 0.75, drag: 0.6 }); partMesh.setColorAt(i, tc.setRGB(2, 2, 2.2)); partMesh.instanceColor.needsUpdate = true; } // snow
   stepParts(dt, v);
   if (show) renderer.render(scene, camera);
+}
+
+const SPOTS = { 1: [[0, 0]], 2: [[-0.95, 0], [0.95, 0]], 3: [[0, 0.3], [-1.75, -0.2], [1.75, -0.2]], 4: [[-0.95, 0.5], [0.95, 0.5], [-0.95, -1.8], [0.95, -1.8]], 5: [[0, 0.6], [-1.75, 0.4], [1.75, 0.4], [-0.95, -1.8], [0.95, -1.8]], 6: [[0, 0.6], [-1.75, 0.4], [1.75, 0.4], [0, -1.8], [-1.75, -1.8], [1.75, -1.8]] };
+function lineup(dt) { // waving on the title screen: someone new does a jump for joy, and now and then somebody else does too
+  const cs = view.crit.filter(Boolean), at = SPOTS[cs.length] || SPOTS[6];
+  if ((cs.length > 3) !== !!view.stage) { if (view.stage) { view.stage.forEach(q => q.pool.remove(q)); view.stage = null; } else view.stage = [-1.5, 1.5].map(x => pools.deck.add(x, -0.05, -1.95, { ry: Math.PI / 2 })); } // a deck for the back row
+  cs.forEach((c, i) => {
+    if (c.joy === undefined) c.joy = i === 0 || c.fresh ? 1.3 : 0; if (c.joy <= 0 && Math.random() < dt * 0.09) c.joy = 1.3; c.joy -= dt; const [x, z] = at[i], up = c.joy > 0;
+    c.pose(up ? 'cheer' : 'idle', time + i, dt, {}); c.root.position.set(x, z < -1 ? 1.45 : 0, z); c.root.rotation.y = Math.PI + Math.sin(time * 0.9 + i * 2) * 0.22 - x * 0.05; c.root.visible = true;
+    if (!HQ) rings.add(x, z < -1 ? 1.48 : 0.05, z, { color: 0x3f7a2c, s: 0.5 });
+  });
+  mowerArt.root.visible = true; mowerArt.root.rotation.y = -0.45; mowerArt.root.position.set(cs.length > 3 ? 4.8 : 3.3, Math.abs(Math.sin(time * 30)) * 0.03, -7.5); mowerArt.update(time, 3, dt);
 }
 
 // ---------- what happens, seen and heard ----------
@@ -311,11 +329,12 @@ function toast(h) { const t = $('toast'); t.innerHTML = h; t.hidden = false; doc
 const choreList = () => run.chores ? '<ul class="chores">' + run.chores.list.map(k => { const d = run.chores.done.has(k), n = choreN(k); return `<li${d ? ' class="done"' : ''}><i>${d ? '✔' : ''}</i>${CHORES[k].say(n)} <b>${d ? '+' + chorePay(k) : Math.min(n, CHORES[k].now()) + '/' + n}</b></li>`; }).join('') + '</ul>' : '';
 
 // ---------- modes and menus ----------
-const HOWTO = TV ? '▲&nbsp;hop &nbsp; ▼&nbsp;slide &nbsp; ◀&nbsp;▶&nbsp;dodge' : TOUCH ? 'Swipe to dodge, up to hop, down to slide' : '▲&nbsp;hop, ▼&nbsp;slide, ◀&nbsp;▶&nbsp;dodge';
-function attract() { // the title: the chosen runners, running by themselves
-  run = new Run({ seats: seats.map(s => s.n), skill: 'easy', seed: Math.random() * 1e9 | 0 }); bots = seats.map(s => new Bot(s.n, { slip: 0, wob: 0.03, seed: s.n + 3 })); newView(); day = dayShown = 0; setDay(0);
+const HOWTO = TV ? '▲&nbsp;hop &nbsp; ▼&nbsp;slide &nbsp; ◀&nbsp;▶&nbsp;dodge' : TOUCH ? 'Swipe: ▲&nbsp;hop, ▼&nbsp;slide, ◀&nbsp;▶&nbsp;dodge' : '▲&nbsp;hop, ▼&nbsp;slide, ◀&nbsp;▶&nbsp;dodge';
+function attract() { // the title: the team lined up in the garden, facing you, with the first fence behind them
+  bots = []; if (view && run && run.lineup) { run.players = seats.map((s, i) => run.newPlayer(s.n, i, seats.length)); newViewCrit(); return; }
+  run = new Run({ seats: seats.map(s => s.n), skill: 'easy', seed: Math.random() * 1e9 | 0 }); run.lineup = true; run.sections[0].b = 21; run.obs = []; run.coins = []; run.items = []; newView(); day = dayShown = 0; setDay(0);
 }
-function title() { mode = 'title'; attract(); menuAt = 0; duck(0.75); showMenu(); }
+function title() { mode = 'title'; title.show = undefined; attract(); menuAt = 0; duck(0.75); showMenu(); }
 function begin() {
   if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); if (save.runs > 1) nextTune(); bots = BOT ? seats.map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n })) : [];
   run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || Math.random() * 1e9 | 0, rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set() }; run.bestWas = save.best[skill + (seats.length > 1 ? '-team' : '')] || 0; helpers(); newView(); day = dayShown = 0; setDay(0); duck(1); acc = 0; crewKey = ''; stars();
@@ -347,12 +366,12 @@ function menuRows() {
   return [];
 }
 function showMenu() {
-  const m = $('menu'), open = mode !== 'play'; m.hidden = !open; $('hud').hidden = mode === 'title' || mode === 'end'; $('crew').hidden = mode !== 'play' && mode !== 'pause'; document.body.classList.toggle('many', seats.length > 1); $('logo').hidden = mode !== 'title'; $('bottom').style.margin = mode === 'title' ? '' : 'auto 0'; tell();
+  const m = $('menu'), open = mode !== 'play'; m.hidden = !open; $('hud').hidden = mode === 'title' || mode === 'end'; $('crew').hidden = mode !== 'play' && mode !== 'pause'; document.body.classList.toggle('many', seats.length > 1); $('logo').hidden = mode !== 'title'; document.body.classList.toggle('home', mode === 'title'); $('bottom').style.margin = mode === 'title' ? '' : 'auto 0'; tell();
   if (!open) return;
   rows = menuRows(); menuAt = Math.min(menuAt, rows.length - 1);
   $('rows').innerHTML = rows.map((r, i) => `<button class="row${r.go ? ' go' : ''}${i === menuAt && (!TOUCH || r.go) ? ' on' : ''}" data-i="${i}">${r.adj ? '<i data-a="-1">◀</i>' : ''}<span>${r.label}${r.value ? ` <em>${r.value}</em>` : ''}</span>${r.adj ? '<i class="r" data-a="1">▶</i>' : ''}</button>`).join('');
   let h = '';
-  if (mode === 'title') { const b = bestNow(); h = SKILLS[save.skill].help ? '<p id="best">Just pick a lane! We’ll do the hopping</p>' : b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'}</p>` : `<p id="best">${HOWTO}</p>`; }
+  if (mode === 'title') { const b = bestNow(); h = SKILLS[save.skill].help ? '<p id="best">Just pick a lane!</p>' : b ? `<p id="best">Best: ${b} fence${b === 1 ? '' : 's'}</p>` : `<p id="best">${HOWTO}</p>`; }
   if (mode === 'pause') h = '<h2>Paused</h2>' + choreList();
   if (mode === 'end') {
     const n = run.fences, said = `${n} fence${n === 1 ? '' : 's'} hopped`, top = run.rivals && run.players.length > 1 ? [...run.players].sort((a, c) => points(c) - points(a))[0] : null; h = `<h2>${top ? esc(nameOf(top)) + ' wins!' : said + '!'}</h2><p>${top ? said + ' &nbsp; ' : ''}${run.record ? '🎉 New family record!' : `Best: ${run.bestWas}`} &nbsp; +${run.caps}&nbsp;caps</p>`;
@@ -371,8 +390,8 @@ function act(i, dir = 0) {
   if (r.id === 'mode') { save.play = save.play === 'rivals' ? 'team' : 'rivals'; keep('play'); }
   if (r.id === 'runner') {
     const cur = title.show ?? seats[0].m, N = ART.RUNNERS.length;
-    if (!dir && !save.own.includes(cur)) { if (unlock(cur)) { setRunner(seats[0], cur); title.show = undefined; burst(0, 2, 0, FACE_UP, 50, 8, 10); } else fx.bump(); }
-    else { let n = cur; do { n = (n + (dir || 1) + N) % N; } while (seats.some((s, k) => k && s.m === n)); if (save.own.includes(n)) { title.show = undefined; setRunner(seats[0], n); } else title.show = n; }
+    if (!dir && !save.own.includes(cur)) { if (unlock(cur)) { title.show = undefined; setRunner(seats[0], cur); burst(0, 2, 0, FACE_UP, 50, 8, 10); } else fx.bump(); }
+    else { let n = cur; do { n = (n + (dir || 1) + N) % N; } while (seats.some((s, k) => k && s.m === n)); if (save.own.includes(n)) { title.show = undefined; setRunner(seats[0], n); } else { title.show = n; attract(); } }
   }
   showMenu();
 }
@@ -474,7 +493,7 @@ let last = performance.now(), acc = 0, fT = 0, fN = 0, worst = 0, slowT = 0, dra
 function step(dt) {
   if (mode === 'play' || mode === 'title') {
     const ease = mode === 'play' ? coach() : 0; if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } else if (ease) dt *= ease; acc += dt; let n = 0;
-    while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; for (const b of bots) b.think(run); if (mode === 'title') run.gap = 100; run.step(1 / 60); } if (n > 5) acc = 0;
+    while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; if (mode === 'title') continue; for (const b of bots) b.think(run); run.step(1 / 60); } if (n > 5) acc = 0;
     events(); if (mode === 'play') { tempo(0.94 + (run.baseSpeed() - run.S.v0) / run.S.v1 * 0.32 + (run.big ? 0.05 : 0)); if (run.over && run.overT > 1.3) finish(); }
   } else if (mode === 'end') { run.overT += dt; }
   return dt;
