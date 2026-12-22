@@ -107,11 +107,11 @@ function newTrail(color) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(idx); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: (TRAIL + 1) * 4 }, (_, i) => i % 4 === 2 ? 1 : 0), 2));
   const m = new THREE.Mesh(g, ART.curved(new THREE.MeshBasicMaterial({ color, map: plainT, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false }))); m.frustumCulled = false; m.visible = false; scene.add(m); return { m, pts: [], w: 0, color, big: false };
 }
-function stepTrail(t, on, x, y, d, off, dt) {
+function stepTrail(t, on, x, y, d, off, dt, streak = 0) { // wider for every perfect hop in a row
   const big = !!run.big; if (big !== t.big && (big || t.w < 0.1)) { t.big = big; t.m.material.map = big ? rainbowT : plainT; t.m.material.color.set(big ? 0xffffff : t.color); }
   t.w += ((on ? 1 : 0) - t.w) * Math.min(1, dt * (on ? 12 : 5)); if (t.w < 0.03) { t.m.visible = false; t.pts.length = 0; return; }
-  const p = t.pts; if (!p.length || d + off - p[0][2] > 0.55) p.unshift([x, y, d + off]); else p[0] = [x, y, d + off]; if (p.length > TRAIL + 1) p.length = TRAIL + 1;
-  const a = t.m.geometry.attributes.position; for (let i = 0; i <= TRAIL; i++) { const q = p[Math.min(i, p.length - 1)], w = (t.big && run.players.length < 4 ? 0.62 : 0.34) * t.w * (1 - i / TRAIL); a.setXYZ(i * 2, q[0] - w, q[1] + 0.62, d - q[2]); a.setXYZ(i * 2 + 1, q[0] + w, q[1] + 0.62, d - q[2]); } a.needsUpdate = true; t.m.visible = true;
+  const p = t.pts; if (p.length < 2 || p[0][2] - p[1][2] > 0.55) p.unshift([x, y, d + off]); else p[0] = [x, y, d + off]; /* the first point stays with the runner, and one is left behind every half metre */ if (p.length > TRAIL + 1) p.length = TRAIL + 1;
+  const a = t.m.geometry.attributes.position; for (let i = 0; i <= TRAIL; i++) { const q = p[Math.min(i, p.length - 1)], /* it starts just behind, so a flip never goes through it */ w = (t.big && run.players.length < 4 ? 0.62 : 0.3 + Math.min(5, streak) * 0.05) * t.w * (1 - i / TRAIL), z = Math.max(d - q[2], 1 - off); a.setXYZ(i * 2, q[0] - w, q[1] + 0.3, z); a.setXYZ(i * 2 + 1, q[0] + w, q[1] + 0.3, z); } a.needsUpdate = true; t.m.visible = true;
 }
 
 // ---------- the time of day: it gets later as you go ----------
@@ -273,7 +273,7 @@ function draw(dt, show = true) {
     c.pose(pose, pose === 'run' ? c.phase : time + p.i, dt, o); c.root.position.set(x, y, z);
     c.root.visible = !(p.blink > 0 && !p.dizzy && p.act !== 'hop' && !R.big && mode === 'play' && Math.sin(time * 34) > 0.45);
     if (p.bubble && !c.bub) { c.bub = new THREE.Mesh(bubGeo, bubMat); c.bub.position.y = 0.95; c.bub.frustumCulled = false; c.root.add(c.bub); } else if (!p.bubble && c.bub) { c.root.remove(c.bub); c.bub = null; }
-    stepTrail(c.trail, !posed && !R.over && p.act !== 'ride' && (R.big || R.boost > 0 || R.fizz > 0 || (p.act === 'hop' && p.hop && p.hop.how === 'perfect')), x, y, d, p.off, dt);
+    stepTrail(c.trail, !posed && !R.over && p.act !== 'ride' && (R.big || R.boost > 0 || R.fizz > 0 || (p.act === 'hop' && p.hop && p.hop.how === 'perfect')), x, y, d, p.off, dt, p.streak);
     if (p.act === 'ride') continue;
     if (p.slick && mode === 'play' && Math.random() < dt * 40) burst(x + (Math.random() - 0.5) * 1.6, 0.2, z + 0.5, p.slick.kind === 'slipmat' ? [0x8fd6ff, 0xffffff] : [0xffffff, 0xd6f3ff], 1, 2.5, 3.5, 0.6);
     if (p.spring > 0 && mode === 'play') rings.add(x, y + 0.06, z, { color: 0xffc83d, s: 0.42 + Math.abs(Math.sin(time * 12)) * 0.08, sy: 1.6 });
@@ -716,7 +716,7 @@ if (BOT) { while (seats.length < Math.min(MAX, +query.get('players') || 1)) newS
 if (!STILL) requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.FH_SOLO) navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hooks (tools/fence-*.mjs)
-window.fhDebug = { looks, sharpen(list) { smooth = list; sharpen(); return sharp; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get waiting() { return wait > 0; }, get holding() { return !!hold; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
+window.fhDebug = { looks, pools, get view() { return view; }, sharpen(list) { smooth = list; sharpen(); return sharp; }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pools: Object.fromEntries(Object.entries(pools).map(([k, p]) => [k, p.list.length]).filter(e => e[1])) }), setYard(k) { for (const s of run.sections) if (s.choices && !s.passed) s.choices = [k, k, k]; }, get run() { return run; }, get mode() { return mode; }, get waiting() { return wait > 0; }, get holding() { return !!hold; }, get seats() { return seats; }, get bots() { return bots; }, save, begin, pause, back, act, key, newSeat, dropSeat, showMenu, title, quality, setBots(o) { bots = seats.map(s => new Bot(s.n, Object.assign({ seed: s.n + 1 }, o))); },
   advance(t, drawLast = true) { const n = Math.round(t * 60); for (let i = 0; i < n; i++) { const d = step(1 / 60); if (drawLast && (i > n - 25 || i % 6 === 0)) draw(i > n - 25 ? d : 0.1, i === n - 1); } hudAt = 0; if (mode === 'play') hud(1e9); },
   until(f, max = 90) { let i = 0; for (; i < max * 60 && !f(run); i++) { step(1 / 60); if (i % 6 === 0) draw(0.1, false); } return i / 60; }, // play on, not showing it, until something happens
   phones: { open: n => { fakes.add(n); phoneLink.open(n); }, say: phoneLink.heard, gone: n => { phoneLink.gone(n); fakes.delete(n); }, sent: n => sent.get(n) || [], set hook(f) { fakeHook = f; }, flush: () => { tellDue = true; tellAt = -1e9; flushPhones(performance.now()); } } };
