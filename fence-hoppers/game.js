@@ -116,17 +116,20 @@ let day = 0, dayShown = -1;
 // after dark: stars and a moon, far behind everything (two draws, and none at all by day)
 const stars3 = (() => { const p = new Float32Array(270); for (let i = 0; i < 90; i++) { p[i * 3] = (Math.random() - 0.5) * 260; p[i * 3 + 1] = 14 + Math.random() * 70; p[i * 3 + 2] = 0; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff4d8, size: 0.75, transparent: true, fog: false, depthWrite: false })); m.position.z = -128; m.frustumCulled = false; m.renderOrder = -2; return m; })();
 const moon = new THREE.Mesh(new THREE.CircleGeometry(5.2, 28), new THREE.MeshBasicMaterial({ color: 0xfff0c2, transparent: true, fog: false, depthWrite: false })); moon.position.set(50, 24, -126); moon.renderOrder = -1; stars3.visible = moon.visible = false; scene.add(stars3, moon);
+// and from the Moon Yard, home
+const earth = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.beginPath(); g.arc(64, 64, 62, 0, 7); g.clip(); g.fillStyle = '#3d9bff'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#5fd06a'; for (const [x, y, w, h, a] of [[40, 40, 26, 18, 0.5], [52, 72, 14, 22, -0.3], [92, 48, 16, 24, 0.4], [100, 92, 20, 12, 0.2], [24, 92, 12, 8, 0]]) { g.beginPath(); g.ellipse(x, y, w, h, a, 0, 7); g.fill(); } g.fillStyle = 'rgba(255,255,255,.85)'; for (const [x, y, w] of [[64, 6, 34], [64, 124, 30], [30, 62, 18], [88, 74, 20]]) { g.beginPath(); g.ellipse(x, y, w, 6, 0.1, 0, 7); g.fill(); } g.fillStyle = 'rgba(20,14,60,.28)'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.arc(44, 48, 66, 0, 7, true); g.fill('evenodd'); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false })); m.position.set(56, 24, -128); m.renderOrder = -1; m.visible = false; scene.add(m); return m; })();
 // rolling hills on the horizon, in two soft layers that drift past slowly (two draws, 160 triangles)
 const hills = [[1, -140, 0], [0, -132, 1.7]].map(([far, z, off]) => {
   const n = 40, pos = [], ix = [], W = 420; for (let i = 0; i <= n; i++) { const x = (i / n - 0.5) * W, u = i / n * Math.PI * 2; pos.push(x, -70, 0, x, (far ? 7 : 2.5) + Math.sin(u * 3 + off) * (far ? 4 : 2.6) + Math.sin(u * 7 + off * 3) * (far ? 2.4 : 1.6), 0); if (i < n) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ fog: false, depthWrite: false })); m.position.set(0, 0, z); m.renderOrder = far ? -3 : -2; m.frustumCulled = false; m.far = far; scene.add(m); return m;
 });
-function setDay(f) {
-  const a = DAY[Math.floor(f) % 4], b = DAY[(Math.floor(f) + 1) % 4], k = f % 1, mix = (x, y) => new THREE.Color(x).lerp(new THREE.Color(y), k);
-  const g = skyG.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#' + mix(a.top, b.top).getHexString()); g.addColorStop(0.55, '#' + mix(a.low, b.low).getHexString()); g.addColorStop(1, '#' + mix(a.low, b.low).getHexString()); skyG.fillStyle = g; skyG.fillRect(0, 0, 4, 256); skyT.needsUpdate = true;
-  scene.fog.color.copy(mix(a.fog, b.fog)); sun.color.copy(mix(a.sun, b.sun)); hemi.color.copy(mix(a.hemi, b.hemi)); sun.intensity = a.s + (b.s - a.s) * k; hemi.intensity = a.h + (b.h - a.h) * k;
-  for (const h of hills) h.material.color.copy(scene.fog.color).lerp(tc.set(h.far ? 0x5b8fc4 : 0x3f9a6a), h.far ? 0.3 : 0.36).multiplyScalar(1 - 0.18 * (hemi.intensity < 1.4 ? 1 : 0));
-  const D = [0, 0, 0.45, 1], n = D[Math.floor(f) % 4] + (D[(Math.floor(f) + 1) % 4] - D[Math.floor(f) % 4]) * k; ART.night.value = n; const o = Math.max(0, n * 1.8 - 0.8); stars3.visible = moon.visible = o > 0.02; stars3.material.opacity = o * 0.9; moon.material.opacity = o; moon.position.y = 17 + 8 * o; moon.position.x = camera.aspect < 1 ? 20 : 50;
+const MOON = { top: '#0d0b2e', low: '#5a4a9e', fog: 0x54469a, sun: 0xeaf0ff, s: 1.95, hemi: 0xc4c4ff, h: 1.75 };
+function setDay(f, m = 0) { // m: how far into the Moon Yard's own sky
+  const a = DAY[Math.floor(f) % 4], b = DAY[(Math.floor(f) + 1) % 4], k = f % 1, mix = q => new THREE.Color(a[q]).lerp(new THREE.Color(b[q]), k).lerp(new THREE.Color(MOON[q]), m);
+  const g = skyG.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#' + mix('top').getHexString()); g.addColorStop(0.55, '#' + mix('low').getHexString()); g.addColorStop(1, '#' + mix('low').getHexString()); skyG.fillStyle = g; skyG.fillRect(0, 0, 4, 256); skyT.needsUpdate = true;
+  scene.fog.color.copy(mix('fog')); sun.color.copy(mix('sun')); hemi.color.copy(mix('hemi')); sun.intensity = (a.s + (b.s - a.s) * k) * (1 - m) + MOON.s * m; hemi.intensity = (a.h + (b.h - a.h) * k) * (1 - m) + MOON.h * m;
+  for (const h of hills) h.material.color.copy(scene.fog.color).lerp(tc.set(m > 0.5 ? 0xb7b0d8 : h.far ? 0x5b8fc4 : 0x3f9a6a), h.far ? 0.3 : 0.36).multiplyScalar(1 - 0.18 * (hemi.intensity < 1.4 ? 1 : 0));
+  const D = [0, 0, 0.45, 1]; let n = D[Math.floor(f) % 4] + (D[(Math.floor(f) + 1) % 4] - D[Math.floor(f) % 4]) * k; n = Math.max(n, m); ART.night.value = n; const o = Math.max(0, n * 1.8 - 0.8); stars3.visible = moon.visible = o > 0.02; stars3.material.opacity = o * 0.9; moon.material.opacity = o * (1 - m); moon.visible = moon.visible && m < 0.98; earth.visible = m > 0.02; earth.material.opacity = m; earth.position.x = camera.aspect < 1 ? 16 : 56; pools.cloud.mesh.visible = m < 0.5; moon.position.y = 17 + 8 * o; moon.position.x = camera.aspect < 1 ? 20 : 50;
 }
 
 // ---------- the run on screen ----------
@@ -139,7 +142,7 @@ const ROLLS = { beachball: 1, snowball: 1 }, CARS = [0xff6b6b, 0x5aa9ff, 0xffd35
 let SEE = 108; const sight = () => { SEE = [108, 108, 84, 72][trim]; scene.fog.near = SEE * 0.44; scene.fog.far = SEE * 1.03; }; sight();
 function newView() {
   if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) if (c) dropCrit(c); if (view.banner) world.remove(view.banner); if (view.mile) world.remove(view.mile); rings.clear(); }
-  view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], air: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [], intro: 1 };
+  view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], air: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [], intro: 1, moon: 0, moonShown: 0 };
   for (const p of run.players) addCrit(p);
 }
 function addCrit(p) { const s = seats.find(q => q.n === p.id), c = ART.makeCritter(mode === 'title' && s === seats[0] && title.show !== undefined ? title.show : s ? s.m : p.id % 6); view.crit[p.i] = c; c.p = p; ART.wearHat(c, mode === 'title' && s === seats[0] && title.hat !== undefined ? title.hat : save.hat[c.i] || 0); c.trail = newTrail(ART.RUNNERS[c.i].color); c.root.scale.setScalar(run.players.length > 4 ? 0.98 : 1.08); scene.add(c.root); view.off[p.i] = 0; }
@@ -184,12 +187,12 @@ function buildFence(v) {
 const sideAt = d => { const s = run.sections.find(q => d >= q.a - 0.1 && d < q.b); return s; };
 const treeAt = d => { const s = sideAt(d), t = s && TREES[s.yard]; return t ? t[Math.random() * t.length | 0] : Math.random() < 0.6 ? 'tree' : 'poplar'; };
 const nearFence = d => run.sections.some(s => Math.abs(s.b - d) < 1.6);
-const CLEAR = ['tree', 'poplar', 'house', 'shopA', 'shopB', 'shopD', 'garage', 'pines', 'pinesTall', 'wagon', 'snowpine', 'bareTree', 'autumn', 'pinesS', 'lamp', 'bigbone', 'waterslide', 'fountain', 'playset', 'corn', 'tent', 'picnic'], TREES = { snow: ['snowpine'], spooky: ['autumn', 'bareTree'], camp: ['pinesS'] };
+const NEARALL = ['house', 'shopA', 'shopB', 'shopD', 'garage', 'pines', 'pinesTall', 'wagon'], CLEAR = ['dome', 'crystal', 'satdish', 'tree', 'poplar', 'house', 'shopA', 'shopB', 'shopD', 'garage', 'pines', 'pinesTall', 'wagon', 'snowpine', 'bareTree', 'autumn', 'pinesS', 'lamp', 'bigbone', 'waterslide', 'fountain', 'playset', 'corn', 'tent', 'picnic'], TREES = { snow: ['snowpine'], spooky: ['autumn', 'bareTree'], camp: ['pinesS'], moon: ['crystal', 'crater', 'crystal'] }, HOMES = { moon: 'dome' };
 function scenery() {
   view.houses = Math.max(view.houses, run.dist - 16); view.side = Math.max(view.side, run.sections[0].a + 1);
   while (view.houses < run.dist + SEE) { // the neighbours' houses, always there
     const d = view.houses; view.houses += 11;
-    for (const x of [-1, 1]) { const q = Math.random(), k = q < 0.5 ? 'house' : NEAR[q * 100 % NEAR.length | 0], home = k === 'house';
+    for (const x of [-1, 1]) { const q = Math.random(), base = HOMES[(sideAt(d) || {}).yard]; if (base) { if (q < 0.5) pools[base].add(x * 20, 0, -d, { ry: -x * 1.1, s: 0.7 + Math.random() * 0.35 }); continue; } const k = q < 0.5 ? 'house' : NEAR[q * 100 % NEAR.length | 0], home = k === 'house';
       if (q < 0.88) { pools[k].add(x * (17 + Math.random() * 3), 0, -d, { ry: -x * (Math.PI / 2 - 0.25), s: 0.9 + Math.random() * (home ? 0.35 : 0.2), color: home ? HOUSE[Math.random() * HOUSE.length | 0] : undefined }); if (home && Math.random() < 0.3 && ![0, 3, -3].some(e => nearFence(d + e))) pools.wagon.add(x * 11.2, 0, -d, { ry: x * 1.3, color: CARS[Math.random() * CARS.length | 0] }); }
       if (Math.random() < 0.8) pools[treeAt(d + 5.5)].add(x * (10.5 + Math.random() * 3), 0, -d - 5.5, { s: 0.8 + Math.random() * 0.6, ry: Math.random() * 6 }); }
   }
@@ -198,6 +201,7 @@ function scenery() {
     if (!s.hero && d > s.a + 16) { // each yard's landmark, one on each side, with the trees and houses cleared out of its way
       s.hero = [Math.random() < 0.5 ? -1 : 1, 0]; const at = [d + 14, d + 14 + Math.min(46, (s.b - d) * 0.45)];
       at.forEach((q, i) => { const x = i ? -s.hero[0] : s.hero[0]; if (q > s.b - 9) return; for (const k of CLEAR) for (const it of [...pools[k].list]) if (it.x * x > 0 && Math.abs(it.z + q) < 7.5) pools[k].remove(it); put(ART.YARD_HERO[s.yard], x * 13.2, -q, { ry: -x * 0.75, s: 1 }); });
+      const home = HOMES[s.yard]; if (home) for (const k of NEARALL) for (const it of [...pools[k].list]) if (-it.z > s.a - 2 && -it.z < s.b + 2) { const x = it.x, z = it.z, big = k !== 'wagon' && Math.random() < 0.55; pools[k].remove(it); if (big) put(home, x * 1.12, z, { ry: -Math.sign(x) * 1.1, s: 0.7 + Math.random() * 0.35 }); }
       const swap = TREES[s.yard]; if (swap) for (const k of ['tree', 'poplar']) for (const it of [...pools[k].list]) if (-it.z > s.a && -it.z < s.b) { pools[k].remove(it); put(swap[Math.random() * swap.length | 0], it.x, it.z, { s: 1.1 + Math.random() * 0.5, ry: Math.random() * 6 }); }
     }
     if (nearFence(d) || nearFence(d + 2) || nearFence(d - 2)) continue;
@@ -226,10 +230,11 @@ function draw(dt, show = true) {
   // the lawn takes the colour of the yard you're in
   const now = R.yardNow(); if (now) sideColor.lerp(tc.set(ART.YARD_LOOK[now.yard].side), Math.min(1, dt * 2.5)); lawnMat.color.copy(sideColor);
   if (now && now !== view.loved && view.intro > 0.9 && mode === 'play' && !R.big && R.dist > now.a + v * 0.9) { // landed in somebody's favourite yard
-    view.loved = now; const p = R.players.filter(q => q.loves === now.yard); if (p.length && !R.over) { if (!p[0].shown) shout(`${esc(nameOf(p[0]))} loves this!<small>caps count ×2</small>`, 'love', 1300); p[0].shown = true; fx.star(); for (const q of p) burst(q.x, 2.4, -q.off, [0xff5a8a, 0xff8fb8, 0xffffff], 16, 4, 7); }
+    view.loved = now; if (now.yard === 'moon' && !R.over && mode === 'play') { if (!view.landed) shout('Moon Yard!<small>Everyone floats</small>', 'close', 1500); view.landed = true; fx.star(); }
+    const p = R.players.filter(q => q.loves === now.yard); if (p.length && !R.over) { if (!p[0].shown) shout(`${esc(nameOf(p[0]))} loves this!<small>caps count ×2</small>`, 'love', 1300); p[0].shown = true; fx.star(); for (const q of p) burst(q.x, 2.4, -q.off, [0xff5a8a, 0xff8fb8, 0xffffff], 16, 4, 7); }
   }
   ART.bend.value.x = Math.sin(d * 0.0045) * 0.0011;
-  const wantDay = R.fences / 6; day += (wantDay - day) * Math.min(1, dt * 0.6); if (Math.abs(day - dayShown) > 0.01) { dayShown = day; setDay(day); }
+  const wantDay = R.fences / 6; day += (wantDay - day) * Math.min(1, dt * 0.6); const mn = now && now.yard === 'moon' && !R.big ? 1 : 0; view.moon = Math.max(0, Math.min(1, view.moon + (mn ? dt : -dt) * 1.4)); if (Math.abs(day - dayShown) > 0.01 || view.moon !== view.moonShown) { dayShown = day; view.moonShown = view.moon; setDay(day, view.moon * view.moon * (3 - 2 * view.moon)); }
   // the hop mat
   const f = R.sections.find(s => s.choices && !s.passed), tau = f ? (f.b - d) / Math.max(1, v) : 9, showMat = f && !R.big && f.b < d + SEE; hopMat.visible = hopGood.visible = !!showMat;
   if (showMat) { const S = R.S, l = Math.max(1.3, 2 * S.perfect * v); hopMat.position.set(0, 0.03, -(f.b - HOP_AT * v)); hopMat.scale.z = l; hopGood.position.set(0, 0.02, hopMat.position.z); hopGood.scale.z = 2 * S.good * v; hopMat.material.color.set(f.golden ? 0xffdf6a : 0xffffff); }
