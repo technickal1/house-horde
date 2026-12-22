@@ -236,6 +236,8 @@ const LONG = {
   kennel: () => [['r', [2.1, 1.3, 2.96, 0.05], [0, 0.65, 0], stripes(0x5b8def, 0x4b7bd8, 0.3)], ['r', [2.24, 0.18, 3.0, 0.05], [0, 1.41, 0], WHITE], ['s', [0.1, 1.0, 1.0, 12], [1.05, 0.6, 0], INK], ['s', [0.1, 1.0, 1.0, 12], [-1.05, 0.6, 0], INK]],
   buffet: () => [['r', [2.1, 1.35, 2.96, 0.05], [0, 0.68, 0], bands([PUR, 0x7f52e0], 0.37, 2)], ['r', [2.22, 0.14, 3.0, 0.05], [0, 1.43, 0], WHITE], ...[-1.1, 1.1].flatMap(x => [-1, 0, 1].map(z => ['s', [0.1, 0.5, 0.7, 8], [x, 1.2, z], YEL]))],
 };
+LONG.slipmat = () => [['b', [2.1, 0.06, 3.0], [0, 0.05, 0], 0x36a7ff], ...[-0.55, 0, 0.55].map(x => ['b', [0.14, 0.02, 3.0], [x, 0.09, 0], 0x8fd6ff]), ...[-1.05, 1.05].map(x => ['c', [0.13, 0.13, 3.0, 7], [x, 0.12, 0], YEL, [Math.PI / 2, 0, 0]]), ...[-1, 1].map(x => ['b', [0.72, 0.02, 0.2], [x * 0.25, 0.1, 0.1], WHITE, [0, x * -0.7, 0]])];
+LONG.iceslide = () => [['b', [2.1, 0.06, 3.0], [0, 0.05, 0], 0x9fe3ff], ...[[-0.5, -0.8, 1.3], [0.35, 0.1, 1.7], [-0.2, 0.9, 1.0]].map(([x, z, l]) => ['b', [0.1, 0.02, l], [x, 0.09, z], 0xe8fbff, [0, 0.35, 0]]), ...[-1, 0, 1].flatMap(z => [-1.05, 1.05].map(x => ['s', [0.42, 0.34, 1.2, 7], [x, 0.08, z], 0xffffff]))];
 LONG.snowwall = () => [['r', [2.1, 1.4, 2.96, 0.14], [0, 0.7, 0], bands([0xd6e8fb, 0xb9d6f2], 0.36)], ['r', [2.24, 0.22, 3.0, 0.1], [0, 1.4, 0], 0xffffff]];
 LONG.haybales = () => [['r', [2.1, 1.36, 2.92, 0.12], [0, 0.68, 0], bands([0xf0c04a, 0xe3ae38], 0.34)], ...[-0.75, 0.75].map(z => ['b', [2.16, 1.42, 0.12], [0, 0.69, z], RED]), ['r', [2.2, 0.14, 2.98, 0.05], [0, 1.4, 0], 0xf8d66a]];
 LONG.biglog = () => [['c', [0.95, 0.95, 3.0, 14], [0, 0.55, 0], (x, y, z) => Math.floor((Math.atan2(y - 0.55, x) + 9.42) / 0.28) % 2 ? WOOD2 : 0x7d4a22, [Math.PI / 2, 0, 0]], ['c', [0.8, 0.8, 3.04, 14], [0, 0.55, 0], 0xf0cf9a, [Math.PI / 2, 0, 0]], ['b', [1.5, 0.1, 3.0], [0, 1.46, 0], 0x6fbf4a]];
@@ -396,6 +398,7 @@ export class Critter {
     else if (kind === 'air') { mix(L[0], 'x', -0.9); mix(L[1], 'x', 0.7); mix(A[0], 'x', -0.3); mix(A[1], 'x', -0.3); mix(A[0], 'z', o.hang ? -2.85 : -2.2); mix(A[1], 'z', o.hang ? 2.85 : 2.2); hx = -0.12; if (o.hang) { mix(L[0], 'x', Math.sin(t * 4) * 0.35); mix(L[1], 'x', -Math.sin(t * 4) * 0.35); hx = 0.12; } if (this.tail) mix(this.tail, 'x', -0.5); }
     else if (kind === 'star') { mix(L[0], 'x', 0.2); mix(L[1], 'x', -0.2); mix(L[0], 'z', -0.8); mix(L[1], 'z', 0.8); mix(A[0], 'z', -2.1); mix(A[1], 'z', 2.1); }
     else if (kind === 'fly') { mix(L[0], 'x', 0.35 + Math.sin(t * 5) * 0.15); mix(L[1], 'x', 0.35 - Math.sin(t * 5) * 0.15); mix(A[0], 'z', -1.6 + Math.sin(t * 7) * 0.25); mix(A[1], 'z', 1.6 - Math.sin(t * 7) * 0.25); mix(A[0], 'x', 0); mix(A[1], 'x', 0); hx = -1.05; this.head.rotation.x = 0.6; hy = 0.7; }
+    else if (kind === 'belly') { const w = Math.sin(t * 9) * 0.18; mix(L[0], 'x', 0.25 + w); mix(L[1], 'x', 0.25 - w); mix(A[0], 'z', -2.5); mix(A[1], 'z', 2.5); mix(A[0], 'x', 0); mix(A[1], 'x', 0); hy = 0.32; hx = -1.3; this.head.rotation.x = 0.95; roll += Math.sin(t * 6) * 0.12; if (this.tail) this.tail.rotation.set(-0.3, Math.sin(t * 9) * 0.4, 0); }
     else if (kind === 'slide') { mix(L[0], 'x', -1.45); mix(L[1], 'x', -1.3); mix(A[0], 'x', 0.8); mix(A[1], 'x', 0.8); hy = 0.2; hx = 0.95; this.head.rotation.x = -0.5; }
     else if (kind === 'ride') { mix(L[0], 'x', -1.2); mix(L[1], 'x', -1.2); mix(A[0], 'x', 0); mix(A[1], 'x', 0); A[0].rotation.z = -1.4 - Math.sin(t * 6) * 0.5 - (o.reach < 0 ? 0.6 : 0); A[1].rotation.z = 1.4 + Math.sin(t * 6) * 0.5 + (o.reach > 0 ? 0.6 : 0); roll = -(o.reach || 0) * 0.7; hy = 0.3; }
     else if (kind === 'dizzy') { mix(L[0], 'x', 0.5); mix(L[1], 'x', -0.3); mix(A[0], 'z', -1.3); mix(A[1], 'z', 1.3); roll = Math.sin(t * 9) * 0.25; this.head.rotation.z = Math.sin(t * 9) * 0.3; }
@@ -408,7 +411,7 @@ export class Critter {
 
 // Runners modelled in Blender or Blockbench (tools/3d): feet at 0, facing +z, clips named after what they do, and a part
 // called 'team' that takes the player's colour and pattern. They stand in for a code-built runner once they've loaded.
-const MODELS = {}, CLIP = { run: 'run', air: 'hop', star: 'cheer', fly: 'fly', slide: 'slide', ride: 'ride', dizzy: 'stumble', idle: 'idle', cheer: 'cheer' };
+const MODELS = {}, CLIP = { run: 'run', air: 'hop', star: 'cheer', fly: 'fly', belly: 'fly', slide: 'slide', ride: 'ride', dizzy: 'stumble', idle: 'idle', cheer: 'cheer' };
 export const dropModels = () => { for (const i in MODELS) delete MODELS[i]; };
 export async function loadModel(i, url) { const f = await fetch(url); if (!f.ok) throw new Error(url); MODELS[i] = await readGlb(await f.arrayBuffer()); }
 const patternTex = i => { const R = RUNNERS[i], pat = inPattern[R.p]; const t = canvas(140, 140, g => { g.fillStyle = R.color; g.fillRect(0, 0, 140, 140); g.fillStyle = '#fff'; for (let u = 0; u < 7; u++) for (let v = 0; v < 7; v++) if (pat(u, v)) g.fillRect(u * 20, v * 20, 20, 20); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };

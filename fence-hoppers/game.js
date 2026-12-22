@@ -142,7 +142,7 @@ function clearSec(v) { drop(v.track); for (const m of v.peek || []) drop(m); for
 const popIn = (it, delay) => { if (!it) return it; it.pop = 0.001; it.pool.put(it); view.pops.push({ it, t: -delay }); return it; };
 function spawn(o) { // a thing in the yard
   const near = o.d - run.dist, delay = o.s && o.s.born !== undefined && time - o.s.born < 1.2 ? Math.max(0, near) / 130 : -1; let list = [];
-  if (o.t === 'plat') { const a = o.d - o.len / 2; for (let q = 0; q < o.len / 3; q++) list.push(pools[q === 0 && o.ramp ? 'ramp' : o.kind].add(o.lane * LANE, 0, -(a + 1.5 + q * 3))); }
+  if (o.t === 'plat' || o.t === 'slick') { const a = o.d - o.len / 2; for (let q = 0; q < o.len / 3; q++) list.push(pools[q === 0 && o.ramp ? 'ramp' : o.kind].add(o.lane * LANE, 0, -(a + 1.5 + q * 3))); }
   else list.push(pools[o.kind].add(o.lane * LANE, ROLLS[o.kind] ? 1 : 0, -o.d, {}));
   list = list.filter(Boolean); if (delay >= 0) for (const i of list) popIn(i, delay); o.m = list;
 }
@@ -196,7 +196,7 @@ function draw(dt, show = true) {
   flock(d, dt);
   let tail = 0; for (const p of R.players) if (p.act !== 'ride') tail = Math.max(tail, -p.off);
   for (const o of R.obs) { if (o.d - o.len / 2 > d + SEE) break; if (!o.m) spawn(o); if (o.t === 'mover' && o.m[0]) { const it = o.m[0]; it.z = -o.d; if (ROLLS[o.kind]) it.rx = o.d * -1; else { it.y = Math.abs(Math.sin(time * 9 + o.lane)) * 0.22; it.rz = Math.sin(time * 9 + o.lane) * 0.07; } it.pool.put(it); } if (o.spring > 0 && o.m[0]) { o.spring -= dt; const it = o.m[0]; it.sy = 1 + Math.sin(o.spring * 40) * o.spring * 1.4; it.pool.put(it); } if (o.hit && !o.gone && o.m[0] && o.t !== 'plat') { o.gone = 0.001; } if (o.gone && o.m[0]) { o.gone += dt; const it = o.m[0]; it.y += (7 - o.gone * 16) * dt; it.x += (o.lane || 0.6) * 5 * dt; it.rz += dt * 7; it.rx += dt * 5; it.pool.put(it); if (o.gone > 1.2) { it.pool.remove(it); o.m = []; } }
-    else if (o.d - o.len / 2 < d - tail) for (const it of o.m) { const w = it.z + d - tail - (o.t === 'plat' ? 1.7 : 0.8), k = Math.min(1, w / 1.6); if (k > 0 && it.sunk !== 1) { it.sunk = k; it.sy = Math.max(0.03, 1 - k * k); it.pool.put(it); } } // once everyone is past it, it folds flat, so it never stands between them and the camera
+    else if (o.d - o.len / 2 < d - tail) for (const it of o.m) { const w = it.z + d - tail - (o.t === 'plat' || o.t === 'slick' ? 1.7 : 0.8), k = Math.min(1, w / 1.6); if (k > 0 && it.sunk !== 1) { it.sunk = k; it.sy = Math.max(0.03, 1 - k * k); it.pool.put(it); } } // once everyone is past it, it folds flat, so it never stands between them and the camera
     }
   for (const c of R.coins) { if (c.d > d + 74) break; if (!c.m && !c.got) c.m = pools.cap.add(c.x, c.y, -c.d) || null; if (c.got && c.m) { pools.cap.remove(c.m); c.m = null; } else if (c.m && c.d < d - 2.5) { c.m.pop = Math.max(0, 1 - (d - 2.5 - c.d) / 2.5); pools.cap.put(c.m); } } // missed ones shrink away before they fill the screen
   for (const o of R.items) { if (o.d > d + SEE) break; if (!o.m && !o.got) o.m = pools[o.kind].add(o.lane * LANE, 1.1, -o.d, { s: 1.35 }); if (o.got && o.m) { pools[o.kind].remove(o.m); o.m = null; } }
@@ -229,7 +229,7 @@ function draw(dt, show = true) {
     else if (R.big) pose = 'fly';
     else if (p.act === 'ride') { pose = 'ride'; o.reach = p.lean; }
     else if (p.act === 'hop' && p.arc) { const u = p.t / (p.arc.tu + p.arc.td), h = p.hop ? p.hop.how : 'bounce'; pose = h === 'perfect' ? (u > 0.12 && u < 0.7 ? 'star' : 'air') : 'air'; if (h === 'bounce') { o.twist = 6.283 * Math.min(1, u * 1.1); if (u > 0.2 && u < 0.75) pose = 'star'; } else if (h === 'perfect') { const e = Math.min(1, Math.max(0, (u - 0.1) / 0.62)); o.flip = -6.283 * e * e * (3 - 2 * e); } else if (h === 'stumble') { o.twist = Math.sin(u * 3.1) * 3; o.lean = Math.sin(u * 12) * 0.7; } }
-    else if (p.act === 'jump') { pose = 'air'; o.hang = p.kite > 0 || p.floating; } else if (p.act === 'slide') pose = 'slide'; else if (p.dizzy > 0) pose = 'dizzy';
+    else if (p.act === 'jump') { pose = 'air'; o.hang = p.kite > 0 || p.floating; } else if (p.act === 'slide') pose = p.slick ? 'belly' : 'slide'; else if (p.dizzy > 0) pose = 'dizzy';
     c.phase = (c.phase || p.i) + dt * (4.4 + v * 0.34);
     if (c.hat && c.hat.spin) c.hat.spin.rotation.y += dt * (6 + v);
     c.pose(pose, pose === 'run' ? c.phase : time + p.i, dt, o); c.root.position.set(x, y, z);
@@ -237,6 +237,7 @@ function draw(dt, show = true) {
     if (p.bubble && !c.bub) { c.bub = new THREE.Mesh(bubGeo, bubMat); c.bub.position.y = 0.95; c.bub.frustumCulled = false; c.root.add(c.bub); } else if (!p.bubble && c.bub) { c.root.remove(c.bub); c.bub = null; }
     stepTrail(c.trail, mode !== 'title' && !R.over && p.act !== 'ride' && (R.big || R.boost > 0 || R.fizz > 0 || (p.act === 'hop' && p.hop && p.hop.how === 'perfect')), x, y, d, p.off, dt);
     if (p.act === 'ride') continue;
+    if (p.slick && mode === 'play' && Math.random() < dt * 40) burst(x + (Math.random() - 0.5) * 1.6, 0.2, z + 0.5, p.slick.kind === 'slipmat' ? [0x8fd6ff, 0xffffff] : [0xffffff, 0xd6f3ff], 1, 2.5, 3.5, 0.6);
     if (p.spring > 0 && mode === 'play') rings.add(x, y + 0.06, z, { color: 0xffc83d, s: 0.42 + Math.abs(Math.sin(time * 12)) * 0.08, sy: 1.6 });
     blob(x, p.floor + 0.05, z, 1.7 / (1 + (y - p.floor) * 0.12));
     const many = R.players.length > 1, col = ART.RUNNERS[c.i].color;
@@ -244,7 +245,7 @@ function draw(dt, show = true) {
     if (mode !== 'title' && many && !R.big) rings.add(x, p.floor + 0.05, z, { color: col, s: 0.78, sy: 0.6 });
     if (mode !== 'title' && f && !R.big && !p.hop && p.act !== 'hop') { const t2 = (f.b - d - p.off) / Math.max(1, v), e = t2 - HOP_AT; if (t2 < (many ? 0.95 : 1.25) && t2 > 0) { const s = (1 + Math.max(-0.25, e) * (many ? 1.5 : 2.7)) * (many ? 0.8 : 1); rings.add(x, p.floor + 0.09, z, { color: Math.abs(e) < R.S.perfect ? 0xffe14a : 0xffffff, s, sy: 1.4 }); if (!many) rings.add(x, p.floor + 0.07, z, { color: 0x1b1230, s: 1 }); } }
   }
-  if (!HQ) { for (const o of R.obs) { if (o.d > d + 46) break; if (o.d < d - 4 || o.t === 'plat' || o.t === 'tramp' || o.gone) continue; blob(o.lane * LANE, 0.03, d - o.d, 2.9); } blobs.count = bi; blobs.instanceMatrix.needsUpdate = true; }
+  if (!HQ) { for (const o of R.obs) { if (o.d > d + 46) break; if (o.d < d - 4 || o.t === 'plat' || o.t === 'slick' || o.t === 'tramp' || o.gone) continue; blob(o.lane * LANE, 0.03, d - o.d, 2.9); } blobs.count = bi; blobs.instanceMatrix.needsUpdate = true; }
   // Clipper: out of sight when you're clear of it, right on your heels when you're not
   const near = 1 - R.gap / 100, wantZ = R.over ? -0.3 : R.big ? 16 : 2.8 + Math.max(0, R.gap - 6) * 0.115; if (view.intro > 0.4 || R.over) view.mz += (wantZ - view.mz) * Math.min(1, dt * (R.over ? 6 : 2.4));
   if (mode !== 'title') { mowerArt.root.visible = view.mz < 9.5; mowerArt.root.rotation.y = 0; } const lead = R.active()[0] || R.players[0]; view.mx = (view.mx || 0) + ((lead ? lead.x : 0) * 0.85 - (view.mx || 0)) * Math.min(1, dt * 2.2);
@@ -309,6 +310,8 @@ function events() {
     else if (e.k === 'dash') { view.shake = Math.max(view.shake, 0.4); if (live) fx.dash(); }
     else if (e.k === 'phew') { if (live) { fx.item(); burst(0, 2, -4, FACE_UP, 40, 8, 9); shout(`Shook him off!<small>+${e.n} caps</small>`, 'good', 1300); } }
     else if (e.k === 'edge') { if (c) c.squash(-1.5); }
+    else if (e.k === 'slick') { c.squash(-6); if (live) { fx.slip(); buzz('good'); if (!run.slid) { run.slid = true; shout('Wheee!', 'close', 800); } } }
+    else if (e.k === 'splash') { c.squash(6); burst(a.x, 0.3, a.z, e.o.kind === 'slipmat' ? [0x8fd6ff, 0xffffff, 0x36a7ff] : [0xffffff, 0xd6f3ff], 14, 4, 5); if (live) fx.splash(); }
     else if (e.k === 'bounce') { c.squash(10); if (e.o.m && e.o.m[0]) { e.o.m[0].sy = 0.45; e.o.spring = 0.35; } burst(a.x, 0.5, a.z, [0x3d8bff, 0xffc83d, 0xffffff], 12, 5, 6); if (live) { fx.bounce(); buzz('good'); } }
     else if (e.k === 'item') { burst(a.x, 1.4, a.z, [0xffffff, 0xffc83d], 14); if (live) { fx.item(); shout({ jam: 'Sticky Jam!', bubble: 'Bubble!', soda: 'FIZZ DASH!', springs: 'Spring boots!', kite: 'Kite!<small>hop to float</small>' }[e.o.kind], 'good', 800); if (e.o.kind === 'soda') fx.fizz(); buzz('good'); } }
     else if (e.k === 'smash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0x7ed957], 12, 6, 7, 0.3); view.shake = Math.max(view.shake, 0.35); if (live) { fx.smash(); buzz('good'); } }
@@ -373,6 +376,7 @@ const CHORES = {
   perfect: { n: [3, 6, 10, 15], say: n => `Land ${n} perfect hops`, now: () => sum('perfect') }, streak: { n: [2, 3, 4, 6], say: n => `${n} perfect hops in a row`, now: () => Math.max(...run.players.map(p => p.stats.bestStreak)) },
   close: { n: [4, 8, 14, 22], say: n => `${n} close calls`, now: () => sum('close') }, big: { n: [1, 2, 3, 4], say: n => n > 1 ? `${n} Big Hops` : 'Do a Big Hop', now: () => Math.max(...run.players.map(p => p.stats.big)) },
   caps: { n: [80, 180, 350, 600], say: n => `Collect ${n} caps`, now: () => run.caps }, fences: { n: [5, 10, 18, 28], say: n => `Hop ${n} fences`, now: () => run.fences },
+  slick: { n: [2, 4, 7, 10], say: n => `Go down ${n} slippery slides`, now: () => sum('slick') },
   bounce: { n: [2, 4, 7, 10], say: n => `Bounce on ${n} trampolines`, now: () => sum('bounce') }, risky: { n: [1, 2, 4, 6], say: n => n > 1 ? `Pick ${n} ×2 yards` : 'Pick a ×2 yard', now: () => run.players.length ? run.players[0].stats.risky : 0 },
 };
 const chores = store.get('chores', { on: ['perfect', 'close', 'fences'], lv: {} }); chores.on = chores.on.filter(k => CHORES[k]);
@@ -559,7 +563,7 @@ function coach() {
   if (p && !run.big && !run.over && p.act !== 'ride' && !BOT && !p.help && !run.S.help) {
     const tau = s && s.choices && !s.passed ? (s.b - pd) / v : 9;
     if (tau < 1.7 && tau > 0 && !p.hop) { if (learn.f < 3) { k = 'f'; slow = run.players.length === 1 && tau < 0.9 && learn.f < 2 ? 0.55 : 0; } }
-    else { const o = run.obs.find(q => q.lane === p.lane && q.d - q.len / 2 > pd && q.t !== 'tramp' && !(q.t === 'plat' && q.ramp)); if (o && (o.d - o.len / 2 - pd) / v < 1 && p.act === 'run' && p.y < 0.5) { const w = o.t === 'low' ? 'u' : o.t === 'high' ? 'd' : 's'; if (learn[w] < 2) { k = w; } } }
+    else { const o = run.obs.find(q => q.lane === p.lane && q.d - q.len / 2 > pd && q.t !== 'tramp' && q.t !== 'slick' && !(q.t === 'plat' && q.ramp)); if (o && (o.d - o.len / 2 - pd) / v < 1 && p.act === 'run' && p.y < 0.5) { const w = o.t === 'low' ? 'u' : o.t === 'high' ? 'd' : 's'; if (learn[w] < 2) { k = w; } } }
   }
   if (k !== coachNow) {
     if (coachNow && run.time > 1) { learn[coachNow]++; store.set('learn', learn); } coachNow = k;
