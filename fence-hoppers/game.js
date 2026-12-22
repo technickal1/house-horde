@@ -16,8 +16,11 @@ setSound(save.music, save.fx);
 const FORCED = flags.has('hi') ? 'hi' : flags.has('lo') ? 'lo' : null;
 let HQ = (FORCED || store.get('quality', TV ? 'lo' : 'hi')) === 'hi';
 
+// how much a slow screen has been let off (0 to 3): fewer dots first, then a shorter view and less along the sides
+let trim = [1, 2, 3].find(k => flags.has('trim' + k)) || (HQ ? 0 : store.get('trim', 0));
+
 // ---------- the scene ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: trim < 2, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.3, 170), world = new THREE.Group(); scene.add(world);
 scene.fog = new THREE.Fog(0xbfe9ff, 48, 112);
@@ -28,7 +31,7 @@ const pools = ART.makePools(world);
 let tall = false;
 function resize() {
   const w = innerWidth, h = innerHeight; tall = w / h < 0.9;
-  renderer.setPixelRatio(HQ ? Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.2e6 / (w * h)))) : Math.min(1, Math.sqrt(9.3e5 / (w * h)))); renderer.setSize(w, h, false);
+  renderer.setPixelRatio(HQ ? Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.2e6 / (w * h)))) : Math.min(1, Math.sqrt(9.3e5 / (w * h))) * [1, 0.84, 0.72, 0.6][trim]); renderer.setSize(w, h, false);
   camera.aspect = w / h; baseFov = tall ? 74 : w / h < 1.4 ? 64 : 56;
 }
 let baseFov = 56;
@@ -74,7 +77,7 @@ function burst(x, y, z, colors, n, sp = 4, up = 6, drag = 0) { for (let k = 0; k
 let partsLive = false;
 function stepParts(dt, v) {
   let any = false;
-  for (let i = 0; i < PN; i++) { const p = parts[i]; if (p.life <= 0) { if (p.s) { p.s = 0; partMesh.setMatrixAt(i, tm.makeScale(0, 0, 0)); any = true; } continue; } any = true; p.life -= dt; p.vy -= (p.g ?? 13) * dt; p.x += p.vx * dt; p.y = Math.max(0.05, p.y + p.vy * dt); p.z += (p.vz + v * p.drag) * dt; const s = Math.min(1, p.life * 3) * p.s; partMesh.setMatrixAt(i, tm.compose(tv.set(p.x, p.y, p.z), tq.setFromEuler(te.set(p.r + p.life * 9, p.life * 7, 0)), ts.set(s, s, s))); }
+  for (let i = 0; i < PN; i++) { const p = parts[i]; if (p.life <= 0) { if (p.s) { p.s = p.long = 0; partMesh.setMatrixAt(i, tm.makeScale(0, 0, 0)); any = true; } continue; } any = true; p.life -= dt; p.vy -= (p.g ?? 13) * dt; p.x += p.vx * dt; p.y = Math.max(0.05, p.y + p.vy * dt); p.z += (p.vz + v * p.drag) * dt; const s = Math.min(1, p.life * 3) * p.s; partMesh.setMatrixAt(i, tm.compose(tv.set(p.x, p.y, p.z), p.long ? tq.identity() : tq.setFromEuler(te.set(p.r + p.life * 9, p.life * 7, 0)), p.long ? ts.set(s * 0.3, s * 0.3, s * p.long) : ts.set(s, s, s))); }
   if (any) partMesh.instanceMatrix.needsUpdate = true; partMesh.visible = any; partsLive = any;
 }
 
@@ -108,7 +111,7 @@ const warnTex = (() => { const c = document.createElement('canvas'); c.width = 6
 const warnLanes = [-1, 0, 1].map(L => { const m = new THREE.Mesh(new THREE.PlaneGeometry(LANE - 0.15, 48, 1, 16).rotateX(-Math.PI / 2), ART.curved(new THREE.MeshBasicMaterial({ map: warnTex, transparent: true, opacity: 0.75, depthWrite: false }))); m.position.set(L * LANE, 0.045, -18); m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
 const clouds = []; for (let i = 0; i < 7; i++) { const it = pools.cloud.add(0, 0, 0, { s: 1 + Math.random() }); clouds.push({ it, x: -60 + i * 20 + Math.random() * 8, y: 22 + Math.random() * 12, z: -96 - Math.random() * 10 }); }
 const ROLLS = { beachball: 1, snowball: 1 }, CARS = [0xff6b6b, 0x5aa9ff, 0xffd35a, 0x5fd6b4, 0xfff4e0], NEAR = ['shopA', 'pines', 'shopB', 'garage', 'pinesTall', 'shopD', 'pines'], HOUSE = [0xffd9a0, 0xa8dcf0, 0xffb8b0, 0xc4e8b0, 0xe0c8ff, 0xfff0c0];
-const SEE = 108;
+let SEE = 108; const sight = () => { SEE = [108, 108, 84, 72][trim]; scene.fog.near = SEE * 0.44; scene.fog.far = SEE * 1.03; }; sight();
 function newView() {
   if (view) { for (const s of view.secs) clearSec(s); for (const k in pools) if (k !== 'cloud') pools[k].clear(); for (const c of view.crit) if (c) dropCrit(c); if (view.banner) world.remove(view.banner); rings.clear(); }
   view = { secs: [], crit: [], x: [], side: -13, houses: -16, pops: [], coinAt: 0, camX: 0, camY: 0, shake: 0, kick: 0, mz: 14, off: [] };
@@ -147,7 +150,7 @@ function scenery() {
   while (view.side < run.dist + SEE) {
     const d = view.side, s = sideAt(d); if (!s) break; view.side += 4; const L = ART.YARD_LOOK[s.yard], fresh = s.born !== undefined && time - s.born < 1.2 ? Math.max(0, d - run.dist) / 130 : -1, put = (k, x, z, o) => { const it = pools[k].add(x, 0, z, o); if (fresh >= 0) popIn(it, fresh); };
     if (nearFence(d) || nearFence(d + 2) || nearFence(d - 2)) continue;
-    for (const x of [-1, 1]) { put('rail', x * 4.5, -d, { color: L.rail }); if (Math.random() < 0.42) put(L.side2[Math.random() * 2 | 0], x * (5.7 + Math.random() * 2.6), -d - Math.random() * 3, { s: 0.8 + Math.random() * 0.5, ry: Math.random() * 6 }); else if (L.big && Math.random() < 0.16) put(L.big[Math.random() * L.big.length | 0], x * 8.3, -d, { ry: x > 0 ? -0.5 : 0.5, s: 0.9 }); }
+    for (const x of [-1, 1]) { put('rail', x * 4.5, -d, { color: L.rail }); if (Math.random() < (trim > 1 ? 0.2 : 0.42)) put(L.side2[Math.random() * 2 | 0], x * (5.7 + Math.random() * 2.6), -d - Math.random() * 3, { s: 0.8 + Math.random() * 0.5, ry: Math.random() * 6 }); else if (L.big && Math.random() < 0.16) put(L.big[Math.random() * L.big.length | 0], x * 8.3, -d, { ry: x > 0 ? -0.5 : 0.5, s: 0.9 }); }
   }
   const b = -(run.dist - 16);
   for (const k of ART.SCENERY) { const l = pools[k].list; for (let i = l.length - 1; i >= 0; i--) if (l[i] && l[i].z > b) pools[k].remove(l[i]); }
@@ -216,7 +219,7 @@ function draw(dt, show = true) {
   let mx = 0, my = 0, n = 0; for (const p of R.players) if (p.act !== 'ride') { mx += p.x; my = Math.max(my, p.y); n++; } mx /= n || 1;
   view.camX += (mx * (tall ? 0.8 : 0.62) - view.camX) * Math.min(1, dt * 7); view.camY += (my - view.camY) * Math.min(1, dt * 5); view.shake = Math.max(0, view.shake - dt * 2.4); if (R.fizz > 0 && Math.random() < dt * 50) burst((lead ? lead.x : 0) + Math.random() - 0.5, 0.5 + Math.random(), 0.4, [0xffffff, 0xcff4ff], 1, 2, 3, 1); view.kick += ((R.boost > 0 || R.big || R.fizz > 0 ? 1 : 0) - view.kick) * Math.min(1, dt * 4);
   const sh = view.shake * view.shake * 0.45, up = tall ? 6.9 : 5.0, back = tall ? 9.2 : 7.6, many = [0, 0, 1.6, 2, 2.6, 3, 3.2][R.players.length] || 0, sky = R.big ? 1 : 0; view.sky = (view.sky || 0) + (sky - (view.sky || 0)) * Math.min(1, dt * 2);
-  camera.position.set(view.camX + Math.sin(time * 71) * sh, up + many * 0.6 + view.camY * 0.62 + view.sky * 2.5 + Math.cos(time * 63) * sh, back + many + view.sky * 1.5); camera.lookAt(view.camX * 0.75, 1.0 - many * 0.35 + view.camY * (0.6 + view.sky * 0.28), -8.5);
+  camera.position.set(view.camX + Math.sin(time * 71) * sh, up + many * 0.6 + view.camY * 0.62 + view.sky * 2.5 + Math.cos(time * 63) * sh, back + many - view.sky * 1.6); camera.lookAt(view.camX * 0.75, 1.0 - many * 0.35 + view.camY * (0.6 + view.sky * 0.28), -8.5);
   if (mode === 'title') { // in front of the lineup, which stands clear of the menu
     const n = R.players.length, w = innerWidth, h = innerHeight, far = (tall ? 9.6 : 8.4) + Math.min(n - 1, 2) * (tall ? 1.5 : 1.25) + (n > 3 ? 1 : 0); camera.position.set(Math.sin(time * 0.3) * 0.5, 2.5 + (n > 3 ? 0.9 : 0), far); camera.lookAt(0, n > 3 ? 1.7 : 1.15, 0);
     camera.setViewOffset(w, h, tall ? 0 : w * 0.24, h * (tall ? 0.05 : -0.12), w, h);
@@ -225,6 +228,7 @@ function draw(dt, show = true) {
   for (const c of clouds) { c.it.x = c.x + view.camX * 0.4 - ART.bend.value.x * 9000 * 0.5; c.it.y = c.y; c.it.z = c.z - d; pools.cloud.put(c.it); }
   const night = day % 4; if (night > 2.35 && night < 3.75 && Math.random() < dt * 9) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 7), y: 0.8 + Math.random() * 3, z: -14 - Math.random() * 22, vx: Math.random() * 2 - 1, vy: 0.4, vz: 0, g: 0, life: 2.4, r: 0, s: 0.8, drag: 1 }); partMesh.setColorAt(i, tc.setRGB(3, 2.6, 0.7)); partMesh.instanceColor.needsUpdate = true; } // fireflies
   if (now && now.yard === 'snow' && !R.big && Math.random() < dt * 40) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: Math.random() * 20 - 10, y: 5 + Math.random() * 3, z: -4 - Math.random() * 22, vx: Math.random() - 0.5, vy: -2.2, vz: 0, g: 0, life: 2.2, r: 0, s: 0.75, drag: 0.6 }); partMesh.setColorAt(i, tc.setRGB(2, 2, 2.2)); partMesh.instanceColor.needsUpdate = true; } // snow
+  if (R.big && Math.random() < dt * 45) { const i = partAt; partAt = (partAt + 1) % PN; Object.assign(parts[i], { x: (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 7), y: 5 + Math.random() * 8, z: -34, vx: 0, vy: 0, vz: 26, g: 0, life: 1.1, r: 0, s: 0.7, drag: 1, long: 9 }); partMesh.setColorAt(i, tc.setRGB(1.6, 1.7, 1.9)); partMesh.instanceColor.needsUpdate = true; } // wind
   stepParts(dt, v);
   if (show) renderer.render(scene, camera);
 }
@@ -243,7 +247,7 @@ function lineup(dt) { // waving on the title screen: someone new does a jump for
 
 // ---------- what happens, seen and heard ----------
 let slowmo = 0;
-function shout(html, cls, ms = 1000) { const e = $('shout'); e.innerHTML = `<div class="${cls}">${html}</div>`; clearTimeout(shout.t); shout.t = setTimeout(() => { e.innerHTML = ''; }, ms); }
+function shout(html, cls, ms = 1000) { const e = $('shout'); e.innerHTML = `<div class="${cls}">${html}</div>`; e.classList.toggle('low', cls === 'big'); clearTimeout(shout.t); shout.t = setTimeout(() => { e.innerHTML = ''; }, ms); }
 const nameOf = p => { const s = seats.find(q => q.n === p.id); return s ? lookOf(s).name : ART.RUNNERS[p.id % 6].name; };
 const at = p => { const c = view.crit[p.i]; return c ? c.root.position : { x: p.x, y: p.y, z: -p.off }; };
 function events() {
@@ -503,9 +507,10 @@ function frame(now) {
   const t0 = performance.now(), d2 = step(dt); if (mode !== 'pause') draw(d2); if (mode === 'play') hud(now); flushPhones(now); drawMs += performance.now() - t0;
   fT += real; fN++; worst = Math.max(worst, real);
   if (fT >= 2) {
-    const fps = fN / fT; window.__stats = { fps: Math.round(fps), worst: Math.round(1 / worst), ms: +(drawMs / fN).toFixed(1), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, hq: HQ, mode, players: run.players.length };
+    const fps = fN / fT; window.__stats = { fps: Math.round(fps), worst: Math.round(1 / worst), ms: +(drawMs / fN).toFixed(1), trim, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, hq: HQ, mode, players: run.players.length };
     if (flags.has('fps')) { $('fps').hidden = false; $('fps').textContent = Object.entries(window.__stats).map(e => e.join(' ')).join('  '); } console.log('FPS ' + JSON.stringify(window.__stats));
-    if (mode === 'play' && HQ && !FORCED && fps < 47 && !document.hidden) { if (++slowT >= 2) { store.set('quality', 'lo'); quality(false); } } else slowT = 0;
+    if (mode === 'play' && HQ && !FORCED && fps < 47 && !document.hidden) { if (++slowT >= 2) { store.set('quality', 'lo'); quality(false); } } 
+    else if (mode === 'play' && !HQ && trim < 3 && fps < 44 && run.time > 3 && !document.hidden) { if (++slowT >= 2) { trim++; store.set('trim', trim); slowT = 0; sight(); resize(); } } else slowT = 0;
     fT = fN = worst = drawMs = 0;
   }
 }
