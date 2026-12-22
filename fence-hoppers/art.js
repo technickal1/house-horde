@@ -325,6 +325,8 @@ export const RUNNERS = [
   { name: 'Puddles', loves: ['toys', 'toys'], kind: 'Duck', icon: '🦆', color: '#b6e34a', fur: 0x3f8f6a, belly: 0xe9ded0, p: 2, cost: 300 },
   { name: 'Clover', loves: ['dogs', 'dogs'], kind: 'Goat', icon: '🐐', color: '#ff9a3d', fur: 0xf2ece0, belly: 0xffffff, p: 0, cost: 700 },
   { name: 'Mochi', loves: ['snow', 'snow'], kind: 'Panda', icon: '🐼', color: '#58d0ff', fur: 0xfafafa, belly: 0xffffff, p: 1, cost: 1200 },
+  { name: 'Rumble', loves: ['camp', 'camping'], kind: 'Dino', icon: '🦖', color: '#a8324a', fur: 0x45b5b0, belly: 0xf6efc4, p: 4, cost: 2000 },
+  { name: 'Twinkle', loves: ['party', 'parties'], kind: 'Unicorn', icon: '🦄', color: '#e03ec8', fur: 0xfffaf5, belly: 0xffffff, p: 2, cost: 3000 },
 ];
 function critter(i) {
   const R = RUNNERS[i], F = R.fur, B = R.belly, D = C.set(F).multiplyScalar(0.72).getHex(), col = new THREE.Color(R.color).getHex(), K = R.kind;
@@ -346,6 +348,17 @@ function critter(i) {
   if (K === 'Duck') { head.push(['S', [0.46, 0.13, 0.46], [0, 0.29, -0.42], YEL], ['S', [0.36, 0.1, 0.34], [0, 0.21, -0.4], 0xe89a1c], ['t', [0.3, 0.05, Math.PI * 2, 12], [0, 0.03, 0], 0xffffff, [Math.PI / 2, 0, 0]], ['s', [0.12, 0.2, 0.2, 7], [0, 0.74, 0.08], F, [0.6, 0, 0]]); tail = [['k', [0.2, 0.44, 7], [0, 0.1, 0.18], 0xffffff, [0.9, 0, 0]]]; }
   if (K === 'Goat') { for (const x of [-1, 1]) head.push(['c', [0.04, 0.09, 0.42, 7], [x * 0.18, 0.84, 0.08], 0xb99a6a, [0.45, 0, -x * 0.25]], ['s', [0.34, 0.14, 0.2, 8], [x * 0.48, 0.5, 0.05], F, [0, 0, -x * 0.35]]); head.push(['s', [0.36, 0.3, 0.34, 9], [0, 0.2, -0.34], B], ['k', [0.09, 0.3, 6], [0, -0.05, -0.34], 0xd8ccb4, [Math.PI, 0, 0]]); tail = [['k', [0.12, 0.34, 6], [0, 0.12, 0.12], F, [0.6, 0, 0]]]; }
   if (K === 'Panda') { for (const x of [-0.31, 0.31]) head.push(['s', [0.3, 0.3, 0.2, 9], [x, 0.68, 0.02], INK], ['s', [0.24, 0.28, 0.12, 8], [x * 0.66, 0.4, -0.31], INK]); head.push(['s', [0.3, 0.2, 0.2, 8], [0, 0.22, -0.34], 0xffffff], ['s', [0.12, 0.08, 0.08, 6], [0, 0.27, -0.44], INK]); tail = [['s', [0.26, 0.26, 0.22, 8], [0, 0, 0.08], INK]]; }
+  if (K === 'Dino') { // spikes from the brow to the tip of a big tail
+    head.push(['S', [0.62, 0.42, 0.5], [0, 0.24, -0.34], F], ['s', [0.5, 0.18, 0.44, 9], [0, 0.12, -0.34], B], ...[-1, 1].flatMap(x => [['s', [0.06, 0.06, 0.05, 5], [x * 0.11, 0.36, -0.57], D], ['k', [0.035, 0.09, 4], [x * 0.13, 0.09, -0.54], 0xffffff, [Math.PI, 0, 0]]]));
+    for (const [y, z, q, a] of [[0.76, -0.1, 0.8, -0.2], [0.74, 0.14, 1, 0.5], [0.56, 0.33, 1, 1.05], [0.32, 0.4, 0.85, 1.5]]) head.push(['k', [0.15 * q, 0.34 * q, 4], [0, y, z], ORG, [a, 0, 0]]);
+    tail = [0, 1, 2, 3].flatMap(k => [['s', [0.5 - k * 0.1, 0.44 - k * 0.085, 0.5 - k * 0.03, 10], [0, k * k * 0.03, 0.06 + k * 0.19], F, [-k * 0.16, 0, 0]], ['k', [0.13 - k * 0.018, 0.34 - k * 0.05, 4], [0, 0.27 + k * k * 0.03 - k * 0.045, 0.06 + k * 0.19], ORG, [0.25, 0, 0]]]);
+  }
+  if (K === 'Unicorn') { // a rainbow down the back of the head, and another for a tail
+    const bow = [RED, ORG, YEL, 0x4ccf6a, BLUE, PUR];
+    head.push(['k', [0.085, 0.46, 8], [0, 0.86, -0.24], gold, [-0.5, 0, 0]], ['s', [0.46, 0.34, 0.36, 10], [0, 0.18, -0.34], 0xffd9e6], ...[-1, 1].flatMap(x => [['k', [0.1, 0.26, 6], [x * 0.28, 0.76, 0], F, [0, 0, -x * 0.3]], ['s', [0.05, 0.05, 0.04, 5], [x * 0.09, 0.2, -0.52], 0xd98aa8]]));
+    bow.forEach((c, k) => { const a = -0.25 + k * 0.42; head.push(['s', [0.26 - Math.abs(k - 2) * 0.015, 0.3, 0.26, 9], [(k % 2 - 0.5) * 0.1, 0.34 + Math.cos(a) * 0.42, 0.02 + Math.sin(a) * 0.4], c]); });
+    tail = bow.map((c, k) => ['s', [0.15, 0.17, 0.62 - Math.abs(k - 2.5) * 0.05, 8], [(k - 2.5) * 0.085, 0.02 - Math.abs(k - 2.5) * 0.03, 0.3], c, [0.55, (k - 2.5) * 0.12, 0]]);
+  }
   const leg = [['p', [0.12, 0.14], [0, -0.16, 0], limb], ['s', [0.26, 0.16, 0.42, 9], [0, -0.34, -0.06], K === 'Hen' || K === 'Duck' ? ORG : K === 'Panda' ? INK : D]];
   const arm = [['p', [0.095, 0.2], [0, -0.16, 0], hand], ['s', [0.2, 0.2, 0.2, 8], [0, -0.34, 0], K === 'Hare' || K === 'Fox' ? B : hand]];
   const o = { ao: 0.86, floor: 0, top: 0.8 };
@@ -425,7 +438,7 @@ export const HATS = [
 ];
 const hatGeo = [];
 // how high each head goes, and how much to shrink the hat to sit between the ears
-const CROWN = { Hare: [0.7, 0.86, -0.06], Frog: [0.8, 0.8, 0.12], Goat: [0.7, 0.84, -0.1], Hen: [0.76, 0.9, 0.02], Hedgehog: [0.76, 1, -0.02] };
+const CROWN = { Dino: [0.74, 1, 0.02], Unicorn: [0.76, 0.86, 0.14], Hare: [0.7, 0.86, -0.06], Frog: [0.8, 0.8, 0.12], Goat: [0.7, 0.84, -0.1], Hen: [0.76, 0.9, 0.02], Hedgehog: [0.76, 1, -0.02] };
 export function wearHat(c, k) { // on either kind of runner
   if (c.hat) { c.hat.parent.remove(c.hat); c.hat = null; } const H = HATS[k]; if (!H || !H.parts) return;
   const g = hatGeo[k] || (hatGeo[k] = build(H.parts(), { ao: 0.86, top: 0.5 })), [y, s, z] = CROWN[RUNNERS[c.i].kind] || [0.71, 0.95, 0], o = c.hat = new THREE.Group(), m = new THREE.Mesh(g, mat); m.castShadow = true; m.frustumCulled = false; o.add(m);
