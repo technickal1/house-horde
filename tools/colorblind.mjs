@@ -52,5 +52,10 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   check('Riff Pals, arrows', [...read('riff-pals/art.js').matchAll(/name: '(?:Left|Up|Right)', fill: '(#\w{6})'/g)].map(m => m[1]), 19);
   const paper = [...read('tools/paper/runners.js').matchAll(/key: '\w+', color: '(#\w{6})'.*? pat: (\d)/g)];
   if (String(paper.map(r => r[1] + r[2])) !== String(run.map(r => r[1] + r[2]))) { bad++; console.log('FAIL the Paper runners have different colors or patterns from cast.js'); }
+  // Leap Street: only the hero is orange, and in the one-button mode no car wears the colour of a path's mark (nothing should look linked that isn't).
+  const hex = t => t.match(/0x[0-9a-f]{6}/gi).map(h => '#' + h.slice(2)), leap = read('leap-street/game.js'), one = read('leap-street/one/game.js'), cars = hex(/const CAR_COLORS = \[([^\]]*)\]/.exec(leap)[1]);
+  const marks = [...one.matchAll(/size: [\d.]+, color: (0x\w{6})/g)].flatMap(m => hex(m[1])), traffic = hex(/const PAINTS = \[([^\]]*)\]/.exec(one)[1]);
+  check('Leap Street, the hero against the cars', ['#f07a2a', ...cars], 11.5, i => i > 0); check('Leap Street, rail light on and off', ['#ffb020', '#552222', '#4a2f22'], 30, i => i > 0);
+  check('Leap Street one button, the marks', marks, 13); check('Leap Street one button, cars against marks', [...marks, ...traffic], 11.5, (i, j) => (i < 3) === (j < 3)); check('Leap Street one button, marks on the grass', ['#7ec850', ...marks], 13, i => i > 0);
   console.log(bad ? bad + ' problems' : 'all good'); process.exitCode = bad ? 1 : 0;
 }

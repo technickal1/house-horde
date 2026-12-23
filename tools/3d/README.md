@@ -9,6 +9,13 @@ Scripts that build a game character in Blender and in Blockbench from one shared
 - `pack-team.mjs` splits the moves off. The game matches bones by name, so every runner needs the same bone names.
 - To add a runner: add it to `team.js` and to `RUNNERS` in `fence-hoppers/art.js` (the file is named after the runner), give it a line in `BLOCK_CROWN` for hats, and list it in `sw.js`.
 
+## Leap Street
+
+- `street.js` holds every model as a short list of blocks. `build-street.sh` (about 25 seconds) makes them in Blockbench, rounds the big blocks a little in Blender and writes `leap-street/models.js`; `leap-street/shapes.js` reads it. The Blockbench projects land in `street/`.
+- `CORNERS='.03 one' ./build-street.sh` rounds every block more; `CORNERS='.0001 one big=9'` keeps them all sharp.
+- `build-street-blender.py` makes the same models the Blender way, with real curves. It was built for a comparison and no game uses it yet.
+- The `calm` ones are for the one-button mode: plain sides, so nothing flickers. After changing them run `tools/calm/check.cjs` (flashing) and `tools/calm/play.cjs` (one slow button).
+
 ## Biscuit in both tools
 
 The first comparison, kept as a worked example.

@@ -13,7 +13,7 @@ const PARTS = {
   'house-horde': { from: REPO, wide: true, take: ['index.html', 'controller.html', 'paper.js', 'showcase.js', 'qr.js', 'three.min.js', 'music.mp3', 'boss.mp3', 'boss2.mp3', 'boss3.mp3', 'fonts', 'icons'] },
   'sprout-swap': { from: path.join(REPO, 'sprout-swap'), take: ['index.html', 'controller.html', 'board.js', 'levels.js', 'art.js', 'game.js', 'link.js', 'qr.js', 'music.mp3', 'sfx', 'fonts', 'icons', 'CREDITS.txt'] },
   'fence-hoppers': { from: path.join(REPO, 'fence-hoppers'), take: ['index.html', 'controller.html', 'art.js', 'audio.js', 'blocks-view.js', 'blocks.js', 'cast.js', 'game.js', 'glb.js', 'kit.js', 'link.js', 'qr.js', 'run.js', 'three.module.min.js', 'three-LICENSE.txt', 'music.mp3', 'fonts', 'icons', 'models', 'paper', 'CREDITS.txt'] },
-  'leap-street': { from: path.join(REPO, 'leap-street'), take: ['index.html', 'game.js', 'three.module.min.js', 'three-LICENSE.txt', 'sfx', 'icons', 'CREDITS.txt'] },
+  'leap-street': { from: path.join(REPO, 'leap-street'), take: ['index.html', 'game.js', 'shapes.js', 'models.js', 'one', 'three.module.min.js', 'three-LICENSE.txt', 'sfx', 'icons', 'CREDITS.txt'] },
   'riff-pals': { from: path.join(REPO, 'riff-pals'), shared: ['fonts'], take: ['index.html', 'art.js', 'audio.js', 'chart.js', 'game.js', 'music', 'icons', 'CREDITS.txt'] },
   'clunker-dash': { from: CLUNKER, wide: true, take: null }, // its page lists its own scripts: see clunkerFiles
 };
@@ -64,7 +64,7 @@ const CHANGE = {
   },
   'sprout-swap'(d) { link('sprout-swap', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'fence-hoppers'(d) { link('fence-hoppers', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
-  'leap-street'() {}, 'riff-pals'() {},
+  'leap-street'(d, depth) { page(path.join(d, 'one/index.html'), depth + 1, false); }, 'riff-pals'() {}, // the one-button mode is its own page
   'clunker-dash'(d) {
     link('clunker-dash', d);
     edit(path.join(d, 'game.js'), [[SITE, SITE_TO], // no code to scan until this device is on the network
@@ -101,7 +101,7 @@ for (const name of want) {
     for (const f of p.take || clunkerFiles()) fs.cpSync(path.join(p.from, f), path.join(dst, f), { recursive: true });
     for (const f of p.shared || []) fs.cpSync(path.join(REPO, f), path.join(out, f), { recursive: true });
     for (const [f, by] of Object.entries(STAND_IN[g] || {})) { if (!fs.existsSync(path.join(dst, f))) stop(`${g} has no ${f} to stand in for`); fs.copyFileSync(CLEARED[by][0], path.join(dst, f)); }
-    CHANGE[g](dst); if (BACK[g]) edit(path.join(dst, 'game.js'), [BACK[g]]);
+    CHANGE[g](dst, conf.games[g].dir ? 1 : 0); if (BACK[g]) edit(path.join(dst, 'game.js'), [BACK[g]]);
     page(path.join(dst, 'index.html'), conf.games[g].dir ? 1 : 0, p.wide);
     if (fs.existsSync(path.join(dst, 'controller.html'))) edit(path.join(dst, 'controller.html'), [[/<link rel="manifest"[^>]*>/, '', 'any']]);
   }

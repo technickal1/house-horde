@@ -11,4 +11,4 @@ Sound effects in sfx/ were trimmed, made mono and level-matched from these recor
 The hop, bump, splash and squash sounds are made in code.
 
 Three.js r160 (MIT): three.module.min.js, license in three-LICENSE.txt.
-All 3D models are built from boxes in code (game.js).
+All 3D models are our own (models.js), made in Blockbench and finished in Blender from tools/3d/street.js.
