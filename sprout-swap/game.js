@@ -86,17 +86,17 @@
   // picks who is playing on it and can change their own name, face, colour and pattern; the TV keeps the list.
   const FACES = ['👨', '👩', '👧', '👦', '🧔', '👵', '👴', '👶', '🧑', '🦸', '🥷', '🤖', '🦄', '🐱'];
   const PATS = ['Stripes', 'Dots', 'Checks', 'Zigzag', 'Grid', 'Waves'];
-  // no two look alike with any kind of colour blindness (tools/colorblind.mjs); PAL_WAS is the same nine before Dec 23
-  const PAL = ['#729eec', '#da224a', '#ffe212', '#3fedb2', '#8245e7', '#e09342', '#009574', '#fe5492', '#9da2ad'];
-  const PAL_WAS = ['#4aa3ff', '#ff5a5f', '#ffc83d', '#3ddc84', '#b47cff', '#ff8a3d', '#2fd6c8', '#ff6fb5', '#9aa7b8'];
+  // no two look alike with any kind of colour blindness (tools/colorblind.mjs); PAL_WAS is the same nine as they were before, twice over
+  const PAL = ['#414bc1', '#a23304', '#fffe30', '#a1fffb', '#9689ff', '#b09928', '#2cb2ac', '#ff488f', '#696f63'];
+  const PAL_WAS = ['#4aa3ff', '#ff5a5f', '#ffc83d', '#3ddc84', '#b47cff', '#ff8a3d', '#2fd6c8', '#ff6fb5', '#9aa7b8', '#729eec', '#da224a', '#ffe212', '#3fedb2', '#8245e7', '#e09342', '#009574', '#fe5492', '#9da2ad'];
   // a pattern's marks: light on dark colours, dark on light ones
-  const lightCol = c => { const n = parseInt(c.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 156; };
+  const lightCol = c => { const n = parseInt(c.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 120; };
   const markOn = c => lightCol(c) ? '#3a241699' : '#ffffffbb';
   const FAM0 = [['Dad', '👨'], ['Mom', '👩'], ['Ava', '👧'], ['Leo', '👦'], ['Gran', '👵'], ['Max', '🧑']].map(([n, e], i) => ({ n, e, c: PAL[i], p: i }));
   const okName = v => typeof v === 'string' && v.trim() !== '';
   function famValid(o) {
     const ms = o && Array.isArray(o.members) ? o.members : [];
-    const f = FAM0.map((d, i) => { const m = ms[i] && typeof ms[i] === 'object' ? ms[i] : {}; return { n: okName(m.n) ? m.n.trim().slice(0, 10) : d.n, e: FACES.includes(m.e) ? m.e : d.e, c: PAL.includes(m.c) ? m.c : PAL[PAL_WAS.indexOf(m.c)] || d.c, p: Number.isInteger(m.p) && m.p >= 0 && m.p < PATS.length ? m.p : d.p }; });
+    const f = FAM0.map((d, i) => { const m = ms[i] && typeof ms[i] === 'object' ? ms[i] : {}; return { n: okName(m.n) ? m.n.trim().slice(0, 10) : d.n, e: FACES.includes(m.e) ? m.e : d.e, c: PAL.includes(m.c) ? m.c : PAL[PAL_WAS.indexOf(m.c) % 9] || d.c, p: Number.isInteger(m.p) && m.p >= 0 && m.p < PATS.length ? m.p : d.p }; });
     const cs = new Set(), ps = new Set();
     for (const m of f) {
       if (cs.has(m.c)) m.c = PAL.find(c => !cs.has(c) && !f.some(z => z !== m && z.c === c)); cs.add(m.c);

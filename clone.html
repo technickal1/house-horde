@@ -200,7 +200,7 @@ body.touch{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),field=$('field');let ctx=cv.getContext('2d',{alpha:false});
 const FACES=['👨','👩','👧','👦','🧔','👵','👴','👶','🧑','🦸','🥷','🤖','🦄','🐱'];
-const def={members:[{n:'Dad',c:'#729eec',e:'👨'},{n:'Mom',c:'#da224a',e:'👩'},{n:'Ava',c:'#ffe212',e:'👧'},{n:'Leo',c:'#3fedb2',e:'👦'}],pet:'Buddy'};
+const def={members:[{n:'Dad',c:'#414bc1',e:'👨'},{n:'Mom',c:'#a23304',e:'👩'},{n:'Ava',c:'#fffe30',e:'👧'},{n:'Leo',c:'#a1fffb',e:'👦'}],pet:'Buddy'};
 const okS=s=>typeof s==='string'&&s.trim()!=='';
 function valid(o){o=o&&typeof o==='object'?o:{};const ms=Array.isArray(o.members)&&o.members.length===4?o.members:[];
   return{members:def.members.map((d,i)=>{const m=ms[i]&&typeof ms[i]==='object'?ms[i]:{};return{n:okS(m.n)?m.n.trim().slice(0,10):d.n,c:typeof m.c==='string'&&/^#[0-9a-f]{6}$/i.test(m.c)?m.c:d.c,e:FACES.includes(m.e)?m.e:d.e}}),

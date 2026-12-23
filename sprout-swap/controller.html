@@ -354,7 +354,7 @@ let fam = null, me = -1, choice = '', asked = false, tvSeen = null;
 const PATTERN = { Stripes: 'repeating-linear-gradient(45deg,#fff9 0 3px,transparent 3px 8px)', Dots: 'radial-gradient(#fffb 28%,transparent 32%) 0 0/50% 50%', Checks: 'conic-gradient(#fffa 25%,transparent 0 50%,#fffa 0 75%,transparent 0) 0 0/50% 50%', Zigzag: 'linear-gradient(135deg,#fff9 25%,transparent 25%) 0 0/40% 40%,linear-gradient(225deg,#fff9 25%,transparent 25%) 0 0/40% 40%', Grid: 'linear-gradient(#fff9 2px,transparent 2px) 0 0/33% 33%,linear-gradient(90deg,#fff9 2px,transparent 2px) 0 0/33% 33%', Waves: 'radial-gradient(circle at 50% 0,transparent 40%,#fff9 42% 55%,transparent 57%) 0 0/50% 50%' };
 const hex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#d8c9a8';
 // marks are light on dark colours and dark on light ones
-const lightCol = c => { const n = parseInt(c.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 156; };
+const lightCol = c => { const n = parseInt(c.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 120; };
 const marks = (p, c) => (PATTERN[p] || 'none').replace(/#fff[9ab]/g, lightCol(c) ? '#3a241699' : '#ffffffbb');
 const swatch = m => `style="--c:${hex(m.color)};background:${marks(m.pattern, hex(m.color))},${hex(m.color)}"`;
 function family(o) {
@@ -372,7 +372,7 @@ function drawWho() {
   const m = fam[me];
   $('whoTitle').textContent = choice ? 'Your ' + (choice === 'color' ? 'colour' : choice) : "Who's playing?";
   $('fam').hidden = !!choice; $('opts').hidden = !choice; $('edit').hidden = !m || !!choice;
-  if (!choice) $('fam').innerHTML = fam.map((f, i) => `<button class="raised mem${i === me ? ' sel' : ''}" data-f="${i}" style="--c:${hex(f.color)}"${f.taken ? ' disabled' : ''}><i class="face" ${swatch(f)}>${esc(f.face)}</i>${esc(f.name)}${f.taken ? '<small>playing</small>' : ''}</button>`).join('');
+  if (!choice) $('fam').innerHTML = fam.map((f, i) => `<button class="raised mem${i === me ? ' sel' : ''}" data-f="${i}" style="--c:${hex(f.color)}${i === me && !lightCol(hex(f.color)) ? ';color:#fff' : ''}"${f.taken ? ' disabled' : ''}><i class="face" ${swatch(f)}>${esc(f.face)}</i>${esc(f.name)}${f.taken ? '<small>playing</small>' : ''}</button>`).join('');
   if (m && document.activeElement !== $('myname')) $('myname').value = m.name;
   if (!choice || !m) return;
   const o = tvSeen, mine = v => (choice === 'color' ? m.color : choice === 'pattern' ? m.pattern : m.face) === v;

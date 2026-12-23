@@ -277,7 +277,7 @@ const Shooters=(T,face)=>{const INK='#1b1230',CREAM='#fff4e0',PI=Math.PI,TAU=PI*
 const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)/255,(n>>8&255)/255,(n&255)/255]};
 const mix=(h,k)=>{const t=k>0?1:0,a=Math.abs(k);return'#'+rgb(h).map(v=>Math.round((v*(1-a)+t*a)*255).toString(16).padStart(2,'0')).join('')};
 // the colour-friendly patterns: one shape per player, so nobody depends on colour alone
-const lite=c=>{const [r,g,b]=rgb(c);return .299*r+.587*g+.114*b>156/255};
+const lite=c=>{const [r,g,b]=rgb(c);return .299*r+.587*g+.114*b>120/255};
 function pattern(p,c){const s=64,e=document.createElement('canvas');e.width=e.height=s;const x=e.getContext('2d'),h=s/2;x.fillStyle=c;x.fillRect(0,0,s,s);x.fillStyle=x.strokeStyle=lite(c)?mix(c,-.55):mix(c,.66);
   if(p<0){}else if(p===0){x.lineWidth=13;for(let i=-s;i<=s;i+=h){x.beginPath();x.moveTo(i-4,s+4);x.lineTo(i+s+4,-4);x.stroke()}}
   else if(p===1){for(const[a,b]of[[16,16],[48,48]]){x.beginPath();x.arc(a,b,10,0,TAU);x.fill()}}

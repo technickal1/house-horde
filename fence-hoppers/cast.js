@@ -1,20 +1,20 @@
 // Who runs, what they wear and what colour each yard is. Every look shares this, and none of it needs Three.js.
-// No two colours look alike with any kind of colour blindness, and two runners who share a pattern are far apart (tools/colorblind.mjs).
+// No two colours look alike with any kind of colour blindness, and two runners who share a pattern are far apart (tools/colorblind.mjs). Nine are the party kit's player colours.
 export const RUNNERS = [
-  { name: 'Biscuit', loves: ['veggie', 'veggies'], kind: 'Hare', icon: '🐰', color: '#cd072b', fur: 0xe2b27c, belly: 0xfff0d6, p: 0 },
-  { name: 'Pogo', loves: ['pool', 'pools'], kind: 'Frog', icon: '🐸', color: '#258bf3', fur: 0x6cc93f, belly: 0xf3f7a6, p: 1 },
-  { name: 'Maple', loves: ['camp', 'camping'], kind: 'Fox', icon: '🦊', color: '#219366', fur: 0xf07a2a, belly: 0xfff0e0, p: 2 },
-  { name: 'Nugget', loves: ['lawn', 'lawns'], kind: 'Hen', icon: '🐔', color: '#fee7a3', fur: 0xfff3e0, belly: 0xffffff, p: 3 },
-  { name: 'Pockets', loves: ['party', 'parties'], kind: 'Raccoon', icon: '🦝', color: '#7f25dd', fur: 0x8d93a6, belly: 0xdfe3ee, p: 4 },
-  { name: 'Thistle', loves: ['spooky', 'spooky'], kind: 'Hedgehog', icon: '🦔', color: '#e7a9bc', fur: 0xd9a878, belly: 0xffe6c8, p: 5 },
-  { name: 'Puddles', loves: ['toys', 'toys'], kind: 'Duck', icon: '🦆', color: '#c5f921', fur: 0x3f8f6a, belly: 0xe9ded0, p: 2, cost: 300 },
-  { name: 'Clover', loves: ['dogs', 'dogs'], kind: 'Goat', icon: '🐐', color: '#ea8f29', fur: 0xf2ece0, belly: 0xffffff, p: 0, cost: 700 },
-  { name: 'Mochi', loves: ['snow', 'snow'], kind: 'Panda', icon: '🐼', color: '#bbdcfc', fur: 0xfafafa, belly: 0xffffff, p: 1, cost: 1200 },
-  { name: 'Rumble', loves: ['camp', 'camping'], kind: 'Dino', icon: '🦖', color: '#922940', fur: 0x45b5b0, belly: 0xf6efc4, p: 4, cost: 2000 },
-  { name: 'Twinkle', loves: ['party', 'parties'], kind: 'Unicorn', icon: '🦄', color: '#cd58a2', fur: 0xfffaf5, belly: 0xffffff, p: 3, cost: 3000 },
+  { name: 'Biscuit', loves: ['veggie', 'veggies'], kind: 'Hare', icon: '🐰', color: '#a23304', fur: 0xe2b27c, belly: 0xfff0d6, p: 0 },
+  { name: 'Pogo', loves: ['pool', 'pools'], kind: 'Frog', icon: '🐸', color: '#414bc1', fur: 0x6cc93f, belly: 0xf3f7a6, p: 1 },
+  { name: 'Maple', loves: ['camp', 'camping'], kind: 'Fox', icon: '🦊', color: '#a1fffb', fur: 0xf07a2a, belly: 0xfff0e0, p: 2 },
+  { name: 'Nugget', loves: ['lawn', 'lawns'], kind: 'Hen', icon: '🐔', color: '#fffe30', fur: 0xfff3e0, belly: 0xffffff, p: 3 },
+  { name: 'Pockets', loves: ['party', 'parties'], kind: 'Raccoon', icon: '🦝', color: '#9689ff', fur: 0x8d93a6, belly: 0xdfe3ee, p: 4 },
+  { name: 'Thistle', loves: ['spooky', 'spooky'], kind: 'Hedgehog', icon: '🦔', color: '#b09928', fur: 0xd9a878, belly: 0xffe6c8, p: 5 },
+  { name: 'Puddles', loves: ['toys', 'toys'], kind: 'Duck', icon: '🦆', color: '#2cb2ac', fur: 0x3f8f6a, belly: 0xe9ded0, p: 5, cost: 300 },
+  { name: 'Clover', loves: ['dogs', 'dogs'], kind: 'Goat', icon: '🐐', color: '#696f63', fur: 0xf2ece0, belly: 0xffffff, p: 2, cost: 700 },
+  { name: 'Mochi', loves: ['snow', 'snow'], kind: 'Panda', icon: '🐼', color: '#bbdd99', fur: 0xfafafa, belly: 0xffffff, p: 1, cost: 1200 },
+  { name: 'Rumble', loves: ['camp', 'camping'], kind: 'Dino', icon: '🦖', color: '#662255', fur: 0x45b5b0, belly: 0xf6efc4, p: 4, cost: 2000 },
+  { name: 'Twinkle', loves: ['party', 'parties'], kind: 'Unicorn', icon: '🦄', color: '#ff488f', fur: 0xfffaf5, belly: 0xffffff, p: 3, cost: 3000 },
 ];
 // the pattern's marks: white on dark colours, ink on light ones, so they show on every cape
-export const markOn = c => { const n = parseInt(c.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 156 ? '#1b1230' : '#ffffff'; };
+export const markOn = c => { const n = parseInt(c.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 120 ? '#1b1230' : '#ffffff'; };
 export const PATTERNS = ['Stripes', 'Dots', 'Checks', 'Zigzag', 'Bars', 'Diamonds'];
 
 // hats, bought with caps

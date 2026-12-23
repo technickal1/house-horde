@@ -204,7 +204,7 @@ const marks={Stripes(x){for(let i=-24;i<48;i+=12){x.beginPath();x.moveTo(i,24);x
   Checks(x){x.globalAlpha=.75;x.fillRect(0,0,12,12);x.fillRect(12,12,12,12)},Zigzag(x){x.lineWidth=2.6;for(const y of[6,18]){x.beginPath();for(let i=0;i<5;i++)x.lineTo(i*6,y+(i%2?-3:3));x.stroke()}},
   Grid(x){x.lineWidth=2;for(const v of[4,16]){x.beginPath();x.moveTo(v,0);x.lineTo(v,24);x.moveTo(0,v);x.lineTo(24,v);x.stroke()}},Waves(x){x.lineWidth=2.6;for(const y of[7,19]){x.beginPath();for(let i=0;i<=24;i++)x.lineTo(i,y+Math.sin(i/24*6.283)*3.5);x.stroke()}}},tiled={};
 // light marks on dark colors, dark marks on light ones, as on the TV
-const light=c=>{const n=parseInt(hex(c).slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>156};
+const light=c=>{const n=parseInt(hex(c).slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>120};
 function tile(p,c){if(!marks[p])return 'none';const ink=light(c)?'#1b123099':'#ffffffc8',k=p+ink;if(!tiled[k]){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');x.scale(3,3);x.fillStyle=x.strokeStyle=ink;x.lineWidth=3.2;x.lineCap='round';marks[p](x);tiled[k]=`url(${c.toDataURL()}) 0 0/28px 28px`}return tiled[k]}
 // Buddy and Leo as the game draws them, sent by the TV. Any other helper is an emoji.
 let art={};
