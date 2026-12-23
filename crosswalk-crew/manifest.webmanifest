@@ -1,0 +1,16 @@
+{
+  "name": "Crosswalk Crew",
+  "short_name": "Crosswalk Crew",
+  "description": "One player holds the stop sign with a single button while everyone else hops across. A family team game for up to six hoppers and a crossing guard.",
+  "id": "/house-horde/crosswalk-crew/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#26304a",
+  "theme_color": "#26304a",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
