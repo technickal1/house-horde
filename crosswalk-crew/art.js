@@ -120,10 +120,10 @@ export function guard() {
   g.add(blob(1.1), body, arm, sign); g.userData = { body, arm, sign, redraw() { sign.material.map.dispose(); sign.material.map = signTexture(); } };
   return g;
 }
-/** Up is 0 (resting at the side) to 1 (held high). */
+/** Up is 0 (held low at the side, facing us) to 1 (held high). */
 export function pose(g, up) {
-  const { arm, sign } = g.userData; arm.rotation.z = -2.5 * (1 - up); const a = arm.rotation.z, L = 1.5;
-  sign.position.set(0.5 - Math.sin(a) * L, 1.05 + Math.cos(a) * L, 0.05); const s = 0.8 + 0.85 * up; sign.scale.set(s, s, 1);
+  const { arm, sign } = g.userData; arm.rotation.z = -2 * (1 - up); arm.scale.y = 1 + 0.55 * up; const a = arm.rotation.z, L = 1.25 + 1.15 * up;   // up: clear above the head, so the face shows
+  sign.position.set(0.5 - Math.sin(a) * L, 1.05 + Math.cos(a) * L, 0.05); const s = 0.85 + 0.5 * up; sign.scale.set(s, s, 1);
 }
 
 // ---------- cars (pointing toward +x) ----------
@@ -153,15 +153,15 @@ const THINGS = {
 };
 const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
 export function thing(kind) {
-  const g = new THREE.Group(), body = mesh(once('thing' + kind, () => merge(THINGS[kind], 0.06))); body.scale.setScalar(1.12);
-  const ring = new THREE.Mesh(once('ring', () => new THREE.RingGeometry(0.4, 0.47, 28).rotateX(-Math.PI / 2)), ringMat); ring.position.y = 0.03;
+  const g = new THREE.Group(), body = mesh(once('thing' + kind, () => merge(THINGS[kind], 0.06))); body.scale.setScalar(1.3);
+  const ring = new THREE.Mesh(once('ring', () => new THREE.RingGeometry(0.42, 0.5, 28).rotateX(-Math.PI / 2)), ringMat); ring.position.y = 0.03;
   g.add(ring, body); g.userData = { body, ring }; return g;
 }
 
 // ---------- the town ----------
 /** Everything on the ground from the first pavement to the last, as one mesh per street. */
 export function town(w, pal, rnd) {
-  const g = new THREE.Group(), P = pal, put = (b, round = 0) => { const m = mesh(merge(b, round), false); m.castShadow = round > 0; g.add(m); };
+  const g = new THREE.Group(), P = pal, put = (b, round = 0, row = null) => { const m = mesh(merge(b, round), false); m.userData.row = row; m.castShadow = round > 0; g.add(m); };
   const wide = 2 * WORLD + 8, last = w.kinds.length;
   put([[wide + 30, 0.4, last + 70, 0, -0.32, -last / 2, P.grass]]);
   const pick = (a) => a[(rnd() * a.length) | 0];
@@ -177,12 +177,12 @@ export function town(w, pal, rnd) {
     b.push([wide, 0.22, WALK, 0, -0.11, -mid, P.pave]);
     for (const e of first ? [r0 + WALK - 0.5] : [r0 - 0.5, r0 + WALK - 0.5]) b.push([wide, 0.24, 0.16, 0, -0.1, -e + (e > mid ? 0.08 : -0.08), P.curb]);
     b.push([WORLD - 3.4, 0.05, 0.9, -(WORLD + 9.4) / 2 - 1.2, 0.02, -mid, P.grass], [WORLD - 3.4, 0.05, 0.9, (WORLD + 9.4) / 2 + 1.2, 0.02, -mid, P.grass]);
-    put(b); const t = [];
+    put(b, 0, mid); const t = [];
     for (const side of [-1, 1]) for (let x = 10.2; x < WORLD + 3; x += 4.2) (rnd() < 0.62 ? house : tree)(t, side * (x + rnd() * 0.3), -mid - 0.1);
     for (const x of [-8.9, 8.9]) tree(t, x + (x > 0 ? 0.1 : -0.6), -mid);
-    put(t, 0.05);
+    put(t, 0.05, mid);
   };
-  walk(0, true); { const t = []; for (let i = 0; i < 20; i++) { const x = (rnd() - 0.5) * (wide + 6), q = 1.6 + rnd() * 13; if (rnd() < 0.7 && (Math.abs(x) > 3 || q > 4)) tree(t, x, q); else { const c = pick([0xffffff, 0xffd84a, 0xf3a0bd]); for (let k = 0; k < 3; k++) t.push([0.13, 0.13, 0.13, x + (rnd() - 0.5) * 0.7, -0.03, q + (rnd() - 0.5) * 0.7, c, { r: 0 }]); } } put(t, 0.05); }
+  walk(0, true); { const t = []; for (let i = 0; i < 20; i++) { const x = (rnd() - 0.5) * (wide + 6), q = 1.6 + rnd() * 13; if (rnd() < 0.7 && (Math.abs(x) > 3 || q > 4)) tree(t, x, q); else { const c = pick([0xffffff, 0xffd84a, 0xf3a0bd]); for (let k = 0; k < 3; k++) t.push([0.13, 0.13, 0.13, x + (rnd() - 0.5) * 0.7, -0.03, q + (rnd() - 0.5) * 0.7, c, { r: 0 }]); } } put(t, 0.05, -5); }
   for (const s of w.streets) {
     const b = [], z = -(s.base + (s.n - 1) / 2), road = 0x747986;
     b.push([wide, 0.2, s.n, 0, -0.14, z, road]);
@@ -192,13 +192,13 @@ export function town(w, pal, rnd) {
       const dir = s.lanes.indexOf(r) % 2 ? -1 : 1; b.push([0.2, 0.02, 0.86, -dir * (LINE - 0.1), -0.03, -r, 0xf4f4ee]);
       if (r > s.base && w.kind(r - 1) === 'lane') for (const side of [-1, 1]) b.push([wide / 2 - LINE, 0.02, 0.06, side * (LINE + wide / 2) / 2, -0.035, -r + 0.5, 0xb9bcc2]);
     }
-    put(b); walk(s.base + s.n, false);
+    put(b, 0, s.base + (s.n - 1) / 2); walk(s.base + s.n, false);
   }
   // where the walk leads
   const z = -(last + 1.6), c = P.walls[(w.walk.id.length) % 4], d = [];
   d.push([9, 3, 3.4, 0, 1.5, z, c, { r: 0.08 }], [9.5, 0.3, 3.8, 0, 3.1, z, 0x4f5f7d, { r: 0.08 }], [3, 1.3, 3.5, 0, 3.6, z, c, { r: 0.08 }], [3.4, 0.28, 3.8, 0, 4.3, z, 0x4f5f7d, { r: 0.08 }], [1.5, 1.7, 0.1, 0, 0.85, z + 1.72, INK, { r: 0 }], [0.06, 1.7, 0.12, 0, 0.85, z + 1.74, 0xfff4e0, { r: 0 }]);
   for (const x of [-3.4, -2, 2, 3.4]) d.push([0.95, 1, 0.08, x, 1.4, z + 1.72, 0xfff4e0, { r: 0 }], [0.8, 0.84, 0.1, x, 1.4, z + 1.73, GLASS, { r: 0 }]);
-  put(d, 0.05);
+  put(d, 0.05, last);
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const q = cv.getContext('2d'); q.fillStyle = '#fff4e0'; q.fillRect(0, 0, 512, 112); q.strokeStyle = '#26304a'; q.lineWidth = 10; q.strokeRect(5, 5, 502, 102); q.fillStyle = '#26304a'; q.font = '900 74px "HH Round",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ school: 'School', park: 'Park', toys: 'Toy shop', fair: 'Fair' }[w.walk.id], 256, 60);
   const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.79), new THREE.MeshBasicMaterial({ map: tx })); s.position.set(0, 2.5, z + 1.8); g.add(s);
   g.traverse((o) => { if (o.isMesh) o.matrixAutoUpdate = false, o.updateMatrix(); });

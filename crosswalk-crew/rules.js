@@ -14,6 +14,7 @@ export const WORLD = 19;          // traffic runs from -WORLD to WORLD
 export const WALK = 3;            // rows of pavement between streets
 export const MAX = 6;             // hoppers
 const HOP = 0.2;                  // seconds a hop takes
+const BACK = 1.6, EDGE = 0.9;     // where the guard waits, and where the second press brings them at once: rows short of the road
 const SPEED = 2.1, BRAKE = 3.2, STRIDE = 2.4;   // cars, how hard they brake, and the guard's walk
 
 // where the crew is going, and how many lanes each street on the way has
@@ -41,10 +42,11 @@ export class Walk {
     this.walk.streets.forEach((n, i) => {
       const base = this.kinds.length, lanes = Array.from({ length: n }, (_, k) => base + k); row('lane', n); row('walk', WALK);
       const s = { i, base, n, lanes, done: false, items: [], traffic: null }; this.streets.push(s);
-      while (s.items.length < LOST) { const r = lanes[s.items.length % n], x = Math.floor(this.rnd() * (2 * HALF - 1)) - HALF + 1; if (!s.items.some((q) => Math.abs(q.x - x) < 2)) s.items.push({ x, r, kind: ITEMS[(s.items.length + i) % ITEMS.length], got: null }); }
+      while (s.items.length < LOST) { const k = s.items.length, r = lanes[Math.min(k, n - 1)], x = 2 * (Math.floor(this.rnd() * 5) - 2);   // on the dark squares, and not hidden behind the crew at the curb
+        if ((r > base || Math.abs(x) === 4) && !s.items.some((q) => q.x === x)) s.items.push({ x, r, kind: ITEMS[(s.items.length + i) % ITEMS.length], got: null }); }
       s.traffic = this.traffic(s);
     });
-    this.at = 0; this.crew = []; this.guard = { r: this.street.base - 1 }; this.begin();
+    this.at = 0; this.crew = []; this.guard = { r: this.street.base - BACK }; this.begin();
     for (const c of o.crew || []) this.join(c.id, c.bot, true);
   }
   get street() { return this.streets[this.at]; }
@@ -54,11 +56,11 @@ export class Walk {
   kind(r) { return this.kinds[r] || 'walk'; }
 
   /** sign: 'down', then 'up' (the cars stop), then 'out' (the guard is walking into the road); clear: the crew may cross */
-  begin() { this.phase = 'play'; this.t = 0; this.doneT = 0; this.idle = 0; this.stopped = false; this.sign = { state: 'down', go: false, clear: false }; this.ev.push({ k: 'street', i: this.at }); }
+  begin() { this.phase = 'play'; this.t = 0; this.doneT = 0; this.idle = 0; this.stopped = false; this.sign = { state: 'down', go: false, quiet: false, clear: false }; this.open = 0; this.ev.push({ k: 'street', i: this.at }); }
   traffic(s) {
     return s.lanes.map((r, i) => {
-      const cars = [];   // they drive in from off the screen, so only the street being crossed is ever busy
-      for (let k = 0; k < 4; k++) cars.push(this.car(-HALF - 8 - k * 9 - this.rnd() * 3));
+      const cars = [];   // they drive in from off the screen, so only the street being crossed is ever busy; the first street already has some
+      for (let k = 0; k < 4; k++) cars.push(this.car((s.i ? -HALF - 8 : HALF + 4) - k * 9 - this.rnd() * 3));
       return { r, dir: i % 2 ? -1 : 1, cars, speed: SPEED * (0.9 + this.rnd() * 0.25) };
     });
   }
@@ -74,6 +76,8 @@ export class Walk {
   leave(id) { this.crew = this.crew.filter((h) => h.id !== id); }
   who(id) { return this.crew.find((h) => h.id === id); }
   safeRow(r) { return this.kind(r) !== 'lane'; }
+  /** Someone is really playing a hopper just now: the helpers leave the lost things to them. */
+  get peopled() { return this.crew.some((o) => !o.bot && !o.helped); }
   across(h) { const s = this.street; return h.r >= s.base + s.n; }
   /** Every car is behind its line or has rolled on through. */
   get quiet() { return this.stopped && this.street.traffic.every((l) => !l.cars.some((c) => c.go && c.u - c.len / 2 < LINE)); }
@@ -87,17 +91,18 @@ export class Walk {
     const no = (k) => { h.bump = 1; this.ev.push({ k, id: h.id }); return k; };
     if (Math.abs(x) > HALF || r < s.base - WALK || r > s.base + s.n + WALK - 1) return no('bump');
     if (!this.safeRow(r) && !(this.phase === 'play' && this.sign.clear)) return no(this.phase === 'play' ? 'wait' : 'bump');
-    h.hop = { t: 0, fx: h.x, fr: h.r, len: HOP }; h.x = x; h.r = r; this.ev.push({ k: 'hop', id: h.id }); return 'hop';
+    h.hop = { t: 0, fx: h.x, fr: h.r, len: HOP }; h.x = x; h.r = r; this.ev.push({ k: 'hop', id: h.id, bot: h.bot }); return 'hop';
   }
   land(h) {
     h.hop = null; const it = this.items.find((q) => q.got === null && q.x === h.x && q.r === h.r);
-    if (it) { it.got = h.id; h.finds++; this.ev.push({ k: 'find', id: h.id, kind: it.kind, x: it.x, r: it.r }); }
+    if (it && !(h.bot && this.peopled)) { it.got = h.id; h.finds++; this.ev.push({ k: 'find', id: h.id, kind: it.kind, x: it.x, r: it.r }); }
   }
 
   // ---------- the guard ----------
   /** The one button: sign up, then walk forward. A second press while cars are still stopping counts; the guard goes when it's clear. */
   press() {
-    const g = this.sign; if (this.over || this.phase !== 'play' || g.go) return false; this.idle = 0;
+    const g = this.sign; this.idle = 0; if (this.over) return false;
+    if (this.phase !== 'play' || g.go) { this.ev.push({ k: 'nod' }); return false; }   // nothing to do, but the press is still answered
     if (g.state === 'down') { g.state = 'up'; this.ev.push({ k: 'raise' }); } else { g.go = true; this.ev.push({ k: 'forward' }); }
     return true;
   }
@@ -108,26 +113,33 @@ export class Walk {
     this.time += dt; this.t += dt; const s = this.street, g = this.sign, stop = g.state !== 'down';
     if (stop && !this.stopped) for (const l of s.traffic) for (const c of l.cars) { const room = -LINE - (c.u + c.len / 2); c.go = room < (c.v * c.v) / (2 * BRAKE) + 0.05; }
     this.stopped = stop;
-    this.flow(dt, s, stop); if (this.at) this.flow(dt, this.streets[this.at - 1], false);   // the last street's cars drive off
+    this.flow(dt, s, stop); if (this.at) this.flow(dt, this.streets[this.at - 1], this.t < 3.4);   // the last street's cars drive off once the view has moved on
     if (this.phase === 'play') {
-      if (g.go && g.state === 'up' && this.quiet) g.state = 'out';
+      if (g.state === 'up' && !g.quiet && this.quiet) { g.quiet = true; this.ev.push({ k: 'stopped' }); }
+      if (g.go && g.state === 'up' && g.quiet) g.state = 'out';
+      if (g.go && g.state === 'up') this.guard.r = Math.min(s.base - EDGE, this.guard.r + dt * STRIDE);
       if (g.state === 'out') { const mid = s.base + (s.n - 1) / 2; this.guard.r = Math.min(mid, this.guard.r + dt * STRIDE); if (!g.clear && this.guard.r >= mid) { g.clear = true; this.ev.push({ k: 'clear' }); } }
-      if (!g.go) this.idle += dt;
+      if (!g.go) this.idle += dt; if (g.clear) this.open += dt;
     }
     for (const h of this.crew) {
       h.bump = Math.max(0, h.bump - dt * 5);
       if (h.hop) { h.hop.t += dt / h.hop.len; if (h.hop.t >= 1) this.land(h); }
       // someone who has put the phone down gets walked across, until they move again
-      if (!h.bot && this.phase === 'play' && g.clear && !this.across(h)) { h.still += dt; if (h.still > 8) h.helped = true; }
+      if (!h.bot && this.phase === 'play' && g.clear && !this.across(h)) { h.still += dt; if (h.still > 10 || this.open > 60) h.helped = true; }   // or after a minute, so nobody can hold the walk up for good
       if ((h.bot || h.helped) && !h.hop) { h.think -= dt; if (h.think <= 0) { h.think = 0.4 + this.rnd() * 0.25; this.bot(h); } }
     }
     if (this.phase === 'play') {
       this.doneT = this.crew.length > 0 && this.crew.every((h) => this.across(h) && !h.hop) ? this.doneT + dt : 0;
-      if (this.doneT > 0.8) { s.done = true; this.phase = 'done'; this.t2 = 0; this.ev.push({ k: 'done', i: s.i }); }
+      if (this.doneT > 0.4) { s.done = true; this.phase = 'done'; this.t2 = 0; this.ev.push({ k: 'done', i: s.i }); }
     } else {
-      // the guard follows with the sign still up, right on to the next curb
-      const last = this.at + 1 >= this.streets.length, to = s.base + s.n + (last ? 0 : WALK - 1); this.t2 += dt; this.guard.r = Math.min(to, this.guard.r + dt * STRIDE);
-      if (this.t2 > 2.8 && this.guard.r >= to) { if (last) { this.over = true; this.ev.push({ k: 'over' }); } else { this.at++; this.begin(); } }
+      // the guard follows with the sign still up, right on to the next curb; after the last street the crew hops to the door
+      const last = this.at + 1 >= this.streets.length, to = s.base + s.n + (last ? 0.5 : WALK - BACK); this.t2 += dt;
+      if (last && this.t2 > 0.9) this.crew.forEach((h, i) => { if (h.hop || (h.think -= dt) > 0) return; h.think = 0.12; const x = [-1, 1, 0, 2, -2, 3][i], r = s.base + s.n + WALK - 1; if (h.r < r) this.move(h, 0, 1); else if (h.x !== x) this.move(h, Math.sign(x - h.x), 0); }); this.guard.r = Math.min(to, this.guard.r + dt * STRIDE);
+      if (this.t2 > (last ? 5 : 1.4) && this.guard.r >= to) {
+        if (last) { this.over = true; this.ev.push({ k: 'over' }); return; }
+        for (const l of s.traffic) l.cars = l.cars.filter((c) => c.u > -LINE - 4.5);   // the cars at the line drive off, and that street stays empty
+        this.at++; this.begin();
+      }
     }
   }
   flow(dt, s, stop) {
@@ -135,7 +147,7 @@ export class Walk {
       l.cars.sort((p, q) => q.u - p.u);
       for (let i = 0; i < l.cars.length; i++) {
         const c = l.cars[i], front = c.u + c.len / 2; let want = l.speed, room = Infinity; if (!stop) c.go = false;
-        if (stop && c.go && c.u - c.len / 2 < LINE) want = 4;             // already past the line: roll on through
+        if (stop && c.go && c.u - c.len / 2 < LINE) want = 3.2;           // already past the line: roll on through
         if (i > 0) { const p = l.cars[i - 1]; room = p.u - p.len / 2 - 0.7 - front; }
         if (stop && !c.go && front <= -LINE + 0.1) room = Math.min(room, -LINE - front);
         want = Math.min(want, Math.sqrt(2 * BRAKE * 0.92 * Math.max(0, room)));
@@ -149,10 +161,11 @@ export class Walk {
     }
   }
 
-  // ---------- helpers played by the computer: fetch the nearest lost thing, then cross ----------
+  // ---------- helpers played by the computer: fetch the nearest lost thing, then cross; with people playing, just cross ----------
   bot(h) {
     const s = this.street, far = s.base + s.n; if (this.phase !== 'play') return;
     if (!this.sign.clear) { if (h.r < s.base - 1) this.move(h, 0, 1); return; }
+    if (this.peopled) { h.want = null; if (!this.across(h)) this.move(h, 0, 1); return; }
     const taken = this.crew.filter((o) => o !== h).map((o) => o.want), near = (q) => Math.abs(q.x - h.x) + Math.abs(q.r - h.r);
     if (!h.want || h.want.got !== null || !this.items.includes(h.want)) h.want = this.items.filter((q) => q.got === null && !taken.includes(q)).sort((p, q) => near(p) - near(q))[0] || null;
     const to = h.want || { x: h.x, r: far }, dx = to.x - h.x, dr = to.r - h.r; if (!h.want && this.across(h)) return;
