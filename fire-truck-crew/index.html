@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fire Truck Crew</title>
+<meta name="claude:search" content="A playable prototype of a family co-op fire truck game in a blocky 3D town. One player drives, one aims the hose, and one player sprays the water with a single button: one press, one spray. Helpers do any job nobody has taken. Works with one switch, a keyboard, a mouse or touch.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="theme-color" content="#26304a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:Grandstander;src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+@font-face{font-family:Grandstander;src:url(fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+/* The page has one look in light and dark: it is a daytime game. Nothing on it blinks, pulses or shakes. */
+:root{color-scheme:light;--ink:#26304a;--card:#fffdf6;--water:#0072b2;--u:clamp(.56px,min(.17vh,.1vw),2.4px)}
+body{--sx:max(12px,2.5vw);--sy:max(12px,2.6vh)}body.tv{--sx:5vw;--sy:5vh}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;background:#bfe6f5}
+body{color:var(--ink);font:800 calc(28*var(--u))/1.15 Grandstander,"Arial Rounded MT Bold",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;padding:0}button:focus-visible{outline:calc(6*var(--u)) solid #fff;outline-offset:2px}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.box{background:var(--card);border:calc(4*var(--u)) solid var(--ink);border-radius:calc(24*var(--u));box-shadow:0 calc(5*var(--u)) 0 var(--ink)}
+#top{position:fixed;top:0;left:0;right:0;padding:var(--sy) var(--sx);display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#fires{display:flex;gap:calc(10*var(--u));padding:calc(9*var(--u)) calc(18*var(--u))}#fires svg{width:calc(46*var(--u));height:calc(46*var(--u));display:block}
+#where{padding:calc(14*var(--u)) calc(24*var(--u));font-weight:900;font-size:max(16px,calc(32*var(--u)))}
+#jobs{position:fixed;left:0;right:0;bottom:0;padding:0 var(--sx) var(--sy);display:flex;justify-content:center;align-items:flex-end;gap:calc(22*var(--u))}
+.job{text-align:center;flex:none}.job b{display:block;font-weight:900;font-size:max(13px,calc(28*var(--u)));margin-top:calc(5*var(--u))}
+.job small{display:block;font-weight:800;font-size:max(13px,calc(22*var(--u)))}
+.job{padding:calc(11*var(--u)) calc(14*var(--u)) calc(7*var(--u))}
+.pair{display:flex;gap:calc(12*var(--u));justify-content:center}
+.pair button{width:max(44px,calc(78*var(--u)));height:max(44px,calc(62*var(--u)));background:#fff;border:calc(4*var(--u)) solid var(--ink);border-radius:calc(18*var(--u));display:grid;place-items:center}
+.pair svg{width:50%;fill:var(--ink)}.pair button.down{background:#cfd6e4}
+#water{flex:0 1 calc(560*var(--u));min-width:0;min-height:calc(134*var(--u));padding:calc(14*var(--u));display:grid;align-content:center;justify-items:center;text-align:center;background:var(--water);color:#fff;position:relative;width:100%}
+#mid{flex:0 1 calc(560*var(--u));display:grid;justify-items:center;gap:calc(10*var(--u))}
+#water{place-content:center}#water b{font-size:max(26px,calc(64*var(--u)));font-weight:900;line-height:1.05}
+/* the ready sign: a big drop fades in and stays */
+#water::after{content:"";position:absolute;inset:calc(6*var(--u));border:calc(7*var(--u)) solid #fff;border-radius:calc(16*var(--u));opacity:0;transition:opacity .5s}#water.now::after{opacity:1}
+#water svg{width:calc(92*var(--u));height:calc(92*var(--u));opacity:0;transition:opacity .5s;position:absolute;left:9%;top:50%;transform:translateY(-50%)}#water.now svg{opacity:1}
+#hint{padding:calc(9*var(--u)) calc(26*var(--u));font-size:max(17px,calc(34*var(--u)));font-weight:900;transition:opacity .4s}#hint.off{opacity:0}
+#card{position:fixed;left:50%;bottom:var(--sy);transform:translateX(-50%);width:max-content;max-width:94vw;padding:calc(13*var(--u)) calc(30*var(--u)) calc(20*var(--u));text-align:center;display:grid;gap:calc(14*var(--u))}
+#picks{display:flex;gap:calc(18*var(--u));justify-content:center}.pick{padding:0 calc(30*var(--u));white-space:nowrap}
+#card h1{margin:0;font-size:max(26px,calc(54*var(--u)));line-height:1;font-weight:900;text-wrap:balance}
+.pick{min-height:max(48px,calc(66*var(--u)));border:calc(4*var(--u)) solid #aeb6c4;border-radius:calc(20*var(--u));background:#fff;font-weight:900;font-size:max(17px,calc(34*var(--u)))}
+.pick.on{border-color:var(--ink);background:var(--ink);color:#fff}
+/* phones can join from the title */
+#join{background:#fff;position:fixed;top:var(--sy);right:var(--sx);display:flex;align-items:center;gap:calc(18*var(--u));padding:calc(14*var(--u)) calc(24*var(--u)) calc(14*var(--u)) calc(14*var(--u));font-size:calc(25*var(--u));text-align:center}#join svg{width:calc(168*var(--u));height:calc(168*var(--u));background:#fff}#join b{display:block;font-size:calc(74*var(--u));line-height:1.05;letter-spacing:.05em}
+#fps{position:fixed;left:5vw;top:50%;font:700 14px monospace;background:#fff;padding:2px 6px}
+#fade{position:fixed;inset:0;background:#8fb9cc;opacity:0;pointer-events:none;transition:opacity .7s}#fade.on{opacity:1}
+@media(max-aspect-ratio:1/1){:root{--u:clamp(.6px,.13vw,2px)}#jobs{display:grid;grid-template-columns:1fr 1fr;gap:12px}#mid{grid-column:1/3;grid-row:1}#water{min-height:110px}#water b{font-size:40px}#water svg{width:62px;height:62px}.job{padding:10px}#fires svg{width:30px;height:30px}.pair button{width:62px;height:56px}#hint{font-size:20px}}
+@media(max-aspect-ratio:1/1){#card{width:94vw;padding:18px}#picks{flex-direction:column;gap:12px}#card h1{font-size:36px;margin-bottom:10px}.pick{min-height:58px;font-size:22px}}
+@media(max-width:350px){#jobs{gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.job{padding:8px 6px}.pair{gap:8px}.pair button{width:52px;height:48px}#card{padding:14px 10px}.pick{font-size:19px;padding-left:8px;padding-right:8px}#card h1{font-size:32px}}
+@media(max-height:480px){#water{min-height:76px}.job small{display:none}#hint{padding-block:3px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="top"><div class="box" id="where"></div><div class="box" id="fires" role="status"></div></div>
+<div id="jobs">
+  <div class="job box" id="jDrive"><div class="pair"><button data-k="left" aria-label="Drive left"><svg viewBox="0 0 24 24"><path d="M16 3 5 12l11 9z"/></svg></button><button data-k="right" aria-label="Drive right"><svg viewBox="0 0 24 24"><path d="M8 3l11 9-11 9z"/></svg></button></div><b>Drive</b><small></small></div>
+  <div id="mid"><div class="box" id="hint" role="status"></div><button class="box" id="water"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c7 11 14 18 14 27a14 14 0 0 1-28 0c0-9 7-16 14-27z" fill="#fff" stroke="#26304a" stroke-width="3"/></svg><b>Water</b></button></div>
+  <div class="job box" id="jHose"><div class="pair"><button data-k="up" aria-label="Aim higher"><svg viewBox="0 0 24 24"><path d="M3 16l9-11 9 11z"/></svg></button><button data-k="down" aria-label="Aim lower"><svg viewBox="0 0 24 24"><path d="M3 8l9 11 9-11z"/></svg></button></div><b>Hose</b><small></small></div>
+</div>
+<div class="box" id="card"></div>
+<div class="box" id="join" hidden><svg id="joinQr"><path fill="#26304a"/></svg><div>Play with phones<b id="joinCode"></b><span id="joinWho"></span></div></div><div id="fps" hidden></div>
+<div id="fade"></div>
+<script src="qr.js"></script><script src="link.js"></script>
+<script type="module" src="game.js"></script>
+</body></html>

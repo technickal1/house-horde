@@ -1,0 +1,4 @@
+Fire Truck Crew: all models and sounds are ours, made in code.
+Three.js r160 (three.module.min.js): MIT License, see three-LICENSE.txt.
+QR code maker (qr.js): npm "qrcode" 1.5.4, MIT License, Copyright (c) 2012 Ryan Day.
+Fonts: Grandstander and Fredoka, SIL Open Font License 1.1.
