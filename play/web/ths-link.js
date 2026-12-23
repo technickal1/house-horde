@@ -18,6 +18,14 @@
     };
     app.host(dir, to.code, to.secret);
     const link = { send: (n, t) => app.send(n, t), drop: n => app.drop(n), close: () => app.closePhones() };
+    // The address can change while the game is open: another app took the port while this one was away, or the device
+    // changed networks. The code to scan follows it. (House Horde asks for the address again by itself.)
+    let shown = '';
+    setInterval(() => {
+      const site = thsSite(), g = document.getElementById('joinQr'); if (!site || site === shown) return;
+      if (shown && g && window.hhQr) { const q = hhQr(site + 'controller.html#' + to.code); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); }
+      shown = site;
+    }, 1000);
     // Wi-Fi can come up after the game does: there is nothing to scan until it has.
     return new Promise(done => { const look = () => app.base() ? done(link) : setTimeout(look, 3000); look(); });
   };

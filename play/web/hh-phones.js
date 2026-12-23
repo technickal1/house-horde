@@ -11,7 +11,7 @@
     heard: (n, t) => phones && phones.heard(phone(n), t),
     gone: n => { const p = links.get(n); links.delete(n); if (p && phones) phones.gone(p); },
   }).then(h => {
-    host = h; phones = hhCastPhones(() => window, code, thsSite() + 'controller.html#' + code);
+    host = h; phones = hhCastPhones(() => window, code, () => thsSite() + 'controller.html#' + code);
     window.hhApp = { address: () => '', hit: (lane, amount) => phones.hit(lane, amount), newGame: () => phones.newGame() };
   });
 })();
