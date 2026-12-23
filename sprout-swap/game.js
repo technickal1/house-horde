@@ -101,11 +101,30 @@
   }
   const family = famValid(read('family', null));
   const famStore = () => { try { localStorage.setItem(PREFIX + 'family', JSON.stringify({ members: family })); } catch (e) {} };
-  // Seat 0 is the TV remote, shared with the first phone; each phone after that brings a seat of its own, up to four.
+  // Seat 0 is whoever holds the remote (or uses this screen); every phone brings a seat of its own, up to four in all, so
+  // the two never share a player. With phones playing, seat 0 can step out: from the pick card, or by itself when nobody
+  // touches it for IDLE seconds of a level (Rivals would wait for its board for ever). A press on a board brings it back.
   // A seat: n, m (family index or -1), phone (link number or null), hold (cell held on a phone, or -1), hover, stats.
   const MAX_SEATS = 4;
   const newSeat = n => ({ n, m: -1, phone: null, hold: -1, holdAt: 0, hover: -1, hoverAt: 0, stats: null });
   const seats = [newSeat(0)];
+  const IDLE = 25, home = () => seats.find(s => s.n === 0);
+  let homeUsed = false, playT = 0; // has seat 0 done anything on a board this level, and how long the level has been played
+  const freshStats = () => ({ pieces: 0, made: 0, weeds: 0, combo: 0 });
+  function homeIn() {
+    if (home()) return home();
+    if (seats.length >= MAX_SEATS) return null;
+    const s = newSeat(0); s.stats = freshStats(); seats.unshift(s);
+    const v = rivals() && mode === 'play' && views.find(x => x.seat && x.seat.n === 0); // its Rivals board is still there
+    if (v && v.state === 'left') { v.seat = s; v.state = 'play'; }
+    seatsChanged(); return s;
+  }
+  function homeOut() {
+    const s = home(); if (!s || !seats.some(q => q.phone != null)) return false;
+    for (const v of views) if (!rivals() || v.seat === s) v.lifted = false;
+    leave(s); seatsChanged(); return true;
+  }
+  const seatsChanged = () => { showJoin(); modeButton(); tell(); };
   let picked = false; // has this group picked Teamwork or Rivals yet? (asked again when a new group starts)
   function lookOf(s) {
     if (s.m >= 0) { const m = family[s.m]; return { name: m.n, face: m.e, color: m.c, pattern: PATS[m.p] }; }
@@ -366,7 +385,8 @@
     level = l; pendingLevel = null;
     const n = seats.length, riv = n > 1 && save.play === 'rivals';
     views = riv ? seats.map(s => newView(l, s)) : [newView(teamLevel(l, n), null)];
-    for (const s of seats) { s.stats = { pieces: 0, made: 0, weeds: 0, combo: 0 }; s.hold = -1; s.hover = -1; }
+    homeUsed = false; playT = 0;
+    for (const s of seats) { s.stats = freshStats(); s.hold = -1; s.hover = -1; }
     $('map').hidden = true;
     mode = 'intro';
     layout(); $('hud').hidden = riv; $('pauseBtn').hidden = TV; hud();
@@ -577,6 +597,10 @@
     for (const s of left) if (!out.has(s)) out.set(s, '🤝 Helper');
     return out;
   }
+  // the pick card's third button: is someone playing with the remote too?
+  const REMOTE = () => !seats.some(s => s.phone != null) ? null
+    : home() ? { id: 'phones', name: 'Just phones', icon: '📱', line: TV ? 'Nobody is on the remote' : 'Nobody plays on this screen' }
+      : seats.length < MAX_SEATS ? { id: 'remote', name: TV ? 'Remote plays too' : 'This screen plays too', icon: '🎮', line: 'One more player' } : null;
   let cardButtons = [], cardSel = 0, cardKind = '';
   function card(kind) {
     const el = $('card');
@@ -586,7 +610,7 @@
     let html = '';
     const team = seats.length > 1 && !rivals();
     if (kind === 'pick') {
-      html = `<div class="pickh">${seats.map(s => chip(s)).join('')}</div><div class="picks">${MODES.list.map(m => `<button data-a="${m.id}" class="mpick"><i>${m.icon}</i><b>${esc(m.name)}</b></button>`).join('')}</div>`;
+      html = `<div class="pickh">${seats.map(s => chip(s)).join('')}</div><div class="picks">${MODES.list.map(m => `<button data-a="${m.id}" class="mpick"><i>${m.icon}</i><b>${esc(m.name)}</b></button>`).join('')}</div>${REMOTE() ? `<button data-a="${REMOTE().id}" class="hpick">${REMOTE().icon} ${esc(REMOTE().name)}</button>` : ''}`;
     } else if (kind === 'intro') {
       html = `<div class="head"><span class="badge">${level.n}</span>${seats.length > 1 ? `<span class="modeTag">${MODES.of(save.play).icon} ${esc(MODES.of(save.play).name)}</span>` : ''}</div><div class="goals big" id="cardGoals"></div>
         <div class="movesline"><span class="mv">${game.moves}</span><span class="swapicon">⇄</span></div>
@@ -626,6 +650,7 @@
     if (a === 'sound') return soundCycle();
     sfx('click');
     if (a === 'team' || a === 'rivals') { save.play = a; picked = true; store(); modeButton(); const l = pendingLevel || level; if (l) begin(l); else showMap(mapSel); return; }
+    if (a === 'phones' || a === 'remote') { if (a === 'phones') homeOut(); else homeIn(); if (seats.length > 1) card('pick'); else { const l = pendingLevel || level; if (l) begin(l); else showMap(mapSel); } return; }
     if (a === 'go' || a === 'resume') { card(null); mode = 'play'; for (const v of views) v.idle = 0; tell(); }
     else if (a === 'again') startOver(level);
     else if (a === 'next') { const n = LEVELS.indexOf(level) + 1; if (LEVELS[n]) startOver(LEVELS[n]); else showMap(); }
@@ -638,7 +663,6 @@
   const DIRS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
   // who: the seat pressing (the remote is seat 0). Menus are shared; on a board each seat moves its own cursor.
   function key(k, who) {
-    who = who || seats[0];
     if (k === 'Back') return back();
     if (mode === 'map') {
       const n = AREA_LEVELS.length, open = maxOpen();
@@ -677,6 +701,12 @@
       else if (k === 'ArrowRight' || k === 'ArrowDown') cardMove(1);
       else if (k === 'ArrowLeft' || k === 'ArrowUp') cardMove(-1);
       return;
+    }
+    if (!who) { // the remote, on a board
+      if (mode !== 'play') return;
+      homeUsed = true;
+      const was = home(); who = was || homeIn(); if (!who) return;
+      if (!was) { cursorShown = true; return; } // the press that brings it back only shows its cursor
     }
     const v = viewOf(who);
     if (mode !== 'play' || !v || v.state !== 'play') return;
@@ -732,6 +762,7 @@
     if (mode !== 'play' || !$('card').hidden) return;
     const p = cellAt(e); if (!p) { for (const v of views) v.sel = -1; return; }
     const v = p.v, COLS = v.COLS;
+    homeUsed = true; homeIn();
     cursorShown = false; v.idle = 0; v.hintMove = null;
     const i = p.r * COLS + p.c;
     if (v.sel >= 0 && v.sel !== i) {
@@ -776,7 +807,7 @@
     // pieces (clipped to the board so new ones slide in from above it)
     ctx.save(); ctx.beginPath(); ctx.rect(BX - s * 0.2, BY, s * (COLS + 0.4), s * (ROWS + 0.4)); ctx.clip();
     const hintIds = v.hintMove ? v.hintMove.map(i => game.grid[i] && game.grid[i].id) : [];
-    const remote = rivals() ? v.seat === seats[0] : true;
+    const me = home(), remote = !!me && (!rivals() || v.seat === me);
     for (const [id, d] of v.disp) {
       let x = BX + (d.c + 0.5) * s, y = BY + (d.r + 0.5) * s, sc = 1, al = null;
       if (d.pop > 0) { sc = Math.max(0.01, d.pop / 0.16) * 1.1; al = Math.min(1, d.pop / 0.1); }
@@ -798,11 +829,11 @@
     if (v.sel >= 0 && !v.anim) ring(v, Math.floor(v.sel / COLS), v.sel % COLS, '#fff', now);
     // the remote's cursor (seat 0), in its player's colour when others are playing
     const multi = seats.length > 1;
-    if (remote && cursorShown && (TV || mode === 'play') && v.state === 'play') ring(v, v.cur.r, v.cur.c, v.lifted ? '#ffd23a' : multi ? lookOf(seats[0]).color : '#fff', now, multi ? seats[0] : null);
+    if (remote && cursorShown && (TV || mode === 'play') && v.state === 'play') ring(v, v.cur.r, v.cur.c, v.lifted ? '#ffd23a' : multi ? lookOf(me).color : '#fff', now, multi ? me : null);
     // each phone's finger: a ring in that person's colour and pattern, with their face
     for (const st of seats) {
       if (st.hover < 0 || viewOf(st) !== v || (st.hold < 0 && now * 1000 - st.hoverAt > 1500)) continue;
-      if (st === seats[0] && cursorShown && TV) continue;
+      if (st === me && cursorShown && TV) continue;
       ring(v, Math.floor(st.hover / COLS), st.hover % COLS, lookOf(st).color, now, st, st.hold >= 0);
     }
     // effects
@@ -891,6 +922,7 @@
   }
 
   function update(dt) {
+    if (mode === 'play' && !homeUsed && home() && (playT += dt) > IDLE) homeOut();
     for (const v of views) {
       for (const d of v.disp.values()) {
         if (d.pop > 0) { d.pop -= dt; if (d.pop <= 0) { d.pop = 0; if (d.tr == null || !onGrid(v, d)) d.dead = true; } }
@@ -941,7 +973,7 @@
   const roomCode = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000));
   const secret = (() => { let s = localStorage.getItem(PREFIX + 'secret'); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem(PREFIX + 'secret', s); } catch (e) {} } return s; })();
   function seatFor() {
-    if (seats[0].phone == null) return seats[0];
+    if (seats.length >= MAX_SEATS && !homeUsed && (mode !== 'play' || playT > IDLE)) homeOut(); // full, but nobody is using the remote
     if (seats.length >= MAX_SEATS) return null;
     let k = 1; while (seats.some(s => s.n === k)) k++;
     const s = newSeat(k); seats.push(s); seats.sort((a, b) => a.n - b.n);
@@ -949,7 +981,6 @@
     return s;
   }
   function leave(s) {
-    if (s.n === 0) { s.m = -1; s.phone = null; s.hold = -1; s.hover = -1; return; }
     seats.splice(seats.indexOf(s), 1);
     if (seats.length < 2) picked = false; // (the next group picks again)
     const v = rivals() && views.find(x => x.seat === s);
@@ -973,7 +1004,7 @@
   // a copy of what's on the TV, to tap
   function menuFor() {
     if (mode === 'map') return { k: 'map', at: mapSel, levels: AREA_LEVELS.map((l, k) => [l.n, save.stars[l.n] || 0, k <= maxOpen() ? 1 : 0]), playMode: seats.length > 1 ? save.play : '' };
-    if (mode === 'pick') return { k: 'pick', at: cardSel, modes: MODES.list.map(m => ({ id: m.id, name: m.name, icon: m.icon, line: m.line })) };
+    if (mode === 'pick') return { k: 'pick', at: cardSel, modes: MODES.list.map(m => ({ id: m.id, name: m.name, icon: m.icon, line: m.line })).concat(REMOTE() || []) };
     if (!$('card').hidden && cardKind) {
       const v = views[0], m = { k: 'card', kind: cardKind, at: cardSel, items: cardButtons.map(b => b.dataset.a), level: level ? level.n : 0 };
       if (cardKind === 'win') { m.stars = v.stars; m.score = v.game.score; }
@@ -1048,7 +1079,7 @@
     gone: n => {
       if (!phones.has(n)) return;
       const s = phones.get(n); phones.delete(n);
-      if (s) leave(s);
+      if (s) { if (seats.length < 2) homeIn(); leave(s); } // (the last one left: over to the remote)
       showJoin(); modeButton(); tell();
       if (mode === 'pick' && seats.length < 2) { const l = pendingLevel; if (l) begin(l); else showMap(mapSel); }
     },
@@ -1062,7 +1093,7 @@
     const url = SITE + 'controller.html#' + roomCode;
     $('joinCode').innerHTML = [...roomCode].map(c => `<b>${c}</b>`).join('');
     if (window.hhQr && !$('joinQr').dataset.code) { const qq = hhQr(url), svg = $('joinQr'); svg.setAttribute('viewBox', `0 0 ${qq.s} ${qq.s}`); svg.firstElementChild.setAttribute('d', qq.d); svg.dataset.code = roomCode; }
-    $('joinWho').innerHTML = [...phones.values()].filter(Boolean).map(s => chip(s)).join('');
+    $('joinWho').innerHTML = phones.size ? seats.map(s => chip(s)).join('') : '';
   }
   if (window.hhHost && window.RTCPeerConnection && window.crypto && crypto.subtle && !window.SS_SOLO) {
     hhHost({
@@ -1091,7 +1122,7 @@
   // test hooks
   window.ssDebug = {
     get game() { return views[0] && views[0].game; }, get views() { return views; }, get mode() { return mode; }, get seats() { return seats; },
-    get card() { return cardKind; }, startLevel: n => startLevel(LEVELS[n - 1]), key, save, act, busy: () => views.some(v => v.anim || moving(v)),
+    get card() { return cardKind; }, startLevel: n => startLevel(LEVELS[n - 1]), key, save, act, playOn: t => { playT += t; }, busy: () => views.some(v => v.anim || moving(v)),
     phones: { open: n => { fakes.add(n); phoneLink.open(n); }, say: (n, t) => phoneLink.heard(n, t), gone: n => { phoneLink.gone(n); fakes.delete(n); }, sent: n => sentTo.get(n) || [], clear: n => sentTo.set(n, []), set hook(f) { fakeHook = f; }, flush: () => { tellDue = true; tellAt = 0; boardAt = 0; flushPhones(performance.now() + 1e6); } },
   };
 })();
