@@ -22,6 +22,8 @@ h1 span{display:inline-block;background:var(--pp);border:calc(5*var(--u)) solid 
 padding:calc(12*var(--u)) calc(34*var(--u)) calc(16*var(--u));font-size:calc(64*var(--u));font-weight:900;transform:rotate(-1.5deg)}
 p.hint{margin:0;color:var(--pp);font-size:calc(24*var(--u));text-align:center;opacity:.85}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(26*var(--u));width:min(100%,calc(1140*var(--u)))}
+/* seven cards: four across, then three set in the middle under them (each card is two half-columns wide) */
+@media(min-aspect-ratio:5/4){nav:has(a:nth-child(7)){grid-template-columns:repeat(8,1fr);width:min(100%,calc(1510*var(--u)))}nav:has(a:nth-child(7)) a{grid-column:span 2}nav:has(a:nth-child(7)) a:nth-child(5){grid-column:2/span 2}}
 a{--c:#fff;--e:var(--ik);display:grid;grid-template-rows:auto auto 1fr;justify-items:center;gap:calc(10*var(--u));text-align:center;color:var(--ik);text-decoration:none;
 background:var(--c);border:calc(5*var(--u)) solid var(--e);box-shadow:0 calc(8*var(--u)) 0 var(--e);border-radius:calc(30*var(--u));padding:calc(18*var(--u)) calc(14*var(--u)) calc(20*var(--u));
 transition:transform .12s,box-shadow .12s;outline:none}
@@ -37,12 +39,13 @@ a i{position:absolute;inset:calc(-5*var(--u)) calc(-5*var(--u)) auto;height:calc
 .rp{--c:#c9b8ff;--e:#6b4fc4;--p:repeating-linear-gradient(-45deg,#6b4fc4 0 calc(5*var(--u)),transparent 0 calc(12*var(--u)))}
 .fh{--c:#8fd45a;--e:#3f7f22;--p:repeating-linear-gradient(90deg,#3f7f22 0 calc(5*var(--u)),transparent 0 calc(9*var(--u)),#3f7f22 0 calc(14*var(--u)),transparent 0 calc(26*var(--u)))}
 .cd{--c:#6bb8ff;--e:#1f5fa8;--p:repeating-conic-gradient(#1f5fa8 0 25%,transparent 0 50%) 0 0/calc(12*var(--u)) calc(12*var(--u))}
+.sc{--c:#f3dcb4;--e:#6a3a20;--p:radial-gradient(circle at 50% 0,#6a3a20 calc(8*var(--u)),transparent calc(8.5*var(--u))) 0 0/calc(24*var(--u)) 100%}
 /* the picked card: lifted, with a thick cream ring a TV can show from the couch */
 a:focus-visible,a.on{transform:translateY(calc(-10*var(--u))) scale(1.04);box-shadow:0 calc(16*var(--u)) 0 var(--e);outline:calc(8*var(--u)) solid var(--pp);outline-offset:calc(7*var(--u))}
 a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 var(--e)}
 @media(hover:hover){a:hover{transform:translateY(calc(-6*var(--u)))}}
-/* tall screens (phones, an iPad held upright): two by two */
-@media(max-aspect-ratio:5/4){nav{grid-template-columns:1fr 1fr;width:min(100%,calc(760*var(--u)))}a img{width:calc(230*var(--u))}}
+/* tall screens (phones, an iPad held upright): two by two, an odd last one in the middle */
+@media(max-aspect-ratio:5/4){nav{grid-template-columns:1fr 1fr;width:min(100%,calc(760*var(--u)))}nav a:nth-child(odd):last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 13*var(--u))}a img{width:calc(230*var(--u))}}
 @media(hover:none){p.hint{display:none}}
 /* small phones: shorter blurbs so the cards stay big enough to tap */
 @media(max-width:500px),(max-height:500px){a span{display:none}}
@@ -55,6 +58,7 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 <a class="rp" href="../riff-pals/" data-k="rp"><i></i><img src="../riff-pals/icons/icon-192.png" alt=""><b>Riff Pals</b><span>Play back the frog's tune on the beat</span></a>
 <a class="fh" href="../fence-hoppers/" data-k="fh"><i></i><img src="../fence-hoppers/icons/icon-192.png" alt=""><b>Fence Hoppers</b><span>Time the hop and outrun the robot mower</span></a>
 <a class="cd" href="../../clunker-dash/" data-k="cd"><i></i><img src="icons/clunker-dash.png" alt=""><b>Clunker Dash</b><span>Launch your junker and build it into a rocket</span></a>
+<a class="sc" href="../skewer-crew/" data-k="sc"><i></i><img src="../skewer-crew/icons/icon-192.png" alt=""><b>Skewer Crew</b><span>Run a night market food stall together</span></a>
 </nav>
 <p class="hint">Arrows to pick, OK to play</p>
 <script>

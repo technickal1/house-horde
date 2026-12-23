@@ -90,11 +90,21 @@ A family co-op game in a blocky 3D town. One player is the crossing guard and ne
 - `index.html?tv` is the TV view. The TV app may call `window.onRemoteKey(player, key, down)` and `window.ccBack()` (false on the title screen, so the app can close). `#hi` or `#lo` forces a quality, `#fps` shows stats, `#bot` plays by itself. Saves are under `cc-` keys.
 - Tests: `node tools/crosswalk-sim.mjs [runs]` (the rules, no browser); and with the repo served on port 8765, `node tools/crosswalk-party.mjs` (one button through every screen, nine screen sizes, phones on a pretend link) and `node tools/crosswalk-flash.mjs`. `node tools/crosswalk-icons.mjs` draws the icons.
 
+## Skewer Crew (skewer-crew/)
+
+A calm teamwork game about one night at a night market food stall: chop, grill, sauce and serve skewers. You run one station, bots run the others, and you can hop to another one at any time. Nothing burns, nobody leaves and nothing counts down (the moon shows the time). It lives in its own folder. One screen for now: no phones, no TV view, no service worker.
+
+- `rules.js` the night as one plain JSON object, moved on by `tick(night, seconds)` and small actions, with every number in `TUNE` (no drawing, so the tests use it too), `art.js` the three foods, sauces and ticket stubs as SVG with their colors, `game.js` the page, `index.html` styles.
+- A station somebody plays gets a quiet helper robot when its work piles up, so a small or resting player never makes the night go worse than the bots would. It steps back as soon as you act. While you have nothing to do, the bots work a bit faster so the next job comes soon.
+- Every food has its own outline and every sauce its own mark (honey drips, chilli zigzags, salt dots). Ticket numbers are always white on a dark notched stub, waiting work is little sticks, and you are always the kit's blue with stripes and the word YOU.
+- `#fast` plays a 40-second night, `#bots` lets the bots play alone. Keys: 1 to 4 pick a station, Q W E R and Space play it, M sound, Esc how to play. Saves are under `sc-` keys.
+- Tests: `node tools/skewer-sim.mjs [nights] [fast]` (tips, stars and waiting time for bots and five kinds of player; fails when the balance is off), and with the repo served on port 8765, `node tools/skewer-smoke.mjs` (mouse and touch play at every station, five screen sizes, helper, keys, saves; add `nights` for a full night at each station). `node tools/skewer-icons.mjs` draws the icons. `node tools/skewer-artifact.mjs /tmp/skewer.html` builds a single-file copy.
+
 ## The Henry Story (games/)
 
 The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every family game: `https://technickal1.github.io/house-horde/games/`. One page, no build step, nothing cached by a service worker.
 
-- Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`, `../fence-hoppers/`). Clunker Dash lives in its own repo on the same site, so its card links to `../../clunker-dash/` and its icon is a copy in `games/icons/`. Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
+- Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`, `../fence-hoppers/`, `../skewer-crew/`). Clunker Dash lives in its own repo on the same site, so its card links to `../../clunker-dash/` and its icon is a copy in `games/icons/`. Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
 - Remote and keyboard: arrows move to the nearest card, OK/Enter plays it. The last game played (`gr-last`) starts picked. Touch screens just tap.
 - App naming: new games' TV app ids use the `thehenrystory` name (for example `app.thehenrystory.riffpals`). Installed TV apps (`app.househorde.tv`, `app.sproutswap.tv`, `app.leapstreet.tv`) keep their ids, because a new id means empty saves.
-- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); three across on wide screens, two by two on tall ones; blurbs hide on small phones.
+- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); four and three across on wide screens (three across with six cards or fewer), two by two on tall ones; blurbs hide on small phones.

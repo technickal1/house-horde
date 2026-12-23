@@ -57,5 +57,10 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const marks = [...one.matchAll(/size: [\d.]+, color: (0x\w{6})/g)].flatMap(m => hex(m[1])), traffic = hex(/const PAINTS = \[([^\]]*)\]/.exec(one)[1]);
   check('Leap Street, the hero against the cars', ['#f07a2a', ...cars], 11.5, i => i > 0); check('Leap Street, rail light on and off', ['#ffb020', '#552222', '#4a2f22'], 30, i => i > 0);
   check('Leap Street one button, the marks', marks, 13); check('Leap Street one button, cars against marks', [...marks, ...traffic], 11.5, (i, j) => (i < 3) === (j < 3)); check('Leap Street one button, marks on the grass', ['#7ec850', ...marks], 13, i => i > 0);
+  // Skewer Crew: foods and sauces each have their own shape or marks as well, and "you" is the kit's first player color with its stripes.
+  const sk = k => pick('skewer-crew/art.js', new RegExp(`${k} = (\\{[^}]*\\}|'#\\w{6}')`)), food = sk('FOOD_COLORS'), sauce = sk('SAUCE_COLORS'), [skYou] = sk('YOU'), skInk = pick('skewer-crew/index.html', /--ink:(#\w{6})/), skPaper = pick('skewer-crew/index.html', /--paper:(#\w{6})/);
+  check('Skewer Crew, foods', food, 16); check('Skewer Crew, sauces', sauce, 20); check('Skewer Crew, a sauce on a food', [...sauce, ...food], 13, (i, j) => (i < 3) === (j < 3));
+  check('Skewer Crew, you, a button, a ticket and paper', [skYou, ...sk('WOOD'), ...sk('TICKET'), ...skPaper], 20); check('Skewer Crew, words on paper', [...skInk, ...skPaper], 50);
+  if (skYou !== '#414bc1' || pick('skewer-crew/index.html', /--you:(#\w{6})/)[0] !== skYou) { bad++; console.log("FAIL Skewer Crew's own player is not the kit's first player color"); }
   console.log(bad ? bad + ' problems' : 'all good'); process.exitCode = bad ? 1 : 0;
 }

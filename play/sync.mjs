@@ -108,7 +108,7 @@ for (const name of want) {
   if (app.start) { // the picker, with a card for each game this app holds
     fs.cpSync(path.join(REPO, 'games'), path.join(out, 'games'), { recursive: true }); fs.rmSync(path.join(out, 'games/manifest.webmanifest'));
     fs.cpSync(path.join(REPO, 'fonts'), path.join(out, 'fonts'), { recursive: true });
-    const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd' };
+    const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd', 'skewer-crew': 'sc' };
     edit(f, Object.entries(cards).filter(([g]) => !app.games.includes(g)).map(([, c]) => [new RegExp(`<a class="${c}"[^\\n]*</a>\\n`), '']));
     edit(f, [['href="../start.html"', 'href="../index.html"', app.games.includes('house-horde') ? 1 : 0], ['href="../../clunker-dash/"', 'href="../clunker-dash/"', app.games.includes('clunker-dash') ? 1 : 0]]);
     if (!app.games.includes('clunker-dash')) fs.rmSync(path.join(out, 'games/icons/clunker-dash.png'));

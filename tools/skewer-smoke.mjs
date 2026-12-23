@@ -1,0 +1,170 @@
+// Skewer Crew browser test: real mouse and touch play at every station, nothing outside the screen at five sizes, the
+// helper, keys, pause, saves, and coming back to a saved night.
+// Serve the repo first:  python3 -m http.server 8765   then:  node tools/skewer-smoke.mjs [http://localhost:8765/]
+// Give a page instead of a folder to test the single-file copy:  node tools/skewer-smoke.mjs file:///tmp/skewer.html
+// Add "nights" to play one full three-minute night at each station and print a play log (about 3.5 minutes).
+// Screenshots go to /tmp/skewer-*.png.
+import { createRequire } from 'module';
+import assert from 'assert/strict';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const args = process.argv.slice(2), NIGHTS = args.includes('nights'), base = args.find(a => a !== 'nights') || 'http://localhost:8765/';
+const PAGE = /\.html$/.test(base) ? base : base + 'skewer-crew/', SOLO = PAGE !== base + 'skewer-crew/';
+const ST = ['prep', 'grill', 'sauce', 'serve'], SIZES = [[390, 844], [768, 1024], [1024, 768], [1366, 768], [1920, 1080]];
+const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const errors = [];
+const open = async (hash, [width, height], opts = {}) => {
+  const ctx = await b.newContext({ viewport: { width, height }, hasTouch: !!opts.touch }), p = await ctx.newPage();
+  p.on('pageerror', e => errors.push(hash + ': ' + e.message));
+  p.on('console', m => { if (m.type() === 'error') errors.push(hash + ': ' + m.text()); });
+  if (opts.init) await p.addInitScript(opts.init, opts.arg);
+  await p.goto(PAGE + hash); await p.waitForFunction(() => window.__skewer); await p.evaluate(() => document.fonts.ready);
+  p.cdp = opts.touch ? await ctx.newCDPSession(p) : null;
+  return p;
+};
+const snap = p => p.evaluate(() => __skewer.snapshot);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// --- a pair of hands: every move is a real mouse or touch event at a place on the screen ---
+async function stroke(p, pts, ms = 0) { // press at the first point, slide through the others, let go
+  if (p.cdp) {
+    const send = (type, q) => p.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1] }] : [] });
+    await send('touchStart', pts[0]); for (const q of pts.slice(1)) { await send('touchMove', q); if (ms) await sleep(ms); } await send('touchEnd');
+  } else { await p.mouse.move(...pts[0]); await p.mouse.down(); for (const q of pts.slice(1)) { await p.mouse.move(...q); if (ms) await sleep(ms); } await p.mouse.up(); }
+}
+const middle = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+const tap = async (p, sel) => { const m = await middle(p, sel); if (m) await stroke(p, [m]); return !!m; };
+// what a person at this station would do next, from what the page shows
+const nextMove = (p, st) => p.evaluate(st => {
+  const S = __skewer, n = S.night, R = S.rules, sel = s => ({ tap: s });
+  if (st === 'prep') {
+    const c = n.prep.board, f = document.querySelector('#dish svg'); if (!c) return n.prep.todo.length ? sel(`.tool[data-v="${R.itemOf(n, n.prep.todo[0]).food}"]`) : null;
+    const r = f.getBoundingClientRect(); return { cut: [r.left + SCArt.CUT_X(c.cuts.indexOf(false)) / 240 * r.width, r.top, r.height] };
+  }
+  if (st === 'grill') { const i = n.grill.slots.findIndex(s => s && s.cook >= R.TUNE.cook); return i >= 0 ? sel('#slot' + i) : n.grill.queue.length && n.grill.slots.includes(null) ? sel('#strip .card') : null; }
+  if (st === 'sauce') {
+    const c = n.sauce.cur; if (!c) return null; const want = R.itemOf(n, c.item).sauce; if (n.sauce.brush !== want) return sel(`.tool[data-v="${want}"]`);
+    const r = document.querySelector('#dish svg').getBoundingClientRect(); return { swipe: [r.left - 4, r.right + 4, r.top + r.height / 2] };
+  }
+  const h = n.serve.hand;
+  if (h) return h.plate ? sel(`.person[data-v="${h.plate}"]`) : sel(`.plate[data-v="${n.customers.find(c => R.wants(n, c.ticket, R.itemOf(n, h.item))).ticket}"]`);
+  const full = n.customers.find(c => c.ready !== null); if (full) return { tap: `.plate[data-v="${full.ticket}"]`, to: `.person[data-v="${full.ticket}"]` };
+  if (n.serve.tray.length) { const it = R.itemOf(n, n.serve.tray[0]); return { tap: '#strip .card', to: `.plate[data-v="${n.customers.find(c => R.wants(n, c.ticket, it)).ticket}"]` }; }
+  const c = n.customers.find(R.canWave); return c ? { tap: `.person[data-v="${c.ticket}"]`, wave: true } : null;
+}, st);
+async function doMove(p, m, i) {
+  if (m.cut) { const [x, y, h] = m.cut; return i % 2 ? stroke(p, [[x, y + h / 2]]) : stroke(p, [[x, y - 16], [x, y + h / 2], [x, y + h + 14]], 16); } // a tap, or a slice through
+  if (m.swipe) { const [a, z, y] = m.swipe, go = [...Array(9).keys()].map(k => a + (z - a) * k / 8); return stroke(p, [...go, ...go.reverse()].map(x => [x, y]), 26); } // there and back
+  if (m.to && i % 2) { const from = await middle(p, m.tap), to = await middle(p, m.to); if (from && to) return stroke(p, [from, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], to], 40); } // dragged
+  return tap(p, m.tap);
+}
+// play until the test says stop; pause = [shortest, longest] thinking time in ms. Returns a log.
+async function play(p, st, pause, until) {
+  const log = { moves: 0, gaps: [], mate: 0, looks: 0 }; let quiet = 0, seen = await snap(p), i = 0;
+  for (;;) {
+    const s = await snap(p); if (s.screen !== 'play' || until(s)) break;
+    const m = await nextMove(p, st).catch(() => null);
+    log.looks++; if (await p.evaluate(() => !!document.querySelector('#mate.on'))) log.mate++;
+    const open = s.phase === 'open' && s.time < s.length - 6;
+    if (!m) { if (open) quiet += s.time - seen.time; seen = s; await sleep(60); continue; }
+    if (quiet > 0.5) log.gaps.push(quiet); quiet = 0;
+    await sleep(pause[0] + Math.random() * (pause[1] - pause[0]));
+    const again = await nextMove(p, st).catch(() => null); if (again) { await doMove(p, again, i++); log.moves++; }
+    seen = await snap(p);
+  }
+  return log;
+}
+
+// 1. everything stays on the screen, and what is tapped is big enough
+const fit = (p, what) => p.evaluate(what => {
+  const W = innerWidth, H = innerHeight, bad = [], over = !document.getElementById('home').hidden ? '#home' : !document.getElementById('card').hidden ? '#card' : null;
+  if (document.documentElement.scrollWidth > W || document.documentElement.scrollHeight > H) bad.push('page scrolls');
+  for (const e of document.querySelectorAll(over ? over + ' *' : '#panel .view *,#panel .tab *,.bubble,.bubble *,.fig .stub,#counter .sign *,.corner *')) {
+    const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+    if (!r.width || c.opacity === '0' || e.closest('.mate:not(.on),.rays,.puff,.coals,.away') || e.closest('svg') !== null && e.tagName !== 'svg') continue;
+    const walker = e.closest('.cust'); if (walker && walker.getAnimations().length) continue; // still walking up
+    if (r.left < -1.5 || r.top < -1.5 || r.right > W + 1.5 || r.bottom > H + 1.5) bad.push(`${e.tagName}.${e.className.baseVal ?? e.className} is off the screen ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
+  }
+  for (const e of document.querySelectorAll(over ? over + ' button,' + over + ' a' : '#app button')) { const r = e.getBoundingClientRect(); if (r.width && (r.width < 55.5 || r.height < 55.5)) bad.push(`${e.id || e.className} is only ${Math.round(r.width)}x${Math.round(r.height)}`); }
+  const row = document.getElementById('plates'), tray = document.querySelector('.tray'); // the plates may not hang over the tray under them
+  if (!over && row) for (const e of row.querySelectorAll('.plate')) if (e.getBoundingClientRect().bottom > tray.getBoundingClientRect().top + 4) bad.push('a plate hangs over the tray');
+  return bad.map(b => what + ': ' + b);
+}, what);
+if (!NIGHTS) {
+  await Promise.all(SIZES.map(async size => {
+    const p = await open('#fast', size), name = size.join('x'), bad = await fit(p, 'start');
+    await p.screenshot({ path: `/tmp/skewer-${name}-start.png` });
+    await p.click('#go'); await sleep(400); await p.click('#help'); await sleep(200); bad.push(...await fit(p, 'help'));
+    const t = (await snap(p)).time; await sleep(400); assert.equal((await snap(p)).time, t, 'help stops the clock'); await p.click('#go');
+    for (let k = 0; k < 12; k++) { const st = ST[k % 4]; if ((await snap(p)).screen !== 'play') break; await p.click(`[data-tab=${st}]`); await sleep(1900); bad.push(...await fit(p, st)); if (k > 3 && k < 8) await p.screenshot({ path: `/tmp/skewer-${name}-${st}.png` }); }
+    await p.waitForFunction(() => __skewer.snapshot.screen === 'card', null, { timeout: 60000 }); await sleep(3000);
+    bad.push(...await fit(p, 'result')); await p.screenshot({ path: `/tmp/skewer-${name}-result.png` });
+    assert.deepEqual([...new Set(bad)], [], name); console.log('fits', name);
+    await p.context().close();
+  }));
+
+  // 2. a short night at each station with a finger, and with a mouse
+  await Promise.all(ST.flatMap(st => [true, false].map(async touch => {
+    const p = await open('#fast', touch ? [390, 844] : [1366, 768], { touch });
+    await tap(p, `[data-seat=${st}]`); await p.click('#go');
+    const log = await play(p, st, [150, 350], () => false);
+    await p.waitForFunction(() => __skewer.snapshot.screen === 'card', null, { timeout: 60000 });
+    const { stats, tips } = await p.evaluate(() => __skewer.night), s = await snap(p);
+    console.log(`${st} by ${touch ? 'touch' : 'mouse'}: ${log.moves} moves, ${stats[st].you} done, ${stats[st].perfect} perfect, ${s.served} served, ${tips} tips, ${s.stars} stars`);
+    assert.ok(stats[st].you >= 4, st + ' player got work done'); assert.ok(stats[st].perfect >= 1, st + ' can be perfect');
+    await p.click('#again'); assert.equal((await snap(p)).station, st, 'another night, same station');
+    await p.context().close();
+  })));
+
+  // 3. nobody touches the screen: the helper shows up at every station and the night still goes well
+  await Promise.all(ST.map(async st => {
+    const p = await open('#fast', [390, 844]); await tap(p, `[data-seat=${st}]`); await p.click('#go');
+    await p.waitForSelector('#mate.on', { state: 'attached', timeout: 20000 });
+    if (st !== 'serve') { await p.waitForSelector('#hand.on', { state: 'attached', timeout: 20000 }); }
+    await p.waitForFunction(() => __skewer.snapshot.screen === 'card', null, { timeout: 70000 });
+    const s = await snap(p); assert.ok(s.served >= 5, 'served ' + s.served); console.log(`resting at ${st}: helper came, ${s.served} served, ${s.tips} tips`);
+    await p.context().close();
+  }));
+
+  // 4. keys: stations, food, cutting, the brush, sound and help
+  const k = await open('', [1366, 768]); await k.click('#go');
+  await k.evaluate(() => document.activeElement.blur());
+  const key = async (x, n = 1) => { for (let i = 0; i < n; i++) { await k.keyboard.press(x === 'space' ? 'Space' : x); await sleep(60); } };
+  await key(await k.evaluate(() => 'qwe'[__skewer.rules.FOODS.indexOf(__skewer.rules.itemOf(__skewer.night, __skewer.night.prep.todo[0]).food)])); await key('space', 3);
+  assert.equal(await k.evaluate(() => __skewer.night.stats.prep.you), 1, 'chopped with keys');
+  await key('3'); assert.equal((await snap(k)).station, 'sauce');
+  await k.waitForFunction(() => __skewer.night.sauce.cur, null, { timeout: 20000 });
+  await key(await k.evaluate(() => 'qwe'[__skewer.rules.SAUCES.indexOf(__skewer.rules.itemOf(__skewer.night, __skewer.night.sauce.cur.item).sauce)])); await key('space', 8);
+  assert.equal(await k.evaluate(() => __skewer.night.stats.sauce.you), 1, 'brushed with keys');
+  await key('Escape'); assert.equal((await snap(k)).paused, true); await key('Escape'); assert.equal((await snap(k)).paused, false);
+  if (!SOLO) { await key('m'); await k.reload(); await k.waitForFunction(() => window.__skewer); assert.equal(await k.textContent('#mute'), '🔇', 'sound choice is kept'); }
+  console.log('keys work'); await k.context().close();
+
+  // 5. bad saves are ignored, a real night comes back paused, and the way to the game room is there
+  const junk = await open('', [390, 844], { init: () => { try { localStorage.setItem('sc-best', 'x'); localStorage.setItem('sc-taught', ',,zz,'); } catch (_) {} window.claude = { hot: { data: { game: 'skewer-crew', night: { v: 2, phase: 'open', items: 'no' }, choice: 9 }, snapshot(f) { window.kept = f; }, ready(f) { f(this.data); } } }; } });
+  assert.equal((await snap(junk)).screen, 'home');
+  await junk.click('#go'); await sleep(2500);
+  const kept = await junk.evaluate(() => JSON.stringify(window.kept())), was = await snap(junk); await junk.context().close();
+  const back = await open('', [390, 844], { init: d => { window.claude = { hot: { snapshot() {}, ready(f) { f(JSON.parse(d)); } } }; }, arg: kept });
+  const now = await snap(back); assert.ok(now.paused && Math.abs(now.time - was.time) < 0.5, 'the night came back paused'); await back.context().close();
+  const home = await open('', [390, 844]);
+  if (SOLO) assert.equal(await home.locator('.allg').count(), 0); else { await home.click('.allg'); await home.waitForSelector('#games'); }
+  console.log('saves and the way back work');
+  await home.context().close();
+  // 6. the bots alone finish a night
+  const bots = await open('#bots', [1366, 768]); await sleep(1500); const s = await snap(bots); assert.equal(s.station, null); assert.ok(s.time > 0.5); await bots.context().close();
+} else {
+  // one full night at each station, at the speed of a person who has got the hang of it
+  await Promise.all(ST.map(async st => {
+    const p = await open('', [390, 844], { touch: true }); await tap(p, `[data-seat=${st}]`); await p.click('#go');
+    const log = await play(p, st, [300, 750], () => false);
+    await p.waitForFunction(() => __skewer.snapshot.screen === 'card', null, { timeout: 60000 }); await sleep(2500);
+    const n = await p.evaluate(() => __skewer.night), s = await snap(p), mine = n.stats[st], total = log.gaps.reduce((a, x) => a + x, 0);
+    console.log(`${st.padEnd(5)}  ${log.moves} moves, you ${mine.you} + helper ${mine.bot}, ${(mine.you / 3).toFixed(1)} a minute, perfect ${Math.round(100 * mine.perfect / Math.max(1, mine.you))}%, `
+      + `waiting ${Math.round(100 * total / (s.length - 6))}% (longest ${Math.max(0, ...log.gaps).toFixed(1)} s, ${log.gaps.length} waits), helper seen ${Math.round(100 * log.mate / log.looks)}% of the time, ${s.served} served, ${s.tips} tips, ${s.stars} stars`);
+    await p.screenshot({ path: `/tmp/skewer-night-${st}.png` }); await p.context().close();
+  }));
+}
+await b.close();
+if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
+console.log(NIGHTS ? 'skewer nights: done, no errors' : 'skewer smoke: all passed');
