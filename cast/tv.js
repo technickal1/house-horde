@@ -17,7 +17,7 @@ document.getElementById('mTv')?.click();
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const clone = /clone/.test(location.pathname);
   const PATTERNS = ['Stripes', 'Dots', 'Checks', 'Zigzag', 'Grid', 'Waves'];
-  const family = () => window.hhFamily ? hhFamily().members.map(m => ({ n: m.name, c: m.color, e: m.face, p: PATTERNS.indexOf(m.pattern), h: m.helper })) : read('hh-family')?.members || [{ n: 'Dad', c: '#729eec', e: '👨' }, { n: 'Mom', c: '#da224a', e: '👩' }, { n: 'Ava', c: '#ffe212', e: '👧' }, { n: 'Leo', c: '#3fedb2', e: '👦' }];
+  const family = () => window.hhFamily ? hhFamily().members.map(m => ({ n: m.name, c: m.color, e: m.face, p: PATTERNS.indexOf(m.pattern), h: m.helper })) : read('hh-family')?.members || [{ n: 'Dad', c: '#414bc1', e: '👨' }, { n: 'Mom', c: '#a23304', e: '👩' }, { n: 'Ava', c: '#fffe30', e: '👧' }, { n: 'Leo', c: '#a1fffb', e: '👦' }];
   const guess = () => {
     const seats = read('hh-seats') || [0, 1, 2, 3], bot = +localStorage.getItem('hh-bot');
     return Array.from({ length: read(clone ? 'hh-clone' : 'hh-progress')?.players || 2 }, (_, i) => {

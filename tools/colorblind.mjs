@@ -40,10 +40,12 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const check = (name, list, need, skip) => { for (const c of closest(list, skip)) { const ok = c.d >= need; if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}, ${c.m}: closest ${c.d.toFixed(1)} (needs ${need}) ${list[c.i]} ${list[c.j]}`); } };
   // Players also have a pattern and a face, pieces a shape, gates a sign and a pattern, arrows a direction. Color still has to hold up by itself.
   const fam = pick('index.html', /const PAL0=\[([^\]]*)\]/), run = [...read('fence-hoppers/cast.js').matchAll(/kind: '.*?color: '(#\w{6})'.*? p: (\d)/g)];
-  check('House Horde, the six players', fam.slice(0, 6), 16); check('House Horde, all player colors', fam, 11.5);
+// The limits are the party kit's (kit/README.md in clunker-dash): 25 for the first four players, 20 for six, 15 for everyone.
+  const crowd = (name, l) => { check(name + ', the first four', l.slice(0, 4), 25); check(name + ', the first six', l.slice(0, 6), 20); check(name + ', all', l, 15); };
+  crowd('House Horde players', fam);
   if (String(pick('sprout-swap/game.js', /const PAL = \[([^\]]*)\]/)) !== String(fam)) { bad++; console.log('FAIL Sprout Swap and House Horde have different player colors'); }
   const gates = /GCOL=\{(.*?)\},PAPER/.exec(read('index.html'))[1]; check('House Horde, gates', ['bad', 'gold', 'big', 'mul', 'plus'].map(k => new RegExp(k + ":\\['(#\\w{6})").exec(gates)[1]), 16);
-  check('Fence Hoppers, all runners', run.map(r => r[1]), 11.5); check('Fence Hoppers, runners who share a pattern', run.map(r => r[1]), 19, (i, j) => run[i][2] !== run[j][2]);
+  crowd('Fence Hoppers runners', run.map(r => r[1])); check('Fence Hoppers, runners who share a pattern', run.map(r => r[1]), 20, (i, j) => run[i][2] !== run[j][2]);
   check('Sprout Swap, pieces', pick('sprout-swap/art.js', /const COLORS = \[([^\]]*)\]/), 13);
   check('Riff Pals, arrows', [...read('riff-pals/art.js').matchAll(/name: '(?:Left|Up|Right)', fill: '(#\w{6})'/g)].map(m => m[1]), 19);
   const paper = [...read('tools/paper/runners.js').matchAll(/key: '\w+', color: '(#\w{6})'.*? pat: (\d)/g)];
