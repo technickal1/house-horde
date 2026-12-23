@@ -3,29 +3,72 @@
 let first = Promise.resolve(); // the tune is a big download: it can wait until this is done
 export const musicAfter = p => { first = Promise.race([p, new Promise(r => setTimeout(r, 5000))]).catch(() => {}); };
 let ax = null, master, musicBus, fxBus, tune = null, src = null, mower = null, on = { music: true, fx: true }, wantRate = 1;
+let tv = null; // on the TV the tune plays through the TV's own media player (see "the TV's record player" below)
 export const sound = { get ready() { return !!ax && ax.state === 'running'; }, get ctx() { return ax; } };
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 
 export function wake() {
   if (!ax) {
-    try { ax = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch (e) { return; }
+    try { ax = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: tv ? 0.12 : 'interactive' }); } catch (e) { return; }
     master = ax.createDynamicsCompressor(); master.threshold.value = -14; master.connect(ax.destination);
     musicBus = ax.createGain(); musicBus.gain.value = on.music ? 0.42 : 0; musicBus.connect(master);
     fxBus = ax.createGain(); fxBus.gain.value = on.fx ? 0.8 : 0; fxBus.connect(master);
-    first.then(() => fetch('music.mp3')).then(r => { if (!r.ok) throw new Error('music'); return r.arrayBuffer(); }).then(b => ax.decodeAudioData(b)).then(b => { tune = b; startTune(); }).catch(() => {});
+    first.then(() => fetch('music.mp3')).then(r => { if (!r.ok) throw new Error('music'); return r.arrayBuffer(); }).then(b => tv ? tv.load(new Blob([b], { type: 'audio/mpeg' })) : ax.decodeAudioData(b).then(b => { tune = b; startTune(); })).catch(() => {});
     // the mower's rumble: always running, louder as it gets closer
     const o = ax.createOscillator(), o2 = ax.createOscillator(), lp = ax.createBiquadFilter(); mower = ax.createGain(); mower.gain.value = 0;
     o.type = 'sawtooth'; o.frequency.value = 52; o2.type = 'square'; o2.frequency.value = 78.5; lp.frequency.value = 520; o.connect(lp); o2.connect(lp); lp.connect(mower); mower.connect(fxBus); o.start(); o2.start(); mower.osc = o;
   }
   if (ax.state !== 'running') ax.resume().catch(() => {});
+  if (tv) tv.play();
 }
-export function setSound(music, fx) { on = { music, fx }; if (!ax) return; musicBus.gain.setTargetAtTime(music ? 0.42 : 0, ax.currentTime, 0.05); fxBus.gain.setTargetAtTime(fx ? 0.8 : 0, ax.currentTime, 0.05); }
-export function duck(v) { if (ax && on.music) musicBus.gain.setTargetAtTime(0.42 * v, ax.currentTime, 0.12); }
-export function tempo(r) { if (Math.abs(r - wantRate) < 0.004) return; wantRate = r; if (src) src.playbackRate.setTargetAtTime(r, ax.currentTime, 0.8); }
+export function setSound(music, fx) { on = { music, fx }; if (!ax) return; if (tv) tv.play(); musicBus.gain.setTargetAtTime(music ? 0.42 : 0, ax.currentTime, 0.05); fxBus.gain.setTargetAtTime(fx ? 0.8 : 0, ax.currentTime, 0.05); }
+export function duck(v) { if (tv) tv.want = v; if (ax && on.music) musicBus.gain.setTargetAtTime(0.42 * v, ax.currentTime, 0.12); }
+export function tempo(r) { if (Math.abs(r - wantRate) < 0.004) return; wantRate = r; if (tv) tv.speed(r); if (src) src.playbackRate.setTargetAtTime(r, ax.currentTime, 0.8); }
 export function mowerNear(k) { if (mower) { mower.gain.setTargetAtTime(k * 0.16, ax.currentTime, 0.1); mower.osc.frequency.setTargetAtTime(48 + k * 26, ax.currentTime, 0.1); } }
 const LOOP_AT = 5.882, LOOP = 32 * 240 / 130; // the tune repeats itself every 32 bars at 130 beats a minute, so from here it can go round for ever without a seam
 function startTune() { if (!tune || src) return; src = ax.createBufferSource(); src.buffer = tune; src.loop = true; src.loopStart = LOOP_AT; src.loopEnd = LOOP_AT + LOOP; src.playbackRate.value = wantRate; src.connect(musicBus); src.start(); }
-export function suspend(v) { if (ax) (v ? ax.suspend() : ax.resume()).catch(() => {}); }
+export function suspend(v) { if (ax) (v ? ax.suspend() : ax.resume()).catch(() => {}); if (tv) { tv.away = v; tv.play(); } }
+
+// ---------- the TV's record player ----------
+// Web Audio's usual buffer (1920 frames) is smaller than one gulp of the Chromecast's mixer (2048), so about 6% of the sound went missing.
+// The effects ask for a longer buffer (at least two gulps, 4096). The tune uses a plain <audio>, which keeps plenty ready but can't go round
+// without a gap. So there are two: just before the end the second one starts, silent, exactly one loop behind, gets nudged until
+// it lines up, and takes over where the tune repeats itself.
+const TV_VOL = 0.47, LEAD = 5, HUSH = 0.001; // the waiting one is never quite at zero: a silent <audio> is put on another clock, and slips when it's turned up
+export function tvMusic() {
+  if (tv) return;
+  let now = null, next = null, mix = 0, vol = 1, rate = 1;
+  const set = (a, r) => { if (Math.abs(a.playbackRate - r) > 0.0005) a.playbackRate = r; };
+  const loud = (a, v) => { v = Math.min(1, Math.max(HUSH, v)); if (Math.abs(a.volume - v) > 0.002 || (v === HUSH && a.volume > v)) a.volume = v; };
+  const go = a => { const p = a.play(); if (p) p.catch(() => {}); }; // not allowed yet: the next button press tries again
+  const swap = () => { const old = now; now = next; next = old; mix = 0; set(now, rate); old.pause(); };
+  tv = {
+    want: 1, away: false, get decks() { return { now, next, mix }; },
+    load(blob) {
+      const url = URL.createObjectURL(blob); // whole and in memory, so it can jump about
+      [now, next] = [0, 1].map(() => { const a = new Audio(url); a.preload = 'auto'; a.preservesPitch = a.webkitPreservesPitch = false; a.volume = HUSH; return a; });
+      vol = tv.want; rate = tv.step || 1; set(now, rate); tv.play(); setInterval(tv.tick, 50);
+    },
+    speed(r) { r = Math.round(r * 50) / 50; tv.step = r; if (r === rate || !now) return; rate = r; set(now, r); }, // in small steps, not on every frame
+    play() { if (!now) return; if (on.music && !tv.away) { if (now.paused && !now.ended) go(now); } else { now.pause(); next.pause(); } },
+    tick() {
+      if (!on.music || tv.away) return;
+      vol += (tv.want - vol) * 0.35; const t = now.currentTime, end = LOOP_AT + LOOP;
+      if (t > end - LEAD || now.ended) {
+        if (next.paused) { next.currentTime = now.ended ? LOOP_AT : t - LOOP; set(next, rate); go(next); if (now.ended) swap(); }
+        else if (now.ended) swap();
+        else if (!next.seeking && next.readyState > 2) {
+          const off = t - LOOP - next.currentTime;
+          if (mix || t > end) { set(next, rate); mix += 0.34; if (mix >= 1) swap(); }
+          else if (Math.abs(off) > 0.4) next.currentTime = t - LOOP;
+          else set(next, Math.abs(off) > 0.003 ? rate * (1 + Math.max(-0.08, Math.min(0.08, off * 1.5))) : rate);
+        }
+      }
+      loud(now, TV_VOL * vol * Math.sqrt(1 - mix)); loud(next, TV_VOL * vol * Math.sqrt(mix));
+    },
+  };
+}
+export const tvDecks = () => tv && tv.decks;
 
 // ---------- effects ----------
 function beep(f0, f1, d, type = 'triangle', g = 0.3, when = 0) { if (!ax || ax.state !== 'running') return; const t = ax.currentTime + when, o = ax.createOscillator(), v = ax.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(v); v.connect(fxBus); o.start(t); o.stop(t + d + 0.02); }
