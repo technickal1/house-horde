@@ -22,9 +22,13 @@ for (const late of [0.6, 2, 6]) {
   console.log(`presses ${late}s late: ${mean(all.map((r) => r.time / 60)).toFixed(1)} min, found ${(mean(all.map((r) => r.found)) * 100).toFixed(0)}%`);
 }
 // nobody steps out until the guard has: not with the sign down, and not with it only up
-{ const w = new Walk({ crew: [{ id: 0 }, { id: 1, bot: true }] }), push = () => { for (let i = 0; i < 1500; i++) { w.step(DT); w.input(0, 0, 1); } assert.ok(w.crew.every((h) => h.r < w.street.base)); }; push(); w.press(); push(); assert.equal(w.sign.state, 'up'); assert.equal(w.guard.r, w.street.base - 1); w.press(); for (let i = 0; i < 90; i++) w.step(DT); assert.equal(w.input(0, 0, 1), 'hop'); }
+{ const w = new Walk({ crew: [{ id: 0 }, { id: 1, bot: true }] }), push = () => { for (let i = 0; i < 1500; i++) { w.step(DT); w.input(0, 0, 1); } assert.ok(w.crew.every((h) => h.r < w.street.base)); }; push(); w.press(); push(); assert.equal(w.sign.state, 'up'); assert.ok(w.guard.r < w.street.base - 1); w.press(); for (let i = 0; i < 120; i++) w.step(DT); assert.equal(w.input(0, 0, 1), 'hop'); }
 // both presses straight away: the guard still waits for the cars
 { const w = new Walk({ crew: [{ id: 0 }] }); for (let i = 0; i < 300; i++) w.step(DT); assert.ok(w.press()); assert.ok(w.press()); assert.ok(!w.press()); w.step(DT); assert.equal(w.sign.state, 'up'); for (let i = 0; i < 300; i++) w.step(DT); assert.ok(w.sign.clear); }
 // a player who puts the phone down is walked across
 { const w = new Walk({ crew: [{ id: 0 }] }); w.press(); w.press(); for (let i = 0; i < 1800 && !w.at; i++) w.step(DT); assert.equal(w.at, 1, 'an idle hopper is helped across'); }
+// a hopper who only wanders is brought over in the end, and helpers leave the lost things to people
+{ const w = new Walk({ crew: [{ id: 0 }, { id: 1, bot: true }] }); w.press(); w.press(); let k = 0; for (let i = 0; i < 2600 && !w.at; i++) { w.step(DT); if (i % 15 === 0 && w.open < 60) { w.input(0, k++ % 2 ? 1 : -1, 0); assert.equal(w.found, 0); } } assert.equal(w.at, 1); }
+// once a street is done its cars leave and it stays empty
+{ const w = new Walk({ crew: [{ id: 0, bot: true }] }); while (!w.at) { if (!w.sign.go) w.press(); w.step(DT); } for (let i = 0; i < 720; i++) w.step(DT); assert.equal(w.streets[0].traffic.reduce((n, l) => n + l.cars.length, 0), 0); }
 console.log('ok: rules hold');

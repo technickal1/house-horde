@@ -11,14 +11,13 @@ const TV = query.has('tv') || flags.has('tv') || window.CC_TV === true, STILL = 
 const TOUCH = !TV && (flags.has('touch') || (matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints > 0));
 const HOME = /\.github\.io$|^localhost$|^127\./.test(location.hostname) || !!window.hhApp;      // our own site or the TV app: phones can join, and there is a game list to go back to
 const store = { get(k, d) { try { const v = localStorage.getItem(SAVE + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SAVE + k, JSON.stringify(v)); } catch (e) {} } };
-const save = { walk: 0, wait: 4, gap: 0.5, sound: 1, whole: 0, ...store.get('save', {}) };
+const save = { walk: 0, wait: 6, gap: 0.5, sound: 1, ...store.get('save', {}) };
 if (!WALKS[save.walk]) save.walk = 0;
 const keep = () => store.set('save', save);
 const WAITS = [2, 3, 4, 6, 8, 10, 15], GAPS = [0.5, 1, 2, 3], SOUNDS = [['Off', 0], ['Quiet', 0.45], ['Normal', 1]];
 const next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
 document.body.classList.toggle('tv', TV); document.body.classList.toggle('touch', TOUCH); volume(SOUNDS[save.sound][1]);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const shape = (i) => `<svg viewBox="-6 -6 112 112"><path d="${art.SHAPES[art.LOOKS[i].shape]}" fill="${art.LOOKS[i].color}" stroke="${art.LOOKS[i].dark}" stroke-width="8"/></svg>`;
 
 // ---------- the picture ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
@@ -30,12 +29,12 @@ function quality() { renderer.shadowMap.enabled = HQ; renderer.shadowMap.type = 
 function resize() {
   const w = innerWidth, h = innerHeight, a = w / h; renderer.setPixelRatio(HQ ? Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(2.2e6 / (w * h)))) : 1); renderer.setSize(w, h, false);
   // the whole crossing, from the guard to the far curb, always fits: by height on a wide screen, by width on a tall one
-  const H = Math.max(6.3, 7.7 / a); camera.left = -H * a; camera.right = H * a; camera.top = H; camera.bottom = -H; camera.updateProjectionMatrix(); view.lift = a < 1 ? H * 0.06 : 0.9;
+  const H = Math.max(5.4, 7.7 / a); view.reach = H * 1.25 + 9; camera.left = -H * a; camera.right = H * a; camera.top = H; camera.bottom = -H; camera.updateProjectionMatrix(); view.lift = a < 1 ? H * 0.06 : 0.1;
 }
-const view = { row: 4, from: 4, to: 4, t: 1, lift: 0.5 };
+const view = { row: 4, from: 4, to: 4, t: 1, lift: 0.5, reach: 20 };
 const HELP = 2;                          // helpers fill the crew up to this many
 const people = [];                       // who is playing: { id, look }
-let w = null, world = null, town = null, guard = null, mode = 'title', meshes = new Map(), floats = [], armUp = 0;
+let w = null, world = null, town = null, guard = null, mode = 'title', meshes = new Map(), floats = [], armUp = 0, nod = 0;
 const roadMid = (s) => s.base + (s.n - 1) / 2;
 const cars = new Map(), things = new Map(), crew = new Map();
 
@@ -50,6 +49,12 @@ function build(walk, seed = 7) {
 function lookFor(id) { const p = people.find((q) => q.id === id); if (p) return p.look; const used = new Set([...people.map((q) => q.look), ...w.crew.filter((h) => h.id !== id && h.look !== undefined).map((h) => h.look)]); for (let i = 0; i < 6; i++) if (!used.has(i)) return i; return 0; }
 function sync(map, want, make) { for (const [k, g] of map) if (!want.has(k)) { g.removeFromParent(); map.delete(k); } for (const [k, v] of want) if (!map.has(k)) { const g = make(v); map.set(k, g); scene.add(g); } }
 
+/** The view and the guard's arm keep time even when a picture is skipped (the checks in tools/ skip most of them). */
+function glide(dt) {
+  const up = w.sign.state === 'down' ? 0 : 1; armUp += Math.sign(up - armUp) * Math.min(Math.abs(up - armUp), dt * 2.2); nod = Math.max(0, nod - dt * 1.6);
+  // the view glides from street to street at one slow, even speed: faster, and the crew and curbs sliding by count as flicker
+  const after = w.phase === 'done' && w.streets[w.at + 1], to = after ? roadMid(after) : w.phase === 'done' ? w.kinds.length - 0.5 : roadMid(w.street); if (to !== view.to) { view.from = view.row; view.to = to; view.t = 0; } view.t = Math.min(1, view.t + dt / 3.4); const t = view.t, e = t < 0.2 ? t * t * 3.125 : t > 0.8 ? 1 - (1 - t) * (1 - t) * 3.125 : (t - 0.1) * 1.25; view.row = view.from + (view.to - view.from) * e;
+}
 function draw(dt) {
   // cars on this street, and the last one while they drive off
   const near = w.streets.filter((s) => s.i === w.at || s.i === w.at - 1), want = new Map(); for (const s of near) for (const l of s.traffic) for (const c of l.cars) want.set(c, l);
@@ -66,12 +71,11 @@ function draw(dt) {
     g.position.set(x, 0, -r); g.userData.tag.position.y = 2.02 + y; b.position.y = y; b.rotation.z = Math.sin(h.bump * Math.PI * 2) * 0.12; const cheer = w.phase === 'done' && !h.hop ? Math.abs(Math.sin(w.t2 * 4 + h.look)) * 0.22 : 0; b.position.y += cheer; turn(g, w.phase === 'done' && w.t2 < 2.4 ? 2 : h.face, dt);
   }
   // the guard: the first press lifts the sign, the second walks forward with it
-  const up = w.sign.state === 'down' ? 0 : 1; armUp += Math.sign(up - armUp) * Math.min(Math.abs(up - armUp), dt * 2.2); art.pose(guard, armUp * armUp * (3 - 2 * armUp));
-  const gr = w.guard.r; guard.position.set(GUARD_X, 0, -gr); turn(guard, w.phase === 'done' || (w.sign.state === 'out' && !w.sign.clear) ? 0 : 3, dt * 0.6);
+  art.pose(guard, armUp * armUp * (3 - 2 * armUp) - Math.sin(nod * Math.PI) * 0.1);
+  const gr = w.guard.r; guard.position.set(GUARD_X, 0, -gr); turn(guard, w.sign.clear && w.phase === 'play' ? 1 : 0, dt * 0.6);   // in the road they face the cars
   floats = floats.filter((q) => { q.t += dt; q.g.position.y = 0.3 + q.t * 1.8; q.g.scale.setScalar(Math.max(0.01, 1 - Math.max(0, q.t - 0.6) * 2)); if (q.t > 1.1) { q.g.removeFromParent(); return false; } return true; });
-  // the view glides from street to street and never creeps or jumps
-  const to = roadMid(w.street); if (to !== view.to) { view.from = view.row; view.to = to; view.t = 0; } view.t = Math.min(1, view.t + dt / 2.6); const e = view.t * view.t * (3 - 2 * view.t); view.row = view.from + (view.to - view.from) * e;
   const tx = -0.75, tz = -view.row; camera.position.set(tx + CAM.x, CAM.y, tz + CAM.z); camera.lookAt(tx, 0, tz); camera.translateY(-view.lift); sun.position.set(tx - 7, 16, tz + 7); sun.target.position.set(tx, 0, tz);
+  for (const m of town.children) if (m.userData.row != null) m.visible = Math.abs(m.userData.row - view.row) < view.reach;
   renderer.render(scene, camera);
 }
 function turn(g, face, dt) { const to = (face * Math.PI) / 2; let d = (to - g.rotation.y) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; g.rotation.y += d * Math.min(1, dt * 10); }
@@ -81,20 +85,20 @@ const last = {}, set = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).in
 const PRESS = TOUCH ? 'Tap' : TV ? 'Press OK' : 'Press Space';
 /** The one line on the screen: what to do now. */
 function say(guardHere = !guardOnPhone()) {
-  const g = w.sign; if (w.phase === 'done') return 'Everyone is across!'; if (g.clear) return guardHere && !people.length && !TOUCH ? 'Cross now! Arrows hop' : 'Cross now!'; if (g.go) return 'Cars are stopping';
-  return guardHere ? `${PRESS}: ${g.state === 'down' ? 'sign up' : 'walk forward'}` : 'Wait for the guard';
+  const g = w.sign; if (w.phase === 'done') return 'Everyone is across!'; if (g.clear) return guardHere && !people.length && !TOUCH ? 'Cross now! Arrows hop' : 'Cross now!'; if (g.go) return g.quiet ? 'Walking out' : 'Cars are stopping';
+  return guardHere ? `${PRESS}: ${g.state === 'down' ? 'lift the sign' : 'walk out'}` : 'Wait for the guard';
 }
 /** What the one button does next: 'stop' (sign up), 'walk' (forward) or 'rest' (nothing to press). */
 const job = () => (w.phase === 'done' || w.sign.go ? 'rest' : w.sign.state === 'down' ? 'stop' : 'walk');
 function hud() {
   set('say', esc(say())); const j = job(); if (last.job !== j) { last.job = j; $('sign').dataset.job = $('stop').dataset.job = j; $('stop').setAttribute('aria-label', j === 'walk' ? 'Walk forward' : 'Raise the stop sign'); }
-  set('dots', w.streets.map((s) => `<i class="${s.done ? 'did' : s.i === w.at ? 'now' : ''}"></i>`).join(''));
+  if (last.at !== w.at || last.did !== w.phase) { last.at = w.at; last.did = w.phase; set('dots', w.streets.map((s) => `<i class="${s.done ? 'did' : s.i === w.at ? 'now' : ''}"></i>`).join('')); }
 }
 function events() {
   for (const e of w.ev) {
     if (e.k === 'street') { if (dropQ) { dropQ = false; HQ = false; store.set('quality', 'lo'); quality(); } }
     else if (e.k === 'find') { fx.find(); buzzOne(e.id, 'find'); const g = art.thing(e.kind); g.userData.ring.visible = false; g.position.set(e.x, 0.3, -e.r); scene.add(g); floats.push({ g, t: 0 }); }
-    else if (e.k === 'over') finish(); else if (fx[e.k]) fx[e.k]();
+    else if (e.k === 'over') finish(); else if (e.k === 'nod') { nod = nod || 1; fx.nod(); } else if (e.k === 'hop' && e.bot) continue; else if (fx[e.k]) fx[e.k]();
     if (e.k === 'clear') buzz('go'); if (e.k === 'done') buzz('win'); if (e.k === 'wait' || e.k === 'bump') buzzOne(e.id, 'bump');
   }
   if (w.ev.length) tell(); w.ev.length = 0;
@@ -104,7 +108,7 @@ function events() {
 // The lit choice moves on by itself; a press takes it. Arrows, touch and phones can pick directly, which holds the light still for a while.
 let menu = null;
 function open(name) {
-  mode = name; const M = MENUS[name](); menu = { name, rows: M.rows, at: M.at || 0, t: 0, held: 0 }; $('hud').hidden = true; $('menu').hidden = false;
+  mode = name; const M = MENUS[name](); menu = { name, rows: M.rows, at: M.at || 0, t: 0, held: 0, born: clock }; $('hud').hidden = true; $('menu').hidden = false;
   $('menuIn').innerHTML = M.head + M.rows.map((r, i) => `<button class="row" data-i="${i}"></button>`).join('') + '<p class="hint" id="hint"></p>'; paint(); showJoin(); fit(); tell();
 }
 /** Every menu fits its screen: shrink the type a little at a time until it does. */
@@ -112,21 +116,20 @@ function fit() { const m = $('menu'), r = () => { const s = getComputedStyle(m),
 function paint() { menu.rows.forEach((r, i) => { const b = $('menuIn').querySelector(`[data-i="${i}"]`), h = `<span>${esc(r.label)}</span>${r.value ? `<em>${esc(r.value())}</em>` : ''}`; if (b.innerHTML !== h) b.innerHTML = h; b.classList.toggle('on', i === menu.at); b.style.setProperty('--fill', 0); }); $('hint').textContent = TOUCH ? 'Tap one, or wait for the light and press' : TV ? 'Press OK when the one you want lights up' : 'Press Space when the one you want lights up'; }
 function choose(i) { if (!menu || !menu.rows[i]) return; menu.at = i; menu.t = 0; fx.pick(); const m = menu; m.rows[i].go(); if (menu === m) { paint(); tell(); } }
 function scan(dt) {
-  if (!menu) return; if (menu.held > 0) { menu.held -= dt; return; } menu.t += dt; const wait = save.wait;
-  if (menu.t >= wait) { menu.t = 0; menu.at = (menu.at + 1) % menu.rows.length; menu.auto = true; fx.at(menu.at); paint(); tell(); }
+  if (!menu) return; if (menu.name === 'pause' && menu.laps > 1) { menu.auto = false; return; }   // left alone, Pause settles on Keep going, so a later press never ends the walk
+  if (menu.held > 0) { menu.held -= dt; return; } menu.t += dt; const wait = save.wait;
+  if (menu.t >= wait) { menu.t = 0; menu.at = (menu.at + 1) % menu.rows.length; if (!menu.at) menu.laps = (menu.laps || 0) + 1; menu.auto = true; fx.at(menu.at); paint(); tell(); }
   $('menuIn').querySelector('.row.on').style.setProperty('--fill', Math.min(1, menu.t / wait).toFixed(3));
 }
 const cycle = (label, k, list, word) => ({ label, value: () => word(save[k]), go: () => { save[k] = next(list, save[k]); keep(); } });
-const settings = () => [cycle('Menu light waits', 'wait', WAITS, (v) => v + ' seconds'), cycle('Ignore repeat presses', 'gap', GAPS, (v) => (v < 1 ? 'half a second' : v === 1 ? '1 second' : v + ' seconds')), { label: 'Sound', value: () => SOUNDS[save.sound][0], go: () => { save.sound = (save.sound + 1) % 3; volume(SOUNDS[save.sound][1]); keep(); } },
-  ...(TOUCH ? [{ label: 'Touching the screen', value: () => (save.whole ? 'Is the button' : 'Hops'), go: () => { save.whole = save.whole ? 0 : 1; keep(); } }] : [])];
-const crewLine = () => `<div class="crew">${w.crew.map((h) => `<span>${shape(h.look)}${h.finds || 0}</span>`).join('')}</div>`;
+const settings = () => [cycle('Menu light waits', 'wait', WAITS, (v) => v + ' seconds'), cycle('Ignore repeat presses', 'gap', GAPS, (v) => (v < 1 ? 'half a second' : v === 1 ? '1 second' : v + ' seconds')), { label: 'Sound', value: () => SOUNDS[save.sound][0], go: () => { save.sound = (save.sound + 1) % 3; volume(SOUNDS[save.sound][1]); keep(); } }];
 const MENUS = {
   title: () => ({ head: `<h1>Crosswalk <span>Crew</span></h1><p>One of you holds the stop sign. Everyone else hops across.</p>`, rows: [
     { label: 'Play', go: begin }, { label: 'Walk', value: () => WALKS[save.walk].name, go: () => { save.walk = (save.walk + 1) % WALKS.length; keep(); build(save.walk); } },
     { label: 'Settings', go: () => open('settings') }, ...(HOME ? [TOUCH ? { label: 'Be a controller for the TV', go: () => { location.href = 'controller.html'; } } : { label: 'Leave', go: () => { location.href = '../games/'; } }] : [])] }),
   settings: () => ({ head: '<h1>Settings</h1>', rows: [...settings(), { label: 'Back', go: () => open('title') }] }),
-  pause: () => ({ head: '<h1>Paused</h1><p>' + (TOUCH ? 'Swipe to hop.' : 'Hop with the arrows. Player two: W A S D.') + '</p>', rows: [{ label: 'Keep going', go: resume }, { label: 'Start this walk again', go: begin }, { label: 'Stop here', go: title }] }),
-  end: () => ({ head: `<h1>You made it!</h1><p>You found ${w.found} of ${w.lost} lost things.</p>${crewLine()}`, rows: [{ label: 'Next walk', value: () => WALKS[(save.walk + 1) % WALKS.length].name, go: () => { save.walk = (save.walk + 1) % WALKS.length; keep(); begin(); } }, { label: 'Same walk again', go: begin }, { label: 'Stop here', go: title }] }),
+  pause: () => ({ head: '<h1>Paused</h1><p>' + (TOUCH ? 'Tap for the guard. Swipe to hop.' : 'Hop with the arrows. Player two: W A S D.') + '</p>', rows: [{ label: 'Keep going', go: resume }, { label: 'Start this walk again', go: begin }, { label: 'Stop here', go: title }] }),
+  end: () => ({ head: `<h1>You made it!</h1><p>You found ${w.found} of ${w.lost} lost things.</p>`, rows: [{ label: 'Next walk', value: () => WALKS[(save.walk + 1) % WALKS.length].name, go: () => { save.walk = (save.walk + 1) % WALKS.length; keep(); begin(); } }, { label: 'Same walk again', go: begin }, { label: 'Stop here', go: title }] }),
 };
 function swap(f) { $('fade').classList.add('on'); fading = 0.85; after = f; }                 // restarts fade; the picture never jumps
 let fading = 0, after = null;
@@ -141,6 +144,7 @@ function finish() { fx.over(); open('end'); }
 let pressed = -1e9;
 function press(force) {
   const now = clock; if (now - pressed < save.gap) return; pressed = now; wakeSound();   // a shaky second press is dropped
+  if (menu && menu.name === 'end' && clock - menu.born < 1.5) return;   // a press meant for the street
   if (menu) { const i = menu.auto && menu.t < 0.35 && menu.held <= 0 ? (menu.at + menu.rows.length - 1) % menu.rows.length : menu.at; return choose(i); }   // just moved on: the press was meant for the one before
   if (mode === 'play') { w.press(); events(); tell(); }
 }
@@ -173,16 +177,16 @@ addEventListener('keydown', (e) => {
 // the TV app calls these: the remote's arrows are a hopper, its OK is the one button; ccBack says if the game used Back
 window.onRemoteKey = (player, k, down) => { if (!down) return; if (ARROWS[k]) arrow('k0', ARROWS[k][1]); else if (k === 'Enter' || k === 'Select') press(); };
 window.ccBack = () => back();
-// A mouse click anywhere is the one button too (many switch boxes act as a mouse). On a touch screen a tap or swipe hops, and STOP is the button.
+// A mouse click anywhere is the one button too (many switch boxes act as a mouse). On a touch screen any tap is the button too, and a swipe hops.
 let finger = null;
 addEventListener('pointerdown', (e) => {
   wakeSound(); const row = e.target.closest && e.target.closest('.row'); if (row) return; if (e.target.closest('#pauseBtn')) return;
-  if (menu) return; if (e.pointerType === 'mouse' && !flags.has('touch')) { if (e.button === 0) press(); return; } if (e.target.closest('#stop') || save.whole) return press();
+  if (menu) return; if (e.pointerType === 'mouse' && !flags.has('touch')) { if (e.button === 0) press(); return; } if (e.target.closest('#stop')) return press();
   finger = { id: e.pointerId, x: e.clientX, y: e.clientY, did: false };
 });
 const slide = (e) => { const dx = e.clientX - finger.x, dy = e.clientY - finger.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; finger.did = true; hopBy('k0', Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'l' : 'r') : dy < 0 ? 'u' : 'd'); finger.x = e.clientX; finger.y = e.clientY; };
 addEventListener('pointermove', (e) => { if (finger && e.pointerId === finger.id && !finger.did) slide(e); });
-addEventListener('pointerup', (e) => { if (!finger || e.pointerId !== finger.id) return; if (!finger.did) slide(e); if (!finger.did) hopBy('k0', 'u'); finger = null; }); addEventListener('pointercancel', () => { finger = null; });
+addEventListener('pointerup', (e) => { if (!finger || e.pointerId !== finger.id) return; if (!finger.did) slide(e); if (!finger.did) press(); finger = null; }); addEventListener('pointercancel', () => { finger = null; });
 // the browser also "clicks" a focused button for Space, so only real pointer clicks count here
 $('menuIn').addEventListener('click', (e) => { const b = e.target.closest('.row'); if (b && e.detail > 0) { menu.held = 20; choose(+b.dataset.i); if (menu) menu.held = 20; } }); $('pauseBtn').addEventListener('click', (e) => { if (e.detail > 0) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('contextmenu', (e) => e.preventDefault());
@@ -207,7 +211,7 @@ function tell() { tellDue = true; }
 function stateFor(n) {
   const p = phones.get(n), o = { v: LINK_V, mode, role: p.role, taken: p.role !== 'guard' && guardOnPhone(), full: p.role !== 'hop' && people.length >= MAX }; const q = people.find((z) => z.id === 'p' + n); if (q) { const L = art.LOOKS[q.look]; o.me = { name: L.name, shape: art.SHAPES[L.shape], color: L.color, dark: L.dark }; }
   if (menu) o.menu = { at: menu.at, title: $('menuIn').querySelector('h1').textContent, rows: menu.rows.map((r) => ({ label: r.label, value: r.value ? r.value() : '' })) };
-  else if (mode === 'play') Object.assign(o, { say: p.role === 'guard' ? say(true).replace(PRESS, 'Tap') : say(false), job: job() });
+  else if (mode === 'play') Object.assign(o, { say: p.role === 'guard' ? w.sign.clear && w.phase === 'play' ? 'The crew is crossing' : say(true).replace(PRESS, 'Tap') : say(false), job: job() });
   return o;
 }
 function flushPhones() { if (!phones.size || clock - tellAt < (tellDue ? 0.06 : 1)) return; tellDue = false; tellAt = clock; for (const n of phones.keys()) sendTo(n, JSON.stringify(stateFor(n))); }
@@ -239,7 +243,7 @@ function step(dt, show = true) {
   scan(dt);
   if (mode === 'play') { acc += dt; while (acc >= 1 / 60 && mode === 'play') { acc -= 1 / 60; w.step(1 / 60); events(); } if (BOT && !w.sign.go && (botT += dt) > 1.5) { botT = 0; w.press(); } if (mode === 'play' && w.idle > 45) open('pause'); if (mode === 'play') hud(); }
   else if (mode === 'title' || mode === 'settings') { w.flow(dt * 0.6, w.street, false); w.time += dt; }
-  if (show) draw(dt); flushPhones();
+  glide(dt); if (show) draw(dt); flushPhones();
 }
 function frame(now) {
   requestAnimationFrame(frame); const real = (now - was) / 1000; was = now; pollPads(); const t0 = performance.now(); step(Math.min(0.05, real)); fT += real; fN++; slow += performance.now() - t0;
