@@ -1,5 +1,6 @@
 // Leap Street: an endless hopping game. Tap hops forward, swipes sidestep (left/right) or hop back.
 import * as THREE from './three.module.min.js';
+import { join } from './shapes.js';
 
 const GAME_NAME = 'Leap Street';
 const SAVE = 'ls-';                   // save-key prefix
@@ -23,7 +24,7 @@ let HQ = (FORCED || store.get('quality') || 'hi') === 'hi';
 
 document.title = GAME_NAME;
 document.getElementById('gname').textContent = GAME_NAME;
-if (TV) document.getElementById('how').textContent = 'OK hops forward. Left and right sidestep, down hops back.';
+if (TV) document.getElementById('how').textContent = 'OK hops forward. Left and right sidestep, down hops back.', document.getElementById('mHop').textContent = 'OK to hop';
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -65,119 +66,36 @@ function resize() {
 addEventListener('resize', resize);
 
 // ---------- geometry helpers: each object is one merged mesh with vertex colours ----------
-const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+const mat = new THREE.MeshLambertMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide }); // the models have no undersides
 const tmpC = new THREE.Color();
-function merge(boxes) {
-  const pos = [], nor = [], col = [];
-  for (const [w, h, d, x, y, z, color, ry] of boxes) {
-    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
-    if (ry) g.rotateY(ry);
-    g.translate(x, y, z);
-    const p = g.attributes.position.array, n = g.attributes.normal.array;
-    tmpC.set(color);
-    for (let i = 0; i < p.length; i += 3) {
-      // a touch darker toward the bottom of each box: cheap fake ambient occlusion
-      const k = n[i + 1] < -0.5 ? 0.6 : p[i + 1] < y ? 0.88 : 1;
-      pos.push(p[i], p[i + 1], p[i + 2]); nor.push(n[i], n[i + 1], n[i + 2]);
-      col.push(tmpC.r * k, tmpC.g * k, tmpC.b * k);
-    }
-    g.dispose();
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.computeBoundingSphere();
-  return geo;
-}
-const PAD = 0x2c3a2a; // soft contact shadow under things
+const PAD = { grass: 0x4f8f38, road: 0x3c3c46, any: 0x33422e }; // contact shadow under things
 function mesh(geo, cast = true, receive = false) {
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = cast; m.receiveShadow = receive;
   return m;
 }
 
-// player: a little box robot with a visor and an antenna
-const playerGeo = merge([
-  [0.6, 0.03, 0.6, 0, 0.01, 0, PAD],
-  [0.16, 0.14, 0.22, -0.16, 0.07, 0, 0x3a3a48],
-  [0.16, 0.14, 0.22, 0.16, 0.07, 0, 0x3a3a48],
-  [0.6, 0.5, 0.56, 0, 0.4, 0, 0xf07a2a],
-  [0.64, 0.1, 0.6, 0, 0.17, 0, 0xd65f18],             // belt
-  [0.62, 0.17, 0.5, 0, 0.5, -0.04, 0x2b2b38],          // visor band
-  [0.11, 0.09, 0.04, -0.13, 0.52, -0.3, 0x7ff0ff],
-  [0.11, 0.09, 0.04, 0.13, 0.52, -0.3, 0x7ff0ff],
-  [0.04, 0.09, 0.11, 0.32, 0.52, -0.12, 0x7ff0ff],
-  [0.04, 0.09, 0.11, -0.32, 0.52, -0.12, 0x7ff0ff],
-  [0.32, 0.28, 0.12, 0, 0.4, 0.32, 0xffd23f],          // backpack
-  [0.1, 0.1, 0.04, 0, 0.45, 0.39, 0x2ec4b6],
-  [0.04, 0.22, 0.04, 0.12, 0.76, 0.05, 0x2b2b38],      // antenna
-  [0.13, 0.13, 0.13, 0.12, 0.9, 0.05, 0xff4466],
-]);
+// player: a little robot with a visor and an antenna. The models are made by tools/3d/build-street.sh from street.js.
+const playerGeo = join([[0.56, 0.03, 0.5, 0, 0.01, 0, PAD.any], { is: 'hero' }]);
 const player = mesh(playerGeo);
 scene.add(player);
 
 // cars point toward +x; mirrored with scale.x for the other direction
-const CAR_COLORS = [0xe8423f, 0x3f7fe8, 0xffc93c, 0x9b5de5, 0x2ec4b6, 0xff8fab, 0xf07a2a];
+// the shared colours that stay apart for colour-blind players, without the ones close to the hero's orange or the grey road
+const CAR_COLORS = [0x414bc1, 0xfffe30, 0xa1fffb, 0x9689ff, 0x2cb2ac];
 const carGeos = new Map();
-const wheel = (b, x, w = 0.84) => b.push([0.32, 0.32, w, x, 0.16, 0, 0x1e1e26], [0.14, 0.14, w + 0.02, x, 0.16, 0, 0xc8c8d0]);
 function carGeo(kind, color) {
   const key = kind + color;
-  if (carGeos.has(key)) return carGeos.get(key);
-  const dark = tmpC.set(color).multiplyScalar(0.7).getHex();
-  let b;
-  if (kind === 'truck') {
-    b = [
-      [2.5, 0.03, 0.92, 0, 0.01, 0, PAD],
-      [1.7, 0.85, 0.84, -0.35, 0.62, 0, 0xf2f2ea],
-      [1.72, 0.12, 0.86, -0.35, 0.72, 0, color],
-      [1.74, 0.06, 0.86, -0.35, 1.03, 0, 0xdcdcd2],
-      [0.72, 0.62, 0.82, 0.86, 0.48, 0, color],
-      [0.44, 0.27, 0.84, 0.92, 0.64, 0, 0x26364a],
-      [0.06, 0.12, 0.84, 1.23, 0.24, 0, 0x8a8a96],         // bumper
-      [0.08, 0.12, 0.2, 1.23, 0.36, 0.26, 0xfff3a0], [0.08, 0.12, 0.2, 1.23, 0.36, -0.26, 0xfff3a0],
-      [0.06, 0.1, 0.16, -1.21, 0.3, 0.3, 0xff3344], [0.06, 0.1, 0.16, -1.21, 0.3, -0.3, 0xff3344],
-    ];
-    wheel(b, -0.85); wheel(b, 0.15); wheel(b, 0.88);
-  } else {
-    b = [
-      [1.6, 0.03, 0.92, 0, 0.01, 0, PAD],
-      [1.5, 0.4, 0.8, 0, 0.36, 0, color],
-      [1.52, 0.08, 0.82, 0, 0.2, 0, dark],
-      [0.86, 0.32, 0.72, -0.1, 0.72, 0, 0x26364a],
-      [0.6, 0.3, 0.74, -0.1, 0.72, 0, color],               // pillar between windows
-      [0.92, 0.08, 0.76, -0.1, 0.9, 0, color],
-      [0.06, 0.1, 0.8, 0.77, 0.24, 0, 0x8a8a96], [0.06, 0.1, 0.8, -0.77, 0.24, 0, 0x8a8a96],
-      [0.08, 0.12, 0.18, 0.77, 0.42, 0.25, 0xfff3a0], [0.08, 0.12, 0.18, 0.77, 0.42, -0.25, 0xfff3a0],
-      [0.06, 0.1, 0.16, -0.77, 0.42, 0.27, 0xff3344], [0.06, 0.1, 0.16, -0.77, 0.42, -0.27, 0xff3344],
-    ];
-    wheel(b, -0.45); wheel(b, 0.45);
-  }
-  const g = merge(b); carGeos.set(key, g); return g;
+  if (!carGeos.has(key)) carGeos.set(key, join([[kind === 'truck' ? 2.3 : 1.5, 0.03, 0.82, 0, 0.01, 0, PAD.road], { is: kind, paint: color }]));
+  return carGeos.get(key);
 }
 const logGeos = new Map();
 function logGeo(len) {
-  if (logGeos.has(len)) return logGeos.get(len);
-  const b = [[len, 0.32, 0.72, 0, 0, 0, 0x8a5a33], [len - 0.1, 0.06, 0.5, 0, 0.17, 0, 0x9b6a3f]];
-  for (let i = 0; i < len; i++) b.push([0.07, 0.34, 0.74, -len / 2 + 0.5 + i, 0, 0, 0x6e4426]);
-  b.push([0.06, 0.26, 0.6, -len / 2 - 0.02, 0, 0, 0xd9b07a], [0.06, 0.26, 0.6, len / 2 + 0.02, 0, 0, 0xd9b07a]);
-  b.push([0.25, 0.08, 0.2, -len / 2 + 0.7, 0.2, 0.15, 0x5aa53a]); // moss
-  const g = merge(b); logGeos.set(len, g); return g;
+  if (!logGeos.has(len)) logGeos.set(len, join([{ is: 'log' + len }], -0.2));
+  return logGeos.get(len);
 }
 const TRAIN_LEN = 13;
-const trainGeo = (() => {
-  const b = [[TRAIN_LEN, 0.03, 0.97, 0, 0.01, 0, PAD]];
-  b.push([3.2, 1.0, 0.86, 4.9, 0.75, 0, 0x2a9d8f], [0.9, 0.5, 0.88, 5.75, 1.45, 0, 0x2a9d8f],
-    [0.5, 0.3, 0.9, 5.75, 1.4, 0, 0x26364a], [0.12, 0.22, 0.32, 6.52, 0.75, 0, 0xfff3a0],
-    [3.3, 0.12, 0.9, 4.9, 0.3, 0, 0xffd23f], [0.3, 0.4, 0.3, 4.0, 1.45, 0, 0x2b2b38],
-    [3.25, 0.1, 0.9, 4.9, 1.28, 0, 0x1f7a6e], [0.2, 0.3, 0.98, 6.55, 0.25, 0, 0x8a8a96]);
-  for (const cx of [1.2, -2.2, -5.0]) {
-    b.push([3.0, 0.9, 0.86, cx, 0.72, 0, 0xf2f2ea], [3.02, 0.14, 0.88, cx, 0.55, 0, 0xe8423f],
-      [2.5, 0.24, 0.88, cx, 0.97, 0, 0x26364a], [3.04, 0.08, 0.9, cx, 1.2, 0, 0xc9c9c0]);
-  }
-  for (let x = -6; x <= 6; x += 1.5) b.push([0.3, 0.3, 0.92, x, 0.15, 0, 0x202028]);
-  return merge(b);
-})();
+const trainGeo = join([[TRAIN_LEN, 0.03, 0.86, 0, 0.01, 0, PAD.any], { is: 'train' }]);
 
 // ---------- water: a scrolling ripple texture, one per flow direction ----------
 function waterTexture() {
@@ -232,18 +150,13 @@ function updateParts(dt) {
 // ---------- ground strips ----------
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[(Math.random() * a.length) | 0];
+const quarter = () => ((Math.random() * 4) | 0) * Math.PI / 2;
 function tree(b, x, z) {
-  b.push([0.86, 0.03, 0.86, x, 0.02, z, PAD], [0.28, 0.4, 0.28, x, 0.2, z, 0x8a5a33]);
-  if (Math.random() < 0.35) { // pine
-    for (let i = 0; i < 3; i++) b.push([0.8 - i * 0.22, 0.36, 0.8 - i * 0.22, x, 0.55 + i * 0.32, z, i % 2 ? 0x2d7d3f : 0x24703a]);
-  } else {
-    const t = pick([1, 2, 2, 3]);
-    for (let i = 0; i < t; i++) b.push([0.78 - i * 0.1, 0.42, 0.78 - i * 0.1, x, 0.6 + i * 0.4, z, i % 2 ? 0x46ad42 : 0x37983c]);
-    b.push([0.3, 0.12, 0.3, x + 0.18, 0.62 + t * 0.4 - 0.15, z - 0.18, 0x5cc251]); // light patch on top
-  }
+  const is = Math.random() < 0.35 ? 'pine' : pick(['bush', 'tree', 'tree']);
+  b.push([0.8, 0.03, 0.8, x, 0.02, z, PAD.grass], { is, x, z, turn: quarter(), size: rnd(0.94, 1.04) });
 }
 function rock(b, x, z) {
-  b.push([0.8, 0.03, 0.7, x, 0.02, z, PAD], [0.7, 0.36, 0.6, x, 0.18, z, 0x9a9aa6], [0.46, 0.18, 0.4, x - 0.05, 0.42, z, 0xb4b4be]);
+  b.push([0.74, 0.03, 0.64, x, 0.02, z, PAD.grass], { is: 'rock', x, z, turn: pick([0, Math.PI]) });
 }
 function groundGeo(row) {
   const { type, i } = row;
@@ -278,10 +191,9 @@ function groundGeo(row) {
     for (let x = -WORLD + 0.5; x < WORLD; x += 1) b.push([0.25, 0.06, 0.9, x, 0.0, 0, 0x6e4426]);
     for (let k = 0; k < 10; k++) b.push([0.1, 0.05, 0.1, rnd(-WORLD, WORLD), 0.0, rnd(-0.45, 0.45), 0x7a6e60]);
     b.push([WORLD * 2, 0.08, 0.08, 0, 0.06, -0.3, 0xb8b8c8], [WORLD * 2, 0.08, 0.08, 0, 0.06, 0.3, 0xb8b8c8]);
-    b.push([0.14, 1.3, 0.14, -EDGE - 0.6, 0.65, -0.45, 0x2b2b38], [0.42, 0.42, 0.14, -EDGE - 0.6, 1.4, -0.45, 0x2b2b38],
-      [0.5, 0.1, 0.1, -EDGE - 0.6, 0.9, -0.45, 0xf2f2ea, 0.6], [0.5, 0.1, 0.1, -EDGE - 0.6, 0.9, -0.45, 0xe8423f, -0.6]); // crossbuck
+    b.push({ is: 'signal', x: -EDGE - 0.6, z: -0.45 });
   }
-  return merge(b);
+  return join(b);
 }
 
 // ---------- rows ----------
@@ -365,8 +277,8 @@ function makeRow(i) {
     row.train.mesh.visible = false;
     row.group.add(row.train.mesh);
     row.lightMat = new THREE.MeshBasicMaterial({ color: LIGHT_OFF });
-    row.light = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.05), row.lightMat);
-    row.light.position.set(-EDGE - 0.6, 1.4, -0.36);
+    row.light = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.05), row.lightMat);
+    row.light.position.set(-EDGE - 0.6, 1.45, -0.35);
     row.group.add(row.light);
   }
   for (const mv of row.movers) mv.mesh.position.x = mv.x;
@@ -454,9 +366,14 @@ function reset() {
   ui.best.textContent = 'Best ' + best;
 }
 
+// One-button mode is its own page (one/), made without any flashing. It remembers itself, so the next start goes straight there.
+let oneNext = false;
+function goOne() { location.href = 'one/index.html' + location.search.replace(/[?&]pick\b/, '') + location.hash; }
 // dx: -1 left, 1 right; dz: 1 forward, -1 back
 function act(dx, dz) {
   wakeAudio();
+  if (state === 'title' && dz !== 1) { oneNext = !oneNext; $('mHop').classList.toggle('on', !oneNext); $('mOne').classList.toggle('on', oneNext); return; } // the arrows pick a mode
+  if (state === 'title' && oneNext) return goOne();
   if (state === 'title') { state = 'play'; ui.title.classList.add('hide'); hop(0, 1); return; }
   if (state === 'dead') {
     if (performance.now() - deadAt < 700) return;   // ignore taps that were meant as hops
@@ -514,6 +431,7 @@ function swipeFrom(e) {
 }
 addEventListener('pointermove', (e) => { if (touch && !touch.done && e.pointerId === touch.id) swipeFrom(e); });
 addEventListener('pointerup', (e) => {
+  if (state === 'title' && e.target.closest?.('#mOne')) return goOne();
   if (!touch || e.pointerId !== touch.id) return;
   if (!touch.done && !swipeFrom(e)) act(0, 1);
   touch = null;

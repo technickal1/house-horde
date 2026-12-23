@@ -1,10 +1,12 @@
 # Rounds a blocky model: every cube in a Blockbench .glb gets soft edges and corners, and keeps its paint, bones and clips.
 # Run: blender -b --factory-startup --python round-blocks.py -- in.glb out.glb [out.blend] [radius in metres, default .018]
+# 'one' keeps every cube, however big, to a single flat strip along each edge (44 triangles a cube).
+# 'big=.2' leaves cubes thinner than that sharp.
 # One small radius for every cube, like a border radius. 'soft' in place of the radius gives big, toy-like curves that grow with each cube.
 import bpy, math, sys
 from mathutils import Vector
 SRC, DST, *MORE = sys.argv[sys.argv.index('--')+1:]
-WANT = next((m for m in MORE if not m.endswith('.blend')), '.018'); SOFT = WANT == 'soft'; BLEND = next((m for m in MORE if m.endswith('.blend')), None)
+WANT = next((m for m in MORE if not m.endswith('.blend') and m != 'one' and not m.startswith('big=')), '.018'); SOFT = WANT == 'soft'; ONE = 'one' in MORE; BIG = next((float(m[4:]) for m in MORE if m.startswith('big=')), 0); MORE = [m for m in MORE if m != 'one' and not m.startswith('big=')]; BLEND = next((m for m in MORE if m.endswith('.blend')), None)
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = 60
 bpy.ops.import_scene.gltf(filepath=SRC)
 rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); ob = next(o for o in bpy.data.objects if o.type == 'MESH' and o.vertex_groups)
@@ -37,13 +39,13 @@ TEX = [next((n.image.size[0] for n in m.node_tree.nodes if n.type == 'TEX_IMAGE'
 def paint(s, x, y):                                      # a hair inside the side's own pixels, so its neighbours on the sheet never show
     i = .06/TEX[s['mat']]; f = lambda t, u: min(1-i/max(i*2.01, u.length), max(i/max(i*2.01, u.length), t)); return s['uo']+s['ua']*f(x, s['ua'])+s['ub']*f(y, s['ub'])
 for c in cubes:
-    if len(c) < 6:
+    if len(c) < 6 or min(s[k].length for s in c for k in 'ab') < BIG:
         for s in c: face([s['o'], s['o']+s['a'], s['o']+s['a']+s['b'], s['o']+s['b']], [s['uo'], s['uo']+s['ua'], s['uo']+s['ua']+s['ub'], s['uo']+s['ub']], [s['n']]*4, s)
         continue
     pts = [Vector(p) for p in set().union(*(s['pts'] for s in c))]; mid = sum(pts, Vector())/8
     size = sorted({round(s[k].length, 5) for s in c for k in 'ab'}); thin, big = size[0], size[-1]
     if SOFT: r = thin*(.43 if thin < .1 else .31); steps = 2 if thin > .3 else 1 if big > .2 and thin > .05 or thin > .12 else 0
-    else: r = min(float(WANT), thin*.3); steps = 1 if thin > .3 else 0
+    else: r = min(float(WANT), thin*.3); steps = 1 if thin > .3 and not ONE else 0
     if not steps:                                        # small cubes: one flat strip along each edge, shaded round
         far = {}
         for n, s in enumerate(c):

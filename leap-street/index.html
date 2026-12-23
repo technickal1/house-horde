@@ -11,6 +11,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
+<script>
+  // Whoever last chose the one-button mode comes back to it, however the game is opened. ?pick shows this page anyway.
+  try { if (localStorage.getItem('ls-mode') === 'one' && !/[?&]pick\b/.test(location.search)) location.replace('one/index.html' + location.search + location.hash); } catch (e) {}
+</script>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#7ec850;touch-action:none;
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
@@ -25,13 +29,15 @@
   .card{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);pointer-events:none;
     background:#fffdf3;color:#2b2b38;border:.18em solid #2b2b38;border-radius:.6em;
     box-shadow:0 .35em 0 #2b2b38;padding:.6em 1.1em .7em;text-align:center;
-    font-size:clamp(20px,4.2vmin,48px);min-width:9em;max-width:88vw;box-sizing:border-box}
+    font-size:clamp(20px,4.2vmin,48px);min-width:9em;width:max-content;max-width:min(88vw,17em);box-sizing:border-box}
   .card h1{margin:0 0 .15em;font-size:2.1em;line-height:1;letter-spacing:.02em;color:#f07a2a;
     text-shadow:0 .06em 0 #2b2b38}
   .card p{margin:.25em 0;font-weight:700}
   .card .big{font-size:2.2em;font-weight:900;line-height:1.05}
   .card .tap{margin-top:.5em;display:inline-block;background:#ffd23f;border:.12em solid #2b2b38;
     border-radius:2em;padding:.2em .9em;font-weight:900;animation:pulse 1.2s ease-in-out infinite}
+  .card .modes{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.5em;margin-top:.5em}.card .modes .tap{margin:0;animation:none;background:#fffdf3;pointer-events:auto}
+  .card .modes .on{background:#ffd23f;outline:.14em solid #2b2b38}
   @keyframes pulse{50%{transform:scale(1.07)}}
   .hide{display:none!important}
   #fps{position:fixed;left:5vw;bottom:5vh;color:#fff;font:700 16px monospace;text-shadow:0 1px 2px #000;pointer-events:none}
@@ -43,7 +49,7 @@
   <h1 id="gname">Leap Street</h1>
   <p>Hop across roads, rivers and rails. Ride the logs!</p>
   <p id="how">Tap to hop forward. Swipe left or right to sidestep, down to hop back.</p>
-  <div class="tap">Tap to hop</div>
+  <div class="modes"><div class="tap on" id="mHop">Tap to hop</div><div class="tap" id="mOne">One-button mode</div></div>
 </div>
 <div id="over" class="card hide">
   <p id="why">Squashed!</p>
