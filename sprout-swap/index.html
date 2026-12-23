@@ -128,6 +128,9 @@ html:not(.tv) .stone.sel:not(.done){background:#ffd23a}
 .mpick[data-a="team"]{background:#46c25a}.mpick[data-a="rivals"]{background:#ffb347}
 .mpick i{font:normal calc(11*var(--u))/1 system-ui,sans-serif}.mpick b{font-size:calc(6*var(--u));color:#fff;-webkit-text-stroke:calc(.4*var(--u)) var(--ink);paint-order:stroke fill}
 .mpick.sel{outline:calc(1*var(--u)) solid #fff;outline-offset:calc(.8*var(--u))}.tv .mpick.sel{outline-color:#ffd23a;transform:scale(1.06)}
+/* the pick card's smaller third button: just phones, or the remote too */
+.hpick{font:inherit;font-size:calc(4.6*var(--u));color:var(--ink);background:#fff3d6;border:calc(.6*var(--u)) solid var(--ink);border-radius:calc(3*var(--u));padding:calc(1.2*var(--u)) calc(4*var(--u));cursor:pointer}
+.hpick.sel{outline:calc(1*var(--u)) solid #fff;outline-offset:calc(.6*var(--u))}.tv .hpick.sel{outline-color:#ffd23a}
 html:not(.tv) .mpick.sel:not(:focus-visible){outline:none}
 .card .head{display:flex;align-items:center;gap:calc(2*var(--u))}
 .modeTag{font-size:calc(5*var(--u));background:#e8f6ff;border:calc(.5*var(--u)) solid var(--ink);border-radius:calc(3*var(--u));padding:calc(.4*var(--u)) calc(2*var(--u))}

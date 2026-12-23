@@ -58,7 +58,7 @@ await p2.waitForSelector('#who:not([hidden])');
 await p2.waitForSelector('.mem[data-f="0"]:disabled'); // Dad is taken
 await p2.click('.mem[data-f="2"]'); await p2.click('#whoDone');
 await wait(200);
-assert.deepEqual(await tvSays(() => ssDebug.seats.map(s => s.m)), [0, 2], 'seats picked Dad and Ava');
+assert.deepEqual(await tvSays(() => ssDebug.seats.map(s => s.m)), [-1, 0, 2], 'the remote has a seat of its own, and the phones picked Dad and Ava');
 assert.ok(await tv.isVisible('#mapMode'), 'Teamwork/Rivals button on the map with two players');
 
 // 2. A phone picks a level from its copy of the map: the group picks Teamwork first
@@ -68,6 +68,23 @@ await tv.waitForFunction(() => ssDebug.mode === 'pick');
 await p2.waitForSelector('.mode[data-m="a team"]');
 await p2.screenshot({ path: '/tmp/sprout-party-phone-pick.png' });
 await tv.screenshot({ path: '/tmp/sprout-party-tv-pick.png' });
+// the remote's own piece and cursor stay its own: with three playing, only seat 0 moves with the remote
+await p2.waitForSelector('.mode[data-m="a phones"]');
+await p2.click('.mode[data-m="a team"]');
+await tv.waitForFunction(() => ssDebug.mode === 'intro'); await tvSays(() => { ssDebug.act('go'); const v = ssDebug.views[0], m = v.game.findMove(), c = v.COLS; v.cur = { r: Math.floor(m[0] / c), c: m[0] % c }; const d = m[1] - m[0]; onRemoteKey(1, 'Enter', true); window.__k = d === 1 ? 'ArrowRight' : d === -1 ? 'ArrowLeft' : d > 0 ? 'ArrowDown' : 'ArrowUp'; });
+assert.deepEqual(await tvSays(() => ssDebug.seats.map(s => s.hold >= 0)), [true, false, false], 'the remote holds a piece as itself');
+await tv.screenshot({ path: '/tmp/sprout-party-tv-three.png' });
+await tvSays(() => onRemoteKey(1, window.__k, true)); await tv.waitForFunction(() => ssDebug.game.movesUsed === 1); await settle();
+assert.deepEqual(await tvSays(() => ssDebug.seats.map(s => s.stats.pieces > 0)), [true, false, false], 'and its swap counts for nobody else');
+await tvSays(() => ssDebug.playOn(60)); await wait(200); assert.equal(await tvSays(() => ssDebug.seats.length), 3, 'a remote that is playing stays');
+// Rivals with an idle remote: it steps out, so the round never waits for its board, and a press brings it back
+await tvSays(() => { ssDebug.act('rivals'); ssDebug.act('go'); ssDebug.playOn(60); }); await tv.waitForFunction(() => ssDebug.seats.length === 2);
+assert.deepEqual(await tvSays(() => ssDebug.views.map(v => v.state)), ['left', 'play', 'play']);
+await tvSays(() => onRemoteKey(1, 'ArrowLeft', true)); assert.deepEqual(await tvSays(() => ssDebug.views.map(v => v.state + v.seat.n)), ['play0', 'play1', 'play2'], 'one press and it is back on its own board');
+// the last phones leaving hands over to the remote; then "Just phones" on the pick card
+assert.deepEqual(await tvSays(() => { const D = ssDebug, P = D.phones, out = []; ssBack(); D.act('map'); const ids = () => D.seats.map(s => s.n).join(); P.open(21); out.push(ids()); P.gone(21); out.push(ids()); return out; }), ['0,1,2,3', '0,1,2']);
+await p1.waitForSelector('.lv button[data-m="lv 0"]'); await tvSays(() => { ssDebug.phones.open(22); ssDebug.phones.gone(22); }); await p1.click('.lv button[data-m="lv 0"]');
+await p2.waitForSelector('.mode[data-m="a phones"]'); await p2.click('.mode[data-m="a phones"]'); await tv.waitForFunction(() => ssDebug.seats.length === 2); await p2.waitForSelector('.mode[data-m="a remote"]');
 await p2.click('.mode[data-m="a team"]');
 await tv.waitForFunction(() => ssDebug.mode === 'intro');
 assert.equal(await tvSays(() => ssDebug.views[0].COLS), 10, 'Teamwork board is wider');
@@ -163,6 +180,7 @@ const full = await tvSays(() => JSON.parse(ssDebug.phones.sent(16).filter(t => t
 assert.equal(full.full, true, 'the fifth phone is told the seats are full');
 await tvSays(() => ssDebug.phones.gone(13));
 assert.equal(await tvSays(() => ssDebug.seats.length), 3, 'a seat frees up when someone leaves');
+assert.equal(await tvSays(() => { for (const s of ssDebug.seats.slice()) ssDebug.phones.gone(s.phone); return ssDebug.seats.map(s => s.n).join(); }), '0', 'when the last phone leaves, the remote plays on');
 
 assert.deepEqual(errors, [], 'no page errors');
 console.log('ok: party test passed (Teamwork, grab lock, pause, badges, Rivals, leaving, full house)');
