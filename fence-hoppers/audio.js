@@ -3,13 +3,15 @@
 let first = Promise.resolve(); // the tune is a big download: it can wait until this is done
 export const musicAfter = p => { first = Promise.race([p, new Promise(r => setTimeout(r, 5000))]).catch(() => {}); };
 let ax = null, master, musicBus, fxBus, tune = null, src = null, mower = null, on = { music: true, fx: true }, wantRate = 1;
+// how long a buffer the effects ask for on the TV; ?buf=balanced or ?buf=0.2 tries another one
+const BUF = new URLSearchParams(location.search).get('buf'), TV_HINT = BUF ? (+BUF || BUF) : 'playback';
 let tv = null; // on the TV the tune plays through the TV's own media player (see "the TV's record player" below)
 export const sound = { get ready() { return !!ax && ax.state === 'running'; }, get ctx() { return ax; } };
 const hz = n => 440 * 2 ** ((n - 69) / 12);
 
 export function wake() {
   if (!ax) {
-    try { ax = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: tv ? 0.12 : 'interactive' }); } catch (e) { return; }
+    try { ax = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: tv ? TV_HINT : 'interactive' }); } catch (e) { return; }
     master = ax.createDynamicsCompressor(); master.threshold.value = -14; master.connect(ax.destination);
     musicBus = ax.createGain(); musicBus.gain.value = on.music ? 0.42 : 0; musicBus.connect(master);
     fxBus = ax.createGain(); fxBus.gain.value = on.fx ? 0.8 : 0; fxBus.connect(master);
@@ -31,7 +33,8 @@ export function suspend(v) { if (ax) (v ? ax.suspend() : ax.resume()).catch(() =
 
 // ---------- the TV's record player ----------
 // Web Audio's usual buffer (1920 frames) is smaller than one gulp of the Chromecast's mixer (2048), so about 6% of the sound went missing.
-// The effects ask for a longer buffer (at least two gulps, 4096). The tune uses a plain <audio>, which keeps plenty ready but can't go round
+// Asking for a number of seconds didn't change that: Android still opened its low-latency kind of track. 'playback' asks for the other kind,
+// the one an <audio> gets, for the effects. The tune uses a plain <audio>, which keeps plenty ready but can't go round
 // without a gap. So there are two: just before the end the second one starts, silent, exactly one loop behind, gets nudged until
 // it lines up, and takes over where the tune repeats itself.
 const TV_VOL = 0.47, LEAD = 5, HUSH = 0.001; // the waiting one is never quite at zero: a silent <audio> is put on another clock, and slips when it's turned up
