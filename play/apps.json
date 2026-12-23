@@ -1,0 +1,21 @@
+{
+  "origin": "https://thehenrystory.invalid/",
+  "games": {
+    "house-horde":   { "dir": "",              "start": "index.html" },
+    "sprout-swap":   { "dir": "sprout-swap",   "start": "sprout-swap/index.html" },
+    "fence-hoppers": { "dir": "fence-hoppers", "start": "fence-hoppers/index.html" },
+    "leap-street":   { "dir": "leap-street",   "start": "leap-street/index.html" },
+    "riff-pals":     { "dir": "riff-pals",     "start": "riff-pals/index.html" },
+    "clunker-dash":  { "dir": "clunker-dash",  "start": "clunker-dash/index.html" }
+  },
+  "apps": {
+    "henrystory":   { "id": "app.thehenrystory.games",        "name": "The Henry Story", "start": "games/index.html", "color": "#2a1b45", "icon": "games/icons/icon-512.png",
+                      "games": ["sprout-swap", "fence-hoppers", "leap-street", "riff-pals"] },
+    "sproutswap":   { "id": "app.thehenrystory.sproutswap",   "name": "Sprout Swap",   "color": "#12806c", "icon": "sprout-swap/icons/icon-512.png",   "games": ["sprout-swap"] },
+    "fencehoppers": { "id": "app.thehenrystory.fencehoppers", "name": "Fence Hoppers", "color": "#3f7f22", "icon": "fence-hoppers/icons/icon-512.png", "games": ["fence-hoppers"] },
+    "leapstreet":   { "id": "app.thehenrystory.leapstreet",   "name": "Leap Street",   "color": "#2f7d4f", "icon": "leap-street/icons/icon-512.png",   "games": ["leap-street"] },
+    "riffpals":     { "id": "app.thehenrystory.riffpals",     "name": "Riff Pals",     "color": "#4a3590", "icon": "riff-pals/icons/icon-512.png",     "games": ["riff-pals"] },
+    "clunkerdash":  { "id": "app.thehenrystory.clunkerdash",  "name": "Clunker Dash",  "color": "#1d2b4a", "icon": "clunker-dash/icons/icon-512.png",  "games": ["clunker-dash"] },
+    "househorde":   { "id": "app.thehenrystory.househorde",   "name": "House Horde",   "color": "#2a1b45", "icon": "icons/icon-512.png",               "games": ["house-horde"] }
+  }
+}
