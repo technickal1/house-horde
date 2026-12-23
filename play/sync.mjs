@@ -17,6 +17,10 @@ const PARTS = {
   'riff-pals': { from: path.join(REPO, 'riff-pals'), shared: ['fonts'], take: ['index.html', 'art.js', 'audio.js', 'chart.js', 'game.js', 'music', 'icons', 'CREDITS.txt'] },
   'clunker-dash': { from: CLUNKER, wide: true, take: null }, // its page lists its own scripts: see clunkerFiles
 };
+/** Music a store app may not carry yet: nobody has the page it came from, so its licence isn't known. A track that is
+ * cleared stands in under the same file name. When one is cleared: credit it in the game's CREDITS.txt and drop it here. */
+const CLEARED = { loop: [path.join(REPO, 'fence-hoppers/music.mp3'), '"Game - Game Music" by kulishov, https://pixabay.com/music/video-games-game-game-music-645595/ (Pixabay Content License)'], boss: [path.join(REPO, 'boss3.mp3'), ''] };
+const STAND_IN = { 'house-horde': { 'music.mp3': 'loop', 'boss.mp3': 'boss', 'boss2.mp3': 'boss' }, 'clunker-dash': { 'music.mp3': 'loop' } };
 const read = f => fs.readFileSync(f, 'utf8'), stop = m => { throw new Error(m); };
 const edit = (f, changes) => { let t = read(f); for (const [a, b, n = 1] of changes) { const hits = typeof a === 'string' ? t.split(a).length - 1 : (t.match(new RegExp(a.source, a.flags.replace('g', '') + 'g')) || []).length; if (n !== 'any' && hits !== n) stop(`${path.relative(HERE, f)}: expected ${n} of ${String(a).slice(0, 70)}, found ${hits}`); t = typeof a === 'string' ? t.split(a).join(b) : t.replace(a, b); } fs.writeFileSync(f, t); };
 const clunkerFiles = () => [...new Set([...read(path.join(CLUNKER, 'index.html')).matchAll(/<script src="([\w.-]+\.js)"/g)].map(m => m[1]).filter(f => f !== 'update.js'))].concat('index.html', 'controller.html', 'music.mp3', 'sfx', 'fonts', 'icons', 'thumbs');
@@ -80,7 +84,8 @@ function about(app, out) {
   const fonts = ['Copyright 2020 The Grandstander Project Authors (https://github.com/Etcetera-Type-Co/Grandstander)', 'Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)', 'Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)'];
   if (g.includes('sprout-swap')) fonts.push(first(ofl)); if (g.includes('clunker-dash')) fonts.push('Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit)', "Copyright 2012 The Faster Project Authors (https://github.com/etunni/faster), with Reserved Font Name 'Faster'");
   if (at < 0) stop('no font licence');
-  const credits = g.map(x => path.join(PARTS[x].from, 'CREDITS.txt')).filter(f => fs.existsSync(f)).map(f => `<pre>${esc(read(f))}</pre>`).join('');
+  const credits = g.map(x => path.join(PARTS[x].from, 'CREDITS.txt')).filter(f => fs.existsSync(f)).map(f => `<pre>${esc(read(f))}</pre>`).join('')
+    + (g.some(x => STAND_IN[x]) && !g.includes('fence-hoppers') ? `<pre>Music: ${esc(CLEARED.loop[1])}</pre>` : '');
   const home = `<a class="home" href="../${(app.start || conf.games[g[0]].start)}?play">◀ ${app.name}</a>`;
   fs.cpSync(path.join(REPO, 'fonts/grandstander.woff2'), path.join(out, 'fonts/grandstander.woff2')); fs.mkdirSync(path.join(out, 'about'), { recursive: true });
   fs.writeFileSync(path.join(out, 'about/index.html'), paper('Privacy and credits', `${home}\n${POLICY}<hr>\n<h1>Credits</h1>${credits}\n<h2>Fonts</h2><p>${fonts.map(esc).join('<br>')}</p><pre>${esc(ofl.slice(at))}</pre>\n<h2>Three.js</h2><pre>${esc(read(path.join(REPO, 'leap-street/three-LICENSE.txt')))}</pre>\n${home}`));
@@ -95,6 +100,7 @@ for (const name of want) {
     const p = PARTS[g], dst = path.join(out, conf.games[g].dir); fs.mkdirSync(dst, { recursive: true });
     for (const f of p.take || clunkerFiles()) fs.cpSync(path.join(p.from, f), path.join(dst, f), { recursive: true });
     for (const f of p.shared || []) fs.cpSync(path.join(REPO, f), path.join(out, f), { recursive: true });
+    for (const [f, by] of Object.entries(STAND_IN[g] || {})) { if (!fs.existsSync(path.join(dst, f))) stop(`${g} has no ${f} to stand in for`); fs.copyFileSync(CLEARED[by][0], path.join(dst, f)); }
     CHANGE[g](dst); if (BACK[g]) edit(path.join(dst, 'game.js'), [BACK[g]]);
     page(path.join(dst, 'index.html'), conf.games[g].dir ? 1 : 0, p.wide);
     if (fs.existsSync(path.join(dst, 'controller.html'))) edit(path.join(dst, 'controller.html'), [[/<link rel="manifest"[^>]*>/, '', 'any']]);
