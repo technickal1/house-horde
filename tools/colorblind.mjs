@@ -61,6 +61,9 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const sk = k => pick('skewer-crew/art.js', new RegExp(`${k} = (\\{[^}]*\\}|'#\\w{6}')`)), food = sk('FOOD_COLORS'), sauce = sk('SAUCE_COLORS'), [skYou] = sk('YOU'), skInk = pick('skewer-crew/index.html', /--ink:(#\w{6})/), skPaper = pick('skewer-crew/index.html', /--paper:(#\w{6})/);
   check('Skewer Crew, foods', food, 16); check('Skewer Crew, sauces', sauce, 20); check('Skewer Crew, a sauce on a food', [...sauce, ...food], 13, (i, j) => (i < 3) === (j < 3));
   check('Skewer Crew, you, a button, a ticket and paper', [skYou, ...sk('WOOD'), ...sk('TICKET'), ...skPaper], 20); check('Skewer Crew, words on paper', [...skInk, ...skPaper], 50);
+  // The same three checks on the colours as they came out of the render, measured from the sprites by tools/skewer-art/pack.py.
+  const seenFood = pick('skewer-crew/art/sprites.js', /SEEN_FOOD = (\{[^}]*\})/), seenSauce = pick('skewer-crew/art/sprites.js', /SEEN_SAUCE = (\{[^}]*\})/);
+  check('Skewer Crew, foods as rendered', seenFood, 16); check('Skewer Crew, sauces as rendered', seenSauce, 20); check('Skewer Crew, a sauce on a food as rendered', [...seenSauce, ...seenFood], 13, (i, j) => (i < 3) === (j < 3));
   if (skYou !== '#414bc1' || pick('skewer-crew/index.html', /--you:(#\w{6})/)[0] !== skYou) { bad++; console.log("FAIL Skewer Crew's own player is not the kit's first player color"); }
   // Fire Truck Crew: the flames have to stand out from every wall they burn on, and the truck must not look like a fire.
   const fire = read('fire-truck-crew/game.js'), walls = [...new Set([...fire.matchAll(/walls: \[([^\]]*)\]/g)].flatMap(m => hex(m[1])))], flame = hex(/\[\[1, (0x\w{6}), 0\]/.exec(fire)[1])[0]; check('Fire Truck Crew, flames against the walls', [flame, ...walls], 20, i => i > 0); check('Fire Truck Crew, flames against the truck', [flame, '#b9403a'], 20);

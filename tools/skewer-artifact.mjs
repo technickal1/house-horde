@@ -1,4 +1,4 @@
-// Builds one self-contained Skewer Crew page (scripts, fonts and icon inlined) for a playable Claude prototype.
+// Builds one self-contained Skewer Crew page (scripts, fonts, pictures and icon inlined) for a playable Claude prototype.
 // node tools/skewer-artifact.mjs /tmp/skewer-crew.html
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { dirname, resolve } from 'path';
@@ -9,9 +9,10 @@ const read = f => readFileSync(new URL(f, dir), 'utf8'), b64 = f => readFileSync
 let html = read('index.html');
 const swap = (from, to) => { const next = html.replace(from, () => to); if (next === html) throw new Error('not found in index.html: ' + from); html = next; }; // stop when the page and this tool drift apart
 for (const f of ['grandstander', 'fredoka-numbers']) swap(`url(../fonts/${f}.woff2)`, `url(data:font/woff2;base64,${b64('../fonts/' + f + '.woff2')})`);
+for (const f of ['food', 'folk', 'things', 'scene']) swap(`url(art/${f}.webp)`, `url(data:image/webp;base64,${b64('art/' + f + '.webp')})`);
 swap(/<link rel="manifest"[^>]*><link rel="icon"[^>]*><link rel="apple-touch-icon"[^>]*>/, `<link rel="icon" href="data:image/png;base64,${b64('icons/icon-192.png')}">`);
 swap('<title>Skewer Crew</title>', '<title>Skewer Crew</title>\n<meta name="claude:search" content="Skewer Crew, a cosy family teamwork game about one night at a night market food stall. Run one of four stations (chop, grill, sauce, serve) while friendly bots run the others, and pass each skewer along until every customer is happy. Nothing burns, nobody leaves, and a night takes three minutes. Plays with touch, mouse or keyboard.">');
-const scripts = ['rules.js', 'art.js', 'game.js'];
+const scripts = ['rules.js', 'art/sprites.js', 'art.js', 'game.js'];
 swap(new RegExp(scripts.map(f => `<script src="${f.replace('.', '\\.')}"></script>`).join('\\s*')), ['window.SC_SOLO = true; // no game room beside a single page', ...scripts.map(read)].map(t => `<script>\n${t.replace(/<\/script/g, '<\\/script')}\n</script>`).join('\n'));
 const outside = html.match(/(?:src|href)="(?!data:|#)[^"$]+"|url\((?!data:|#)[^)]+\)/g); // nothing may be loaded from elsewhere
 if (outside && outside.some(s => !s.includes('../games/'))) throw new Error('still loads from outside: ' + outside.join(', '));
