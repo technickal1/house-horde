@@ -285,6 +285,8 @@ function groundGeo(row) {
 }
 
 // ---------- rows ----------
+// The rail light comes on once and stays on until the train has gone. Never blink it: flashing can trigger seizures.
+const LIGHT_OFF = 0x552222, LIGHT_ON = 0xffb020;
 const rows = new Map();
 let plan = [];
 let lastType = 'grass';
@@ -362,7 +364,7 @@ function makeRow(i) {
     row.train.mesh.scale.x = row.dir;
     row.train.mesh.visible = false;
     row.group.add(row.train.mesh);
-    row.lightMat = new THREE.MeshBasicMaterial({ color: 0x552222 });
+    row.lightMat = new THREE.MeshBasicMaterial({ color: LIGHT_OFF });
     row.light = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.05), row.lightMat);
     row.light.position.set(-EDGE - 0.6, 1.4, -0.36);
     row.group.add(row.light);
@@ -641,18 +643,16 @@ function update(dt) {
       if (tr.active) {
         tr.x += row.dir * row.speed * dt;
         tr.mesh.position.x = tr.x;
-        if (Math.abs(tr.x) > WORLD + TRAIN_LEN) { tr.active = false; tr.mesh.visible = false; row.timer = rnd(2.5, 7); }
+        if (Math.abs(tr.x) > WORLD + TRAIN_LEN) { tr.active = false; tr.mesh.visible = false; row.timer = rnd(2.5, 7); row.lightMat.color.setHex(LIGHT_OFF); }
       } else if (row.warn > 0) {
         row.warn -= dt;
-        const on = Math.floor(row.warn * 8) % 2 === 0;
-        row.lightMat.color.setHex(on ? 0xff2222 : 0x552222);
         if (row.warn <= 0) {
-          tr.active = true; tr.mesh.visible = true; tr.x = -row.dir * (WORLD + TRAIN_LEN / 2); row.lightMat.color.setHex(0x552222);
+          tr.active = true; tr.mesh.visible = true; tr.x = -row.dir * (WORLD + TRAIN_LEN / 2);
           if (near <= 6 && state !== 'title') play('train', Math.max(0.15, 0.9 - near * 0.12));
         }
       } else {
         row.timer -= dt;
-        if (row.timer <= 0) { row.warn = 1.3; if (near <= 6 && state !== 'title') play('whistle', Math.max(0.12, 0.7 - near * 0.09)); }
+        if (row.timer <= 0) { row.warn = 1.3; row.lightMat.color.setHex(LIGHT_ON); if (near <= 6 && state !== 'title') play('whistle', Math.max(0.12, 0.7 - near * 0.09)); }
       }
     }
   }
