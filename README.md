@@ -74,6 +74,20 @@ A three-lane backyard runner in 3D for one to six players: run a yard, dodge, sl
 - Saves are under `fh-` keys. TVs start in "lo" quality (no real shadows); other devices start in "hi" and drop to "lo" under 47 fps. `#hi` or `#lo` forces one, `#fps` shows stats, `#bot` plays by itself.
 - Tests: `node tools/fence-sim.mjs [runs]` (bot runs for balance, no browser), `node tools/fence-party.mjs` (a TV page with real phone pages on a pretend link; serve the repo on port 8765 first). `node tools/fence-icons.mjs` draws the icons.
 
+## Crosswalk Crew (crosswalk-crew/)
+
+A family co-op game in a blocky 3D town. One player is the crossing guard and needs only one button: a press raises the stop sign, the cars stop, and up to six hoppers cross, pick up lost things and wait for the next stop. It lives in its own folder and installs as its own app. It does not touch House Horde's files. It is not on the game picker or in the store apps yet.
+
+- `rules.js` the rules (no drawing; tests and the helper bots use it too), `art.js` every model, built in code, `audio.js` all the sound, `game.js` the page, `index.html` styles, `three.module.min.js` Three.js r160 (MIT).
+- **One button is enough for everything.** Space, Enter, OK, a mouse click or a pad button is the guard's press in play and takes the lit choice in a menu; the light moves on by itself. Nothing needs a hold, a double press or a quick press. A second press within the "Ignore repeat presses" time is dropped, a press while the arm rests counts once it has rested, and a press just after the menu light moves on counts for the choice before. No press for 45 seconds pauses, which is how a one-button player reaches the pause menu.
+- Hoppers can't step out unless the sign is up, so the team can't cross without the guard, and no car ever touches anyone. Stroll and Journey can't be lost; in Dare, being in the road when the sign comes down costs one of three hearts.
+- **No flashing.** Nothing blinks, pulses, shakes or flashes; restarts fade; the view glides. Keep traffic paint close to the road in brightness. `tools/crosswalk-flash.mjs` checks this. Never call the game medically safe.
+- **Colour-blind safe.** Hoppers use the Okabe-Ito colours plus a shape and a hat each. No hopper is a star or a heart (those are the score and the lives), and cars and lost things use none of the hoppers' colours, so a match never suggests a link that isn't there. `tools/crosswalk-colors.mjs` checks the colours.
+- Players: arrows (or the remote's arrows), WASD, IJKL, pads and phones each get a hopper of their own; helpers fill in up to three. A hopper left alone is walked across.
+- Phones: `controller.html` (hopper, or the guard with one screen-wide button), `link.js` (the party kit's link with this game's own room salt). Messages are listed above `LINK_V` in `game.js`.
+- `index.html?tv` is the TV view. The TV app may call `window.onRemoteKey(player, key, down)` and `window.ccBack()` (false on the title screen, so the app can close). `#hi` or `#lo` forces a quality, `#fps` shows stats, `#bot` plays by itself. Saves are under `cc-` keys.
+- Tests: `node tools/crosswalk-sim.mjs [runs] [level]` (rules and balance, no browser), `node tools/crosswalk-colors.mjs`; and with the repo served on port 8765, `node tools/crosswalk-party.mjs` (one button through every screen, nine screen sizes, phones on a pretend link) and `node tools/crosswalk-flash.mjs`. `node tools/crosswalk-icons.mjs` draws the icons.
+
 ## The Henry Story (games/)
 
 The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every family game: `https://technickal1.github.io/house-horde/games/`. One page, no build step, nothing cached by a service worker.

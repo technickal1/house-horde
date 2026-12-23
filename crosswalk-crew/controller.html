@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#26304a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Crosswalk Crew controller</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- A phone as a controller: join with the code or QR on the TV, then be a hopper (swipe) or the crossing guard, whose
+     whole screen is one big button. Space, Enter or a switch also presses it. Nothing on this page blinks or shakes. -->
+<style>
+@font-face{font-family:"HH Round";src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+@font-face{font-family:"HH Round";src:url(fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039,U+0025,U+002B,U+002C,U+002F,U+00D7,U+00F7,U+2212}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+body{--u:min(calc(100vw / 390),calc(100dvh / 700),2px);--ink:#26304a;--lime:#d6ee2a;--card:#fffdf6;height:100dvh;background:#8ccf63;color:var(--ink);font:800 calc(22*var(--u))/1.15 "HH Round","Arial Rounded MT Bold",system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+@media(orientation:landscape){body{--u:min(calc(100vw / 760),calc(100dvh / 390),2px)}}
+button{font:inherit;color:inherit;cursor:pointer;background:#fff;border:calc(4*var(--u)) solid var(--ink);border-radius:calc(20*var(--u));box-shadow:0 calc(5*var(--u)) 0 var(--ink);padding:calc(10*var(--u)) calc(18*var(--u))}button:active{transform:translateY(calc(3*var(--u)));box-shadow:0 calc(2*var(--u)) 0 var(--ink)}button:disabled{color:#5d667c;background:#dfe3ea}
+.go{background:var(--lime)}.screen{height:100%;display:flex;flex-direction:column;gap:calc(12*var(--u))}
+h1{margin:0;font-size:calc(50*var(--u));font-weight:900;line-height:.95;text-align:center}
+#connect{align-items:center;justify-content:center;text-align:center;gap:calc(20*var(--u))}#side{display:grid;gap:calc(12*var(--u));justify-items:center}#digits{display:flex;gap:calc(8*var(--u))}#digits b{width:calc(56*var(--u));height:calc(68*var(--u));display:grid;place-items:center;background:var(--card);border:calc(4*var(--u)) solid var(--ink);border-radius:calc(14*var(--u));font-size:calc(46*var(--u))}
+#keys{display:grid;grid-template-columns:repeat(3,calc(86*var(--u)));gap:calc(10*var(--u))}#keys button{height:calc(58*var(--u));font-size:calc(30*var(--u));padding:0}#note{min-height:1.2em;max-width:calc(330*var(--u))}#connect a{color:inherit}
+@media(orientation:landscape){#connect{flex-direction:row;gap:calc(44*var(--u))}#side{max-width:calc(340*var(--u))}}
+#top{display:flex;gap:calc(10*var(--u));align-items:center}#status{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(19*var(--u))}#top button{padding:calc(8*var(--u)) calc(14*var(--u));font-size:calc(19*var(--u));min-height:44px}
+#who,#menu{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(14*var(--u))}#who h1,#menu h1{font-size:calc(40*var(--u))}
+#who button{flex:0 1 calc(210*var(--u));display:grid;justify-items:center;align-content:center;gap:calc(4*var(--u));font-size:calc(19*var(--u))}#who button b{font-size:calc(34*var(--u));font-weight:900}#who svg{height:calc(78*var(--u))}
+@media(orientation:landscape){#who .two{flex-direction:row!important}#who button{flex:1!important}}#who .two{display:flex;flex-direction:column;gap:calc(14*var(--u));flex:0 1 auto}
+#menu button{display:flex;justify-content:space-between;gap:calc(10*var(--u));text-align:left;font-size:calc(24*var(--u))}#menu button.on{background:var(--lime)}#menu em{font-style:normal;font-size:.85em;text-align:right}
+@media(orientation:landscape){#menu{display:grid;grid-template-columns:1fr 1fr;align-content:center}#menu h1{grid-column:1/3}}
+#pad{flex:1;min-height:0;position:relative;border:calc(5*var(--u)) solid var(--ink);border-radius:calc(30*var(--u));background:var(--card);display:grid;place-items:center;text-align:center}
+#pad svg.a{position:absolute;width:calc(54*var(--u));height:calc(54*var(--u));fill:#aeb6c4}#pad .u{top:calc(18*var(--u));left:calc(50% - 27*var(--u))}#pad .d{bottom:calc(18*var(--u));left:calc(50% - 27*var(--u));transform:rotate(180deg)}#pad .l{left:calc(18*var(--u));top:calc(50% - 27*var(--u));transform:rotate(-90deg)}#pad .r{right:calc(18*var(--u));top:calc(50% - 27*var(--u));transform:rotate(90deg)}
+#mid{display:grid;justify-items:center;gap:calc(8*var(--u));pointer-events:none;max-width:62%}#mid svg{width:calc(92*var(--u));height:calc(92*var(--u))}#mid b{font-size:calc(34*var(--u));font-weight:900;line-height:1.05}
+#guard{flex:1;min-height:0;display:grid;place-items:center;position:relative;border:calc(5*var(--u)) solid var(--ink);border-radius:calc(30*var(--u));background:var(--card);overflow:hidden}#guard svg{position:absolute;inset:0;margin:auto;width:auto;height:min(72%,90vw);max-width:94%;top:0;bottom:22%}#guard div{position:absolute;bottom:0;left:0;right:0;padding:calc(8*var(--u)) calc(16*var(--u)) calc(14*var(--u));text-align:center}#gSay{display:block;font-size:calc(34*var(--u));font-weight:900}#gMore{display:block;min-height:1.2em;font-size:calc(20*var(--u))}
+#gBar{display:block;height:calc(22*var(--u));border:calc(4*var(--u)) solid var(--ink);border-radius:99px;overflow:hidden;background:#fff;margin-top:calc(6*var(--u))}#gBar i{display:block;height:100%;background:#0072b2;transform-origin:0 50%}
+</style></head><body>
+<div id="connect" class="screen"><div id="side"><h1>Crosswalk Crew</h1><button id="saved" class="go" hidden></button><div>Type the code on the TV</div><div id="digits"><b></b><b></b><b></b><b></b></div><div id="note"></div><a href="index.html">Play on this device instead</a></div><div id="keys"></div></div>
+<div id="on" class="screen" hidden>
+  <div id="top"><span id="status"></span><button id="swap" hidden>Swap jobs</button><button id="back" hidden>Pause</button></div>
+  <div id="who" hidden><h1>What’s your job?</h1><div class="two"><button id="beHop" class="go"><svg viewBox="0 0 100 100"><path d="M50 8 88 52H66V92H34V52H12Z" fill="#fff" stroke="#26304a" stroke-width="6" stroke-linejoin="round"/></svg><b>Hopper</b><span id="hopNote">Swipe to hop across</span></button><button id="beGuard"><svg viewBox="0 0 100 100"><path d="M30 3H70L97 30V70L70 97H30L3 70V30Z" fill="#c42b34" stroke="#26304a" stroke-width="5"/><text x="50" y="60" text-anchor="middle" font-size="29" font-weight="900" fill="#fff">STOP</text></svg><b>Crossing guard</b><span id="guardNote">One big button stops the cars</span></button></div></div>
+  <div id="menu" hidden></div>
+  <div id="pad" hidden><svg class="a u" viewBox="0 0 24 24"><path d="M12 3 22 15h-6v6H8v-6H2z"/></svg><svg class="a l" viewBox="0 0 24 24"><path d="M12 3 22 15h-6v6H8v-6H2z"/></svg><svg class="a r" viewBox="0 0 24 24"><path d="M12 3 22 15h-6v6H8v-6H2z"/></svg><svg class="a d" viewBox="0 0 24 24"><path d="M12 3 22 15h-6v6H8v-6H2z"/></svg><div id="mid"></div></div>
+  <div id="guard" hidden><svg viewBox="0 0 100 100"><path d="M30 3H70L97 30V70L70 97H30L3 70V30Z" fill="#c42b34" stroke="#26304a" stroke-width="4"/><path d="M32.500 9H67.500L91 32.500V67.500L67.500 91H32.500L9 67.500V32.500Z" fill="none" stroke="#fff" stroke-width="3"/><text x="50" y="60" text-anchor="middle" font-size="28" font-weight="900" fill="#fff">STOP</text></svg><div><span id="gSay"></span><span id="gMore"></span><span id="gBar"><i></i></span></div></div>
+</div>
+<script src="link.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), store = (k, v) => { try { return v === undefined ? localStorage.getItem('cc-c-' + k) : localStorage.setItem('cc-c-' + k, v); } catch (e) { return null; } };
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), hex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#2f7de1', path = v => /^[MmHhVvLlCcAaZz0-9 .,-]+$/.test(v) ? v : '', LINK_V = 1;
+// a buzz only for hoppers: the guard's phone may be resting on someone's hand
+const buzz = p => { if (!(shown && shown.role === 'guard') && navigator.vibrate && !document.hidden) try { navigator.vibrate(p); } catch (e) {} };
+const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); store('id', v); return v; })();
+let tv = null; try { tv = JSON.parse(store('tv')); } catch (e) {}
+let ws = null, typed = '', tries = 0, fromCode = false, retry = 0, echoAt = 0, asked = false, shown = null, picking = false;
+
+// ---- the code ----
+for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']) { const b = document.createElement('button'); b.textContent = k; if (!k) b.style.visibility = 'hidden'; $('keys').append(b); }
+$('keys').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; const k = b.textContent; typed = k === '⌫' ? typed.slice(0, -1) : (typed + k).slice(0, 4); showTyped(); if (typed.length === 4 && k !== '⌫') dial(typed, true); });
+const showTyped = () => [...$('digits').children].forEach((b, i) => { b.textContent = typed[i] || ''; });
+function showConnect(note) { $('connect').hidden = false; $('on').hidden = true; $('note').textContent = note || ''; $('saved').hidden = !tv; if (tv) $('saved').textContent = 'Join the last TV again'; }
+$('saved').addEventListener('click', () => tv && dial(tv.secret, false));
+function dial(words, isCode) {
+  clearTimeout(retry); if (ws) { ws.onclose = null; ws.close(); } fromCode = isCode; $('note').textContent = 'Connecting…';
+  const me = ws = hhDial(words, id, s => { if (s && s.secret) { tv = { secret: s.secret, name: s.name || 'TV' }; store('tv', JSON.stringify(tv)); } });
+  me.onopen = () => { asked = false; echoAt = Date.now(); tries = 0; typed = ''; showTyped(); history.replaceState(null, '', location.pathname + location.search); $('connect').hidden = true; $('on').hidden = false; $('status').textContent = 'Connected'; };
+  me.onmessage = e => got(e.data);
+  me.onclose = () => {
+    ws = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Crosswalk Crew open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more." }[me.stage] || "Couldn't find that TV. Check the code.";
+    if (fromCode && $('on').hidden) { typed = ''; showTyped(); return showConnect(why); }
+    if (tv && tries < 8) { tries++; $('status').textContent = 'Reconnecting…'; retry = setTimeout(() => dial(tv.secret, false), Math.min(8000, 800 * tries)); } else showConnect($('on').hidden ? why : 'The TV went away. Is the game open?');
+  };
+}
+const send = t => ws && ws.readyState === 1 && ws.send(t);
+function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.startsWith('P ')) return; if (t.startsWith('H ')) return buzz({ bump: 25, find: [15, 40, 25], go: 40, win: [30, 60, 30, 60, 60] }[t.slice(2)] || 0); try { show(JSON.parse(t)); } catch (e) {} }
+
+// ---- what the TV says is on ----
+let menuKey = '';
+function show(o) {
+  if (o.v > LINK_V) try { if (sessionStorage.getItem('cc-c-up') !== String(o.v)) { sessionStorage.setItem('cc-c-up', o.v); location.reload(); } } catch (e) {}
+  if (!asked) { asked = true; const was = store('role'); if (was && !o.role && !(was === 'guard' && o.taken) && !(was === 'hop' && o.full)) { send('R ' + was); } }
+  if (o.role && (!shown || shown.role !== o.role)) picking = false; shown = o;
+  const who = !o.role || picking; $('who').hidden = !who; $('swap').hidden = who; $('back').hidden = who || o.mode !== 'play'; $('beGuard').disabled = !!o.taken; $('guardNote').textContent = o.taken ? 'Someone already has this job' : 'One big button stops the cars'; $('beHop').disabled = !!o.full; $('hopNote').textContent = o.full ? 'All six places are taken' : 'Swipe to hop across';
+  // the guard keeps the one big button on every screen: it also takes whatever the TV's menu has lit
+  $('menu').hidden = who || !o.menu || o.role === 'guard'; $('pad').hidden = who || !!o.menu || o.role !== 'hop'; $('guard').hidden = who || o.role !== 'guard'; $('status').textContent = o.role === 'guard' ? 'Guard' : o.me ? 'You are ' + o.me.name : 'Connected';
+  if (o.role === 'guard') { const lit = o.menu && o.menu.rows[o.menu.at]; $('gSay').textContent = lit ? lit.label : o.say || 'Get ready'; $('gMore').textContent = lit ? lit.value || 'Press to pick this one' : o.more || ''; $('gBar').style.visibility = lit ? 'hidden' : ''; $('gBar').firstElementChild.style.transform = `scaleX(${lit ? 0 : +o.meter || (o.sign === 'low' ? 0 : 1)})`; }
+  if (o.menu && !$('menu').hidden) { const k = JSON.stringify(o.menu); if (k !== menuKey) { menuKey = k; $('menu').innerHTML = `<h1>${esc(o.menu.title)}</h1>` + o.menu.rows.map((r, i) => r.label === 'Leave' ? '' : `<button data-m="${i}" class="${i === o.menu.at ? 'on' : ''}">${esc(r.label)}${r.value ? `<em>${esc(r.value)}</em>` : ''}</button>`).join(''); } }
+  if (o.me) { const h = `<svg viewBox="-6 -6 112 112"><path d="${path(o.me.shape)}" fill="${hex(o.me.color)}" stroke="${hex(o.me.dark)}" stroke-width="8"/></svg><b>${esc(o.sign === 'ready' ? 'Wait for the sign' : o.say || 'Get ready')}</b>`; if ($('mid').innerHTML !== h) $('mid').innerHTML = h; }
+}
+for (const [b, r] of [['beHop', 'hop'], ['beGuard', 'guard']]) $(b).addEventListener('click', () => { store('role', r); picking = false; send('R ' + r); if (shown) show(shown); });
+$('swap').addEventListener('click', e => { if (e.detail) { picking = true; show(shown); } }); $('back').addEventListener('click', e => { if (e.detail) send('M back'); });
+$('menu').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) send('M ' + b.dataset.m); });
+
+// ---- the guard's button ----
+$('guard').addEventListener('pointerdown', e => { e.preventDefault(); send('G'); });
+const KEY = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
+addEventListener('keydown', e => { if (!shown || $('on').hidden || !$('who').hidden) return; if (KEY[e.key]) { e.preventDefault(); if (shown.role === 'hop') send('D ' + KEY[e.key]); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat && shown.role === 'guard') send('G'); } });
+
+// ---- hopping: a swipe goes out the moment it has clearly gone one way; a tap hops forward ----
+const pad = $('pad'); let f = null; const hop = k => { send('D ' + k); buzz(9); };
+pad.addEventListener('pointerdown', e => { e.preventDefault(); f = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, at: 0 }; try { pad.setPointerCapture(e.pointerId); } catch (er) {} });
+pad.addEventListener('pointermove', e => { if (!f || e.pointerId !== f.id) return; const now = performance.now(); if (now - f.at < 180) { f.x = e.clientX; f.y = e.clientY; return; } const dx = e.clientX - f.x, dy = e.clientY - f.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return; hop(Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 'l' : 'r' : dy < 0 ? 'u' : 'd'); Object.assign(f, { x: e.clientX, y: e.clientY, moved: true, at: now }); });
+const lift = e => { if (!f || e.pointerId !== f.id) return; if (!f.moved && e.type === 'pointerup') hop('u'); f = null; }; pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
+
+setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
+const hash = (location.hash.match(/^#(\d{4})$/) || [])[1];
+if (hash) { typed = hash; showTyped(); showConnect(); dial(hash, true); } else if (tv) { showConnect(); dial(tv.secret, false); } else showConnect();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } });
+let lock = null; const awake = () => { if (navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(l => { lock = l; l.onrelease = () => { lock = null; }; }).catch(() => {}); }; addEventListener('pointerdown', awake);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>
