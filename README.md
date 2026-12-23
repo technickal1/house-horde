@@ -100,6 +100,20 @@ A calm teamwork game about one night at a night market food stall: chop, grill, 
 - `#fast` plays a 40-second night, `#bots` lets the bots play alone. Keys: 1 to 4 pick a station, Q W E R and Space play it, M sound, Esc how to play. Saves are under `sc-` keys.
 - Tests: `node tools/skewer-sim.mjs [nights] [fast]` (tips, stars and waiting time for bots and five kinds of player; fails when the balance is off), and with the repo served on port 8765, `node tools/skewer-smoke.mjs` (mouse and touch play at every station, five screen sizes, helper, keys, saves; add `nights` for a full night at each station). `node tools/skewer-icons.mjs` draws the icons. `node tools/skewer-artifact.mjs /tmp/skewer.html` builds a single-file copy.
 
+## Fire Truck Crew (fire-truck-crew/)
+
+A family team game in the same blocky 3D style. One player drives the truck, one aims the hose, and one player runs the water with a single button. Three streets, about three minutes. It lives in its own folder and installs as its own app. It is not on the game picker, in the store apps or on the TV yet.
+
+- **Keep it simple.** One press does one thing: the truck moves one house, the hose one floor, and one press of water is one three second spray that stops by itself. No clock, score or way to lose, and one line of words on the screen.
+- **One button is enough for everything.** Space, Enter, OK or a tap is the water, and takes the lit choice in a menu; the title's light moves on by itself. Nothing needs a hold, a double press or a quick press. A second press within a second is dropped, and a press a moment early still counts.
+- Helpers do any job nobody holds, and step in when a job waits 15 seconds. The street never finishes without the water player, unless "Start with water helper" was picked. A missed spray must not reset the helpers' waits, or steady pressing freezes the game.
+- `game.js` everything (rules, models, sound, page, phones), `index.html` styles, `three.module.min.js` Three.js r160 (MIT).
+- **No flashing.** Nothing blinks, pulses or shakes. The truck's speed and the contrast of its panels and wheels are low on purpose. `tools/fire-flash.mjs` checks this. Never call the game medically safe.
+- Phones: `controller.html` (Water with one screen-wide button, Drive, Hose, or Drive and hose), `link.js` (the party kit's link with this game's own room salt). One Water phone at a time; the other jobs can be shared. A Water phone never buzzes. Messages are listed above `LINK_V` in `game.js`. With a Hose phone the first street gets an upstairs, so that player has a job too.
+- `index.html?tv` is the TV view. The TV app may call `window.onRemoteKey(player, key, down)` (arrows drive and aim, OK is the water) and `window.ftBack()` (false on the title screen, so the app can close). `#fps` shows the frame rate.
+- `node tools/fire-artifact.mjs out.html` packs the one-page version for Claude (one device, no phones), so there is only one source.
+- Tests, with the repo served on port 8765: `node tools/fire-party.mjs [part ...]` (one-button bots, nine screen sizes, phones on a pretend link, the packed page) and `node tools/fire-flash.mjs`. `node tools/fire-icons.mjs` draws the icons.
+
 ## The Henry Story (games/)
 
 The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every family game: `https://technickal1.github.io/house-horde/games/`. One page, no build step, nothing cached by a service worker.

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#26304a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Fire Truck Crew controller</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- A phone as a controller: join with the code or QR on the TV, then pick a job. Drive and Hose are big arrows. Water is
+     one button as big as the screen; Space, Enter or a switch also presses it. Nothing on this page blinks or shakes. -->
+<style>
+@font-face{font-family:"HH Round";src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+@font-face{font-family:"HH Round";src:url(fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039,U+0025,U+002B,U+002C,U+002F,U+00D7,U+00F7,U+2212}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+body{--u:min(calc(100vw / 390),calc(100dvh / 700),2px);--ink:#26304a;--lime:#d6ee2a;--card:#fffdf6;height:100dvh;background:#8ccf63;color:var(--ink);font:800 calc(22*var(--u))/1.15 "HH Round","Arial Rounded MT Bold",system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+@media(orientation:landscape){body{--u:min(calc(100vw / 760),calc(100dvh / 390),2px)}}
+button{font:inherit;color:inherit;cursor:pointer;background:#fff;border:calc(4*var(--u)) solid var(--ink);border-radius:calc(20*var(--u));box-shadow:0 calc(5*var(--u)) 0 var(--ink);padding:calc(10*var(--u)) calc(18*var(--u))}button:active{transform:translateY(calc(3*var(--u)));box-shadow:0 calc(2*var(--u)) 0 var(--ink)}button:disabled{color:#5d667c;background:#dfe3ea}
+.go{background:var(--lime)}.screen{height:100%;display:flex;flex-direction:column;gap:calc(12*var(--u))}
+h1{margin:0;font-size:calc(50*var(--u));font-weight:900;line-height:.95;text-align:center}
+#connect{align-items:center;justify-content:center;text-align:center;gap:calc(20*var(--u))}#side{display:grid;gap:calc(12*var(--u));justify-items:center}#digits{display:flex;gap:calc(8*var(--u))}#digits b{width:calc(56*var(--u));height:calc(68*var(--u));display:grid;place-items:center;background:var(--card);border:calc(4*var(--u)) solid var(--ink);border-radius:calc(14*var(--u));font-size:calc(46*var(--u))}
+#keys{display:grid;grid-template-columns:repeat(3,calc(86*var(--u)));gap:calc(10*var(--u))}#keys button{height:calc(58*var(--u));font-size:calc(30*var(--u));padding:0}#note{min-height:1.2em;max-width:calc(330*var(--u))}#connect a{color:inherit}
+@media(orientation:landscape){#connect{flex-direction:row;gap:calc(44*var(--u))}#side{max-width:calc(340*var(--u))}}
+#top{display:flex;gap:calc(10*var(--u));align-items:center}#status{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(19*var(--u))}#top button{padding:calc(8*var(--u)) calc(14*var(--u));font-size:calc(19*var(--u));min-height:44px}
+#who,#menu{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(14*var(--u))}#who h1,#menu h1{font-size:calc(40*var(--u))}
+#who button{display:grid;justify-items:center;align-content:center;gap:calc(4*var(--u));font-size:calc(18*var(--u));padding:calc(10*var(--u)) calc(8*var(--u))}#who button b{font-size:calc(28*var(--u));font-weight:900;line-height:1}#who svg{height:calc(64*var(--u))}
+#who .jobs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(0,calc(190*var(--u)));gap:calc(14*var(--u))}
+@media(orientation:landscape){#who h1{font-size:calc(34*var(--u))}#who .jobs{grid-auto-rows:minmax(0,calc(120*var(--u)))}#who svg{height:calc(44*var(--u))}}
+#menu button{display:flex;justify-content:space-between;gap:calc(10*var(--u));text-align:left;font-size:calc(24*var(--u))}#menu button.on{background:var(--lime)}#menu em{font-style:normal;font-size:.85em;text-align:right}
+@media(orientation:landscape){#menu{display:grid;grid-template-columns:1fr 1fr;align-content:center}#menu h1{grid-column:1/3}}
+#pad{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(12*var(--u))}#pSay{text-align:center;font-size:calc(32*var(--u));font-weight:900;min-height:1.15em}
+#arrows{flex:1;min-height:0;display:grid;gap:calc(14*var(--u))}#arrows button{display:grid;place-items:center;min-width:0;min-height:0;border-radius:calc(30*var(--u));padding:0}#arrows svg{width:calc(100*var(--u));height:calc(100*var(--u));max-width:70%;max-height:70%;fill:var(--ink)}
+#pad[data-job=drive] #arrows{grid-template:"l r"/1fr 1fr}#pad[data-job=hose] #arrows{grid-template:"u" 1fr "d" 1fr/1fr}#pad[data-job=both] #arrows{grid-template:"u u" 1fr "l r" 1.2fr "d d" 1fr/1fr 1fr}
+#pad[data-job=drive] .v,#pad[data-job=hose] .h{display:none}
+@media(orientation:landscape){#pad[data-job=both] #arrows{grid-template:"l r . u" 1fr "l r . d" 1fr/1fr 1fr .15fr 1.2fr}}
+#water{flex:1;min-height:0;background:#0072b2;color:#fff;border-radius:calc(30*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(10*var(--u));position:relative;width:100%}#water:active{transform:none}
+#water::after{content:"";position:absolute;inset:calc(8*var(--u));border:calc(9*var(--u)) solid #fff;border-radius:calc(20*var(--u));opacity:0;transition:opacity .5s}#water.now::after{opacity:1}
+#water svg{height:min(calc(190*var(--u)),34vh);opacity:0;transition:opacity .5s}#water.now svg{opacity:1}#water b{font-size:calc(64*var(--u));font-weight:900;line-height:1;text-align:center;padding:0 calc(26*var(--u))}#water span{font-size:calc(30*var(--u));min-height:1.2em}
+</style></head><body>
+<div id="connect" class="screen"><div id="side"><h1>Fire Truck Crew</h1><button id="saved" class="go" hidden></button><div>Type the code on the TV</div><div id="digits"><b></b><b></b><b></b><b></b></div><div id="note"></div><a href="index.html">Play on this device instead</a></div><div id="keys"></div></div>
+<div id="on" class="screen" hidden>
+  <div id="top"><span id="status"></span><button id="swap" hidden>Swap jobs</button></div>
+  <div id="who" hidden><h1>What’s your job?</h1><div class="jobs"><button data-r="water"><svg viewBox="0 0 48 48"><path d="M24 3c7 11 14 18 14 27a14 14 0 0 1-28 0c0-9 7-16 14-27z" fill="#0072b2" stroke="#26304a" stroke-width="3"/></svg><b>Water</b><span></span></button><button data-r="drive"><svg viewBox="0 0 48 48"><path d="M20 10 4 24l16 14zM28 10l16 14-16 14z" fill="#26304a"/></svg><b>Drive</b><span></span></button><button data-r="hose"><svg viewBox="0 0 48 48"><path d="M10 21 24 5l14 16zM10 27l14 16 14-16z" fill="#26304a"/></svg><b>Hose</b><span></span></button><button data-r="both"><svg viewBox="0 0 48 48"><path d="M13 16 3 24l10 8zM35 16l10 8-10 8zM16 13l8-10 8 10zM16 35l8 10 8-10z" fill="#26304a"/></svg><b>Drive and hose</b><span></span></button></div></div>
+  <div id="menu" hidden></div>
+  <div id="pad" hidden><div id="pSay"></div><div id="arrows"><button data-d="l" class="h" style="grid-area:l" aria-label="Drive left"><svg viewBox="0 0 24 24"><path d="M16 3 5 12l11 9z"/></svg></button><button data-d="r" class="h" style="grid-area:r" aria-label="Drive right"><svg viewBox="0 0 24 24"><path d="M8 3l11 9-11 9z"/></svg></button><button data-d="u" class="v" style="grid-area:u" aria-label="Aim higher"><svg viewBox="0 0 24 24"><path d="M3 16l9-11 9 11z"/></svg></button><button data-d="d" class="v" style="grid-area:d" aria-label="Aim lower"><svg viewBox="0 0 24 24"><path d="M3 8l9 11 9-11z"/></svg></button></div></div>
+  <button id="water" hidden><svg viewBox="0 0 48 48"><path d="M24 3c7 11 14 18 14 27a14 14 0 0 1-28 0c0-9 7-16 14-27z" fill="#fff" stroke="#26304a" stroke-width="3"/></svg><b>Water</b><span></span></button>
+</div>
+<script src="link.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), store = (k, v) => { try { return v === undefined ? localStorage.getItem('ft-c-' + k) : localStorage.setItem('ft-c-' + k, v); } catch (e) { return null; } };
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 1;
+// a buzz only for Drive and Hose: the water player's phone may be resting on someone's hand
+const buzz = p => { if (!(shown && shown.role === 'water') && navigator.vibrate && !document.hidden) try { navigator.vibrate(p); } catch (e) {} };
+const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); store('id', v); return v; })();
+let tv = null; try { tv = JSON.parse(store('tv')); } catch (e) {}
+let ws = null, typed = '', tries = 0, fromCode = false, retry = 0, echoAt = 0, asked = false, shown = null, picking = false;
+
+// ---- the code ----
+for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']) { const b = document.createElement('button'); b.textContent = k; if (!k) b.style.visibility = 'hidden'; $('keys').append(b); }
+$('keys').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; const k = b.textContent; typed = k === '⌫' ? typed.slice(0, -1) : (typed + k).slice(0, 4); showTyped(); if (typed.length === 4 && k !== '⌫') dial(typed, true); });
+const showTyped = () => [...$('digits').children].forEach((b, i) => { b.textContent = typed[i] || ''; });
+function showConnect(note) { $('connect').hidden = false; $('on').hidden = true; $('note').textContent = note || ''; $('saved').hidden = !tv; if (tv) $('saved').textContent = 'Join the last TV again'; }
+$('saved').addEventListener('click', () => tv && dial(tv.secret, false));
+function dial(words, isCode) {
+  clearTimeout(retry); if (ws) { ws.onclose = null; ws.close(); } fromCode = isCode; $('note').textContent = 'Connecting…';
+  const me = ws = hhDial(words, id, s => { if (s && s.secret) { tv = { secret: s.secret, name: s.name || 'TV' }; store('tv', JSON.stringify(tv)); } });
+  me.onopen = () => { asked = false; echoAt = Date.now(); tries = 0; typed = ''; showTyped(); history.replaceState(null, '', location.pathname + location.search); $('connect').hidden = true; $('on').hidden = false; $('status').textContent = 'Connected'; };
+  me.onmessage = e => got(e.data);
+  me.onclose = () => {
+    ws = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Fire Truck Crew open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more." }[me.stage] || "Couldn't find that TV. Check the code.";
+    if (fromCode && $('on').hidden) { typed = ''; showTyped(); return showConnect(why); }
+    if (tv && tries < 8) { tries++; $('status').textContent = 'Reconnecting…'; retry = setTimeout(() => dial(tv.secret, false), Math.min(8000, 800 * tries)); } else showConnect($('on').hidden ? why : 'The TV went away. Is the game open?');
+  };
+}
+const send = t => ws && ws.readyState === 1 && ws.send(t);
+function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.startsWith('P ')) return; if (t.startsWith('H ')) return buzz({ out: 40, win: [30, 60, 30, 60, 60] }[t.slice(2)] || 0); try { show(JSON.parse(t)); } catch (e) {} }
+
+// ---- what the TV says is on ----
+let menuKey = ''; const NAME = { drive: 'Driver', hose: 'Hose', both: 'Driver and hose', water: 'Water' }, NOTE = { drive: 'Take the truck to a fire', hose: 'Point at the fire', both: 'Do both jobs' };
+function show(o) {
+  if (o.v > LINK_V) try { if (sessionStorage.getItem('ft-c-up') !== String(o.v)) { sessionStorage.setItem('ft-c-up', o.v); location.reload(); } } catch (e) {}
+  if (!asked) { asked = true; const was = store('role'); if (was && !o.role && !(was === 'water' && o.taken)) send('R ' + was); }
+  if (o.role && (!shown || shown.role !== o.role)) picking = false; shown = o;
+  const who = !o.role || picking, water = o.role === 'water', lit = o.menu && o.menu.rows[o.menu.at];
+  $('who').hidden = !who; $('swap').hidden = who; $('status').textContent = NAME[o.role] || 'Connected';
+  if (who) for (const b of document.querySelectorAll('[data-r]')) { const r = b.dataset.r; b.disabled = r === 'water' && o.taken; b.querySelector('span').textContent = r === 'water' ? o.taken ? 'Someone has this job' : 'One big button' : (r === 'both' ? o.busy.length : o.busy.includes(r)) ? 'Share this job' : NOTE[r]; }
+  // the water player keeps the one big button on every screen: it also takes whatever the TV's menu has lit
+  $('menu').hidden = who || !o.menu || water; $('pad').hidden = who || !!o.menu || water; $('water').hidden = who || !water;
+  if (water) { $('water').querySelector('b').textContent = lit || 'Water'; $('water').querySelector('span').textContent = lit ? o.menu.wait ? '' : 'Press to pick this one' : o.say; $('water').classList.toggle('now', !!o.now); }
+  else { $('pad').dataset.job = o.role; $('pSay').textContent = o.say; }
+  if (o.menu && !$('menu').hidden) { const k = JSON.stringify(o.menu); if (k !== menuKey) { menuKey = k; $('menu').innerHTML = `<h1>${esc(o.menu.title)}</h1>` + o.menu.rows.map((r, i) => `<button data-m="${i}" class="${i === o.menu.at && !o.menu.wait ? 'on' : ''}">${esc(r)}</button>`).join(''); } }
+}
+for (const b of document.querySelectorAll('[data-r]')) b.addEventListener('click', () => { store('role', b.dataset.r); picking = false; send('R ' + b.dataset.r); if (shown) show(shown); });
+$('swap').addEventListener('click', e => { if (e.detail) { picking = true; show(shown); } });
+$('menu').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) send('M ' + b.dataset.m); });
+
+// ---- the water button: a tap anywhere on it, never a hold ----
+$('water').addEventListener('pointerdown', e => { e.preventDefault(); send('G'); });
+for (const b of document.querySelectorAll('[data-d]')) b.addEventListener('pointerdown', e => { e.preventDefault(); send('D ' + b.dataset.d); buzz(9); });
+const KEY = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
+addEventListener('keydown', e => { if (!shown || $('on').hidden || !$('who').hidden) return; if (KEY[e.key]) { e.preventDefault(); if (!e.repeat) send('D ' + KEY[e.key]); } else if (shown.role === 'water' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) send('G'); } });
+
+setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
+const hash = (location.hash.match(/^#(\d{4})$/) || [])[1];
+if (hash) { typed = hash; showTyped(); showConnect(); dial(hash, true); } else if (tv) { showConnect(); dial(tv.secret, false); } else showConnect();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } });
+let lock = null; const awake = () => { if (navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(l => { lock = l; l.onrelease = () => { lock = null; }; }).catch(() => {}); }; addEventListener('pointerdown', awake);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>

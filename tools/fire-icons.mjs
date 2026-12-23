@@ -1,0 +1,6 @@
+// Draws the Fire Truck Crew icons:  node tools/fire-icons.mjs
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%"><rect width="512" height="512" fill="#8ccf63"/><rect y="372" width="512" height="140" fill="#747986"/><g stroke="#26304a" stroke-width="14" stroke-linejoin="round"><path d="M256 64c10 60 78 88 78 158a78 78 0 0 1-156 0c0-38 22-54 32-82 12 16 16 28 26 32 6-34 4-66 20-108z" fill="#e69f00"/><path d="M70 262H306V402H70Z" fill="#b9403a"/><path d="M306 236H396L446 316V402H306Z" fill="#b9403a"/><path d="M338 264H384L412 316H338Z" fill="#cfe9f2"/><path d="M70 336H446V358H70Z" fill="#fff4e0" stroke-width="8"/><circle cx="154" cy="404" r="42" fill="#4b5160"/><circle cx="366" cy="404" r="42" fill="#4b5160"/></g><path d="M96 286H280M96 312H280" stroke="#fff4e0" stroke-width="10"/></svg>`;
+const b = await chromium.launch();
+for (const s of [192, 512]) { const p = await b.newPage({ viewport: { width: s, height: s } }); await p.setContent(`<body style="margin:0">${svg}</body>`); await p.screenshot({ path: new URL(`../fire-truck-crew/icons/icon-${s}.png`, import.meta.url).pathname }); }
+await b.close();
