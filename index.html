@@ -222,6 +222,9 @@ body.touch{height:100vh;height:100dvh;height:var(--vh,100dvh);min-height:0;touch
 .pill,.champ,.gear,.tvbar button{border-color:var(--a-pp);box-shadow:0 4px 0 var(--a-pp)}.pill{box-shadow:0 2px 0 var(--a-pp)}
 .champ.ready{border-color:var(--a-pk);box-shadow:0 4px 0 var(--a-pk)}.champ.foc.on{border-color:var(--a-go);box-shadow:0 4px 0 var(--a-go)}.champ.foc.hot{border-color:var(--a-hot);box-shadow:0 4px 0 var(--a-hot)}
 .champ:active,.gear:active,.tvbar button:active{box-shadow:0 1px 0 var(--a-pp)}
+/* small print that was still coloured for the old dark cards */
+.shead .gain{background:#c4f2e6;color:#0b5c4c}.lp .shead .coin{color:#7a4f00}.ngw b{color:var(--ik)}.lph{color:var(--ik)}.lbar{background:#1b123026}.lbar i{background:var(--ik)}
+.odots{color:var(--ikm)}.odot{opacity:.85}
 /* bigger words that fill their buttons */
 .go{font-size:22px}.alt{font-size:18px}.tv .alt{font-size:21px}.champ{font-size:20px}.pill{font-size:18px}
 .mrow{font-size:19px}.mrow small{font-size:16px}.tv .mrow{font-size:24px}.tv .mrow small{font-size:20px}.land .mrow{font-size:19px}.land .mrow small{font-size:16px}
@@ -317,7 +320,7 @@ const okL=v=>Number.isInteger(v)&&v>=1&&v<=999?v:1;
 let prog={players:2,mode:'A',lv:{A:1,B:1,S:1},coins:[0,0,0,0,0,0],up:noUp()};
 try{const o=JSON.parse(localStorage.getItem('hh-progress'));if(o&&typeof o==='object'&&o.v!==PV)prog.players=[1,2,3,4,5,6].includes(o.players)?o.players:2,prog.mode=['B','S'].includes(o.mode)?o.mode:'A';else if(o&&typeof o==='object')prog={players:[1,2,3,4,5,6].includes(o.players)?o.players:2,mode:['B','S'].includes(o.mode)?o.mode:'A',lv:{A:okL(o.lv?o.lv.A:o.level),B:okL(o.lv&&o.lv.B),S:okL(o.lv&&o.lv.S)},coins:[0,1,2,3,4,5].map(i=>Math.max(0,Math.floor(+(o.coins||[])[i])||0)),up:noUp().map((u,i)=>{const q=(Array.isArray(o.up)&&o.up[i])||{};for(const k in u)u[k]=clamp(Math.floor(+q[k])||0,0,UMAX);return u})}}catch(e){}
 // difficulty: Normal is the tuned default. Easy thins the horde and speeds the cannon; Hard does the reverse.
-const DIFF=[{n:'Easy',en:.9,fire:1.1,hp:.8},{n:'Normal',en:1.35,fire:1,hp:1},{n:'Hard',en:1.9,fire:.85,hp:1.25}];
+const DIFF=[{n:'Easy',en:.9,fire:1.1,hp:.8,th:.05},{n:'Normal',en:1.35,fire:1,hp:1,th:.16},{n:'Hard',en:1.9,fire:.85,hp:1.25,th:.16}];
 const DK=['easy','normal','hard'];let diff=1;try{const d=DK.indexOf(localStorage.getItem('hh-difficulty'));if(d>=0)diff=d}catch(e){} // shared with the Clone page
 try{const n=+localStorage.getItem('hh-players');if([1,2,3,4,5,6].includes(n))prog.players=n}catch(e){}
 const keepProg=()=>{if(BENCH)return;prog.v=PV;try{localStorage.setItem('hh-progress',JSON.stringify(prog));localStorage.setItem('hh-players',prog.players)}catch(e){}};
@@ -384,7 +387,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.57';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.58';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -425,11 +428,13 @@ function row(S,R,z,i,force){const lv=level,pn=R()<.12?5:lv+i<3?1:lv+i<7?2:3,big=
   else if(p==='shrink'){const w=Math.max(80,wp);gate(S,side*X(w),z,w,'x'+big,0,{shr:1});gate(S,-side*X(186-w),z,186-w,plus)} // a wide multiplier that narrows as runners use it
   else if(p==='trap'){const w=Math.max(96,wp);gate(S,side*X(w),z,w,'x'+big);gate(S,-side*X(186-w),z,186-w,'/2')} // one side halves your crowd
   else{const w=60+(R()*50|0);gate(S,side*X(w),z,w,R()<.5?'x'+big:plus);gate(S,-side*X(186-w),z,186-w,bad)}}         // one good side, one bad side
-const foe=(S,x,z,sock,giant)=>S.en.push({x,z,hp:giant?Math.round((10+2*LV())*(teamOn?1+.4*(players-1):1)):sock?3:1,sock,giant,r:giant?20:sock?11:8,v:(mode==='A'?(giant?30:50)+Math.min(level,10)*2:22)+Math.random()*(giant?3:10),w:Math.random()*6});
+const foe=(S,x,z,sock,giant)=>S.en.push({x,z,hp:giant?Math.round((10+2*LV())*(teamOn?1+.4*(players-1):1)*TOUGH()):(sock?3:1)*TOUGH(),sock,giant,r:giant?20:sock?11:8,v:(mode==='A'?(giant?30:50)+Math.min(level,10)*2:22)+Math.random()*(giant?3:10),w:Math.random()*6});
 const RUSH=[20,14,10];
 // difficulty (v3.33, tuned with bot campaigns): boss health, the boss's stream and its pace grow with LV, which slows down at night;
 // upgrades cost x1.5 per step, and every cannon step also makes each shot 5% stronger so upgrades still help once the crowd is full.
 const LV=()=>level<=10?level:10+(level-10)*.5,TE=()=>teamOn?1+.55*(players-1):1;
+// from level 3 on every enemy also takes a little more to stop, so upgrades and good gates keep mattering (no extra sprites to draw)
+const TOUGH=()=>1+DIFF[diff].th*Math.max(0,LV()-2)*(teamOn?1+TMT*(players-1):1),TMT=.5;
 const BH=f=>{const l=LV();return Math.round(f*DIFF[diff].hp*(1000+400*l+14*l*l)*(level>9?.94:1)*(teamOn&&players>1?1.05*players:1))};
 const balloons=(S,R,z)=>gate(S,(R()-.5)*90,z,44,'b3',(R()<.5?-1:1)*(18+R()*10),{bn:5,bn0:5,c:'#ffd75e'});
 function section(S,off){const R=rng(level*131+S.sec*17+7),last=S.sec>=S.nSec-1;
@@ -459,7 +464,7 @@ const progOf=S=>{const b=S.boss;if(mode==='A')return clamp((S.sec+(b&&b.max?1-b.
 const enc=(p,last,S)=>p>=.8?['🔥','So close!']:last!=null&&p>last+.03?['📈','Better than last time!']:canBuy(S)?['⬆️','Upgrade to beat level '+level]:['💪','Go again!'];
 function laneOut(S){S.home=0;S.out=true;S.units=[];S.fire=false;prog.coins[S.i]=S.coins;keepProg();const key=mode+level+'-'+S.i,p=progOf(S),last=lastP[key];lastP[key]=Math.max(p,last||0);S.enc=enc(p,last,S);
   if(G.length<2||demo||teamOn)return;if(S.bot)spend(S);if(S.auto){S.outT=3;return}
-  S.pick={sel:firstBuy(S),t:PICK_T,p,last,sec:0,phone:viaPhone[S.i]&&performance.now()-phoneT[S.i]<20000};drawPick(S);sfx('lose');emit('pick-open',S,{state:pickState(S)})}
+  S.pick={at:performance.now(),sel:firstBuy(S),t:PICK_T,p,last,sec:0,phone:viaPhone[S.i]&&performance.now()-phoneT[S.i]<20000};drawPick(S);sfx('lose');emit('pick-open',S,{state:pickState(S)})}
 function pickBox(i){let e=pickEl[i];if(!e){e=pickEl[i]=document.createElement('div');e.className='lpick';field.appendChild(e);e.addEventListener('click',ev=>{const q=ev.target.closest('[data-j]'),S=G[i];if(q&&S&&S.pick)pickDo(S,+q.dataset.j)})}return e}
 const pickRows=()=>VH>VW*1.15;
 function drawPick(S){const e=pickBox(S.i),v=views[S.i],k=S.pick,m=F(S.m),[ic,msg]=enc(k.p,k.last,S),rows=pickRows(),z=rows?Math.min(VW/312,VH/455):Math.min(VW/344,VH/296);if(!v)return;
@@ -482,7 +487,7 @@ function caps(){const n=G.length,cap=teamOn?Math.round(260/n):n>2?80:n===2?130:2
 function catchUp(){const tot=S=>S.up.c+S.up.b+S.up.m,top=Math.max(0,...G.filter(S=>!weak(S)).map(tot));for(const S of G)S.cu=Math.min(.24,.04*Math.max(0,top-tot(S)))}
 let rs=1,rsMax=1; // render scale: drops when the frame rate does, and comes back when there is room
 // with Paper the render scale shrinks the 3D layer (the costly part) and the 2D layer of text and numbers stays sharp
-const DPR=()=>Math.min(2,devicePixelRatio||1)*(P3D?1:rs),DPR3=()=>Math.min(2,devicePixelRatio||1)*(tv?.5:1)*rs*(BX.s3||1);
+const DPR=()=>Math.min(2,devicePixelRatio||1)*(P3D?BX.d1?1/Math.min(2,devicePixelRatio||1):1:rs),DPR3=()=>Math.min(2,devicePixelRatio||1)*(tv?.5:1)*rs*(BX.s3||1);
 const sp={};
 function fit(){
   const r=field.getBoundingClientRect();if(r.width<10||r.height<10)return;
@@ -1085,15 +1090,16 @@ function drawHud(S){const m=F(S.m);
       if(!c){if(PLATE.size>40)PLATE.clear();c=document.createElement('canvas');c.width=Math.ceil((W+8)*d);c.height=Math.ceil((28*u+8)*d);const c0=ctx;ctx=c.getContext('2d');ctx.scale(d,d);ctx.translate(-2,-2);try{plate()}finally{ctx=c0}PLATE.set(key,c)}
       ctx.drawImage(c,2,2,c.width/d,c.height/d)}
     if(hs){const bo=hbo(S)*u;ctx.drawImage(grpSp(),hx-2*u,cy-12*u+bo,23*u,23*u);stext(hs,hx+21*u,cy+bo*.5,14*u,S.home>35&&!(S.hb>0)?'#fff':'#ff9aa0','',1,1)}
-    const menu=!touch&&!demo&&!S.bot&&!S.auto&&!teamOn;if(menu){const t=(kbd?'Esc':G.length>1?'Hold ▲':'▲')+' Menu',mw=tsp(t,'#fff','').aw*10*u/TS+14*u;ctx.globalAlpha=.75;ctx.fillStyle='#170d2999';rr(VW-6-mw,8,mw,20*u,10*u);ctx.fill();stext(t,VW-6-mw/2,8+10*u,10*u,'#fff','',0,1);ctx.globalAlpha=1}
+    const menu=!touch&&!demo&&!S.bot&&!S.auto&&!teamOn;if(menu&&(G.length<2||S.t<12)){const t=(kbd?'Esc':G.length>1?'Hold ▲':'▲')+' Menu',mw=tsp(t,'#fff','').aw*10*u/TS+14*u;ctx.globalAlpha=.75;ctx.fillStyle='#170d2999';rr(VW-6-mw,8,mw,20*u,10*u);ctx.fill();stext(t,VW-6-mw/2,8+10*u,10*u,'#fff','',0,1);ctx.globalAlpha=1}
     if(mode==='A'&&!teamOn)secDots(S,u,menu?8+32*u:6+14*u);
-    if(mode==='S'&&!demo&&!S.out&&!S.won)heatBar(S,u);
+    if(mode==='S'&&!demo&&!S.out&&!S.won&&(S.heat>0||S.fo||S.t<12&&!S.auto))heatBar(S,u); // a cool blaster needs no bar
     if(touch){const bx=VW-38*u,by=VH-40*u,pz=(ready?46+Math.sin(S.t*8)*5:38)*u;ctx.fillStyle=ready?'#fff':'#170d29cc';ctx.beginPath();ctx.arc(bx,by,27*u,0,7);ctx.fill();
       ctx.strokeStyle=ready?'#ffc83d':'#8fd3ff';ctx.lineWidth=4*u;ctx.beginPath();ctx.arc(bx,by,25*u,-1.57,-1.57+6.283*S.charge/100);ctx.stroke();ctx.globalAlpha=ready?1:.6;ctx.drawImage(hSp(HL(S).k),bx-pz/2,by-pz/2,pz,pz);ctx.globalAlpha=1;
       if(ready&&!demo){const q=1+Math.sin(S.t*9)*.08,bz=60*u*q;ctx.drawImage(emo('💥'),bx-bz/2,by-bz/2,bz,bz);ctx.drawImage(hSp(HL(S).k),bx-pz/2,by-pz/2,pz,pz);stext('Tap '+hn(S)+'!',VW/2,VH-14*u,19*u*q,'#fff','#b3202c')}else if(!demo&&!S.out&&S.t<5)stext('Drag to aim',VW/2,VH-14*u,14*u,'#fff','#170d29')}
     else{const ox=teamOn?VW/2-(33*u+bw/2):0;ctx.save();ctx.translate(ox,0);ctx.fillStyle='#170d29cc';rr(30*u,VH-18*u,bw+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#fff':'#8fd3ff';rr(44*u,VH-15*u,bw*S.charge/100,8*u,4*u);ctx.fill();
       const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(hSp(HL(S).k),30*u-pz/2,VH-12*u-pz/2,pz,pz);
-      if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.1,lab='Send '+hn(S)+'!',lw=tsp(lab,'#fff','#b3202c').aw*19*u/TS,gx=teamOn?33*u+bw/2-(lw+34*u)/2+21*u:40*u,by=VH-50*u,bz=74*u*q,r=21*u*q;ctx.drawImage(emo('💥'),gx-bz/2,by-bz/2,bz,bz);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,by,r,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3*u;ctx.beginPath();ctx.arc(gx,by,r-3*u,0,7);ctx.stroke();const kh=KH(S.i),kl=kh?kh[1]:'OK';stext(kl,gx,by,(kl.length>2?11:19)*u*q,'#b3202c','',0,1);stext(lab,gx+34*u,by,19*u,'#fff','#b3202c',1,1)}
+      if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.1,lab0='Send '+hn(S)+'!',lwOf=t=>tsp(t,'#fff','#b3202c').aw*19*u/TS,lab=!teamOn||lwOf(lab0)+62*u<VW?lab0:lwOf(hn(S)+'!')+62*u<VW?hn(S)+'!':'',lw=lab?lwOf(lab):-13*u,gx=teamOn?33*u+bw/2-(lw+34*u)/2+21*u:40*u, // six players: a shorter label, so neighbours never overlap
+        by=VH-50*u,bz=74*u*q,r=21*u*q;ctx.drawImage(emo('💥'),gx-bz/2,by-bz/2,bz,bz);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,by,r,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3*u;ctx.beginPath();ctx.arc(gx,by,r-3*u,0,7);ctx.stroke();const kh=KH(S.i),kl=kh?kh[1]:'OK';stext(kl,gx,by,(kl.length>2?11:19)*u*q,'#b3202c','',0,1);if(lab)stext(lab,gx+34*u,by,19*u,'#fff','#b3202c',1,1)}
       else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<8)){const kh=KH(S.i);stext(S.auto?(kh?'Press '+kh[0]+' to join':'Press a button to join'):kh?kh[0]+' move · '+kh[1]+': '+hn(S):viaPhone[S.i]?'Drag on your phone':'Left and right to aim',10-ox,6+48*u,13*u,'#fff','#170d29',1)}ctx.restore()}
   }
 }
@@ -1158,12 +1164,12 @@ function end(...a){noPicks();sfx(G.some(S=>S.won)?'win':'lose');over=true;endArg
   for(const S of G){if(!canBuy(S))shop.rdy[S.i]=true;shop.sel[S.i]=S.auto?3:firstBuy(S)}
   keepProg();emit('level-end',null,{level,won:G.some(S=>S.won),team:teamOn});
   // a won level first shows the world map (the family hops to the next stop), then the shop; a lost level goes straight to the shop
-  const shopGo=()=>{mapGo=null;clearInterval(mapI);shopCard();for(const S of G)emit('shop-open',S,{state:pickState(S)});{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}shopClock(G.some(S=>!S.auto&&canBuy(S))?PICK_T:6)};
+  const shopGo=()=>{mapGo=null;popAt=performance.now();clearInterval(mapI);shopCard();for(const S of G)emit('shop-open',S,{state:pickState(S)});{const c=$('card');c.classList.remove('slide');void c.offsetWidth;c.classList.add('slide')}shopClock(G.some(S=>!S.auto&&canBuy(S))?PICK_T:6)};
   if(G.some(S=>S.won))worldMap(shopGo);else shopGo()}
 // ---- the world map between levels: three rooms of three stops each, like a world map in a platformer.
 // The family hops from the stop they just cleared to the next one; finishing a room walks them through its door into the next.
 // Wide screens put the rooms side by side; tall ones stack them, and the path snakes back and forth like a board game.
-let mapGo=null,mapI=0;
+let mapGo=null,mapI=0,popAt=-1e9;const POPW=700; // when the last map or shop came up by itself: OK does nothing for this many ms
 const bossUrl=w=>{const c=mk('bm'+w,200,x=>[queenDraw,meatDraw,kingDraw][w](x,0,0));return c.u||(c.u=c.toDataURL())};
 function mapLay(tall){const R=[],N=[];for(let w=0;w<3;w++){const r=tall?{x:8,y:8+w*196,w:344,h:184}:{x:10+w*297,y:10,w:283,h:300};R.push(r);
   for(let k=0;k<3;k++)N.push(tall?{x:r.x+52+(w===1?2-k:k)*110,y:r.y+116+(k===1?-12:0)}:{x:r.x+52+k*90,y:r.y+(k===1?192:232)})}return{R,N,W:tall?360:900,H:tall?596:320}}
@@ -1178,7 +1184,7 @@ function mapSvg(L,done,night){const{R,N,W,H}=L,cl=(done-1)%9+1,cr=cl===9?3:Math.
     o+=`<g class="wnode${nx?' wnx':''}"><circle cx="${n.x}" cy="${n.y}" r="${door?30:24}" fill="${dn?'#ffc23d':nx?'#ffffff':'#ffffff38'}" stroke="${dn?'#b07a00':nx?'#b49a6e':'#1b1230'}" stroke-width="4"/>`+
       `<text x="${n.x}" y="${n.y+1}" class="wt${dn?' wtd':''}">${dn?'✓':door?'🚪':''}</text><text x="${n.x}" y="${n.y+(door?58:50)}" class="wl">${Math.floor(k/3)+1}-${k%3+1}</text></g>`});
   return o+'</svg>'}
-function worldMap(fn){clearInterval(mapI);let go=false;mapGo=()=>{if(go)return;go=true;fn()};const done=level,lap=done%9===0,nx=done+1,w=Math.floor((nx-1)/3)%3,st=(nx-1)%3,W=WORLDS[w],cw=WORLDS[Math.floor((done-1)/3)%3],room=done%3===0,night=done>9;
+function worldMap(fn){clearInterval(mapI);popAt=performance.now();let go=false;mapGo=()=>{if(go)return;go=true;fn()};const done=level,lap=done%9===0,nx=done+1,w=Math.floor((nx-1)/3)%3,st=(nx-1)%3,W=WORLDS[w],cw=WORLDS[Math.floor((done-1)/3)%3],room=done%3===0,night=done>9;
   const sc=$('over').parentElement,tall=sc.clientHeight>sc.clientWidth*1.15,L=mapLay(tall),cl=(done-1)%9+1,N=L.N,a=N[cl-1],b=lap?a:N[cl],pc=(n,v,M)=>(n/M*100).toFixed(2)+'%';
   const who=G.map(S=>F(S.m)).slice(0,6),h2=lap?(night?'The house is clear again!':'All three rooms cleared!'):room?`${cw.e} ${cw.n} cleared!`:`${cw.e} ${Math.floor((done-1)/3)%3+1}-${(done-1)%3+1} cleared!`,
     sub=lap?'🌙 Night falls: the rooms come round again, darker and faster.':room?`Through the door to the ${W.n}. ${W.boss} is waiting.`:`Next stop: ${w+1}-${st+1} in the ${W.n}.`,nxt=lap?`${WORLDS[0].e} ${WORLDS[0].n} at night`:`${W.e} ${w+1}-${st+1}`;
@@ -1209,7 +1215,7 @@ const oneH=(S,s)=>{const j=s<3?(S.oj=s):S.oj!=null?S.oj:firstBuy(S)%3,u=UPS[j],L
     `<div class="odots"><span>◀</span>${UPS.map((q,k)=>{const l=S.up[q[0]],ok=l<UMAX&&cost(q,l)<=S.coins;return `<button class="odot${k===j?' on':''}${ok?' can':''}" data-j="${k}">${q[0]==='b'?`<img src="${hUrl(HL(S).k)}" alt="">`:q[2]}</button>`}).join('')}<span>▶</span></div>`};
 function shopCard(){const a=endArgs,multi=G.length>1&&!touch,one=ONE();
   card(`<div class="res"><span>${a[0]}</span><div><h2>${esc(a[1])}</h2><small>${esc(a[2])}</small></div></div><div class="shop ${one?'one o'+(G.length>4?3:2):'n'+Math.min(4,G.length)+(G.length>4?' nx':'')}">${G.map(S=>{const m=F(S.m),s=shop.sel[S.i],rd=shop.rdy[S.i];
-    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0&&!one?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(fmt(S.coins))}</div>${one?oneH(S,s):(!S.auto&&canBuy(S)?'<div class="upb">⬆ Upgrade available!</div>':'')+tilesH(S,s)}${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':canBuy(S)?'Upgrade + Ready':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a tile to upgrade':one?'◀ ▶ pick · OK buy · ▼ Ready'+'<span id="shopT">'+(shopT>0?' · '+shopT:'')+'</span>':(vert()?'▲ ▼ pick · OK buy':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+' · hold ▲ Menu')+'<span id="shopT">'+(shopT>0?' · next level in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
+    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0&&!one?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(fmt(S.coins))}</div>${one?oneH(S,s):tilesH(S,s)}${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':canBuy(S)?'Upgrade + Ready':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a tile to upgrade':one?'◀ ▶ pick · OK buy · ▼ Ready'+'<span id="shopT">'+(shopT>0?' · '+shopT:'')+'</span>':(vert()?'▲ ▼ pick · OK buy':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+' · hold ▲ Menu')+'<span id="shopT">'+(shopT>0?' · next level in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
 const shopWake=S=>{if(S.auto&&!S.bot){S.auto=false;shop.rdy[S.i]=false}};
 function shopPick(S,j){if(!S||S.bot)return;shop.sel[S.i]=j;shopWake(S);
   if(j<3){buy(S,UPS[j]);const u=UPS[j];if(S.up[u[0]]>=UMAX||cost(u,S.up[u[0]])>S.coins)shop.sel[S.i]=firstBuy(S);return shopCard()}
@@ -1317,7 +1323,7 @@ window.hhSetMember=(i,o)=>{o=o||{};if(i==='pet'){if(okS(o.name))fam.pet=o.name}e
     if(o.helper&&typeof o.helper==='object'){const h=o.helper;if(HK.includes(h.kind))setHK(m,h.kind);if(okS(h.name))m.h.n=h.name.trim().slice(0,10)}}famApply();if(fe&&cur==='gear'&&!fe.kb)famCard();return window.hhFamily()};
 function gear(){if(cur==='gear')return;for(const S of G)S.fire=false;if(tv&&!touch){fe={r:0,c:0,kb:null};return famCard()}fe=null;
   card(`<h2>Make it yours</h2><div class="cust">${fam.members.map((m,i)=>`<label><select data-e="${i}" aria-label="Face">${FACES.map(f=>`<option${f===m.e?' selected':''}>${f}</option>`).join('')}</select><input type="color" value="${m.c}" data-c="${i}" aria-label="Color"><input type="text" value="${esc(m.n)}" data-n="${i}" maxlength="10" aria-label="Name"><span class="hrow"><select data-hk="${i}" aria-label="Helper"><optgroup label="Helpers">${HK.slice(0,2).map(k=>`<option value="${k}"${k===m.h.k?' selected':''}>${HIC(k)} ${HNAME[k]}</option>`).join('')}</optgroup><optgroup label="Make your own">${HEMO.map(k=>`<option value="${k}"${k===m.h.k?' selected':''}>${k}</option>`).join('')}</optgroup></select><input type="text" value="${esc(m.h.n)}" data-hn="${i}" maxlength="10" aria-label="Helper name" placeholder="Helper name"></span></label>`).join('')}</div><button class="go" id="goBtn">Save</button>`,'gear',()=>{
-    const q=a=>document.querySelectorAll(`[data-${a}]`);q('c').forEach(x=>fam.members[x.dataset.c].c=x.value);q('e').forEach(x=>fam.members[x.dataset.e].e=x.value);q('n').forEach(x=>fam.members[x.dataset.n].n=x.value.trim()||'Player');q('hn').forEach(x=>{if(x.value.trim())fam.members[x.dataset.hn].h.n=x.value.trim()});q('hk').forEach(x=>{const m=fam.members[x.dataset.hk];if(x.value!==m.h.k){setHK(m,x.value)}});fam=valid(fam);save();for(const k in sp)if(k[0]==='u')delete sp[k];chips();resume()});
+    const q=a=>document.querySelectorAll(`[data-${a}]`);q('c').forEach(x=>fam.members[x.dataset.c].c=x.value);q('e').forEach(x=>fam.members[x.dataset.e].e=x.value);q('n').forEach(x=>fam.members[x.dataset.n].n=x.value.trim()||'Player');q('hn').forEach(x=>{if(x.value.trim())fam.members[x.dataset.hn].h.n=x.value.trim()});q('hk').forEach(x=>{const m=fam.members[x.dataset.hk];if(x.value!==m.h.k){setHK(m,x.value)}});fam=valid(fam);save();for(const k in sp)if(k[0]==='u')delete sp[k];atlas=null;chips();resume()});
   // picking a helper fills in its name, unless a name of your own is typed there
   document.querySelectorAll('[data-hk]').forEach(x=>x.onchange=()=>{const n=document.querySelector(`[data-hn="${x.dataset.hk}"]`);if(n&&(!n.value.trim()||Object.values(HNAME).includes(n.value.trim())||n.value.trim()===fam.pet))n.value=HNAME[x.value]})}
 const laneAt=(e,i)=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;if(i==null){i=views.findIndex(v=>px>=v.x&&px<v.x+VW&&py>=v.y&&py<v.y+VH);if(i<0)i=0}
@@ -1340,11 +1346,14 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,5),h=held[i],S=tv?
   if(k==='ArrowLeft')h.l=down?1:0;if(k==='ArrowRight')h.r=down?1:0;if(k==='ArrowDown'&&down&&mode==='S'&&!open&&!demo)h.d^=1; // Stew: a tap on Down turns Focus on or off (a remote can't hold Down and steer at once)
   // a held Up may arrive as repeated presses: those must not restart the one-second hold
   if(k==='ArrowUp'){const n=performance.now(),rp=down&&h.ud&&n-h.ut<700;h.ud=down;h.ut=n;if(rp)return;clearTimeout(h.up);h.up=0}
+  // the same goes for a held OK, and an OK meant for the helper must not press a card that only just appeared
+  if(k==='Enter'){const n=performance.now(),rp=down&&h.ed&&n-h.et<700;h.ed=down;h.et=n;if(rp||down&&!demo&&(open?(cur==='map'||cur==='shop')&&n-popAt<POPW:S&&S.pick&&n-S.pick.at<POPW))return}
   if(!down)return;
   // holding Up opens the menu from the upgrade screens too
   if(k==='ArrowUp'&&tv&&!demo&&(open?cur==='shop':S&&S.pick))h.up=setTimeout(()=>{h.up=0;if(cur==='shop'||$('over').hidden)pauseCard(i)},1000);
   if(open){
-    if(cur==='start'){const r=rows();if(k==='ArrowUp'||k==='ArrowDown'){do mrow=(mrow+(k==='ArrowDown'?1:r.length-1))%r.length;while(r[mrow].x);startCard()}
+    if(cur==='start'){const r=rows();if(!r.length){if(k==='Enter')$('goBtn').click()}
+      else if(k==='ArrowUp'||k==='ArrowDown'){do mrow=(mrow+(k==='ArrowDown'?1:r.length-1))%r.length;while(r[mrow].x);startCard()}
       else if(k==='ArrowLeft'||k==='ArrowRight')change(r[mrow].k,k==='ArrowRight'?1:-1);
       else if(k==='Enter')$('goBtn').click()}
     else if(cur==='board'){if(k==='ArrowUp'&&mrow===0)resume();else if(k==='ArrowUp'||k==='ArrowDown'){mrow=k==='ArrowDown'?1:0;board(1)}else if(k==='Enter')resume();else change(vrows()[mrow].k,k==='ArrowRight'?1:-1)}
@@ -1367,7 +1376,8 @@ window.onRemoteAim=(pl,x)=>{remote=true;kbd=false;{const j=clamp((+pl||1)-1,0,5)
 window.hhLanes=()=>G.map(S=>{const m=F(S.m);return{player:S.i+1,name:m.n,color:m.c,face:m.e,pattern:m.p>=0?PATS[m.p]:null,member:S.bot?-1:S.m,bot:!!S.bot,auto:!!S.auto,charge:Math.round(S.charge),heat:Math.round(S.heat||0),focus:!!S.fo,hot:!!S.lock,helper:{name:m.h.n,kind:m.h.k,icon:HIC(m.h.k)}}});
 window.hhJoin=pl=>{pl=+pl;if(!tv||![1,2,3,4,5,6].includes(pl)||pl>4&&!team)return false;
   if(pl>G.length){players=prog.players=pl;keepProg();if(demo){attract();return true}
-    if(!over){for(let i=G.length;i<pl;i++)G.push(lane(i,prog.coins[i]));caps();fit()}}
+    if(!over){if(team&&G.length<2)teamOn=true; // Teamwork is on, but one person was playing: the new player joins that field instead of splitting the screen
+      for(let i=G.length;i<pl;i++)G.push(lane(i,prog.coins[i]));caps();fit()}}
   const S=G[pl-1];if(!S)return true;if(S.bot){S.bot=false;S.m=seat[S.i]}else if(!S.auto)return false;S.auto=false;catchUp();if(over&&cur==='shop'){shop.rdy[S.i]=false;shop.sel[S.i]=firstBuy(S);shopCard()}return true};
 window.hhMenu=pl=>{const i=(+pl||1)-1;if(!G[i]||demo||(over||!$('over').hidden)&&cur!=='shop')return false;pauseCard(i);return true};
 window.hhPlayers=n=>askPlayers(n);
@@ -1408,7 +1418,7 @@ chips();setTv(location.hash==='#tv'||touch&&players>1);wake();requestAnimationFr
 // Prints one HHBENCH line per run and HHBENCH-DONE at the end, and shows the table on screen.
 if(BENCH)setTimeout(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),out=[],had=P3D,c3=document.getElementById('cv3');
   setTv(true);team=true;players=6;mode='B';
-  const runs=[['warm-up',{}],['paper',{}],['batched sparks',{ns:1}],['full enemy list',{oe:1}],['kept gate meshes',{sg:1}],['all three v3.56',{ns:1,sg:1}],['v3.55 way',{oe:1}],['paper 2',{}],['no 2D layer',{n2:1}],['no 3D gates',{ng:1}],['classic',{cl:1}],['classic batched',{cl:1,ns:1}],['paper again',{}]];
+  const runs=[['warm-up',{}],['paper',{}],['batched sparks',{ns:1}],['full enemy list',{oe:1}],['kept gate meshes',{sg:1}],['all three v3.56',{ns:1,sg:1}],['v3.55 way',{oe:1}],['paper 2',{}],['2D layer at 1x',{d1:1}],['no 2D layer',{n2:1}],['no 3D gates',{ng:1}],['classic',{cl:1}],['classic batched',{cl:1,ns:1}],['paper again',{}]];
   for(const[name,bx]of runs){if(bx.cl&&!had)continue;BX=bx;P3D=had&&!bx.cl;if(c3)c3.style.display=P3D?'':'none';rs=1;start(8);fit();
     for(const S of G){S.auto=true;S.up={c:6,b:6,m:6}}await W(3000);bF=bD=0;bT=bDr=0;const p1=pmsSum();const t0=performance.now();await W(10000);const s=(performance.now()-t0)/1000;
     const r={run:name,fps:+(bF/s).toFixed(1),drawn:+(bD/s).toFixed(1),tick:+(bT/Math.max(1,bF)).toFixed(1),draw:+(bDr/Math.max(1,bD)).toFixed(1),p3d:+((pmsSum()-p1)/Math.max(1,bD)).toFixed(1),units:G.reduce((a,S)=>a+S.units.length,0),en:G.reduce((a,S)=>a+S.en.length,0),size:cv.width+'x'+cv.height};
