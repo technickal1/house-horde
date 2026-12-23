@@ -57,5 +57,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const marks = [...one.matchAll(/size: [\d.]+, color: (0x\w{6})/g)].flatMap(m => hex(m[1])), traffic = hex(/const PAINTS = \[([^\]]*)\]/.exec(one)[1]);
   check('Leap Street, the hero against the cars', ['#f07a2a', ...cars], 11.5, i => i > 0); check('Leap Street, rail light on and off', ['#ffb020', '#552222', '#4a2f22'], 30, i => i > 0);
   check('Leap Street one button, the marks', marks, 13); check('Leap Street one button, cars against marks', [...marks, ...traffic], 11.5, (i, j) => (i < 3) === (j < 3)); check('Leap Street one button, marks on the grass', ['#7ec850', ...marks], 13, i => i > 0);
+  // Fire Truck Crew: the flames have to stand out from every wall they burn on, and the truck must not look like a fire.
+  const fire = read('fire-truck-crew/game.js'), walls = [...new Set([...fire.matchAll(/walls: \[([^\]]*)\]/g)].flatMap(m => hex(m[1])))], flame = hex(/\[\[1, (0x\w{6}), 0\]/.exec(fire)[1])[0]; check('Fire Truck Crew, flames against the walls', [flame, ...walls], 20, i => i > 0); check('Fire Truck Crew, flames against the truck', [flame, '#b9403a'], 20);
   console.log(bad ? bad + ' problems' : 'all good'); process.exitCode = bad ? 1 : 0;
 }

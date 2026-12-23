@@ -1,0 +1,16 @@
+{
+  "name": "Fire Truck Crew",
+  "short_name": "Fire Truck Crew",
+  "description": "One player drives, one aims the hose, and one player sprays the water with a single button. A family team game.",
+  "id": "/house-horde/fire-truck-crew/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#26304a",
+  "theme_color": "#26304a",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

@@ -47,6 +47,8 @@ jobs:
           grep -q "const VERSION='fh-" _site/fence-hoppers/sw.js && echo "Fence Hoppers worker stamped"
           sed -i -E "s/const VERSION='[^']*'/const VERSION='cc-${v#hh-}'/" _site/crosswalk-crew/sw.js
           grep -q "const VERSION='cc-" _site/crosswalk-crew/sw.js && echo "Crosswalk Crew worker stamped"
+          sed -i -E "s/const VERSION='[^']*'/const VERSION='ft-${v#hh-}'/" _site/fire-truck-crew/sw.js
+          grep -q "const VERSION='ft-" _site/fire-truck-crew/sw.js && echo "Fire Truck Crew worker stamped"
       - uses: actions/configure-pages@v6
         with:
           enablement: true
