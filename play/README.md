@@ -44,3 +44,9 @@ That is its job: a change it makes to a game no longer finds what it expects. Lo
 ## Never change after the first upload
 
 The IDs in `apps.json`, and `origin`: every save on every device belongs to them.
+
+## Music that is still being cleared
+
+`STAND_IN` in `sync.mjs` lists the tracks whose source page nobody has yet: House Horde's main tune, the Kitchen and
+Toy Room boss tracks, and Clunker Dash's tune. Store apps play a cleared Pixabay track in their place; the web and TV
+versions are unchanged. To clear one, find its page, add it to that game's `CREDITS.txt`, and take it out of `STAND_IN`.
