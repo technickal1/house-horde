@@ -20,6 +20,18 @@ async function oneButton() {
   });
   for (const [k, v] of Object.entries(out)) assert.ok(v > 0, k); console.log('one button, seconds for all three streets:', JSON.stringify(out)); await p.close();
 }
+// the promises that broke once: each line is one of them
+async function rules() {
+  const p = await page(await b.newContext(), '?tv#still', 320, 180), on = (f) => p.evaluate(f);
+  await on(() => { const D = ftDebug, S = D.S; window.go = (s) => { for (let i = 0; i < s * 60; i++) D.step(1 / 60); }; window.until = (f, s = 60) => { let t = 0; while (!f() && t < s) { D.step(1 / 60); t += 1 / 60; } return t; }; window.fresh = (pick, lv = 0) => { if (S.mode !== 'title') { S.mode === 'fade' || ftBack(); go(4); } go(1.1); D.press(pick); go(1); while (S.lv < lv) { until(() => D.ready() || (S.mode === 'done' && S.t > S.end)); go(1.1); D.press(); go(0.1); } until(() => S.mode === 'play'); }; });
+  assert.ok(await on(() => { ftDebug.act.right(); ftDebug.act.left(); fresh(0); return until(ftDebug.ready) < 7; }), 'an arrow on the title does not stall the truck');
+  assert.ok(await on(() => { go(1); ftDebug.press(); go(4.1); until(ftDebug.ready); const { S } = ftDebug; ftDebug.press(); go(0.1); ftDebug.act.left(); ftDebug.act.left(); const c = S.col; go(3); return S.col === c - 2; }), 'presses during a spray are kept');
+  assert.equal(await on(() => { let miss = 0; for (let k = 0; k < 12; k++) { fresh(0, 1); const { S } = ftDebug; until(() => !S.coming); until(() => S.x !== (S.col - 2) * 3.7 || ftDebug.ready()); go(k * 0.12); if (S.t - S.lastPress < 1) go(1); ftDebug.press(); until(() => S.spray < 1); if (!S.hit) miss++; } return miss; }), 0, 'an early press waits for the hose');
+  assert.ok(await on(() => { fresh(1); const { S } = ftDebug; until(ftDebug.ready); ftDebug.press(); go(5); return until(() => S.mode === 'done', 120) < 100; }), 'the water helper comes back after somebody presses');
+  assert.ok(await on(() => { const P = ftDebug.phones; P.open(9); P.say(9, 'R water'); fresh(1); until(ftDebug.ready); go(20); const { S } = ftDebug, kept = ftDebug.ready(); P.gone(9); return kept && until(() => S.spray < 1) < 8; }), 'and stands back for a Water phone until it leaves');
+  assert.equal(await on(() => { fresh(0); const { S } = ftDebug; ftBack(); go(3); ftDebug.press(0); go(0.3); ftBack(); go(3); return S.mode; }), 'title', 'Back works during a fade');
+  assert.ok(await on(() => { const { S } = ftDebug; fresh(0); for (let i = 0; i < 90 && !(S.mode === 'done' && S.lv === 2 && S.t > S.end); i++) { until(() => ftDebug.ready() || (S.mode === 'done' && S.t > S.end), 20); if (S.lv === 2 && S.mode === 'done') break; ftDebug.press(); go(1.2); } ftDebug.press(1); go(3); const seen = JSON.stringify(S.fires.map((f) => [f.c, f.f])); if (S.mode !== 'title' || S.plays !== 1) return false; ftDebug.press(0); go(1); return S.mode === 'play' && JSON.stringify(S.fires.map((f) => [f.c, f.f])) === seen; }), 'the start screen shows the street you then play'); await p.close();
+}
 async function screens(list) {
   for (const [w, h, u] of list) {
     const p = await page(await b.newContext(), u, w, h), look = async (what) => { await p.evaluate(() => { ftDebug.step(0.02); ftDebug.fit(); ftDebug.draw(); }); assert.deepEqual(await spill(p, '.box,.pick,[data-k]'), [], `${what} fits ${w}x${h}`); assert.deepEqual(await crossed(p, ['card', 'join']), [], `${what} ${w}x${h}`); await p.waitForTimeout(700); await p.screenshot({ path: `/tmp/ft-${w}x${h}-${what}.png` }); };
@@ -46,7 +58,9 @@ async function party() {
   // people go to the fire, then the big button sprays it
   for (let i = 0; i < 8 && !(await on(() => { run(2.5); return ftDebug.ready(); })); i++) { const m = await on(() => { const S = ftDebug.S, f = S.fires.filter((f) => f.left > 0).sort((a, b) => Math.abs(a.c - S.col) - Math.abs(b.c - S.col))[0]; return [Math.sign(f.c - S.col), Math.sign(f.f - S.aim)]; }); if (m[0]) await drive.click(`[data-d=${m[0] > 0 ? 'r' : 'l'}]`); else if (m[1]) await hose.click(`[data-d=${m[1] > 0 ? 'u' : 'd'}]`); await tv.waitForTimeout(40); }
   assert.ok(await on(() => ftDebug.ready()), 'the crew is lined up'); await on(() => ftDebug.phones.tell()); await water.waitForSelector('#water.now'); assert.equal(await water.textContent('#water span'), 'Press for water'); await water.waitForTimeout(600); await fine(water, 'water'); await on(() => { ftDebug.draw(); }); await tv.waitForTimeout(600); await tv.screenshot({ path: '/tmp/ft-tv-party.png' });
-  const left = await on(() => ftDebug.S.fires.reduce((s, f) => s + f.left, 0)); await water.focus('#water'); await water.keyboard.press('Space'); await tv.waitForFunction(() => ftDebug.S.spray < 0.1); await on(() => run(4)); assert.ok(await on(() => ftDebug.S.fires.reduce((s, f) => s + f.left, 0)) < left, 'one press put a fire down'); assert.ok(await on(() => buzzed.length && buzzed.every((t) => !t.startsWith('1'))), 'the water phone never buzzes');
+  const left = await on(() => ftDebug.S.fires.reduce((s, f) => s + f.left, 0)); await water.mouse.click(150, 20); await tv.waitForFunction(() => ftDebug.S.spray < 0.1); await on(() => run(4)); assert.ok(await on(() => ftDebug.S.fires.reduce((s, f) => s + f.left, 0)) < left, 'a tap beside the button counts too'); assert.ok(await on(() => buzzed.length && buzzed.every((t) => !t.startsWith('1'))), 'the water phone never buzzes');
+  // a switch closes Swap jobs opened by accident
+  await water.click('#swap'); await water.waitForSelector('#who:not([hidden])'); await water.evaluate(() => document.activeElement.blur()); await water.keyboard.press('Space'); await water.waitForSelector('#water:not([hidden])');
   // swapping: the water job frees up, and a phone that leaves gives its job to the helper
   await water.click('#swap'); await water.click('[data-r=both]'); await tv.waitForFunction(() => [...ftDebug.phones.map.values()].every((p) => p.role !== 'water')); await water.waitForSelector('#pad:not([hidden])'); await fine(water, 'both'); await water.setViewportSize({ width: 780, height: 390 }); await fine(water, 'both-wide');
   await drive.click('#swap'); await drive.waitForFunction(() => !document.querySelector('[data-r=water]').disabled); await drive.click('[data-r=water]'); await drive.waitForSelector('#water:not([hidden])'); await fine(drive, 'water-wide');
@@ -63,6 +77,6 @@ async function packed() {
   }
 }
 const T = '?tv#still,join', L = '#still';
-const parts = { oneButton, party, packed, tv: () => screens([[1280, 720, T], [960, 540, T], [1920, 1080, T]]), hand: () => screens([[390, 844, L], [844, 390, L], [320, 568, L]]), tablet: () => screens([[820, 1180, L], [1180, 820, L], [1366, 768, '#still,join']]) };
+const parts = { oneButton, rules, party, packed, tv: () => screens([[1280, 720, T], [960, 540, T], [1920, 1080, T]]), hand: () => screens([[390, 844, L], [844, 390, L], [320, 568, L]]), tablet: () => screens([[820, 1180, L], [1180, 820, L], [1366, 768, '#still,join']]) };
 const pick = process.argv.slice(2), done = await Promise.allSettled(Object.entries(parts).filter(([k]) => !pick.length || pick.includes(k)).map(async ([k, f]) => { const t = Date.now(); try { await f(); console.log('ok', k, Math.round((Date.now() - t) / 1000) + ' s'); } catch (e) { console.log('FAILED', k, e.stack); throw e; } }));
 await b.close(); assert.deepEqual(errors, []); assert.ok(done.every((d) => d.status === 'fulfilled')); console.log('ok: page test passed');
