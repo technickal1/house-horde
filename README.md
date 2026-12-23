@@ -74,9 +74,9 @@ A three-lane backyard runner in 3D for one to six players: run a yard, dodge, sl
 
 ## The Henry Story (games/)
 
-The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every game in this repo: `https://technickal1.github.io/house-horde/games/`. One page, no build step, nothing cached by a service worker.
+The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every family game: `https://technickal1.github.io/house-horde/games/`. One page, no build step, nothing cached by a service worker.
 
-- Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`, `../fence-hoppers/`). Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
+- Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`, `../fence-hoppers/`). Clunker Dash lives in its own repo on the same site, so its card links to `../../clunker-dash/` and its icon is a copy in `games/icons/`. Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
 - Remote and keyboard: arrows move to the nearest card, OK/Enter plays it. The last game played (`gr-last`) starts picked. Touch screens just tap.
 - App naming: new games' TV app ids use the `thehenrystory` name (for example `app.thehenrystory.riffpals`). Installed TV apps (`app.househorde.tv`, `app.sproutswap.tv`, `app.leapstreet.tv`) keep their ids, because a new id means empty saves.
-- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); five across on wide screens, two by two on tall ones; blurbs hide on small phones.
+- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); three across on wide screens, two by two on tall ones; blurbs hide on small phones.
