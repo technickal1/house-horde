@@ -30,7 +30,7 @@ h1{margin:0;font-size:calc(50*var(--u));font-weight:900;line-height:.95;text-ali
 #pad[data-job=drive] #arrows{grid-template:"l r"/1fr 1fr}#pad[data-job=hose] #arrows{grid-template:"u" 1fr "d" 1fr/1fr}#pad[data-job=both] #arrows{grid-template:"u u" 1fr "l r" 1.2fr "d d" 1fr/1fr 1fr}
 #pad[data-job=drive] .v,#pad[data-job=hose] .h{display:none}
 @media(orientation:landscape){#pad[data-job=both] #arrows{grid-template:"l r . u" 1fr "l r . d" 1fr/1fr 1fr .15fr 1.2fr}}
-#water{flex:1;min-height:0;background:#0072b2;color:#fff;border-radius:calc(30*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(10*var(--u));position:relative;width:100%}#water:active{transform:none}
+#water{flex:1;min-height:0;background:#0072b2;color:#fff;border-radius:calc(30*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(10*var(--u));position:relative;width:100%}#water:active{transform:none}#water{transition:background .3s}#water.took{background:#00507e}#arrows button{transition:opacity .3s}#arrows button.idle{opacity:.45}
 #water::after{content:"";position:absolute;inset:calc(8*var(--u));border:calc(9*var(--u)) solid #fff;border-radius:calc(20*var(--u));opacity:0;transition:opacity .5s}#water.now::after{opacity:1}
 #water svg{height:min(calc(190*var(--u)),34vh);opacity:0;transition:opacity .5s}#water.now svg{opacity:1}#water b{font-size:calc(64*var(--u));font-weight:900;line-height:1;text-align:center;padding:0 calc(26*var(--u))}#water span{font-size:calc(30*var(--u));min-height:1.2em}
 </style></head><body>
@@ -46,7 +46,7 @@ h1{margin:0;font-size:calc(50*var(--u));font-weight:900;line-height:.95;text-ali
 <script>
 'use strict';
 const $ = i => document.getElementById(i), store = (k, v) => { try { return v === undefined ? localStorage.getItem('ft-c-' + k) : localStorage.setItem('ft-c-' + k, v); } catch (e) { return null; } };
-const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 1;
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 2;
 // a buzz only for Drive and Hose: the water player's phone may be resting on someone's hand
 const buzz = p => { if (!(shown && shown.role === 'water') && navigator.vibrate && !document.hidden) try { navigator.vibrate(p); } catch (e) {} };
 const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); store('id', v); return v; })();
@@ -84,24 +84,31 @@ function show(o) {
   if (who) for (const b of document.querySelectorAll('[data-r]')) { const r = b.dataset.r; b.disabled = r === 'water' && o.taken; b.querySelector('span').textContent = r === 'water' ? o.taken ? 'Someone has this job' : 'One big button' : (r === 'both' ? o.busy.length : o.busy.includes(r)) ? 'Share this job' : NOTE[r]; }
   // the water player keeps the one big button on every screen: it also takes whatever the TV's menu has lit
   $('menu').hidden = who || !o.menu || water; $('pad').hidden = who || !!o.menu || water; $('water').hidden = who || !water;
-  if (water) { $('water').querySelector('b').textContent = lit || 'Water'; $('water').querySelector('span').textContent = lit ? o.menu.wait ? '' : 'Press to pick this one' : o.say; $('water').classList.toggle('now', !!o.now); }
-  else { $('pad').dataset.job = o.role; $('pSay').textContent = o.say; }
+  if (water) { $('water').querySelector('b').textContent = lit || 'Water'; $('water').querySelector('span').textContent = lit ? o.menu.wait ? '' : 'Press to pick this one' : o.say; $('water').classList.toggle('now', !!o.now); $('water').classList.toggle('took', !!o.took); }
+  else { $('pad').dataset.job = o.role; $('pSay').textContent = o.say; for (const b of document.querySelectorAll('[data-d]')) b.classList.toggle('idle', !(o.can || 'lrud').includes(b.dataset.d)); }
   if (o.menu && !$('menu').hidden) { const k = JSON.stringify(o.menu); if (k !== menuKey) { menuKey = k; $('menu').innerHTML = `<h1>${esc(o.menu.title)}</h1>` + o.menu.rows.map((r, i) => `<button data-m="${i}" class="${i === o.menu.at && !o.menu.wait ? 'on' : ''}">${esc(r)}</button>`).join(''); } }
 }
 for (const b of document.querySelectorAll('[data-r]')) b.addEventListener('click', () => { store('role', b.dataset.r); picking = false; send('R ' + b.dataset.r); if (shown) show(shown); });
 $('swap').addEventListener('click', e => { if (e.detail) { picking = true; show(shown); } });
 $('menu').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) send('M ' + b.dataset.m); });
 
-// ---- the water button: a tap anywhere on it, never a hold ----
-$('water').addEventListener('pointerdown', e => { e.preventDefault(); send('G'); });
-for (const b of document.querySelectorAll('[data-d]')) b.addEventListener('pointerdown', e => { e.preventDefault(); send('D ' + b.dataset.d); buzz(9); });
+// ---- the water button: a tap anywhere on the page but the Swap button, never a hold ----
+const watering = () => shown && shown.role === 'water' && !$('on').hidden && $('who').hidden;
+addEventListener('pointerdown', e => { if (watering() && !e.target.closest('#swap')) { e.preventDefault(); send('G'); } });
+const move = d => { send('D ' + d); if ((shown.can || 'lrud').includes(d)) buzz(9); }; // an arrow with nowhere to go doesn't buzz
+for (const b of document.querySelectorAll('[data-d]')) b.addEventListener('pointerdown', e => { e.preventDefault(); move(b.dataset.d); });
 const KEY = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
-addEventListener('keydown', e => { if (!shown || $('on').hidden || !$('who').hidden) return; if (KEY[e.key]) { e.preventDefault(); if (!e.repeat) send('D ' + KEY[e.key]); } else if (shown.role === 'water' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) send('G'); } });
+addEventListener('keydown', e => {
+  awake(); if (!shown || $('on').hidden) return; const go = e.key === ' ' || e.key === 'Enter';
+  // Swap jobs opened by accident: a switch closes it again
+  if (picking && shown.role === 'water' && go) { e.preventDefault(); picking = false; return show(shown); }
+  if (!$('who').hidden) return; if (KEY[e.key]) { e.preventDefault(); if (!e.repeat) move(KEY[e.key]); } else if (shown.role === 'water' && go) { e.preventDefault(); if (!e.repeat) send('G'); }
+});
 
 setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
 const hash = (location.hash.match(/^#(\d{4})$/) || [])[1];
 if (hash) { typed = hash; showTyped(); showConnect(); dial(hash, true); } else if (tv) { showConnect(); dial(tv.secret, false); } else showConnect();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } });
 let lock = null; const awake = () => { if (navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(l => { lock = l; l.onrelease = () => { lock = null; }; }).catch(() => {}); }; addEventListener('pointerdown', awake);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script></body></html>
