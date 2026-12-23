@@ -78,7 +78,7 @@ canvas{position:absolute;left:0;top:0;display:block;touch-action:none;cursor:poi
 .mrow{display:grid;grid-template-columns:28px 64px 1fr 28px;align-items:center;gap:4px;border:2px solid transparent;border-radius:14px;background:#ffffff12;min-height:44px;padding:2px 8px;cursor:pointer;font-size:17px}
 .mrow small{color:var(--mute);text-align:left;font-size:14px}.mrow span{color:var(--mute)}
 .mrow.sel{border-color:var(--gold);background:#ffffff26}.mrow.sel span{color:var(--gold)}
-.mrow.off{opacity:.38;cursor:default}.dsc{display:grid}.dsc>span{grid-area:1/1;visibility:hidden}.dsc>span.on{visibility:visible}
+.dsc{display:grid}.dsc>span{grid-area:1/1;visibility:hidden}.dsc>span.on{visibility:visible}
 .card.wide{width:min(100%,920px);padding:14px}.card.wide h2{font-size:26px}.card.wide .hint{margin-top:8px}.card.wide:has(.n4){padding:8px 10px}.card.wide:has(.n4) .res{margin-bottom:4px}.card.wide:has(.n4) .res>span{font-size:24px}.card.wide:has(.n4) h2{font-size:19px}.card.wide:has(.n4) .res small{display:none}.card.wide:has(.n4) .hint{margin-top:3px;font-size:12px}
 .shop{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 10px}.shop.n2,.shop.n4{grid-template-columns:1fr 1fr}.shop.n3{grid-template-columns:1fr 1fr 1fr}
 .scol{display:grid;gap:5px;background:#ffffff10;border-radius:14px;padding:6px;border:2px solid transparent;align-content:start}.scol.rdy{border-color:#1fc7a9}
@@ -375,7 +375,7 @@ const SHARED=['boss','en','gates','parts','pops','home','out','won','shift','rol
 function share(S){const W=G[0];for(const k of SHARED)Object.defineProperty(S,k,{get(){return W[k]},set(v){W[k]=v},configurable:true,enumerable:true})}
 const TN=()=>teamOn?G.length||players:1;
 const D=380,ZF=1500,CAP=230,BINS=Array.from({length:28},()=>[]),EBN=Array.from({length:28},()=>[]);
-let clone=false,shop={sel:[3,3,3,3,3,3],rdy:[false,false,false,false,false,false]};
+let more=false,shop={sel:[3,3,3,3,3,3],rdy:[false,false,false,false,false,false]};
 const touch=location.hash!=='#tv'&&(/[?&]touch\b/.test(location.search)||matchMedia('(pointer:coarse)').matches);
 let tset={n:1,s:'face'};try{const o=JSON.parse(localStorage.getItem('hh-touch'));if(o)tset={n:[1,2,3,4].includes(o.n)?o.n:1,s:o.s==='side'?'side':'face'}}catch(e){}
 const keepTouch=()=>{try{localStorage.setItem('hh-touch',JSON.stringify(tset))}catch(e){}};
@@ -387,7 +387,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.59';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.60';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -457,7 +457,7 @@ const pickEl=[];let lastP={};
 const emit=(type,S,d)=>{const o=Object.assign({type,player:S?S.i+1:0},d||{});try{if(typeof window.hhOnEvent==='function')window.hhOnEvent(o)}catch(e){}try{dispatchEvent(new CustomEvent('hh',{detail:o}))}catch(e){}};
 const viaPhone=[false,false,false,false,false,false],phoneT=[0,0,0,0,0,0];
 // the controller page can say a phone left (or came back): hhPhone(player, false|true)
-window.hhPhone=(pl,on)=>{const i=clamp((+pl||1)-1,0,5);viaPhone[i]=!!on;if(on)phoneT[i]=performance.now();const S=G[i];if(!on&&S&&S.pick&&S.pick.phone){S.pick.phone=false;drawPick(S)}return true}; // lanes steered from a phone get their upgrade choice sent down to it
+window.hhPhone=(pl,on)=>{const i=clamp((+pl||1)-1,0,5);viaPhone[i]=!!on;if(on)phoneT[i]=performance.now();const S=G[i];if(!on&&S&&S.pick&&S.pick.phone){S.pick.phone=false;drawPick(S)}else if(over&&cur==='shop')shopCard();return true}; // lanes steered from a phone get their upgrade choice sent down to it
 const pickState=S=>{if(!S)return null;const k=S.pick,shopOn=over&&cur==='shop';if(!k&&!shopOn)return null;const m=F(S.m),e=k?enc(k.p,k.last,S):null;
   return{player:S.i+1,kind:k?'lane':'shop',name:m.n,color:m.c,face:m.e,coins:S.coins,icon:e?e[0]:'',message:e?e[1]:'',progress:k?Math.round(k.p*100):null,last:k&&k.last!=null?Math.round(k.last*100):null,seconds:k?Math.ceil(k.t):shopT,
     selected:k?k.sel:shop.sel[S.i],ready:k?false:!!shop.rdy[S.i],
@@ -481,7 +481,7 @@ function relane(S){if(S.pick)emit('pick-close',S,{});const i=S.i,N=lane(i,S.coin
 const noPicks=()=>{for(const e of pickEl)if(e)e.hidden=true;for(const S of G){if(S.pick)emit('pick-close',S,{});S.pick=null}};
 function lane(i,coins){const bot=tv&&BOTL===i+1,S={i,bot,m:bot?BI:seat[i],auto:bot||i>0,gl:{},cp:[],cpT:0,ph:i*1.7,units:[],en:[],gates:[],parts:[],pops:[],lx:0,fire:false,cd:0,charge:0,coins:coins||0,c0:coins||0,gain:0,up:prog.up[i],inc:1+.15*prog.up[i].m,cf:0,spN:0,rt:13,cu:0,pw:1,home:100,out:false,won:false,shake:0,
   t:0,roll:0,shift:0,sec:0,nSec:level>=3?3:2,stop:false,boss:null};
-  if(teamOn){S.lx=viaPhone[i]?0:(i-(players-1)/2)*RW*.42;S.off=(i-(players-1)/2)*16}if(teamOn&&i>0)share(S);else if(mode==='A')section(S,0);else track(S);return S}
+  if(teamOn){S.st=S.lx=(i-(players-1)/2)*Math.min(RW*.42,2*lim/Math.max(1,players-1));S.off=(i-(players-1)/2)*16}if(teamOn&&i>0)share(S);else if(mode==='A')section(S,0);else track(S);return S}
 function setup(seed){fin=null;tFoc=false;for(const h of held)h.d=0;$('focBtn').hidden=mode!=='S';bossLatch=false;bossTrack();for(const k in sp)if(/^bg/.test(k)&&k!=='bg'+WK()||/^gate/.test(k))delete sp[k];noPicks();const n=tv?(team?players:Math.min(4,players)):1;teamOn=team&&tv&&n>1;RW=teamOn?100+20*(n-1):100;lim=RW-14;G=[];for(let i=0;i<n;i++)G.push(lane(i,seed?seed[i]:0));
   // fewer, stronger runners when the screen is split, so four lanes cost about what one does
   caps();catchUp()}
@@ -1101,7 +1101,7 @@ function drawHud(S){const m=F(S.m);
     else{const ox=teamOn?VW/2-(33*u+bw/2):0;ctx.save();ctx.translate(ox,0);ctx.fillStyle='#170d29cc';rr(30*u,VH-18*u,bw+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#fff':'#8fd3ff';rr(44*u,VH-15*u,bw*S.charge/100,8*u,4*u);ctx.fill();
       const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(hSp(HL(S).k),30*u-pz/2,VH-12*u-pz/2,pz,pz);
       if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.1,lab0='Send '+hn(S)+'!',lwOf=t=>tsp(t,'#fff','#b3202c').aw*19*u/TS,lab=!teamOn||lwOf(lab0)+62*u<VW?lab0:lwOf(hn(S)+'!')+62*u<VW?hn(S)+'!':'',lw=lab?lwOf(lab):-13*u,gx=teamOn?33*u+bw/2-(lw+34*u)/2+21*u:40*u, // six players: a shorter label, so neighbours never overlap
-        by=VH-50*u,bz=74*u*q,r=21*u*q;ctx.drawImage(emo('💥'),gx-bz/2,by-bz/2,bz,bz);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,by,r,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3*u;ctx.beginPath();ctx.arc(gx,by,r-3*u,0,7);ctx.stroke();const kh=KH(S.i),kl=kh?kh[1]:'OK';stext(kl,gx,by,(kl.length>2?11:19)*u*q,'#b3202c','',0,1);if(lab)stext(lab,gx+34*u,by,19*u,'#fff','#b3202c',1,1)}
+        by=VH-50*u,bz=74*u*q,r=21*u*q;ctx.drawImage(emo('💥'),gx-bz/2,by-bz/2,bz,bz);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,by,r,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3*u;ctx.beginPath();ctx.arc(gx,by,r-3*u,0,7);ctx.stroke();const kh=KH(S.i),kl=kh?kh[1]:viaPhone[S.i]?'TAP':'OK';stext(kl,gx,by,(kl==='TAP'?14:kl.length>2?11:19)*u*q,'#b3202c','',0,1);if(lab)stext(lab,gx+34*u,by,19*u,'#fff','#b3202c',1,1)}
       else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<8)){const kh=KH(S.i);stext(S.auto?(kh?'Press '+kh[0]+' to join':'Press a button to join'):kh?kh[0]+' move · '+kh[1]+': '+hn(S):viaPhone[S.i]?'Drag on your phone':'Left and right to aim',10-ox,6+48*u,13*u,'#fff','#170d29',1)}ctx.restore()}
   }
 }
@@ -1131,7 +1131,7 @@ function hud(){
 const coin=n=>`<span class="coin"><i class="bt"></i>${n}</span>`;
 const av=m=>`<span class="av" style="${patCss(m.p,m.c)}">${m.e}</span>`;
 function chips(){$('fam').innerHTML=fam.members.map((m,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===me}">${av(m)}${esc(m.n)}</button>`).join('')}
-function sit(i,m){const j=seat.indexOf(m),old=seat[i];if(j>=0&&j!==i)seat[j]=old;seat[i]=m;me=seat[0];for(const S of G)if(!S.bot)S.m=seat[S.i];try{localStorage.setItem('hh-seats',JSON.stringify(seat))}catch(e){}chips()}
+function sit(i,m){const j=seat.indexOf(m),old=seat[i];if(j>=0&&j!==i)seat[j]=old;seat[i]=m;me=seat[0];for(const S of G)if(!S.bot)S.m=seat[S.i];mapFaces();try{localStorage.setItem('hh-seats',JSON.stringify(seat))}catch(e){}chips()}
 $('fam').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)sit(0,+b.dataset.i)});
 const paused=()=>!demo&&!$('over').hidden;
 let hudT=0;
@@ -1186,6 +1186,7 @@ function mapSvg(L,done,night){const{R,N,W,H}=L,cl=(done-1)%9+1,cr=cl===9?3:Math.
     o+=`<g class="wnode${nx?' wnx':''}"><circle cx="${n.x}" cy="${n.y}" r="${door?30:24}" fill="${dn?'#ffc23d':nx?'#ffffff':'#ffffff38'}" stroke="${dn?'#b07a00':nx?'#b49a6e':'#1b1230'}" stroke-width="4"/>`+
       `<text x="${n.x}" y="${n.y+1}" class="wt${dn?' wtd':''}">${dn?'✓':door?'🚪':''}</text><text x="${n.x}" y="${n.y+(door?58:50)}" class="wl">${Math.floor(k/3)+1}-${k%3+1}</text></g>`});
   return o+'</svg>'}
+const mapFaces=()=>{const e=$('wme');if(cur==='map'&&e)e.innerHTML=G.map(S=>av(F(S.m))).slice(0,6).join('')};
 function worldMap(fn){clearInterval(mapI);popAt=performance.now();let go=false;mapGo=()=>{if(go)return;go=true;fn()};const done=level,lap=done%9===0,nx=done+1,w=Math.floor((nx-1)/3)%3,st=(nx-1)%3,W=WORLDS[w],cw=WORLDS[Math.floor((done-1)/3)%3],room=done%3===0,night=done>9;
   const sc=$('over').parentElement,tall=sc.clientHeight>sc.clientWidth*1.15,L=mapLay(tall),cl=(done-1)%9+1,N=L.N,a=N[cl-1],b=lap?a:N[cl],pc=(n,v,M)=>(n/M*100).toFixed(2)+'%';
   const who=G.map(S=>F(S.m)).slice(0,6),h2=lap?(night?'The house is clear again!':'All three rooms cleared!'):room?`${cw.e} ${cw.n} cleared!`:`${cw.e} ${Math.floor((done-1)/3)%3+1}-${(done-1)%3+1} cleared!`,
@@ -1217,11 +1218,11 @@ const oneH=(S,s)=>{const j=s<3?(S.oj=s):S.oj!=null?S.oj:firstBuy(S)%3,u=UPS[j],L
     `<div class="odots"><span>◀</span>${UPS.map((q,k)=>{const l=S.up[q[0]],ok=l<UMAX&&cost(q,l)<=S.coins;return `<button class="odot${k===j?' on':''}${ok?' can':''}" data-j="${k}">${q[0]==='b'?`<img src="${hUrl(HL(S).k)}" alt="">`:q[2]}</button>`}).join('')}<span>▶</span></div>`};
 function shopCard(){const a=endArgs,multi=G.length>1&&!touch,one=ONE();
   card(`<div class="res"><span>${a[0]}</span><div><h2>${esc(a[1])}</h2><small>${esc(a[2])}</small></div></div><div class="shop ${one?'one o'+(G.length>4?3:2):'n'+Math.min(4,G.length)+(G.length>4?' nx':'')}">${G.map(S=>{const m=F(S.m),s=shop.sel[S.i],rd=shop.rdy[S.i];
-    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0&&!one?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(fmt(S.coins))}</div>${one?oneH(S,s):tilesH(S,s)}${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':canBuy(S)?'Upgrade + Ready':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a tile to upgrade':one?'◀ ▶ pick · OK buy · ▼ Ready'+'<span id="shopT">'+(shopT>0?' · '+shopT:'')+'</span>':(vert()?'▲ ▼ pick · OK buy':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+' · hold ▲ Menu')+'<span id="shopT">'+(shopT>0?' · next level in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
+    return `<div class="scol${rd?' rdy':''}" data-l="${S.i}"><div class="shead">${av(m)}<b>${esc(m.n)}</b>${S.gain>0&&!one?`<span class="gain">+${fmt(S.gain)}</span>`:''}${coin(fmt(S.coins))}</div>${one?oneH(S,s):tilesH(S,s)}${multi?`<button class="srow${s===3?' sel':''}" data-j="3"><span>${rd?S.auto?'Auto':canBuy(S)?'Ready!':'Saving up':canBuy(S)?'Upgrade + Ready':'Ready?'}</span><b>${rd?'✓':'OK'}</b></button>`:''}</div>`}).join('')}</div><button class="go${!multi&&shop.sel[0]===3?' sel':''}" id="goBtn"${multi?' hidden':''}>${esc(a[3])}</button><div class="hint">${touch||!tv?'Tap a tile to upgrade':G.every(S=>S.auto||viaPhone[S.i])&&G.some(S=>!S.auto)?'Pick on your phone<span id="shopT">'+(shopT>0?' · next level in '+shopT:'')+'</span>':one?'◀ ▶ pick · OK buy · ▼ Ready'+'<span id="shopT">'+(shopT>0?' · '+shopT:'')+'</span>':(vert()?'▲ ▼ pick · OK buy':'◀ ▶ pick · OK buy · ▼ '+(multi?'Ready':'Play')+' · hold ▲ Menu')+'<span id="shopT">'+(shopT>0?' · next level in '+shopT:'')+'</span>'}</div>`,'shop',a[4]);$('card').classList.add('wide');$('card').classList.toggle('vert',vert());cardZoom()}
 const shopWake=S=>{if(S.auto&&!S.bot){S.auto=false;shop.rdy[S.i]=false}};
 function shopPick(S,j){if(!S||S.bot)return;shop.sel[S.i]=j;shopWake(S);
   if(j<3){buy(S,UPS[j]);const u=UPS[j];if(S.up[u[0]]>=UMAX||cost(u,S.up[u[0]])>S.coins)shop.sel[S.i]=firstBuy(S);return shopCard()}
-  if(G.length>1&&!touch){if(!shop.rdy[S.i]&&canBuy(S)){spend(S);sfx('coin');keepProg()}shop.rdy[S.i]=!shop.rdy[S.i];if(!G.every(q=>q.auto||shop.rdy[q.i]))return shopCard()}
+  if(G.length>1&&!touch){if(!shop.rdy[S.i]&&canBuy(S)){spend(S);sfx('coin');keepProg()}shop.rdy[S.i]=!shop.rdy[S.i]||!canBuy(S);if(!G.every(q=>q.auto||shop.rdy[q.i]))return shopCard()}
   $('goBtn').click()}
 // left and right move across the tiles, down drops to Ready (or Play), OK buys or confirms
 const vert=()=>tv&&!touch&&G.length===3; // three lanes on a TV: the cards are stacked, so up and down move through them
@@ -1233,8 +1234,8 @@ function hide(){$('over').hidden=true;document.body.classList.remove('ovr');cur=
 // start menu: up and down pick a row, left and right change it, OK plays
 let mrow=0,fromOne=false,full=false,pwho=0,csel=0;
 const SND=()=>vol.m&&vol.s?'Music + effects':vol.s?'Effects only':vol.m?'Music only':'Off',srow=()=>vrows().map(o=>({k:o.k,l:o.l,v:(o.k==='m'?'🎵 ':'🔊 ')+o.v,h:1}));
-function rows(){if(touch&&!full)return[];const r=[{k:'mode',l:'Style',v:clone?'Clone':MODES[mode].n}],o=clone,dim=a=>o&&a.k!=='mode'&&a.k!=='m'&&a.k!=='s'?Object.assign(a,{x:1}):a;return rows0(r).map(dim)}
-function rows0(r){if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),grow(),{k:'money',l:'Money',v:MONN()},srow())}
+function rows(){if(touch&&!full)return[];if(more)return[grow(),{k:'money',l:'Money',v:MONN()}].concat(CLONE_READY?{k:'clone',l:'Clone',v:'Open'}:[]);
+  const r=[{k:'mode',l:'Style',v:MODES[mode].n}];if(tv||touch)r.push({k:'players',l:'Players',v:players===1?'1 (solo)':players});if((tv||touch)&&players>1)r.push({k:'team',l:'Mode',v:team?'Teamwork':'Split screen'});if(touch&&players>1)r.push({k:'seats',l:'Seats',v:tset.s==='face'?'Face to face':'Side by side'});return r.concat(drow(),srow(),{k:'more',l:'More',v:'Options'})}
 // Graphics: Classic or Showcase (showcase.js, a 3D room rendered with three.js); switching starts the page again
 // Showcase (a 3D Laundry Room only) is folded into Paper, which now has furniture in every room
 const GFXS=['paper','classic'],GFX=(()=>{try{const g=localStorage.getItem('hh-gfx');return g==='classic'?g:'paper'}catch(e){return'paper'}})(),
@@ -1243,28 +1244,33 @@ const GFXS=['paper','classic'],GFX=(()=>{try{const g=localStorage.getItem('hh-gf
 P3D=GFX==='paper'&&!!(window.hhPaper&&hhPaper.ok);hhTelemetry.gfx=P3D?'paper':'classic';
 const drow=()=>({k:'diff',l:'Skill',v:DIFF[diff].n});
 const vrows=()=>[{k:'m',l:'Music',v:vol.m?vol.m*10+'%':'Off'},{k:'s',l:'Effects',v:vol.s?vol.s*10+'%':'Off'}];
-const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${o.h?' half':''}${o.x?' off':''}${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
+const menu=r=>`<div class="menu">${r.map((o,i)=>`<button class="mrow${o.h?' half':''}${i===mrow?' sel':''}" data-k="${o.k}" data-r="${i}"><span>◀</span><small>${o.l}</small><b>${esc(o.v)}</b><span>▶</span></button>`).join('')}</div>`;
 let volP={m:5,s:7};
-function change(k,d){if(clone&&cur==='start'&&k!=='mode'&&k!=='m'&&k!=='s')return;if(k==='np')return askPlayers(G.length+d);
+function change(k,d){if(k==='np')return askPlayers(G.length+d);
+  // the More page holds what is set once; the big button brings the first page back
+  if(k==='more')return morePage(true);if(k==='clone'){keepProg();location.href='clone.html'+location.hash;return}
   if(k==='money'){MON=MON==='coins'?'buttons':'coins';try{localStorage.setItem('hh-money',MON)}catch(e){}monSet();return startCard()}
   if(k==='gfx'){try{localStorage.setItem('hh-gfx',GFXS[(GFXS.indexOf(GFX)+1)%2])}catch(e){}keepProg();setTimeout(()=>location.reload(),100);return}
   if(k==='team'){team=!team;if(!team&&players>4){players=prog.players=4;keepProg()}try{localStorage.setItem('hh-team',team?'1':'0')}catch(e){}const m=mrow;attract();mrow=m;return startCard()}
   if(k==='snd'){if(vol.m)volP.m=vol.m;if(vol.s)volP.s=vol.s;const st=((vol.m&&vol.s?0:vol.s?1:vol.m?2:3)+(d<0?3:1))%4;vol.m=st===0||st===2?volP.m:0;vol.s=st<2?volP.s:0;setVol();if(music&&!vol.m)music.pause();wake();return startCard()}if(k==='m'||k==='s'){vol[k]=clamp(vol[k]+d,0,10);setVol();if(k==='m'&&music&&!vol.m)music.pause();wake();if(k==='s'&&actx&&vol.s)try{tone('triangle',700,1300,.09,.5)}catch(e){}return cur==='board'?board(1):cur==='pause'?pauseCard(pwho,1):startCard()}
   if(k.startsWith('who')){const i=+k[3];sit(i,(seat[i]+d+NP)%NP);return pauseCard(pwho,1)}
   if(k==='diff'){diff=(diff+d+3)%3;try{localStorage.setItem('hh-difficulty',DK[diff])}catch(e){}return cur==='pause'?pauseCard(pwho,1):attract()}
-  if(k==='mode'){const L=STYLES(),j=(L.indexOf(clone?'C':mode)+d+L.length)%L.length;clone=L[j]==='C';if(!clone){mode=L[j];prog.mode=mode;keepProg()}fromOne=false;attract()}
+  if(k==='mode'){const L=STYLES(),j=(L.indexOf(mode)+d+L.length)%L.length;mode=L[j];prog.mode=mode;keepProg();fromOne=false;attract()}
   else if(k==='players'){players=clamp(players+d,1,touch?4:team?NP:4);if(touch){tset.n=players;keepTouch();const m=mrow;setTv(players>1);mrow=m;startCard()}else{prog.players=players;keepProg();attract()}}
   else if(k==='seats'){tset.s=tset.s==='face'?'side':'face';keepTouch();attract()}else{fromOne=!fromOne;startCard()}}
 // every Style shares one card layout: all the descriptions sit in the same spot (the box is as tall as the longest), the same rows
 // and the same hint, so tapping the Style arrows never moves the card under your finger
-const STYLES=()=>CLONE_READY?['A','B','C','S']:['A','B','S'],SDESC=()=>STYLES().map(k=>k==='C'?'A second take on the game. Play opens it.':MODES[k].d);
-function startCard(){const r=rows();mrow=clamp(mrow,0,Math.max(0,r.length-1));const lv=fromOne?1:prog.lv[mode],j=STYLES().indexOf(clone?'C':mode);
+const STYLES=()=>['A','B','S'],SDESC=()=>STYLES().map(k=>MODES[k].d);
+function morePage(on){more=on;mrow=0;if(!on)mrow=rows().findIndex(o=>o.k==='more');startCard()}
+function startCard(){const r=rows();mrow=clamp(mrow,0,Math.max(0,r.length-1));
+  if(more)return card(`<h2 style="margin-bottom:12px">More</h2>${menu(r)}<button class="go" id="goBtn">Back</button><div class="hint">${touch?'Tap ◀ ▶ to change':'▲ ▼ pick · ◀ ▶ change · OK back'}</div>`,'start',()=>morePage(false));
+  const lv=fromOne?1:prog.lv[mode],j=STYLES().indexOf(mode);
   const hint=touch?(tv?'Drag in your own lane · tap your helper when it glows':'Drag to aim · hold to fire')+(full?(CTL()?'<div class="alts"><button class="alt" data-a="ctl">📱 Controller</button></div>':''):'<div class="alts"><button class="alt" data-a="setup">Settings</button>'+(CTL()?'<button class="alt" data-a="ctl">📱 Controller</button>':'')+'</div>'):(tv?'▲ ▼ pick · ◀ ▶ change · OK play':'Drag to aim · hold to fire')+(CTL()?'<div class="alts"><button class="alt" data-a="ctl">📱 Controller</button></div>':'');
-  const btn=clone?'Play Clone':'Play level '+lv,go=clone?()=>{keepProg();location.href='clone.html'+location.hash}:()=>{full=false;if(fromOne){prog.lv[mode]=1;prog.coins=[0,0,0,0,0,0];prog.up=noUp();keepProg();fromOne=false}start(prog.lv[mode])};
+  const btn='Play level '+lv,go=()=>{full=false;if(fromOne){prog.lv[mode]=1;prog.coins=[0,0,0,0,0,0];prog.up=noUp();keepProg();fromOne=false}start(prog.lv[mode])};
   card(`<h2>House Horde</h2><p class="dsc">${SDESC().map((t,i)=>`<span${i===j?' class="on"':''}>${esc(t)}</span>`).join('')}</p>${r.length?menu(r):''}<button class="go" id="goBtn">${esc(btn)}</button><div class="hint">${hint}</div>`,'start',go)}
 $('card').addEventListener('click',e=>{const al=e.target.closest('.alt');if(al)return alt(al.dataset.a);const od=e.target.closest('.odot');if(od&&cur==='shop'){const S=G[+od.closest('.scol').dataset.l];if(S&&!S.bot){shop.sel[S.i]=+od.dataset.j;shopWake(S);shopCard()}return}const q=e.target.closest('.srow,.tile,.otile');if(q&&cur==='shop')return shopPick(G[+q.closest('.scol').dataset.l],+q.dataset.j);const b=e.target.closest('.mrow');if(!b)return;mrow=+b.dataset.r;const r=b.getBoundingClientRect();change(b.dataset.k,e.clientX<r.left+r.width/2?-1:1)});
 function start(l){if(demo){ko.fill(0);wins.fill(0)}demo=false;over=false;level=l;setup(prog.coins);for(const S of G)if(!S.bot&&(touch||held[S.i].l||held[S.i].r))S.auto=false;fpsS=[];tries[mode+l]=(tries[mode+l]||0)+1;for(const S of G)S.wt=2.6;fit();hide()}
-function attract(){demo=true;over=false;level=prog.lv[mode];setup();fit();for(const b of document.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',+b.dataset.p===players);startCard()}
+function attract(){demo=true;more=false;over=false;level=prog.lv[mode];setup();fit();for(const b of document.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',+b.dataset.p===players);startCard()}
 // the pause menu: sound, a way back to the game picker, and a full restart that asks first
 const wipe=()=>{prog.lv={A:1,B:1,S:1};prog.coins=[0,0,0,0,0,0];prog.up=noUp();keepProg();fromOne=false};
 // the hosted game can turn this device into a phone controller (controller.html); the TV app (window.hhApp) has no such page
@@ -1290,7 +1296,7 @@ function askPlayers(n){n=clamp(Math.round(+n)||0,1,touch?4:team?NP:4);if(!(tv||t
 function setPlayers(){players=pn;if(touch){tset.n=pn;keepTouch();setTv(pn>1)}else{prog.players=pn;keepProg()}}
 // leaving the menu goes back to where it was opened: the game, or the upgrade shop with its clock
 function back(){if(over&&endArgs){if(mapGo)return mapGo();shopCard();shopClock(Math.max(shopT,5))}else hide()}
-function alt(a){if(a==='ctl'){location.href='controller.html';return}if(a==='resume'||a==='keep'){if(cur==='confirm'&&cq.a==='wipe')emit('new-game-cancel',G[pwho],{});back()}else if(a==='change'){full=true;mrow=0;attract()}else if(a==='setup'){full=true;mrow=0;startCard()}else if(a==='board'){cur=null;board()}else if(a==='gear'){cur=null;gear()}else if(a==='restart')newAsk(pwho);else if(a==='np'){const hum=G.filter(S=>!S.auto).map(S=>S.i);setPlayers();over=false;start(level);for(const S of G)if(!S.bot&&hum.includes(S.i))S.auto=false}else if(a==='wipe')newGame()}
+function alt(a){if(a==='ctl'){location.href='controller.html';return}if(a==='resume'||a==='keep'){if(cur==='confirm'&&cq.a==='wipe')emit('new-game-cancel',G[pwho],{});back()}else if(a==='change'){full=true;mrow=0;attract()}else if(a==='setup'){full=true;more=false;mrow=0;startCard()}else if(a==='board'){cur=null;board()}else if(a==='gear'){cur=null;gear()}else if(a==='restart')newAsk(pwho);else if(a==='np'){const hum=G.filter(S=>!S.auto).map(S=>S.i);setPlayers();over=false;start(level);for(const S of G)if(!S.bot&&hum.includes(S.i))S.auto=false}else if(a==='wipe')newGame()}
 function resume(){if(demo)startCard();else back()}
 function board(again){if(cur==='board'&&!again)return resume();if(cur==='gear')return;if(!again)mrow=0;mrow=clamp(mrow,0,1);
   const rws=(demo?fam.members.map((_,i)=>({m:i})):G).map(S=>({m:F(S.m),k:ko[S.m],w:wins[S.m],c:S.coins})),mx=Math.max(1,...rws.map(r=>r.k));
@@ -1355,7 +1361,7 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,5),h=held[i],S=tv?
   if(k==='ArrowUp'&&tv&&!demo&&(open?cur==='shop':S&&S.pick))h.up=setTimeout(()=>{h.up=0;if(cur==='shop'||$('over').hidden)pauseCard(i)},1000);
   if(open){
     if(cur==='start'){const r=rows();if(!r.length){if(k==='Enter')$('goBtn').click()}
-      else if(k==='ArrowUp'||k==='ArrowDown'){do mrow=(mrow+(k==='ArrowDown'?1:r.length-1))%r.length;while(r[mrow].x);startCard()}
+      else if(k==='ArrowUp'||k==='ArrowDown'){mrow=(mrow+(k==='ArrowDown'?1:r.length-1))%r.length;startCard()}
       else if(k==='ArrowLeft'||k==='ArrowRight')change(r[mrow].k,k==='ArrowRight'?1:-1);
       else if(k==='Enter')$('goBtn').click()}
     else if(cur==='board'){if(k==='ArrowUp'&&mrow===0)resume();else if(k==='ArrowUp'||k==='ArrowDown'){mrow=k==='ArrowDown'?1:0;board(1)}else if(k==='Enter')resume();else change(vrows()[mrow].k,k==='ArrowRight'?1:-1)}
@@ -1375,11 +1381,14 @@ function input(pl,k,down){if(down)wake();const i=clamp(pl-1,0,5),h=held[i],S=tv?
 window.onRemoteKey=(pl,k,down)=>{remote=true;kbd=false;input(+pl||1,String(k),!!down)};
 // Wi-Fi controllers: aim a lane directly (x from -1 to 1), read who is in which lane, and seat a family member
 window.onRemoteAim=(pl,x)=>{remote=true;kbd=false;{const j=clamp((+pl||1)-1,0,5);viaPhone[j]=true;phoneT[j]=performance.now()}const S=G[(+pl||1)-1];x=+x;if(!S||S.bot||demo||over||!$('over').hidden||!(x>=-1&&x<=1))return;S.auto=false;S.ax=x*lim};
-window.hhLanes=()=>G.map(S=>{const m=F(S.m);return{player:S.i+1,name:m.n,color:m.c,face:m.e,pattern:m.p>=0?PATS[m.p]:null,member:S.bot?-1:S.m,bot:!!S.bot,auto:!!S.auto,charge:Math.round(S.charge),heat:Math.round(S.heat||0),focus:!!S.fo,hot:!!S.lock,helper:{name:m.h.n,kind:m.h.k,icon:HIC(m.h.k)}}});
+window.hhLanes=()=>G.map(S=>{const m=F(S.m);return{player:S.i+1,name:m.n,color:m.c,face:m.e,pattern:m.p>=0?PATS[m.p]:null,member:S.bot?-1:S.m,bot:!!S.bot,auto:!!S.auto,charge:Math.round(S.charge),heat:Math.round(S.heat||0),focus:!!S.fo,hot:!!S.lock,start:+((S.st||0)/lim).toFixed(2),helper:{name:m.h.n,kind:m.h.k,icon:HIC(m.h.k)}}});
+// a player who joins a shared field mid-level starts in the widest space between the cars and the walls
+const gapX=()=>{const p=[-lim*1.5,...G.map(S=>S.lx).sort((a,b)=>a-b),lim*1.5];let k=0;for(let i=1;i<p.length-1;i++)if(p[i+1]-p[i]>p[k+1]-p[k])k=i;return clamp((p[k]+p[k+1])/2,-lim,lim)};
 window.hhJoin=pl=>{pl=+pl;if(!tv||![1,2,3,4,5,6].includes(pl)||pl>4&&!team)return false;
   if(pl>G.length){players=prog.players=pl;keepProg();if(demo){attract();return true}
-    if(!over){if(team&&G.length<2)teamOn=true; // Teamwork is on, but one person was playing: the new player joins that field instead of splitting the screen
-      for(let i=G.length;i<pl;i++)G.push(lane(i,prog.coins[i]));caps();fit()}}
+    if(team&&G.length<2)teamOn=true; // Teamwork is on, but one person was playing: the new player joins that field instead of splitting the screen
+    // between levels the new player shows up on the map and gets a place in the shop too
+    for(let i=G.length;i<pl;i++){const S=lane(i,prog.coins[i]);if(teamOn)S.st=S.lx=gapX();G.push(S);shop.sel[i]=firstBuy(S);shop.rdy[i]=!canBuy(S)}caps();fit();mapFaces()}
   const S=G[pl-1];if(!S)return true;if(S.bot){S.bot=false;S.m=seat[S.i]}else if(!S.auto)return false;S.auto=false;catchUp();if(over&&cur==='shop'){shop.rdy[S.i]=false;shop.sel[S.i]=firstBuy(S);shopCard()}return true};
 window.hhMenu=pl=>{const i=(+pl||1)-1;if(!G[i]||demo||(over||!$('over').hidden)&&cur!=='shop')return false;pauseCard(i);return true};
 window.hhPlayers=n=>askPlayers(n);
@@ -1399,7 +1408,7 @@ const KP=k=>{const multi=tv&&G.length>1,p=multi?2:1;
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key,tag=e.target.tagName,open=!$('over').hidden;
   if(tag==='SELECT'||(tag==='INPUT'&&(open||e.target.type==='text'))||e.ctrlKey||e.metaKey||e.altKey)return;
   if(open&&cur==='gear'&&fe&&fe.kb){if(e.key.length===1&&/[\w \-'.!]/.test(e.key)){kbType(e.key);e.preventDefault();return famCard()}if(k==='Backspace'){fe.kb.t=fe.kb.t.slice(0,-1);e.preventDefault();return famCard()}}
-  if(k==='Escape'){if(open){if(cur==='board')resume();else if(cur==='pause'||cur==='confirm')back();else if(cur==='shop')pauseCard(0);else if(cur==='map'&&mapGo)mapGo()}else if(!demo&&!over)pauseCard(0);return}
+  if(k==='Escape'){if(open){if(cur==='start'&&more)morePage(false);else if(cur==='board')resume();else if(cur==='pause'||cur==='confirm')back();else if(cur==='shop')pauseCard(0);else if(cur==='map'&&mapGo)mapGo()}else if(!demo&&!over)pauseCard(0);return}
   const m=open&&k==='ArrowUp'?[1,k]:KP(k);if(!m)return;e.preventDefault();if(e.repeat)return;
   if(!remote&&!touch&&location.hash!=='#tv')kbd=true;if(!open&&!tv&&!demo)kbFire=true;
   input(m[0],m[1],true)});

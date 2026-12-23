@@ -78,7 +78,7 @@ body:has(.sheet:not([hidden])) .top{visibility:hidden}
 .t em .bt{width:.85em;height:.85em}
 .money{display:flex;justify-content:center;gap:14px;align-items:baseline;font-size:calc(32*var(--u));font-weight:800;color:#ffc83d}.money small{font-size:calc(22*var(--u));color:#7be3c9}
 .tiles{display:grid;gap:calc(9*var(--u))}.t{display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:center;text-align:left;background:#f4eee6;color:#2a1b45;border-radius:calc(22*var(--u));padding:calc(9*var(--u)) calc(12*var(--u));min-height:calc(88*var(--u))}
-.t i{font-size:calc(46*var(--u));line-height:1}.t b{display:block;font-size:calc(27*var(--u));font-weight:800}.t small{font-size:calc(19*var(--u));color:#5b5470}.t em{font-style:normal;font-weight:800;font-size:calc(26*var(--u));background:#1f9d58;color:#fff;border-radius:calc(16*var(--u));padding:calc(12*var(--u)) calc(14*var(--u));min-width:calc(92*var(--u));text-align:center}
+.t i{font-size:calc(46*var(--u));line-height:1}.t b{display:block;font-size:calc(27*var(--u));font-weight:800}.t small{font-size:calc(19*var(--u));color:#5b5470}.t em{font-style:normal;font-weight:800;font-size:calc(26*var(--u));background:#1f9d58;color:#fff;border-radius:calc(16*var(--u));padding:calc(12*var(--u)) calc(14*var(--u));min-width:calc(92*var(--u));text-align:center;display:flex;align-items:center;justify-content:center;gap:.25em}
 .t:disabled{opacity:.6}.t:disabled em{background:#8d889b;font-size:calc(19*var(--u))}
 .sheet{position:fixed;inset:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));border-radius:26px;background:#170d29;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:hidden;font-size:calc(20*var(--u));gap:calc(14*var(--u));padding:20px;text-align:center}
 .sheet h2{margin:0;font-size:calc(34*var(--u));font-weight:800}.sheet p{margin:0;color:#cbbfe6;max-width:22em;font-size:calc(24*var(--u))}.sheet .big{min-width:calc(240*var(--u))}
@@ -157,7 +157,7 @@ body{--a-go:#c42b34;--a-ch:#6b4fc4;--a-pk:#b07a00;--a-pp:#b49a6e;--a-hot:#6e0f18
 <script>
 const app=location.protocol==='https:',$=i=>document.getElementById(i),store=(k,v)=>{k=app?'hh-c-'+k:k;try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
 let id=store('id');if(!id){id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>(b%36).toString(36)).join('');store('id',id)}
-let ws=null,st=null,lane=+store('lane')||0,heard=0,retry=0,x=0,n=0,sent={},asked=false,out=false,drawn='',shopping=false;
+let ws=null,st=null,lane=+store('lane')||0,heard=0,retry=0,x=0,base=0,n=0,sent={},asked=false,out=false,drawn='',shopping=false;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),hex=c=>/^#[0-9a-f]{3,8}$/i.test(c)?c:'#777';
 const send=t=>{if(ws&&ws.readyState===1){ws.send(t);return true}};
 // The TV says which page it has. Another one is loaded once, and the player stays as they were.
@@ -219,7 +219,7 @@ function burst(){const r=$('buddy').getBoundingClientRect(),f=document.createEle
 let hurting=0;
 function ouch(n){if($('play').hidden||document.hidden)return;const p=$('pad'),big=n>9;p.classList.remove('ouch','big-hit');void p.offsetWidth;p.classList.add('ouch');if(big)p.classList.add('big-hit');clearTimeout(hurting);hurting=setTimeout(()=>p.classList.remove('ouch','big-hit'),450);buzz(big?[80,40,120]:45)}
 function fly(){$('card').classList.add('fly');clearTimeout(flying);flying=setTimeout(()=>$('card').classList.remove('fly'),1000);buzz([25,90,25,90,25])}
-function show(){if(lane!==st.lane)center();lane=st.lane;store('lane',lane);const me=st.lanes[lane-1];
+function show(){const moved=lane!==st.lane;lane=st.lane;if(moved||home()!==base){base=home();center()}store('lane',lane);const me=st.lanes[lane-1];
   if(lane)lostText('Connecting…','Keep House Horde open on the TV, and stay on the same Wi-Fi.');else lostText('All full',st.join?(st.max>4?'Six':'Four')+' people are playing. You can join when someone leaves.':'On the TV, set Players higher, and you are in.');
   $('lost').hidden=!!lane||st.room;$('tag').hidden=!st.badge;if(st.badge&&$('tag').firstChild.textContent!==st.badge+''){$('tag').firstChild.textContent=st.badge}$('tag').lastChild.textContent='On the TV: '+(st.device||'this one');
   // without a lane the picker stays open until Play or a face is tapped: only that adds a player
@@ -228,7 +228,7 @@ function show(){if(lane!==st.lane)center();lane=st.lane;store('lane',lane);const
   const w=face(m)+`<span>${esc(m.name)}</span>`+(lane?'<em>✏️</em>':'');if(w!==was)$('who').innerHTML=was=w;$('car').textContent=m.face;
   if(!$('mine').hidden)mine();
   if(lane&&!asked){asked=true;pick();$('pick').hidden=false}else if(!$('pick').hidden)pick();
-  const ko=!st.menu&&(st.picks||[]).find(p=>p.lane===lane),menu=st.menu&&!!st.card||!!ko;if(menu===$('card').hidden){drop();$('card').hidden=!menu;$('play').hidden=menu}$('menu').hidden=st.menu;
+  const ko=!st.menu&&(st.picks||[]).find(p=>p.lane===lane),menu=st.menu&&!!st.card||!!ko;if(menu===$('card').hidden){drop();$('card').hidden=!menu;$('play').hidden=menu;if(!menu)put()}$('menu').hidden=st.menu;
   // the cannon goes back to the middle for a new round, but stays put through a pause or a knockout
   if(!ko&&menu&&(st.card.shop||/^(Play|Retry|Restart) /.test(st.card.go||'')))center();
   if(menu)card(ko?{title:ko.title,left:ko.left,again:1,mk:ko.mk,shop:[ko]}:st.card);else{drawn='';shopping=false}
@@ -288,7 +288,9 @@ let ticks=0;$('buddy').addEventListener('click',()=>{if(!ticks)return;ticks=0;if
 let finger=null,from=0,x0=0,dir=0,lastX=null,due=0;
 const hold=d=>{if(d===dir)return;if(dir)send('K '+(dir<0?'ArrowLeft':'ArrowRight')+' 0');dir=d;if(d)send('K '+(d<0?'ArrowLeft':'ArrowRight')+' 1')};
 const put=()=>{const w=$('rail').clientWidth/2;$('car').style.transform=`translateX(${x*w}px)`};
-const center=()=>{if(!x)return;clearTimeout(due);due=0;drop();x=0;lastX=null;put()};
+// where this car starts a round: in Teamwork the cars start side by side
+const home=()=>{const l=st&&st.lanes[lane-1];return l&&+l.start||0};
+const center=()=>{if(x===home())return;clearTimeout(due);due=0;drop();x=home();lastX=null;put()};
 function aim(){due=0;if(lastX===x)return;lastX=x;send('A '+x.toFixed(3))}
 function drop(){finger=null;hold(0);$('pad').classList.remove('on')}
 $('pad').addEventListener('pointerdown',e=>{e.preventDefault();if(finger!==null)return;finger=e.pointerId;$('pad').setPointerCapture(finger);$('pad').classList.add('on');from=e.clientX;x0=x;lastX=null;wake()});
