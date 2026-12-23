@@ -20,6 +20,10 @@ background-image:radial-gradient(#ffffff0d calc(3*var(--u)),transparent calc(3.5
 h1{margin:0;line-height:1;text-align:center}
 h1 span{display:inline-block;background:var(--pp);border:calc(5*var(--u)) solid var(--ik);box-shadow:0 calc(8*var(--u)) 0 var(--ik);border-radius:calc(26*var(--u));
 padding:calc(12*var(--u)) calc(34*var(--u)) calc(16*var(--u));font-size:calc(64*var(--u));font-weight:900;transform:rotate(-1.5deg)}
+/* offline play: a tick on each saved game, and one line that says how far it is */
+a u{position:absolute;right:calc(10*var(--u));top:calc(18*var(--u));width:calc(40*var(--u));height:calc(40*var(--u));border-radius:50%;background:var(--pp);border:calc(4*var(--u)) solid var(--ik);font-size:calc(24*var(--u));font-weight:900;line-height:calc(32*var(--u));text-decoration:none}
+a.off{opacity:.45}
+#saved{margin:0;color:var(--pp);font:inherit;font-size:calc(24*var(--u));text-align:center;background:none;border:0;padding:0}#saved.ask{background:var(--pp);color:var(--ik);border:calc(4*var(--u)) solid var(--ik);border-radius:calc(20*var(--u));padding:calc(12*var(--u)) calc(24*var(--u))}
 p.hint{margin:0;color:var(--pp);font-size:calc(24*var(--u));text-align:center;opacity:.85}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(26*var(--u));width:min(100%,calc(1140*var(--u)))}
 /* seven cards: four across, then three set in the middle under them (each card is two half-columns wide) */
@@ -61,6 +65,7 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 <a class="sc" href="../skewer-crew/" data-k="sc"><i></i><img src="../skewer-crew/icons/icon-192.png" alt=""><b>Skewer Crew</b><span>Run a night market food stall together</span></a>
 </nav>
 <p class="hint">Arrows to pick, OK to play</p>
+<button id="saved" tabindex="-1" hidden></button>
 <script>
 // The page fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls.
 const B=document.body,fit=()=>{B.style.removeProperty('--u');const b=parseFloat(getComputedStyle(B).getPropertyValue('--u'))||2;
@@ -81,4 +86,28 @@ cards.forEach((a,i)=>{a.addEventListener('focus',()=>{cur=i});a.addEventListener
 // A TV or a keyboard shows the picked card right away; touch screens just tap.
 if(matchMedia('(hover:hover)').matches||/\bTV\b|CrKey|AFT|BRAVIA|GoogleTV/i.test(navigator.userAgent))pick(cur,true);
 addEventListener('pointerdown',()=>cards.forEach(a=>a.classList.remove('on')));
+// Offline play: opening this page once saves every game on it (offline.js does the saving, one worker per game). A game
+// counts as saved once its worker runs, which it only does with every file in. On mobile data it asks first.
+(async()=>{if(!('serviceWorker'in navigator)||!window.isSecureContext||window.thsApp)return;
+  const sw=navigator.serviceWorker,line=document.getElementById('saved'),net=navigator.connection||{},say=(t,ask)=>{line.hidden=!t;line.textContent=t;line.className=ask?'ask':'';line.disabled=!ask;fit()};
+  const games=cards.map(a=>({a,dir:new URL('./',a.href).href,key:{hh:'house-horde@',cd:'rr-'}[a.dataset.k]||a.getAttribute('href').split('/')[1]+'@'}));
+  const saved=async g=>{const r=(await sw.getRegistrations()).find(r=>r.scope===g.dir);return !!(r&&r.active&&(await caches.keys()).some(k=>k.startsWith(g.key)))};
+  let failed=0,busy=false;
+  const show=async()=>{let n=0;for(const g of games){const ok=await saved(g);n+=ok;g.a.classList.toggle('off',!ok&&!navigator.onLine);let u=g.a.querySelector('u');if(ok&&!u){u=document.createElement('u');u.textContent='\u2713';u.setAttribute('aria-label','Saved for offline play');g.a.append(u)}else if(!ok&&u)u.remove()}
+    if(n===games.length)say('All games saved. No internet needed!');
+    else if(!navigator.onLine)say(n?'No internet: games with a \u2713 still work':'No internet. Open this page online once to save the games');
+    else if(busy)say(`Saving games to play offline: ${n} of ${games.length}`);
+    else if(failed)say('Some games aren\'t saved yet. Tap to try again',true);
+    else say('Save all games to play offline (about 35 MB)',true);
+    return n};
+  const settled=r=>new Promise(done=>{const w=r.installing||r.waiting;if(!w)return done(r.active);const look=()=>{if(w.state==='activated')done(true);else if(w.state==='redundant')done(false)};w.addEventListener('statechange',look);look()});
+  const save=async()=>{if(busy)return;busy=true;failed=0;await show();
+    for(const g of games){try{const r=await sw.register(g.dir+'sw.js',{scope:g.dir});if(r.active)r.active.postMessage('fill');if(!await settled(r))failed++}catch(e){failed++}await show()}
+    busy=false;show()};
+  line.onclick=save;addEventListener('online',()=>{show();if(!asks())save()});addEventListener('offline',show);
+  const asks=()=>net.saveData||net.type==='cellular';
+  // a home-screen app may ask the device not to clear its games when space runs low
+  if((navigator.standalone||matchMedia('(display-mode:standalone)').matches)&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  try{await sw.register('sw.js')}catch(e){}
+  await show();if(navigator.onLine&&!asks())save()})().catch(()=>{});
 </script></body></html>

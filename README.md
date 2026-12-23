@@ -14,7 +14,16 @@ A family crowd-shooter for the living room. Plain static files, no build step on
 
 All paths are relative, so the site works from any folder (for example a GitHub Pages project site).
 New pages such as `clone.html`, a Cast receiver or a phone controller can be dropped in next to `index.html`;
-the service worker saves any page from this site the first time it is opened. Bump `VERSION` in `sw.js` on each release.
+the publish step adds them to the list of files saved for offline play.
+
+## Offline play
+
+- Every game plays with no internet once it has been opened online one time. Opening the Game Room (`games/`) saves every game it shows.
+- `offline.js` is the service worker all games share. `tools/offline.mjs` runs when the site is published and writes each game's `sw.js` with the full list of its files, so no list is kept by hand. The `sw.js` files in the repo are placeholders that save nothing.
+- A new game needs a `manifest.webmanifest`, and a line in its page that registers `sw.js` (as in `leap-street/index.html`).
+- Don't load anything from another site. Fonts, libraries and sounds live in the repo.
+- Test: `node tools/offline-test.mjs` builds the site, saves every game, stops the server and plays each one.
+- Phones as controllers: on the website a phone and the TV find each other through a public relay, so that needs internet. The store apps (`play/`) use the home Wi-Fi only.
 
 ## Casting to any TV (Google Cast)
 

@@ -1091,9 +1091,11 @@
   };
   // The join panel on the map: "Play with a phone", the QR code (it opens the controller and joins straight away) and
   // the room code, and who is playing.
+  // (the web version pairs phones over the internet, so with none there is nothing to join; the store apps don't need it)
+  addEventListener('online', () => showJoin()); addEventListener('offline', () => showJoin());
   function showJoin() {
     const el = $('join');
-    el.hidden = !host || !land || mode !== 'map' || (TOUCH && Math.min(innerWidth, innerHeight) < 500); // (not on a phone: it's the controller)
+    el.hidden = !host || !land || mode !== 'map' || (TOUCH && Math.min(innerWidth, innerHeight) < 500) || (!navigator.onLine && !window.thsApp && !phones.size); // (not on a phone: it's the controller)
     if (el.hidden) return;
     const url = SITE + 'controller.html#' + roomCode;
     $('joinCode').innerHTML = [...roomCode].map(c => `<b>${c}</b>`).join('');

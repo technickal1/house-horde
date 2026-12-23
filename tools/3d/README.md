@@ -7,7 +7,7 @@ Scripts that build a game character in Blender and in Blockbench from one shared
 - `team.js` holds one design per runner: colours, a 14 x 12 pixel face, head, tail and feet. Everybody shares the body, cape, bones and moves.
 - `build-team.sh [names]` (about 25 seconds for all) builds them and writes `fence-hoppers/models/`: one `.glb` per runner (1,500 to 2,600 triangles, two draw calls) and `moves.glb`, the nine moves they share. The Blockbench projects land in `team/`, ready to open and edit by hand.
 - `pack-team.mjs` splits the moves off. The game matches bones by name, so every runner needs the same bone names.
-- To add a runner: add it to `team.js` and to `RUNNERS` in `fence-hoppers/art.js` (the file is named after the runner), give it a line in `BLOCK_CROWN` for hats, and list it in `sw.js`.
+- To add a runner: add it to `team.js` and to `RUNNERS` in `fence-hoppers/art.js` (the file is named after the runner), give it a line in `BLOCK_CROWN` for hats.
 
 ## Leap Street
 
