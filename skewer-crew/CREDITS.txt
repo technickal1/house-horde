@@ -1,0 +1,4 @@
+Skewer Crew: all pictures (foods, sauces, tools, stall, street, customers, robot, hands, icons, logo and app icons) are ours. They are
+3D models made in code and rendered with Blender (blender.org) by tools/skewer-art; no outside models, textures or picture packs are used.
+All sounds are ours, made in code.
+Fonts: Grandstander and Fredoka, SIL Open Font License 1.1. The letters on the logo are Grandstander.

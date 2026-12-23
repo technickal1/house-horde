@@ -6,18 +6,14 @@
 'use strict';
 const R = window.SCRules, A = window.SCArt, $ = id => document.getElementById(id);
 const SOLO = !!window.SC_SOLO; // a single-file copy has no game room to go back to
-const SAUCE = { sweet: '🍯', spicy: '🌶️', plain: '🧂' };
 const NAME = { chicken: 'Chicken', corn: 'Corn', mushroom: 'Mushroom', sweet: 'Honey', spicy: 'Chilli', plain: 'Salt' };
-const FACE = ['😐', '🙂', '😄'], HATS = ['🎩', '👒', '🧢', '👑', '🎓', '🌻', '🎀', '🍀'];
-const COATS = ['#5a5468', '#6b6478', '#7b7488']; // greys on purpose: a coat colour would look like it means something
 const STATION = {
-  prep: { icon: '🔪', name: 'Chop', did: n => n + ' chopped' }, grill: { icon: '🔥', name: 'Grill', did: n => n + ' grilled' },
-  sauce: { icon: '🖌️', name: 'Sauce', did: n => n + ' brushed' }, serve: { icon: '🍽️', name: 'Serve', did: n => n + ' served' },
+  prep: { icon: 'knife', name: 'Chop', did: n => n + ' chopped' }, grill: { icon: 'flame', name: 'Grill', did: n => n + ' grilled' },
+  sauce: { icon: 'brush', name: 'Sauce', did: n => n + ' brushed' }, serve: { icon: 'cloche', name: 'Serve', did: n => n + ' served' },
 };
 const ST = R.STATIONS, YOU = '<span class="you-tag">YOU</span>';
-const em = (pic, cls = '') => `<span class="em ${cls}">${pic}</span>`;
-const BURST = (cls, n = 14, inner = 27) => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><path d="${Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, r = i % 2 ? inner : 49; return (i ? 'L' : 'M') + (50 + r * Math.cos(a)).toFixed(1) + ' ' + (50 + r * Math.sin(a)).toFixed(1); }).join('')}Z"/></svg>`;
-const RAYS = BURST('rays'), GLINT = BURST('burst', 10, 33);
+const em = (name, cls = '') => A.pic(name, 'em ' + cls);
+const who = c => A.FOLK[c.hat % A.FOLK.length];
 
 const flags = { fast: location.hash === '#fast', bots: location.hash === '#bots' };
 const NIGHT_LENGTH = flags.fast ? 40 : R.TUNE.night;
@@ -75,20 +71,23 @@ const sound = (() => {
 
 /* ---------- The parts of the stall that never change ---------- */
 const moonAt = p => [6 + p * 88, 80 - Math.sin(p * Math.PI) * 46]; // percent of the sky box
+const COALS = A.pic('coals', 'coals') + A.pic('coals', 'coals flip'); // the second one, mirrored, fills a wide slot
 function buildScene() {
-  document.body.insertAdjacentHTML('afterbegin', A.DEFS);
   const h = (i, k) => { const v = Math.sin(i * k + 1.7) * 9301.7; return v - Math.floor(v); };
-  $('skyStars').innerHTML = Array.from({ length: 46 }, (_, i) => `<circle class="star" cx="${h(i, 12.9898) * 400}" cy="${h(i, 78.233) * 215}" r="${0.6 + (i % 4) * 0.35}" style="animation-delay:-${(i * 0.37) % 4}s"/>`).join('');
-  $('farStalls').innerHTML = [[8, 238, 40], [66, 246, 32], [116, 236, 46], [190, 244, 36], [244, 234, 48], [312, 243, 34], [356, 236, 42]].map(([x, y, w], i) =>
-    `<path d="M${x} ${y}l${w / 2} -14l${w / 2} 14z" fill="${['#4a2c5e', '#3c2a63', '#46305f'][i % 3]}"/><rect x="${x + 3}" y="${y}" width="${w - 6}" height="34" fill="#38214d"/><rect x="${x + 6}" y="${y + 5}" width="${w - 12}" height="13" rx="2" fill="#f3d9a4" opacity=".55"/>`).join('');
+  $('skyStars').innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${(h(i, 12.9898) * 100).toFixed(1)}%;top:${(h(i, 78.233) * 100).toFixed(1)}%;--d:${1.5 + (i % 4) * 0.7}px;animation-delay:-${((i * 0.37) % 4).toFixed(2)}s"></i>`).join('');
+  $('street').innerHTML = A.pic('street', 'fill'); $('beam').innerHTML = A.pic('roof', 'fill'); $('counterPic').innerHTML = A.pic('counter', 'fill');
+  for (const p of document.querySelectorAll('.post')) p.innerHTML = A.pic('post', 'fill');
   // the string of lights hangs in soft loops under the beam
-  $('lights').innerHTML = Array.from({ length: 25 }, (_, i) => { const p = i / 24, loop = (p * 4) % 1; return `<i class="bulb" style="left:${2 + p * 95}cqw;top:calc(${(Math.sin(loop * Math.PI) * 3).toFixed(2)}*var(--v));animation-delay:-${(i * 0.7) % 3}s"></i>`; }).join('');
-  $('lanterns').innerHTML = [2.5, 26, 50, 74, 97.5].map((x, i) => `<div class="lantern" style="left:${x}cqw;animation-delay:-${i * 1.3}s"><div class="halo"></div>
-    <svg viewBox="0 0 40 58"><path d="M20 0V9" stroke="#3d1f12" stroke-width="2.500"/><rect x="12" y="8" width="16" height="5" rx="2" fill="#3d1f12"/><ellipse cx="20" cy="29" rx="18" ry="17" fill="#f7e3bd"/><ellipse cx="20" cy="29" rx="9" ry="17" fill="#fff" opacity=".5"/><path d="M4 22H36M2 29H38M4 36H36" stroke="#b59768" stroke-width="1.800"/><rect x="12" y="45" width="16" height="5" rx="2" fill="#3d1f12"/><path d="M17 50V58M20 50V58M23 50V58" stroke="#f7e3bd" stroke-width="1.800"/></svg></div>`).join('');
+  $('lights').innerHTML = Array.from({ length: 25 }, (_, i) => { const p = i / 24, loop = (p * 4) % 1; return A.pic('bulb', 'bulb', `left:${2 + p * 95}cqw;top:calc(${(Math.sin(loop * Math.PI) * 3).toFixed(2)}*var(--v));animation-delay:-${((i * 0.7) % 3).toFixed(1)}s`); }).join('');
+  $('lanterns').innerHTML = [2.5, 26, 50, 74, 97.5].map((x, i) => `<div class="lantern" style="left:${x}cqw;animation-delay:-${i * 1.3}s"><div class="halo"></div>${A.pic('lantern', 'wide')}</div>`).join('');
   // the dotted path of the moon, with a lantern where the rush begins
   const [mx, my] = moonAt(1 - R.TUNE.rushPart);
-  $('sky').insertAdjacentHTML('afterbegin', Array.from({ length: 15 }, (_, i) => { const [x, y] = moonAt(i / 14); return `<i style="left:${x}%;top:${y}%"></i>`; }).join('') + `<span class="em mark" style="left:${mx}%;top:${my}%">🏮</span>`);
-  $('tPlates').innerHTML = [0, 1, 2, 3].map(i => `<div class="t-plate" style="left:${(i % 2) * 53}%;top:${i < 2 ? -8 : 50}%"></div>`).join('');
+  $('moon').innerHTML = A.pic('moon', 'fill');
+  $('sky').insertAdjacentHTML('afterbegin', Array.from({ length: 15 }, (_, i) => { const [x, y] = moonAt(i / 14); return `<i class="dot" style="left:${x}%;top:${y}%"></i>`; }).join('') + `<span class="mark" style="left:${mx}%;top:${my}%">${em('lantern')}</span>`);
+  $('tBoard').innerHTML = A.pic('cuttingboard', 'wide'); $('tKnife').innerHTML = em('knife'); $('tGrill').innerHTML = A.pic('grill', 'wide'); $('tTray').innerHTML = A.pic('saucetray', 'wide');
+  $('tPots').innerHTML = R.SAUCES.map(s => em(s)).join(''); $('x2').innerHTML = em('coin') + em('coin');
+  $('tPlates').innerHTML = [0, 1, 2, 3].map(i => `<div class="t-plate" style="left:${(i % 2) * 51}%;top:${i < 2 ? -12 : 48}%">${A.pic('plate', 'fill')}${em('tick')}</div>`).join('');
+  $('hand').innerHTML = '<span>' + em('pointer') + '</span>'; $('help').innerHTML = em('question');
   $('tabs').innerHTML = ST.map((k, i) => `<button class="tab" data-tab="${k}" aria-label="${STATION[k].name} station, key ${i + 1}"><span class="nm">${em(STATION[k].icon, 'big-ic')}${STATION[k].name}</span><span class="lo"><span class="who"></span><span class="pips"></span></span></button>`).join('');
 }
 
@@ -115,8 +114,8 @@ function setClass(el, name, on) { if (el.classList.contains(name) !== !!on) el.c
 function replay(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 const at = (x, y, extra = '') => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${extra}`;
 // how far along a skewer is, as options for the drawing
-const look = it => ({ stick: !['todo', 'board', 'help'].includes(it.at), marks: ['to-sauce', 'sauce', 'to-serve', 'pass', 'plate'].includes(it.at), sauce: ['to-serve', 'pass', 'plate'].includes(it.at) ? it.sauce : null });
-const wish = (it, o) => A.icon(it.food, o || { stick: true }) + em(SAUCE[it.sauce]); // one ordered item: the skewer and its sauce
+const look = it => ({ stick: !['todo', 'board', 'help'].includes(it.at), marks: ['to-sauce', 'sauce', 'to-serve', 'pass', 'plate'].includes(it.at) ? 2 : 0, sauce: ['to-serve', 'pass', 'plate'].includes(it.at) ? it.sauce : null });
+const wish = (it, o) => A.icon(it.food, o || { stick: true }) + em(it.sauce); // one ordered item: the skewer and its sauce
 
 /* ---------- The stall view ---------- */
 const people = new Map(), tokens = new Map();
@@ -132,17 +131,17 @@ function drawTv() {
     if (!el) {
       el = document.createElement('div'); el.className = 'cust'; el.style.transform = `translateX(${S.w * 1.02}px)`;
       el.innerHTML = '<div class="bubble"></div><div class="fig"></div>';
-      $('folkTv').append(el); people.set(c.ticket, el); void el.offsetWidth;
+      el.dataset.who = who(c); $('folkTv').append(el); people.set(c.ticket, el); void el.offsetWidth;
     }
-    const x = `translateX(${(c.spot * 0.242 * S.w).toFixed(1)}px)`, h = c.hat % HATS.length;
+    const x = `translateX(${(c.spot * 0.242 * S.w).toFixed(1)}px)`;
     if (el.style.transform !== x) el.style.transform = x;
-    put(el.firstChild, 'b' + c.ticket, R.ticketItems(n, c.ticket).map(i => `<div class="chip ${i.at === 'plate' ? 'done' : ''}">${wish(i)}</div>`).join(''));
-    put(el.lastChild, 'f' + c.ticket, `<div class="coat" style="background:${COATS[h % COATS.length]}"></div><div class="face em">${FACE[R.smileOf(c)]}</div><div class="hat em">${HATS[h]}</div>${A.ticket(c.ticket)}`);
+    put(el.firstChild, 'b' + c.ticket, R.ticketItems(n, c.ticket).map(i => `<div class="chip ${i.at === 'plate' ? 'done' : ''}">${wish(i)}${i.at === 'plate' ? em('tick', 'ok') : ''}</div>`).join(''));
+    put(el.lastChild, 'f' + c.ticket, A.pic(figure(c), 'body') + A.ticket(c.ticket));
   }
   for (const [t, el] of people) if (!R.customerOf(n, t)) { // served: walk away happy
     people.delete(t); seen.delete('b' + t); seen.delete('f' + t);
     el.classList.add('away'); el.firstChild.style.visibility = 'hidden';
-    const f = el.querySelector('.face'), stub = el.querySelector('.stub'); if (f) f.textContent = '😋'; if (stub) stub.remove();
+    el.lastChild.innerHTML = A.pic(el.dataset.who + '-wave', 'body');
     el.style.transform += ` translate(-${S.w * 0.16}px,4%) scale(.8)`; el.style.opacity = 0;
     setTimeout(() => el.remove(), 1200);
   }
@@ -154,8 +153,8 @@ function drawTv() {
     let el = tokens.get(it.id);
     if (!el) { el = document.createElement('div'); el.className = 'tok'; $('toks').append(el); tokens.set(it.id, el); }
     const slot = it.at === 'slot' ? n.grill.slots.find(s => s && s.item === it.id) : null, hot = slot && slot.cook >= R.TUNE.cook, o = look(it);
-    if (slot && slot.side) o.marks = true;
-    put(el, 'k' + it.id, (hot ? GLINT : '') + A.icon(it.food, o) + (o.sauce ? em(SAUCE[it.sauce]) : ''));
+    if (slot) o.marks = slot.side;
+    put(el, 'k' + it.id, (hot ? A.pic('burst', 'burst') : '') + A.icon(it.food, o) + (o.sauce ? em(it.sauce) : ''));
     const [x, y, size] = tokenSpot(n, it, queued), tr = at(x, y, `scale(${size})`);
     if (el.dataset.tr !== tr) { el.dataset.tr = tr; el.style.transform = tr; }
   }
@@ -163,16 +162,16 @@ function drawTv() {
   document.querySelectorAll('.t-plate').forEach((p, i) => setClass(p, 'on', n.customers.some(c => c.plate === i && c.ready !== null)));
   for (const el of document.querySelectorAll('#counter .st[data-st]')) {
     const st = el.dataset.st, you = n.crew[st] === 'you'; setClass(el, 'you', you);
-    put(el.querySelector('.sign'), 'sign' + st, em(STATION[st].icon) + (you ? YOU + (n.helping[st] > 0 ? em('🤖') : '') : em('🤖')));
+    put(el.querySelector('.sign'), 'sign' + st, em(STATION[st].icon) + (you ? YOU + (n.helping[st] > 0 ? em('robot') : '') : em('robot')));
   }
   if (seen.get('jar') !== jarShown) { // the jar fills up as the tips come in
     seen.set('jar', jarShown); $('jarnum').textContent = jarShown;
-    $('fill').style.transform = `translateY(${(1 - Math.min(1, jarShown / R.starGoals(n)[2])) * 50 + (jarShown ? 0 : 6)}px)`;
+    put($('jarPic'), 'jarpic', A.pic('jar-' + (jarShown ? Math.min(5, 1 + Math.floor(jarShown / R.starGoals(n)[2] * 4.01)) : 0), 'wide'));
   }
 }
 function tokenSpot(n, it, queued) {
   const S = spotAt.st;
-  if (it.at === 'board') return [S.prep.zx + S.prep.zw / 2, S.prep.zy + S.prep.zh * 0.58, 1];
+  if (it.at === 'board') return [S.prep.zx + S.prep.zw / 2, S.prep.zy + S.prep.zh * 0.52, 1];
   if (it.at === 'help') { const s = S[n.help.prep && n.help.prep.item === it.id ? 'prep' : 'sauce']; return [s.x + s.w * 0.75, spotAt.beltY, 0.75]; }
   if (it.at === 'slot') { const k = n.grill.slots.findIndex(s => s && s.item === it.id); return [S.grill.zx + S.grill.zw * (k ? 0.72 : 0.28), S.grill.zy + S.grill.zh * 0.5, 1]; }
   if (it.at === 'sauce' && n.sauce.cur && n.sauce.cur.item === it.id) return [S.sauce.zx + S.sauce.zw / 2, S.sauce.zy + S.sauce.zh * 0.66, 1];
@@ -191,7 +190,7 @@ function flyCoins(spot, tip) {
   p.animate([{ transform: at(from[0], from[1], C + 'scale(.4)'), opacity: 0 }, { transform: at(from[0], from[1] - 30, C + 'scale(1.15)'), opacity: 1, offset: 0.25 }, { transform: at(from[0], from[1] - 46, C), opacity: 1, offset: 0.75 }, { transform: at(from[0], from[1] - 60, C), opacity: 0 }], 1500).onfinish = () => p.remove();
   const many = Math.min(7, 2 + Math.floor(tip / 6)), start = jarShown, end = night.tips, mine = night;
   for (let i = 0; i < many; i++) {
-    const c = document.createElement('div'); c.className = 'coin em'; c.textContent = '🪙'; c.style.opacity = 0; tv.append(c);
+    const c = document.createElement('div'); c.className = 'coin'; c.innerHTML = em('coin'); c.style.opacity = 0; tv.append(c);
     const mx = (from[0] + to[0]) / 2, my = Math.min(from[1], to[1]) - spotAt.h * (0.12 + 0.03 * (i % 3));
     c.animate([{ transform: at(from[0], from[1], C + 'scale(.5)'), opacity: 1 }, { transform: at(mx, my, C + 'rotate(200deg)'), opacity: 1 }, { transform: at(to[0], to[1], C + 'scale(.6) rotate(380deg)'), opacity: 1 }], { duration: 750, delay: i * 80, easing: 'ease-in-out' }).onfinish = () => {
       c.remove(); if (night === mine && jarShown < end) jarShown = Math.max(jarShown, Math.round(start + (end - start) * (i + 1) / many));
@@ -205,12 +204,15 @@ function banner(html) { const b = $('banner'); b.innerHTML = html; b.classList.a
 /* ---------- Your station ---------- */
 let shown = null; // the station whose view is on the page
 const mine = () => ST.find(s => night.crew[s] === 'you') || null;
+// what a customer looks like right now: the smile, or a wave or a shrug for a moment
+const poses = new Map();
+const figure = c => { const p = poses.get(c.ticket); return who(c) + '-' + (p && p.till > performance.now() ? p.pose : R.smileOf(c)); };
 const MATE = '<div class="mate" id="mate" aria-hidden="true"></div>';
-const tools = (act, list, pic) => `<div class="tools">${list.map(f => `<button class="tool" data-act="${act}" data-v="${f}" aria-label="${NAME[f]}">${pic(f)}</button>`).join('')}</div>`;
+const tools = (act, list, pic) => `<div class="tools">${list.map(f => `<button class="tool" data-act="${act}" data-v="${f}" aria-label="${NAME[f]}">${pic(f)}${act === 'brush' ? em('brush', 'brush') : ''}</button>`).join('')}</div>`;
 const SHELL = { // the parts of each station's view that stay put
-  prep: () => `<div class="strip"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div><div class="work board" id="work" data-zone="board"><div class="hint" id="hint"></div><div id="dish"></div></div>${tools('pick', R.FOODS, f => A.icon(f))}`,
+  prep: () => `<div class="strip"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div><div class="work board" id="work" data-zone="board">${A.nine('board', 34)}<div class="hint" id="hint"></div><div id="dish"></div></div>${tools('pick', R.FOODS, f => A.icon(f))}`,
   grill: () => `<div class="strip"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div><div class="work grill" id="work"><div class="hint" id="hint"></div>${[0, 1].map(i => `<button class="slot" id="slot${i}" data-act="slot" data-v="${i}" aria-label="Grill place ${i + 1}"></button>`).join('')}</div>`,
-  sauce: () => `<div class="strip"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div><div class="work sauce" id="work" data-zone="skewer"><div class="hint" id="hint"></div><div id="dish"></div></div>${tools('brush', R.SAUCES, s => em(SAUCE[s]))}`,
+  sauce: () => `<div class="strip"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div><div class="work sauce" id="work" data-zone="skewer">${A.nine('tray', 42)}<div class="hint" id="hint"></div><div id="dish"></div></div>${tools('brush', R.SAUCES, s => em(s))}`,
   serve: () => `<div class="line"><div class="hint" id="hint"></div></div><div class="folk" id="folk"></div><div class="plates" id="plates"></div><div class="strip tray"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div>`,
 };
 function drawPanel() {
@@ -218,18 +220,18 @@ function drawPanel() {
   if (shown !== (st || 'none')) {
     shown = st || 'none';
     for (const k of [...seen.keys()]) if (k.startsWith('p:')) seen.delete(k);
-    $('view').innerHTML = st ? SHELL[st]() : `<div class="watch">${em('🤖')}<div>The bots run every station.<br>Tap one below to take over!</div></div>`;
+    $('view').innerHTML = st ? SHELL[st]() : `<div class="watch">${em('helper')}<div>The bots run every station.<br>Tap one below to take over!</div></div>`;
     replay($('view'), 'in'); dropDrag();
   }
   if (st) {
     VIEW[st](n);
     const h = n.help[st], on = n.helping[st] > 0; setClass($('mate'), 'on', on);
-    if (on) put($('mate'), 'p:mate', em('🤖') + (h ? A.icon(R.itemOf(n, h.item).food) : em('👍')));
+    if (on) put($('mate'), 'p:mate', em('helper') + (h ? A.icon(R.itemOf(n, h.item).food) : ''));
     guide(n, st);
   } else setClass($('hand'), 'on', false);
   for (const t of $('tabs').children) {
     const k = t.dataset.tab; setClass(t, 'on', k === st);
-    put(t.querySelector('.who'), 't' + k, k === st ? YOU : em('🤖'));
+    put(t.querySelector('.who'), 't' + k, k === st ? YOU : em('robot'));
     put(t.querySelector('.pips'), 'c' + k, '<i></i>'.repeat(Math.min(5, R.load(n, k))));
   }
 }
@@ -253,13 +255,12 @@ const VIEW = {
     let say = '';
     g.slots.forEach((s, i) => {
       const el = $('slot' + i), l = R.slotLook(s);
-      if (!s) put(el, 'p:slot' + i, `<div class="coals"></div><div class="bars"></div>${wait.length ? `<div class="do">${A.icon(wait[0].food, { stick: true })} Drop</div>` : ''}`);
+      if (!s) put(el, 'p:slot' + i, `${COALS}${wait.length ? `<div class="do">${A.icon(wait[0].food, { stick: true })} Drop</div>` : ''}`);
       else {
         const it = R.itemOf(n, s.item);
-        put(el, 'p:slot' + i, `<div class="coals"></div><div class="bars"></div>${RAYS}${A.food(it.food, { marks: true })}<div class="puff"></div><div class="puff"></div><div class="heat"><i></i></div><div class="do">${s.side ? em('👉') + 'Take off' : em('🔄') + 'Flip!'}</div>`);
+        put(el, 'p:slot' + i, `${COALS}${A.pic('burst', 'rays')}${A.food(it.food, { marks: s.side })}<div class="puff"></div><div class="puff"></div><div class="heat"><i></i></div><div class="do">${s.side ? em('pointer') + 'Take off' : em('arrows') + 'Flip!'}</div>`);
         const cook = Math.min(1, s.cook / R.TUNE.cook).toFixed(2);
         if (el.dataset.cook !== cook) { el.dataset.cook = cook; el.style.setProperty('--cook', cook); }
-        el.style.setProperty('--marks', s.side); // the side you see has bars once it has been down on the grill
         if (l === 'glow' && !s.side) say = 'It shines! Flip it now!';
         else if (l !== 'cooking' && !say) say = s.side ? 'Done! Take it off' : 'Flip it over';
       }
@@ -269,22 +270,22 @@ const VIEW = {
   },
   sauce(n) {
     const s = n.sauce, c = s.cur, now = c && R.itemOf(n, c.item), list = s.queue.map(id => R.itemOf(n, id));
-    put($('strip'), 'p:strip', now ? `<div class="card next"><small>Make</small>${wish(now, { stick: true, marks: true })}</div>` + row(list, i => `<div class="card">${wish(i, { stick: true, marks: true })}</div>`, 2) : emptyRow('More skewers are on the way…'));
-    put($('dish'), 'p:dish', now ? A.food(now.food, { painted: c.painted, marks: true }) : '');
+    put($('strip'), 'p:strip', now ? `<div class="card next"><small>Make</small>${wish(now, { stick: true, marks: 2 })}</div>` + row(list, i => `<div class="card">${wish(i, { stick: true, marks: 2 })}</div>`, 2) : emptyRow('More skewers are on the way…'));
+    put($('dish'), 'p:dish', now ? A.food(now.food, { painted: c.painted, marks: 2 }) : '');
     for (const b of document.querySelectorAll('.tool')) setClass(b, 'sel', b.dataset.v === s.brush);
     const right = now && s.brush === now.sauce;
-    hint(!now ? 'Brush ready!' : !right ? 'Pick ' + em(SAUCE[now.sauce]) : c.side ? em('🔄') + 'Now the other side!' : 'Swipe across the skewer!');
+    hint(!now ? 'Brush ready!' : !right ? 'Pick ' + em(now.sauce) : c.side ? em('arrows') + 'Now the other side!' : 'Swipe across the skewer!');
   },
   serve(n) {
     const h = n.serve.hand, holdsItem = h && h.item, holdsPlate = h && h.plate, tray = n.serve.tray.map(id => R.itemOf(n, id)), four = [0, 1, 2, 3];
-    put($('folk'), 'p:folk', four.map(i => n.customers.find(c => c.spot === i)).map(c => c ? `<button class="person ${holdsPlate ? 'want' : ''}" data-act="person" data-v="${c.ticket}" aria-label="Customer ${c.ticket}">${A.ticket(c.ticket)}<div class="pf em"><span class="hat">${HATS[c.hat % HATS.length]}</span>${FACE[R.smileOf(c)]}</div>${!h && R.canWave(c) ? em('👋', 'hi') : ''}</button>` : '<div class="person none"></div>').join(''));
+    put($('folk'), 'p:folk', four.map(i => n.customers.find(c => c.spot === i)).map(c => c ? `<button class="person ${holdsPlate ? 'want' : ''}" data-act="person" data-v="${c.ticket}" aria-label="Customer ${c.ticket}">${A.pic(figure(c), 'pf')}${A.ticket(c.ticket)}${!h && R.canWave(c) ? em('hand', 'hi') : ''}</button>` : '<div class="person none"></div>').join(''));
     put($('plates'), 'p:plates', four.map(i => n.customers.find(c => c.plate === i)).map(c => {
       if (!c) return '<div class="plate none"></div>';
       const full = c.ready !== null, steamy = full && c.ready <= R.TUNE.steam;
-      return `<button class="plate ${full ? 'ready' : ''} ${holdsPlate === c.ticket ? 'held' : ''}" data-act="plate" data-v="${c.ticket}" aria-label="Plate ${c.ticket}">${A.ticket(c.ticket)}${R.ticketItems(n, c.ticket).map(i => `<div class="bit ${i.at === 'plate' ? 'got' : 'miss'}">${A.icon(i.food, i.at === 'plate' ? { stick: true, marks: true, sauce: i.sauce } : { stick: true })}${em(SAUCE[i.sauce])}</div>`).join('')}${full ? em('🛎️', 'bell') : ''}${steamy ? '<i class="puff"></i><i class="puff"></i>' : ''}</button>`;
+      return `<button class="plate ${full ? 'ready' : ''} ${holdsPlate === c.ticket ? 'held' : ''}" data-act="plate" data-v="${c.ticket}" aria-label="Plate ${c.ticket}">${A.nine('dish', 40)}${A.ticket(c.ticket)}${R.ticketItems(n, c.ticket).map(i => `<div class="bit ${i.at === 'plate' ? 'got' : 'miss'}">${A.icon(i.food, i.at === 'plate' ? { stick: true, marks: 2, sauce: i.sauce } : { stick: true })}${em(i.sauce)}</div>`).join('')}${full ? em('bell', 'bell') : ''}${steamy ? '<i class="puff"></i><i class="puff"></i>' : ''}</button>`;
     }).join(''));
-    put($('strip'), 'p:strip', tray.length ? row(tray, (i, k) => `<button class="card ${!k && !h ? 'next' : ''} ${holdsItem === i.id ? 'next held' : ''}" data-act="take" data-v="${i.id}" aria-label="${NAME[i.food]} with ${NAME[i.sauce]}">${wish(i, { stick: true, marks: true, sauce: i.sauce })}</button>`, 3) : emptyRow(n.customers.length ? 'More skewers are on the way…' : 'Waiting for the next customer…'));
-    hint(holdsPlate ? 'Now tap customer ' + A.ticket(holdsPlate) : holdsItem ? 'Tap the plate that wants it' : n.customers.some(c => c.ready !== null) ? 'Tap the full plate ' + em('🛎️') : tray.length ? 'Tap the skewer' : n.customers.some(R.canWave) ? 'Wave hello! ' + em('👋') : 'Plates are filling up…');
+    put($('strip'), 'p:strip', tray.length ? row(tray, (i, k) => `<button class="card ${!k && !h ? 'next' : ''} ${holdsItem === i.id ? 'next held' : ''}" data-act="take" data-v="${i.id}" aria-label="${NAME[i.food]} with ${NAME[i.sauce]}">${wish(i, { stick: true, marks: 2, sauce: i.sauce })}</button>`, 3) : emptyRow(n.customers.length ? 'More skewers are on the way…' : 'Waiting for the next customer…'));
+    hint(holdsPlate ? 'Now tap customer ' + A.ticket(holdsPlate) : holdsItem ? 'Tap the plate that wants it' : n.customers.some(c => c.ready !== null) ? 'Tap the full plate ' + em('bell') : tray.length ? 'Tap the skewer' : n.customers.some(R.canWave) ? 'Wave hello! ' + em('hand') : 'Plates are filling up…');
   },
 };
 
@@ -322,21 +323,18 @@ function guide(n, st) {
 }
 function learned(st) { if (!taught.has(st)) { taught.add(st); keep.set('taught', [...taught].join()); } }
 
-function pop(text) { // a big friendly word over the station
-  const p = document.createElement('div'); p.className = 'popt'; p.textContent = text; $('pops').replaceChildren(p);
+function pop(text, icon) { // a big friendly word over the station
+  const p = document.createElement('div'); p.className = 'popt'; p.innerHTML = (icon ? em(icon) : '') + text; $('pops').replaceChildren(p);
   p.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-52%) scale(1.15)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%,-55%)', opacity: 1, offset: 0.7 }, { transform: 'translate(-50%,-75%)', opacity: 0 }], 950).onfinish = () => p.remove();
 }
 function toolAt(cls, pic, x, y, frames, ms) { // a knife or brush that shows for a moment where it was used
   const w = $('work'); if (!w) return;
-  const d = document.createElement('div'); d.className = cls + ' em'; d.textContent = pic; w.append(d);
+  const d = document.createElement('div'); d.className = cls; d.innerHTML = em(pic); w.append(d);
   d.animate(frames.map(f => ({ transform: at(x, y, f[0]), opacity: f[1] })), ms).onfinish = () => d.remove();
 }
 
 /* ---------- What happened: events from the rules become sights and sounds ---------- */
-function sayOn(ticket, pic) {
-  const el = people.get(ticket); if (!el) return;
-  const s = document.createElement('div'); s.className = 'say em'; s.textContent = pic; el.lastChild.append(s); setTimeout(() => s.remove(), 1300);
-}
+function pose(ticket, p) { poses.set(ticket, { pose: p, till: performance.now() + 1300 }); replay(people.get(ticket) && people.get(ticket).lastChild, 'hop'); }
 const shake = sel => replay(document.querySelector(sel), 'no');
 function react(ev) {
   const you = ev.who === 'you', st = mine();
@@ -345,27 +343,27 @@ function react(ev) {
     case 'pick': if (you) sound.pick(); break;
     case 'wrongFood': if (you) { sound.no(); shake(`.tool[data-v="${ev.food}"]`); shake('#strip .next'); } break;
     case 'chop': replay($('tKnife'), 'go'); if (you) { sound.chop(ev.neat); if (ev.neat) pop('Neat!'); } break;
-    case 'perfect': if (ev.st === st) { sound.perfect(); pop('✨ Perfect!'); } break;
+    case 'perfect': if (ev.st === st) { sound.perfect(); pop('Perfect!', 'sparkle'); } break;
     case 'pass': if (you) learned(ev.st); break;
     case 'drop': if (you) sound.sizzle(); break;
     case 'glow': if (st === 'grill') sound.ding(); break;
     case 'early': if (you) { sound.no(); shake(`#slot${ev.slot} .food`); pop('Not yet…'); } break;
-    case 'flip': if (st === 'grill') { sound.sizzle(); const f = document.querySelector(`#slot${ev.slot} .food`); if (f) f.animate([{ transform: 'translateY(0) scaleY(1)' }, { transform: 'translateY(-60%) scaleY(-.2)' }, { transform: 'translateY(0) scaleY(1)' }], 330); if (ev.perfect) { sound.perfect(); pop('✨ Perfect flip!'); } } break;
+    case 'flip': if (st === 'grill') { sound.sizzle(); const f = document.querySelector(`#slot${ev.slot} .food`); if (f) f.animate([{ transform: 'translateY(0) scaleY(1)' }, { transform: 'translateY(-60%) scaleY(-.2)' }, { transform: 'translateY(0) scaleY(1)' }], 330); if (ev.perfect) { sound.perfect(); pop('Perfect flip!', 'sparkle'); } } break;
     case 'off': if (you) sound.pick(); break;
     case 'brush': if (you) sound.pick(); break;
     case 'noBrush': if (you) { sound.no(); document.querySelectorAll('.tool').forEach(b => replay(b, 'no')); } break;
     case 'dab': if (you) sound.dab(ev.piece); break;
     case 'roll': if (st === 'sauce') { const f = $('dish').firstElementChild; if (f) f.animate([{ transform: 'scaleY(1)' }, { transform: 'translateY(-25%) scaleY(.1)' }, { transform: 'scaleY(1)' }], 260); if (you) sound.sizzle(); } break;
-    case 'wipe': if (you) { sound.no(); pop('Wipe it! 🧽'); } break;
+    case 'wipe': if (you) { sound.no(); pop('Wipe it!'); } break;
     case 'pass-in': case 'plate': if (st === 'serve') sound.ding(); break;
     case 'take': case 'hold': case 'place': if (st === 'serve') sound.pick(); break;
     case 'noFit': if (you) { sound.no(); shake(`.plate[data-v="${ev.ticket}"]`); pop('Not on this plate'); } break;
     case 'notFull': if (st === 'serve') { sound.no(); shake(`.plate[data-v="${ev.ticket}"]`); pop(night.serve.tray.length ? 'Take a skewer first' : 'Not full yet…'); } break;
-    case 'shrug': sayOn(ev.ticket, '🤷'); if (you) { sound.no(); shake(`.person[data-v="${ev.ticket}"]`); pop('🤷 Not mine!'); } break;
-    case 'wave': sayOn(ev.ticket, '👋'); sound.hello(); break;
+    case 'shrug': pose(ev.ticket, 'shrug'); if (you) { sound.no(); shake(`.person[data-v="${ev.ticket}"]`); pop('Not mine!'); } break;
+    case 'wave': pose(ev.ticket, 'wave'); sound.hello(); break;
     case 'serve': flyCoins(ev.spot, ev.tip); if (you) learned('serve'); break;
-    case 'rush': sound.rush(); banner('🏮 Lantern rush! Double tips'); break;
-    case 'closing': banner('🌙 Last orders!'); break;
+    case 'rush': sound.rush(); banner(em('lantern') + 'Lantern rush! Double tips'); break;
+    case 'closing': banner(em('moon') + 'Last orders!'); break;
     case 'over': showCard(); break;
   }
 }
@@ -394,7 +392,7 @@ function chopAt(e, x) {
   const b = night.prep.board; if (!b) return;
   let best = -1; b.cuts.forEach((c, i) => { if (!c && (best < 0 || Math.abs(x - A.CUT_X(i)) < Math.abs(x - A.CUT_X(best)))) best = i; });
   const w = $('work').getBoundingClientRect();
-  toolAt('blade', '🔪', e.clientX - w.left, e.clientY - w.top, [['translate(-30%,-95%) rotate(18deg)', 1], ['translate(-30%,-55%) rotate(-8deg)', 1], ['translate(-30%,-70%)', 0]], 230);
+  toolAt('blade', 'knife', e.clientX - w.left, e.clientY - w.top, [['translate(-30%,-95%) rotate(18deg)', 1], ['translate(-30%,-55%) rotate(-8deg)', 1], ['translate(-30%,-70%)', 0]], 230);
   R.chop(night, best, Math.abs(x - A.CUT_X(best)) < 14);
 }
 function paintTo(e) { // paint every piece the finger passed since the last time
@@ -408,7 +406,7 @@ function paintTo(e) { // paint every piece the finger passed since the last time
   for (let k = 0; k < 4; k++) {
     const i = p.x >= from ? k : 3 - k;
     if (hi < A.PX(i) - 2 || lo > A.PX(i) + 42) continue;
-    if (R.dab(night, i, drag.id)) toolAt('brushy', '🖌️', e.clientX - w.left, e.clientY - w.top, [['translate(-10%,-90%) rotate(-12deg)', 1], ['translate(-10%,-90%) rotate(12deg)', 0]], 260);
+    if (R.dab(night, i, drag.id)) toolAt('brushy', 'brush', e.clientX - w.left, e.clientY - w.top, [['translate(-10%,-90%) rotate(-12deg)', 1], ['translate(-10%,-90%) rotate(12deg)', 0]], 260);
     if (!s.cur || s.cur.item !== item || !s.brush || s.cur.painted.every(x => !x)) { // finished, rolled over, wiped, or no brush yet
       if (s.cur && s.cur.item === item && s.cur.side !== side && drag.x !== undefined) { drag.turn = p.x >= from ? 1 : -1; drag.x = p.x; } else drag = null;
       return;
@@ -420,7 +418,7 @@ function dropDrag() { drag = null; $('ghost').hidden = true; }
 function carry(e) { // what is held follows the finger once it really moves
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 12) return;
   const g = $('ghost'), p = $('panel').getBoundingClientRect(), h = night.serve.hand;
-  if (!drag.moved) { drag.moved = true; g.innerHTML = h && h.item ? A.icon(R.itemOf(night, h.item).food, { stick: true, marks: true, sauce: R.itemOf(night, h.item).sauce }) : em('🍽️'); g.hidden = false; }
+  if (!drag.moved) { drag.moved = true; g.innerHTML = h && h.item ? A.icon(R.itemOf(night, h.item).food, { stick: true, marks: 2, sauce: R.itemOf(night, h.item).sauce }) : em('cloche'); g.hidden = false; }
   g.style.transform = at(e.clientX - p.left, e.clientY - p.top, 'translate(-50%,-75%)');
 }
 $('panel').addEventListener('pointerdown', e => {
@@ -498,22 +496,14 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Start screen, how-to and result ---------- */
-const LOGO = (() => { // letters on a skewer; two paper tones only, so no letter colour looks like a food or a sauce
-  const c = [['#fff0d2', '#2b1a14'], ['#dcbf92', '#2b1a14']];
-  const word = (w, off) => {
-    const W = w.length * 62 + 70;
-    return `<svg viewBox="0 0 ${W} 82" role="img" aria-label="${w}"><path d="M6 41H${W - 6}" stroke="#2b1a14" stroke-width="13" stroke-linecap="round"/><path d="M6 40H${W - 6}" stroke="#f0cf98" stroke-width="8" stroke-linecap="round"/>`
-      + [...w].map((l, i) => { const [f, s] = c[(i + off) % 2]; return `<g transform="translate(${46 + i * 62} ${10 + (i % 2) * 3}) rotate(${i % 2 ? 3 : -3} 29 29)"><rect width="58" height="60" rx="17" fill="${f}" stroke="${s}" stroke-width="4"/><path d="M17 47L25 32M32 50L42 33" stroke="${s}" stroke-width="4" stroke-linecap="round" opacity=".14"/><text x="29" y="46" text-anchor="middle" font-size="44" font-weight="900" fill="${s}">${l}</text></g>`; }).join('') + '</svg>';
-  };
-  return word('SKEWER', 0) + word('CREW', 1);
-})();
-const step = (when, name, pic, text) => `<div class="step"><div class="pic">${pic}</div><b><i>${when}:</i> ${name}</b><span class="t">${text}</span></div>`;
-const STEPS = `<div class="steps">${step('First', 'chop', A.icon('corn') + em('🔪'), 'Pick the food, cut on the lines')}${step('Then', 'grill', em('🔥') + A.icon('chicken', { stick: true, marks: true }) + em('🔄'), 'Flip it when it shines')}${step('Next', 'sauce', em('🍯') + em('🌶️') + em('🧂'), 'Brush one side, then the other')}${step('Last', 'serve', A.icon('mushroom', { stick: true, marks: true, sauce: 'sweet' }) + em('🍽️') + em('😄'), 'Fill the plate, hand it over')}</div>`;
-const ALL_GAMES = SOLO ? '' : '<a class="allg" href="../games/">◀ All games</a>'; // back to the game picker
+const LOGO = `<span role="img" aria-label="Skewer Crew">${A.pic('logo', 'wide')}</span>`;
+const step = (when, name, pic, text) => `<div class="step"><div class="pics">${pic}</div><b><i>${when}:</i> ${name}</b><span class="t">${text}</span></div>`;
+const STEPS = `<div class="steps">${step('First', 'chop', A.icon('corn') + em('knife'), 'Pick the food, cut on the lines')}${step('Then', 'grill', em('flame') + A.icon('chicken', { stick: true, marks: 2 }) + em('arrows'), 'Flip it when it shines')}${step('Next', 'sauce', em('sweet') + em('spicy') + em('plain'), 'Brush one side, then the other')}${step('Last', 'serve', A.icon('mushroom', { stick: true, marks: 2, sauce: 'sweet' }) + em('plate') + em('bunny-2'), 'Fill the plate, hand it over')}</div>`;
+const ALL_GAMES = SOLO ? '' : '<a class="allg" href="../games/">‹ All games</a>'; // back to the game picker
 
 function drawHome(help) {
   const best = Math.min(3, +keep.get('best') || 0);
-  $('home').innerHTML = `<div class="home"><div><div class="logo">${LOGO}</div><div class="tag">One night, one stall, one crew.</div><div class="best">${best ? 'Best night ' + em('⭐'.repeat(best)) : ''}</div></div>
+  $('home').innerHTML = `<div class="home"><div><div class="logo">${LOGO}</div><div class="tag">One night, one stall, one crew.</div><div class="best">${best ? 'Best night ' + em('star').repeat(best) : ''}</div></div>
     <div class="right">${STEPS}${help ? '<div class="sub">Nothing burns and nobody leaves. The moon shows the time. Swap station whenever you like, and if things pile up a robot lends a hand.</div>' : `
     <div class="choose">Pick your station. Bots run the rest.<div class="pick">${ST.map(k => `<button data-seat="${k}" class="${k === choice ? 'on' : ''}" aria-pressed="${k === choice}">${em(STATION[k].icon)}${STATION[k].name}${YOU}</button>`).join('')}</div></div>`}
     <div class="pair">${ALL_GAMES}<button class="big" id="go">${help ? 'Keep cooking' : 'Open the stall'}</button></div></div></div>`;
@@ -529,7 +519,7 @@ $('home').addEventListener('click', e => {
 function openHelp() { if (screenName !== 'play' || paused) return; paused = true; dropDrag(); drawHome(true); }
 function closeHelp() { if (!paused) return; paused = false; $('home').hidden = true; }
 function toggleMute() { muted = !muted; keep.set('mute', muted ? '1' : '0'); drawMute(); if (!muted) { sound.wake(); sound.pick(); } }
-function drawMute() { $('mute').textContent = muted ? '🔇' : '🔊'; $('mute').setAttribute('aria-pressed', muted); }
+function drawMute() { $('mute').innerHTML = em(muted ? 'sound-off' : 'sound-on'); $('mute').setAttribute('aria-pressed', muted); }
 $('mute').addEventListener('click', toggleMute);
 $('help').addEventListener('click', () => { sound.wake(); openHelp(); });
 
@@ -539,10 +529,10 @@ function showCard() {
   screenName = 'card';
   if (full && played && stars > (+keep.get('best') || 0)) keep.set('best', stars); // a short test night never counts as the best
   const title = ['', 'A cosy night at the stall!', 'What a tasty night!', 'The best stall in the market!'][stars];
-  $('card').innerHTML = `<div class="cardbox" role="dialog" aria-label="Night over"><h2>${title}</h2><div class="stars">${[1, 2, 3].map(i => `<div class="${i > stars ? 'off' : ''}">${em('⭐')}<small>${i === 1 ? 'open!' : goals[i - 1] + ' tips'}</small></div>`).join('')}</div>
-    <div class="total">${em('🪙')}<span id="total">0</span> tips</div><div class="sub">${em('😋')} ${n.served} happy customers${full ? '' : ' in a short night'}</div>
-    <div class="rows">${ST.map(k => { const s = n.stats[k]; return `<div class="row ${s.you ? 'me' : ''}">${em(STATION[k].icon)}<span>${STATION[k].did(s.you + s.bot)}</span><span class="cnt">${s.you ? YOU + s.you : em('🤖')}</span><i>${s.perfect ? '✨ ' + s.perfect : ''}</i></div>`; }).join('')}</div>
-    ${played ? '<div class="sub">✨ = perfect ones</div>' : ''}<div class="pair">${ALL_GAMES}<button class="big" id="again">Play another night</button></div></div>`;
+  $('card').innerHTML = `<div class="cardbox" role="dialog" aria-label="Night over"><h2>${title}</h2><div class="stars">${[1, 2, 3].map(i => `<div class="${i > stars ? 'off' : ''}">${em(i > stars ? 'star-off' : 'star')}<small>${i === 1 ? 'open!' : goals[i - 1] + ' tips'}</small></div>`).join('')}</div>
+    <div class="total">${em('coin')}<span id="total">0</span> tips</div><div class="sub">${em('bunny-2')} ${n.served} happy customers${full ? '' : ' in a short night'}</div>
+    <div class="rows">${ST.map(k => { const s = n.stats[k]; return `<div class="row ${s.you ? 'me' : ''}">${em(STATION[k].icon)}<span>${STATION[k].did(s.you + s.bot)}</span><span class="cnt">${s.you ? YOU + s.you : em('robot')}</span><i>${s.perfect ? em('sparkle') + s.perfect : ''}</i></div>`; }).join('')}</div>
+    ${played ? `<div class="sub">${em('sparkle')} = perfect ones</div>` : ''}<div class="pair">${ALL_GAMES}<button class="big" id="again">Play another night</button></div></div>`;
   $('card').hidden = false;
   choice = mine() || choice;
   // count the tips up, then pop the stars one by one
@@ -561,7 +551,7 @@ $('card').addEventListener('click', e => { if (e.target.closest('#again')) { sou
 /* ---------- Running the night ---------- */
 function openNight(station, saved) {
   clearInterval(countTimer);
-  people.clear(); tokens.clear(); seen.clear(); shown = null; dropDrag();
+  people.clear(); tokens.clear(); poses.clear(); seen.clear(); shown = null; dropDrag();
   document.querySelectorAll('.cust,.tok,.coin,.plus').forEach(e => e.remove());
   night = saved || R.newNight({ len: NIGHT_LENGTH, station, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   jarShown = night.tips; paused = false; screenName = 'play';
