@@ -42,6 +42,12 @@ for (const [app, c] of Object.entries(CASES)) {
   await ph.page.goto('about:blank'); await ph.page.goto(tv.base + at + 'controller.html'); await ph.page.waitForSelector(c.on, { state: 'attached' });
   // the app goes off screen and comes back
   tv.tell('stop'); await ph.page.waitForTimeout(1500); tv.tell('start'); await ph.page.waitForSelector(c.on, { state: 'attached' });
+  // another app takes the port while this one is away: it moves on, and what the screen shows moves with it
+  const old = tv.base, other = http.createServer((q, r) => r.end('not a game')); tv.tell('stop'); await ph.page.waitForTimeout(500);
+  await new Promise((ok, no) => other.on('error', no).listen(+new URL(old).port, ok)); tv.tell('start');
+  await until(() => tv.base && tv.base !== old, 'the app moves to another port'); const fresh = tv.base + at + 'controller.html#' + code;
+  await until(() => tv.page.evaluate(([url, short]) => { const g = document.querySelector('#joinQr path, #hhScan path'); return g.getAttribute('d') === hhQr(url).d && (!document.getElementById('hhScan') || document.getElementById('hhScan').innerText.includes(short)); }, [fresh, new URL(tv.base).host]), 'the code on screen leads to the new port');
+  const next = await phone(browser, fresh); await next.page.waitForSelector(c.on, { state: 'attached' }); await next.cx.close(); other.close();
   // a phone that typed a wrong code is told so
   const lost = await phone(browser, tv.base + at + 'controller.html#' + (code === '1234' ? '1235' : '1234')); await lost.page.waitForFunction(() => /No TV answered/.test(document.body.innerText), null, { timeout: 15000 });
   assert.deepEqual([tv.errors, tv.outside, tv.missing, ph.errors.filter(e => !/WebSocket|navigator.vibrate/.test(e))], [[], [], [], []]);

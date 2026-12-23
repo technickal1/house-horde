@@ -47,6 +47,7 @@ const CHANGE = {
   'house-horde'(d) {
     link('house-horde', d);
     for (const f of ['phones.js', 'tv.js']) fs.copyFileSync(path.join(REPO, 'cast', f), path.join(d, 'hh-' + f));
+    edit(path.join(d, 'hh-phones.js'), [["call('hhPhones', url,", "call('hhPhones', url(),"]]); // the address can change while the game is on
     edit(path.join(d, 'hh-tv.js'), [["/\\/controller\\.html$/", "/\\/controller\\.html(#\\d+)?$/"], [/\bClaude\b/g, 'Robo', 'any'], ['or type this in the app', 'then this code, if it asks'], ["' or app code '", "', code '"], [/^\/\/ A copy of[^\n]*\n/, '']]);
     fs.copyFileSync(path.join(HERE, 'web/hh-phones.js'), path.join(d, 'hh-host.js'));
     edit(path.join(d, 'index.html'), [
