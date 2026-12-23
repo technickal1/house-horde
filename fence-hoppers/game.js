@@ -152,14 +152,22 @@ const mug = m => `<b class="mug" style="--m:${m}"></b>`;
 const face = L => `<i class="face" style="background:${PCSS[L.pattern]},${L.color}">${mug(L.m)}</i>`;
 const seats = [{ n: 0, m: CAST.RUNNERS[save.me] && save.own.includes(save.me) ? save.me : 0, phone: null }];
 const freeRunner = () => save.own.find(i => !seats.some(s => s.m === i)) ?? 0;
-function newSeat(o = {}) { if (seats.length >= MAX) return null; let n = 1; while (seats.some(s => s.n === n)) n++; const s = Object.assign({ n, m: freeRunner(), phone: null }, o); seats.push(s); if (mode === 'title') attract(); else if ((mode === 'play' || mode === 'pause') && run && !run.over) { addCrit(run.addPlayer(s.n)); helpers(); } return s; }
+function newSeat(o = {}) { if (seats.length >= MAX) return null; let n = 1; while (seats.some(s => s.n === n)) n++; const s = Object.assign({ n, m: freeRunner(), phone: null }, o); if (s.n) seats.push(s); else seats.unshift(s); if (mode === 'title') attract(); else if ((mode === 'play' || mode === 'pause') && run && !run.over) { addCrit(run.addPlayer(s.n)); helpers(); } return s; }
+// Seat 0 is whoever holds the remote (or the keyboard, or touches this screen). Every phone brings a seat of its own, so the
+// two never steer the same runner. With phones playing, seat 0 can step out (the title's Remote row, or by not touching a
+// move for IDLE seconds of a run) and its first move in a run brings it back.
+const IDLE = 10, home = () => seats.find(s => s.n === 0); let homeMoved = false;
+const recount = () => { if (run && (mode === 'play' || mode === 'pause')) { run.key = bestKey(); run.bestWas = bestNow(); } };
+function homeIn() { if (home() || !newSeat({ n: 0, m: seats.some(s => s.m === save.me) || !save.own.includes(save.me) ? freeRunner() : save.me })) return !!home(); recount(); return true; }
+function homeOut() { const s = home(); if (!s || !seats.some(q => q.phone != null)) return false; dropSeat(s); recount(); tell(); return true; }
+function homeIdle() { if (mode === 'play' && !homeMoved && run.time > IDLE && !run.over && homeOut()) toast(`${TV ? 'Remote' : 'This screen'}: ${TOUCH ? 'swipe' : 'press an arrow'} to jump in`); }
 // the helper hops and slides for someone small; they turn it on from their phone
 function favourites(signs) { // tell the rules who loves what, and put their faces on the signs
   const f = {}; for (const p of run.players) { const s = seats.find(q => q.n === p.id), L = s && CAST.RUNNERS[s.m]; if (!L) continue; p.loves = L.loves[0]; (f[p.loves] = f[p.loves] || []).push(s.m); }
   if (signs && JSON.stringify(f) !== JSON.stringify(fans)) { fans = f; L.signs(fans); }
 }
 function helpers() { if (run) for (const p of run.players) { const s = seats.find(q => q.n === p.id); p.help = !!(s && s.help); } }
-function dropSeat(s) { const i = seats.indexOf(s); if (i <= 0) return; seats.splice(i, 1); if (mode === 'title') attract(); else if (run) { const c = view.crit[run.players.findIndex(p => p.id === s.n)], old = view.crit.slice(); run.removePlayer(s.n); if (c) L.dropCrit(c); view.crit = []; run.players.forEach((p) => { const k = old.find(q => q && q.p === p); p.i = run.players.indexOf(p); view.crit[p.i] = k; }); if (!run.players.length) quit(); } }
+function dropSeat(s) { const i = seats.indexOf(s); if (i < 0 || seats.length < 2) return; seats.splice(i, 1); if (mode === 'title') attract(); else if (run) { const c = view.crit[run.players.findIndex(p => p.id === s.n)], old = view.crit.slice(); run.removePlayer(s.n); if (c) L.dropCrit(c); view.crit = []; run.players.forEach((p) => { const k = old.find(q => q && q.p === p); p.i = run.players.indexOf(p); view.crit[p.i] = k; }); if (!run.players.length) quit(); } }
 function setRunner(s, i) { if (!save.own.includes(i) || seats.some(q => q !== s && q.m === i)) return false; s.m = i; if (s.n === 0) { save.me = i; keep('me'); } if (mode === 'title') attract(); else if (run && mode !== 'play') { newViewCrit(); } return true; }
 function unlock(i) { const R = CAST.RUNNERS[i]; if (!R || save.own.includes(i) || mode !== 'title' || save.caps < R.cost) return false; save.caps -= R.cost; save.own.push(i); keep('caps'); keep('own'); fx.record(); return true; }
 // hats: bought once for everyone, worn by whichever runners you like
@@ -206,7 +214,7 @@ function title(stay) { // stay: only the look changes, and whoever is in the men
 }
 function begin() {
   L.preload(true);
-  if (run) freshChores(); const skill = save.skill; mode = 'play'; save.runs++; keep('runs'); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
+  if (run) freshChores(); const skill = save.skill; mode = 'play'; homeMoved = false; save.runs++; keep('runs'); bots = seats.filter(s => BOT || s.bot).map(s => new Bot(s.n, { slip: 0.05, wob: 0.1, seed: s.n }));
   wait = 0; run = new Run({ seats: seats.map(s => s.n), skill, seed: +query.get('seed') || (skill === 'today' ? +today() : Math.random() * 1e9 | 0), rivals: seats.length > 1 && save.play === 'rivals' }); run.chores = { list: chores.on.slice(), done: new Set(), from: {} }; const apart = mate() ? [[seats[0].n, -1], [mate().n, 1]] : LOOK === 'both' ? seats.slice(0, 3).map((s, i) => [s.n, [0, -1, 1][i]]) : []; for (const [n, l] of apart) { const p = run.players.find(p => p.id === n); p.lane = l; p.x = l * 2.4; } if (save.runs <= 2) run.grace = 3; run.key = bestKey(); run.bestWas = bestNow(); helpers(); favourites(true); newView(); if (!CALM) { view.intro = 0; view.mz = 5.4; } L.newDay(); duck(1); acc = 0; crewKey = ''; stars();
   $('fenceN').textContent = 0; $('lead').innerHTML = seats.length > 1 ? '' : mug(seats[0].m); showMenu(); fx.click();
   const tip = $('tip'); const m2 = mate(); tip.innerHTML = m2 ? `${mug(seats[0].m)} swipe this side &nbsp; <b>|</b> &nbsp; swipe this side ${mug(m2.m)}` : run.S.help ? (TOUCH ? 'Swipe sideways to pick a lane' : '◀&nbsp;▶&nbsp;pick a lane') : HOWTO; tip.hidden = false; clearTimeout(begin.t); begin.t = setTimeout(() => { tip.hidden = true; }, seats.length > 1 ? 4400 : 5200);
@@ -255,6 +263,7 @@ function menuRows() {
     const m2 = mate(); if (m2) r.push({ id: 'mate', m: m2.m, label: lookOf(m2).name, value: 'on the right', adj: true });
     const hk = title.hat ?? (save.hat[show] || 0), H = CAST.HATS[hk], got = save.hats.includes(hk); r.push({ id: 'hat', label: got ? hk ? `${H.icon} ${H.name}` : 'Hat' : `🔒 ${H.name}`, value: got ? hk ? '' : 'none' : save.caps >= H.cost ? `buy ${H.cost}` : `${save.caps}/${H.cost}`, adj: true });
     r.push({ id: 'skill', label: 'Skill', value: SKILLS[save.skill].name, adj: true }); if (seats.length > 1) r.push({ id: 'mode', label: 'Mode', value: save.play === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork', adj: true }); if (TOUCH && Math.min(innerWidth, innerHeight) >= 600) r.push({ id: 'share', label: mate() ? 'Two' : 'One', value: mate() ? 'on one screen' : 'on this screen', adj: true });
+    if (seats.some(s => s.phone != null)) r.push({ id: 'here', label: TV ? 'Remote' : 'This screen', value: home() ? 'is playing' : 'just menus', adj: true });
     if (LOOK === 'blocks') r.push({ id: 'look', label: 'Look', value: lookNext === look ? LOOKS[look] : LOOKS[lookNext] + '…', adj: true }); return r;
   }
   if (mode === 'pause') return [{ id: 'resume', label: 'Keep hopping', go: true }, sound, { id: 'again', label: 'Start over' }, { id: 'home', label: 'Quit to title' }];
@@ -285,6 +294,7 @@ function act(i, dir = 0) {
   if (r.id === 'sound') { const k = save.music ? 0 : save.fx ? 1 : 2, n = (k + (dir || 1) + 3) % 3; save.music = n === 0; save.fx = n < 2; keep('music'); keep('fx'); setSound(save.music, save.fx); }
   if (r.id === 'skill') { const k = Object.keys(SKILLS); save.skill = k[(k.indexOf(save.skill) + (dir || 1) + k.length) % k.length]; keep('skill'); }
   if (r.id === 'share') { const m = mate(); if (m) dropSeat(m); else newSeat({ side: true }); }
+  if (r.id === 'here') { if (home()) homeOut(); else homeIn(); }
   if (r.id === 'mate') { const m = mate(), N = CAST.RUNNERS.length; let n = m.m; do { n = (n + (dir || 1) + N) % N; } while (!save.own.includes(n) || seats.some(q => q !== m && q.m === n)); setRunner(m, n); }
   if (r.id === 'look') { const k = Object.keys(LOOKS); lookNext = k[(k.indexOf(lookNext) + (dir || 1) + k.length) % k.length]; store.set('look', lookNext); changeLook(); }
   if (r.id === 'mode') { save.play = save.play === 'rivals' ? 'team' : 'rivals'; keep('play'); }
@@ -337,10 +347,11 @@ addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sus
 const padWas = new Map();
 function pads() {
   const g = navigator.getGamepads ? navigator.getGamepads() : []; for (const q of g) { if (!q) continue; const b = i => q.buttons[i] && q.buttons[i].pressed, ax = q.axes[0] || 0, ay = q.axes[1] || 0, now = { ArrowLeft: b(14) || ax < -0.55, ArrowRight: b(15) || ax > 0.55, ArrowUp: b(12) || ay < -0.55, ArrowDown: b(13) || ay > 0.55, Enter: b(0) || b(2), Back: b(9) || b(1) }, was = padWas.get(q.index) || {}; padWas.set(q.index, now);
-    for (const k in now) if (now[k] && !was[k]) { let s = seats.find(z => z.pad === q.index); if (!s) { if (!seats.some(z => z.pad !== undefined) && seats[0].phone == null) s = seats[0], s.pad = q.index; else { s = newSeat({ pad: q.index }); showMenu(); continue; } } if (s) key(k, s.n); } }
+    for (const k in now) if (now[k] && !was[k]) { let s = seats.find(z => z.pad === q.index); if (!s) { if (!seats.some(z => z.pad !== undefined) && home()) s = home(), s.pad = q.index; else { s = newSeat({ pad: q.index }); showMenu(); continue; } } if (s) key(k, s.n); } }
 }
-// the TV app calls these: remote keys arrive as (player, name, down); fhBack says if the game used the Back press
-window.onRemoteKey = (player, k, down) => { if (!down) return; const s = seats[player] || seats[0]; key(k, s.n); };
+// the TV app calls these: remote keys arrive as (player, name, down); fhBack says if the game used the Back press.
+// The app always says player 1, whoever else is playing, so the number is no seat: the remote is always seat 0.
+window.onRemoteKey = (player, k, down) => { if (down) key(k); };
 window.fhBack = () => { wake(); return !!L && back(); };
 
 // ---------- phones as controllers (link.js), the party kit ----------
@@ -361,7 +372,7 @@ function stateFor(s) {
 }
 function flushPhones(now) { if (!tellDue || !phones.size || now - tellAt < 50) return; tellDue = false; tellAt = now; for (const [n, s] of phones) sendTo(n, JSON.stringify(stateFor(s))); }
 const phoneLink = {
-  open: n => { let s = seats[0].phone == null && seats[0].pad === undefined && !(mode === 'play' && !TV) ? seats[0] : newSeat(); phones.set(n, s); if (s) s.phone = n; fx.back(); if (mode !== 'play') showMenu(); tell(); },
+  open: n => { if (seats.length >= MAX && !homeMoved && (mode !== 'play' || run.time > IDLE)) homeOut(); /* full, but nobody is using the remote */ const s = newSeat(); phones.set(n, s); if (s) s.phone = n; fx.back(); if (mode !== 'play') showMenu(); tell(); },
   heard: (n, t) => {
     const s = phones.get(n); if (!s || typeof t !== 'string') return; wake(); let m;
     if (t[0] === 'J') { if (mode === 'play') move(s.n, t[2]); return; }
@@ -372,18 +383,19 @@ const phoneLink = {
     if ((m = /^N (.{1,10})$/s.exec(t))) { save.names[s.m] = m[1].trim() || undefined; keep('names'); crewKey = ''; if (mode !== 'play') showMenu(); return tell(); }
     if ((m = /^K (Arrow(?:Left|Right|Up|Down)|Enter|Back) 1$/.exec(t))) key(m[1], s.n);
   },
-  gone: n => { if (!phones.has(n)) return; const s = phones.get(n); phones.delete(n); if (s) { if (s.n === 0) s.phone = null; else dropSeat(s); } if (mode !== 'play') showMenu(); tell(); },
+  gone: n => { if (!phones.has(n)) return; const s = phones.get(n); phones.delete(n); if (s) { if (seats.length < 2) { homeIn(); if (mode === 'play') pause(); } /* the last one left: over to the remote, when it's ready */ dropSeat(s); recount(); } if (mode !== 'play') showMenu(); tell(); },
 };
 function showJoin() {
   const el = $('join'); el.hidden = !(host || flags.has('join')) || mode !== 'title' || (TOUCH && Math.min(innerWidth, innerHeight) < 500); if (el.hidden) return;
   $('joinCode').textContent = roomCode; if (window.hhQr && !$('joinQr').dataset.code) { const q = hhQr(SITE + 'controller.html#' + roomCode), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); g.dataset.code = roomCode; }
-  $('joinWho').innerHTML = seats.length > 1 || seats[0].phone != null ? seats.map(s => face(lookOf(s))).join('') : '';
+  $('joinWho').innerHTML = seats.length > 1 || !home() ? seats.map(s => face(lookOf(s))).join('') : '';
 }
 if (window.hhHost && window.RTCPeerConnection && crypto.subtle && !window.FH_SOLO && !STILL && !BOT) hhHost({ code: roomCode, secret, name: 'Fence Hoppers', address: () => { try { const a = window.hhApp; return a && a.address ? String(a.address()) : ''; } catch (e) { return ''; } }, ...phoneLink }).then(h => { host = h; showJoin(); }).catch(() => {});
 
 // ---------- coaching: the first few times each move comes up, say what to do. The very first time, a runner on their own gets all the time they need: the yard stops and waits for the right move ----------
 const learn = store.get('learn', { u: 0, d: 0, s: 0, f: 0 }), tries = { u: 0, d: 0, s: 0, f: 0 }; let coachNow = null, hold = null, waited = 0;
 const DID = { u: p => p.act === 'jump', d: p => p.act === 'slide', s: (p, L) => p.lane !== L, f: p => p.hop || p.act === 'hop' || p.act === 'big' };
+const onPhone = p => !!p && seats.some(s => s.n === p.id && s.phone != null);
 function coach(dt) {
   const p = run.players[0], s = run.yardNow(), v = Math.max(1, run.v), pd = p ? run.dist + p.off : 0; let k = null, slow = 0, near = 9, side = '', boxed = false;
   if (p && !run.big && !run.over && p.act !== 'ride' && !BOT && !bots.length && !p.help && !run.S.help) {
@@ -400,15 +412,15 @@ function coach(dt) {
   if (k !== (coachNow && coachNow.k)) {
     if (coachNow && p) { const c = coachNow; if (p.stats.crash === c.crash && DID[c.k](p, c.lane)) { learn[c.k]++; store.set('learn', learn); if (c.held && mode === 'play') shout('That’s it!', 'good', 800); } else tries[c.k]++; }
     coachNow = k && { k, crash: p.stats.crash, lane: p.lane }; waited = 0;
-    const S = TOUCH || (p && seats[0].phone != null), t = $('tip'); clearTimeout(begin.t); t.hidden = !k; t.classList.remove('now');
+    const S = TOUCH || onPhone(p), t = $('tip'); clearTimeout(begin.t); t.hidden = !k; t.classList.remove('now');
     if (k) t.innerHTML = k === 'f' ? `${S ? 'Swipe up' : 'Press ▲'} when the ring turns gold!` : S ? { u: 'Swipe up to jump', d: 'Swipe down to slide', s: `Swipe ${side} to dodge` }[k] : { u: '▲ to jump', d: '▼ to slide', s: `${side} to dodge` }[k];
   }
   hold = null;
   const stuck = boxed || (p && p.act === 'jump' && p.y >= 0.5); // nowhere to go, or still in the air: don't stop and wait for a move that can't be made
-  if (k && !stuck && near <= 0 && !learn[k] && run.players.length === 1 && waited < 8 && !DID[k](p, coachNow.lane)) { waited += dt; hold = { u: 'u', d: 'd', s: 'lr', f: 'ulr' }[k]; slow = 0.003; if (!coachNow.held) { coachNow.held = true; $('tip').classList.add('now'); if (k === 'f') $('tip').textContent = TOUCH || seats[0].phone != null ? 'Now! Swipe up!' : 'Now! Press ▲'; } }
+  if (k && !stuck && near <= 0 && !learn[k] && run.players.length === 1 && waited < 8 && !DID[k](p, coachNow.lane)) { waited += dt; hold = { u: 'u', d: 'd', s: 'lr', f: 'ulr' }[k]; slow = 0.003; if (!coachNow.held) { coachNow.held = true; $('tip').classList.add('now'); if (k === 'f') $('tip').textContent = TOUCH || onPhone(p) ? 'Now! Swipe up!' : 'Now! Press ▲'; } }
   return slow;
 }
-const move = (seat, k) => { if (!hold || hold.includes(k)) run.input(seat, k); };
+const move = (seat, k) => { if (seat === 0) { homeMoved = true; if (!home()) { homeIn(); return; } } if (!hold || hold.includes(k)) run.input(seat, k); };
 
 // ---------- the clock ----------
 let last = performance.now(), acc = 0, fT = 0, fN = 0, worst = 0, slowT = 0, drawMs = 0;
@@ -416,7 +428,7 @@ function step(dt) {
   if (mode === 'play' || mode === 'title') {
     const ease = mode === 'play' ? coach(dt) : 0; if (mode === 'play' && wait > 0) { wait -= dt; const n = Math.ceil(wait / 0.6); if (n !== waitN && n > 0) { shout(String(n), 'big', 580); fx.tick(n === 1); } waitN = n; dt *= 0.02; } else if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } else if (ease) dt *= ease; acc += dt; let n = 0;
     while (acc >= 1 / 60 && n++ < 5) { acc -= 1 / 60; if (mode === 'title') continue; for (const b of bots) b.think(run); run.step(1 / 60); } if (n > 5) acc = 0;
-    events(); if (mode === 'play') { tempo(1 + (run.baseSpeed() - run.S.v0) / run.S.v1 * 0.2 + (run.big ? 0.04 : 0)); if (run.over && run.overT > 1.3) finish(); }
+    events(); homeIdle(); if (mode === 'play') { tempo(1 + (run.baseSpeed() - run.S.v0) / run.S.v1 * 0.2 + (run.big ? 0.04 : 0)); if (run.over && run.overT > 1.3) finish(); }
   } else if (mode === 'end') { run.overT += dt; }
   return dt;
 }
