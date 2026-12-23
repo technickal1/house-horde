@@ -1,0 +1,46 @@
+# The store apps
+
+One Android project that makes seven Play Store apps out of the web games: The Henry Story, which holds several games, and each game by itself. The games stay where they are and are not edited for the store; `sync.mjs` copies them and changes what a store app needs changed.
+
+| File | What it is |
+| --- | --- |
+| `apps.json` | the seven apps: permanent ID, name, color, icon, games inside |
+| `sync.mjs` | gathers each app's web files into `build/<app>/`, and refuses anything that must not ship |
+| `web/` | what the store apps add: the link between page and app, phones over home Wi-Fi, the privacy policy |
+| `android/` | the app itself: one screen that plays the files, for phones, tablets and Google TV |
+| `art.mjs` | draws launcher icons, TV banners and store graphics |
+| `shots.mjs` | takes store screenshots |
+| `store/` | listings, form answers and graphics to upload |
+| `tests/` | opens every app in a browser, and joins phones through the app's real server |
+
+## Build
+
+Needs Node 22, Java 21, the Android SDK (`ANDROID_HOME`) and the clunker-dash repo next to this one.
+
+```
+node play/sync.mjs
+cd play/android
+./gradlew assembleHenrystoryDebug    # an app to try, installs beside the store one
+./gradlew bundleHenrystoryRelease    # the file for the store
+```
+
+Swap `Henrystory` for `Sproutswap`, `Fencehoppers`, `Leapstreet`, `Riffpals`, `Clunkerdash` or `Househorde`. A new version always starts with `sync.mjs`.
+
+The store takes signed files only. Set `THS_KEYSTORE`, `THS_KEYSTORE_PASSWORD` and, if they differ, `THS_KEY_ALIAS` and `THS_KEY_PASSWORD`, and raise `THS_VERSION_CODE` with every upload. **The key never goes in this repo.**
+
+## Test
+
+```
+node play/tests/app.mjs       # every app on a TV, a phone and a tablet
+node play/tests/phones.mjs    # phones as controllers
+```
+
+They run in Chromium on a computer. Real remotes, Wi-Fi, speed and sound need a device.
+
+## A game moved on and sync stops
+
+That is its job: a change it makes to a game no longer finds what it expects. Look at the message, then fix the change in `CHANGE` or `BACK`, or add the new file to `PARTS`.
+
+## Never change after the first upload
+
+The IDs in `apps.json`, and `origin`: every save on every device belongs to them.

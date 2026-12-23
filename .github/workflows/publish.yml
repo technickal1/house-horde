@@ -30,7 +30,7 @@ jobs:
         run: |
           mkdir _site
           for f in *; do
-            case "$f" in README.md|_site) continue ;; esac
+            case "$f" in README.md|_site|play) continue ;; esac
             cp -R "$f" _site/
           done
           touch _site/.nojekyll
