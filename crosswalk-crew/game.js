@@ -223,8 +223,10 @@ const phoneLink = {
   },
   gone: (n) => { const p = phones.get(n); if (!p) return; phones.delete(n); if (p.role === 'hop') part('p' + n); if (p.role === 'guard' && mode === 'play') pause(); showJoin(); tell(); },
 };
+// (the web version pairs phones over the internet, so with none there is nothing to join; the store apps don't need it)
+addEventListener('online', () => showJoin()); addEventListener('offline', () => showJoin());
 function showJoin() {
-  const el = $('join'); el.hidden = !(host || flags.has('join')) || mode !== 'title' || (TOUCH && Math.min(innerWidth, innerHeight) < 500); if (el.hidden) return; $('joinCode').textContent = roomCode;
+  const el = $('join'); el.hidden = !(host || flags.has('join')) || mode !== 'title' || (TOUCH && Math.min(innerWidth, innerHeight) < 500) || (!navigator.onLine && !window.thsApp && !phones.size); if (el.hidden) return; $('joinCode').textContent = roomCode;
   if (window.hhQr && !$('joinQr').dataset.code) { const q = hhQr(SITE + 'controller.html#' + roomCode), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); g.dataset.code = roomCode; }
   const hop = [...phones.values()].filter((p) => p.role === 'hop').length; $('joinWho').textContent = phones.size ? `${hop} hopping${guardOnPhone() ? ', guard ready' : ''}` : 'Scan, or type the code'; if (menu) fit();
 }

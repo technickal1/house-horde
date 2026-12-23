@@ -385,8 +385,10 @@ const phoneLink = {
   },
   gone: n => { if (!phones.has(n)) return; const s = phones.get(n); phones.delete(n); if (s) { if (seats.length < 2) { homeIn(); if (mode === 'play') pause(); } /* the last one left: over to the remote, when it's ready */ dropSeat(s); recount(); } if (mode !== 'play') showMenu(); tell(); },
 };
+// (the web version pairs phones over the internet, so with none there is nothing to join; the store apps don't need it)
+addEventListener('online', () => showJoin()); addEventListener('offline', () => showJoin());
 function showJoin() {
-  const el = $('join'); el.hidden = !(host || flags.has('join')) || mode !== 'title' || (TOUCH && Math.min(innerWidth, innerHeight) < 500); if (el.hidden) return;
+  const el = $('join'); el.hidden = !(host || flags.has('join')) || mode !== 'title' || (TOUCH && Math.min(innerWidth, innerHeight) < 500) || (!navigator.onLine && !window.thsApp && !phones.size); if (el.hidden) return;
   $('joinCode').textContent = roomCode; if (window.hhQr && !$('joinQr').dataset.code) { const q = hhQr(SITE + 'controller.html#' + roomCode), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); g.dataset.code = roomCode; }
   $('joinWho').innerHTML = seats.length > 1 || !home() ? seats.map(s => face(lookOf(s))).join('') : '';
 }

@@ -272,8 +272,10 @@ const phoneLink = {
     if ((m = /^M (\d)$/.exec(t)) && menu && menu.rows[+m[1]] && p.role !== 'water') press(S.mode === 'title' ? +m[1] : undefined);
   },
 };
+// (the web version pairs phones over the internet, so with none there is nothing to join; the store apps don't need it)
+addEventListener('online', () => showJoin()); addEventListener('offline', () => showJoin());
 function showJoin() {
-  const el = $('join'); el.hidden = !(host || flags.has('join')) || cardWas !== 'title'; if (el.hidden) return; $('joinCode').textContent = roomCode;
+  const el = $('join'); el.hidden = !(host || flags.has('join')) || cardWas !== 'title' || (!navigator.onLine && !window.thsApp && !phones.size); if (el.hidden) return; $('joinCode').textContent = roomCode;
   if (window.hhQr && !el.dataset.code) { const q = hhQr(SITE + 'controller.html#' + roomCode), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); el.dataset.code = roomCode; }
   const names = { drive: 'Drive', hose: 'Hose', both: 'Drive and hose', water: 'Water' }, on = [...phones.values()].filter((p) => p.role).map((p) => names[p.role]); $('joinWho').textContent = on.length ? `Ready: ${[...new Set(on)].join(', ')}` : phones.size ? 'Pick your job' : 'Scan, or type the code';
 }

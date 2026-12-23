@@ -106,7 +106,7 @@ for (const name of want) {
     if (fs.existsSync(path.join(dst, 'controller.html'))) edit(path.join(dst, 'controller.html'), [[/<link rel="manifest"[^>]*>/, '', 'any']]);
   }
   if (app.start) { // the picker, with a card for each game this app holds
-    fs.cpSync(path.join(REPO, 'games'), path.join(out, 'games'), { recursive: true }); fs.rmSync(path.join(out, 'games/manifest.webmanifest'));
+    fs.cpSync(path.join(REPO, 'games'), path.join(out, 'games'), { recursive: true }); for (const f of ['manifest.webmanifest', 'sw.js']) fs.rmSync(path.join(out, 'games', f));
     fs.cpSync(path.join(REPO, 'fonts'), path.join(out, 'fonts'), { recursive: true });
     const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd', 'skewer-crew': 'sc' };
     edit(f, Object.entries(cards).filter(([g]) => !app.games.includes(g)).map(([, c]) => [new RegExp(`<a class="${c}"[^\\n]*</a>\\n`), '']));
