@@ -26,8 +26,10 @@ a.off{opacity:.45}
 #saved{margin:0;color:var(--pp);font:inherit;font-size:calc(24*var(--u));text-align:center;background:none;border:0;padding:0}#saved.ask{background:var(--pp);color:var(--ik);border:calc(4*var(--u)) solid var(--ik);border-radius:calc(20*var(--u));padding:calc(12*var(--u)) calc(24*var(--u))}
 p.hint{margin:0;color:var(--pp);font-size:calc(24*var(--u));text-align:center;opacity:.85}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(26*var(--u));width:min(100%,calc(1140*var(--u)))}
-/* seven cards: four across, then three set in the middle under them (each card is two half-columns wide) */
-@media(min-aspect-ratio:5/4){nav:has(a:nth-child(7)){grid-template-columns:repeat(8,1fr);width:min(100%,calc(1510*var(--u)))}nav:has(a:nth-child(7)) a{grid-column:span 2}nav:has(a:nth-child(7)) a:nth-child(5){grid-column:2/span 2}}
+/* nine cards: five across, then four set in the middle under them (each card is two half-columns wide) */
+@media(min-aspect-ratio:5/4){nav:has(a:nth-child(9)){grid-template-columns:repeat(10,1fr);width:min(100%,calc(1880*var(--u)))}nav:has(a:nth-child(9)) a{grid-column:span 2}nav:has(a:nth-child(9)) a:nth-child(6){grid-column:2/span 2}
+/* smaller pictures leave room for words a couch can read */
+nav:has(a:nth-child(9)) a img{width:calc(150*var(--u))}nav:has(a:nth-child(9)) a b{font-size:calc(43*var(--u))}nav:has(a:nth-child(9)) a span{font-size:calc(28*var(--u))}}
 a{--c:#fff;--e:var(--ik);display:grid;grid-template-rows:auto auto 1fr;justify-items:center;gap:calc(10*var(--u));text-align:center;color:var(--ik);text-decoration:none;
 background:var(--c);border:calc(5*var(--u)) solid var(--e);box-shadow:0 calc(8*var(--u)) 0 var(--e);border-radius:calc(30*var(--u));padding:calc(18*var(--u)) calc(14*var(--u)) calc(20*var(--u));
 transition:transform .12s,box-shadow .12s;outline:none}
@@ -44,15 +46,20 @@ a i{position:absolute;inset:calc(-5*var(--u)) calc(-5*var(--u)) auto;height:calc
 .fh{--c:#8fd45a;--e:#3f7f22;--p:repeating-linear-gradient(90deg,#3f7f22 0 calc(5*var(--u)),transparent 0 calc(9*var(--u)),#3f7f22 0 calc(14*var(--u)),transparent 0 calc(26*var(--u)))}
 .cd{--c:#6bb8ff;--e:#1f5fa8;--p:repeating-conic-gradient(#1f5fa8 0 25%,transparent 0 50%) 0 0/calc(12*var(--u)) calc(12*var(--u))}
 .sc{--c:#f3dcb4;--e:#6a3a20;--p:radial-gradient(circle at 50% 0,#6a3a20 calc(8*var(--u)),transparent calc(8.5*var(--u))) 0 0/calc(24*var(--u)) 100%}
+.cc{--c:#ff9d4d;--e:#9a4a00;--p:repeating-linear-gradient(90deg,#9a4a00 0 calc(18*var(--u)),transparent 0 calc(30*var(--u)))}
+.ft{--c:#e9eef5;--e:#46566e;--p:linear-gradient(135deg,#46566e 25%,transparent 0 50%,#46566e 0 75%,transparent 0) 0 0/calc(24*var(--u)) calc(24*var(--u))}
 /* the picked card: lifted, with a thick cream ring a TV can show from the couch */
 a:focus-visible,a.on{transform:translateY(calc(-10*var(--u))) scale(1.04);box-shadow:0 calc(16*var(--u)) 0 var(--e);outline:calc(8*var(--u)) solid var(--pp);outline-offset:calc(7*var(--u))}
 a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 var(--e)}
 @media(hover:hover){a:hover{transform:translateY(calc(-6*var(--u)))}}
 /* tall screens (phones, an iPad held upright): two by two, an odd last one in the middle */
 @media(max-aspect-ratio:5/4){nav{grid-template-columns:1fr 1fr;width:min(100%,calc(760*var(--u)))}nav a:nth-child(odd):last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 13*var(--u))}a img{width:calc(230*var(--u))}}
+/* nine on a tall screen: three by three */
+@media(max-aspect-ratio:5/4){nav:has(a:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,calc(900*var(--u)));gap:calc(20*var(--u))}nav:has(a:nth-child(9)) a:nth-child(odd):last-child{grid-column:auto;width:auto}}
 @media(hover:none){p.hint{display:none}}
 /* small phones: shorter blurbs so the cards stay big enough to tap */
 @media(max-width:500px),(max-height:500px){a span{display:none}}
+@media(max-width:500px){nav:has(a:nth-child(9)) a b{font-size:calc(27*var(--u))}nav:has(a:nth-child(9)) a{grid-template-columns:minmax(0,1fr);padding-inline:calc(8*var(--u))}h1 span{font-size:calc(54*var(--u))}}
 </style></head><body>
 <h1><span>The Henry Story</span></h1>
 <nav id="games">
@@ -63,6 +70,8 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 <a class="fh" href="../fence-hoppers/" data-k="fh"><i></i><img src="../fence-hoppers/icons/icon-192.png" alt=""><b>Fence Hoppers</b><span>Time the hop and outrun the robot mower</span></a>
 <a class="cd" href="../../clunker-dash/" data-k="cd"><i></i><img src="icons/clunker-dash.png" alt=""><b>Clunker Dash</b><span>Launch your junker and build it into a rocket</span></a>
 <a class="sc" href="../skewer-crew/" data-k="sc"><i></i><img src="../skewer-crew/icons/icon-192.png" alt=""><b>Skewer Crew</b><span>Run a night market food stall together</span></a>
+<a class="cc" href="../crosswalk-crew/" data-k="cc"><i></i><img src="../crosswalk-crew/icons/icon-192.png" alt=""><b>Crosswalk Crew</b><span>Stop the cars and get everyone across</span></a>
+<a class="ft" href="../fire-truck-crew/" data-k="ft"><i></i><img src="../fire-truck-crew/icons/icon-192.png" alt=""><b>Fire Truck Crew</b><span>Drive, aim the hose and put out the fires</span></a>
 </nav>
 <p class="hint">Arrows to pick, OK to play</p>
 <button id="saved" tabindex="-1" hidden></button>
@@ -98,7 +107,7 @@ addEventListener('pointerdown',()=>cards.forEach(a=>a.classList.remove('on')));
     else if(!navigator.onLine)say(n?'No internet: games with a \u2713 still work':'No internet. Open this page online once to save the games');
     else if(busy)say(`Saving games to play offline: ${n} of ${games.length}`);
     else if(failed)say('Some games aren\'t saved yet. Tap to try again',true);
-    else say('Save all games to play offline (about 35 MB)',true);
+    else say('Save all games to play offline (about 40 MB)',true);
     return n};
   const settled=r=>new Promise(done=>{const w=r.installing||r.waiting;if(!w)return done(r.active);const look=()=>{if(w.state==='activated')done(true);else if(w.state==='redundant')done(false)};w.addEventListener('statechange',look);look()});
   const save=async()=>{if(busy)return;busy=true;failed=0;await show();
