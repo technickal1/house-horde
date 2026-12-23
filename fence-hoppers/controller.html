@@ -90,7 +90,9 @@ function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.
 const LINK_V = 1;
 const P = { Stripes: 'repeating-linear-gradient(45deg,#fffc 0 14%,transparent 0 34%)', Dots: 'radial-gradient(#fffc 28%,transparent 32%) 0 0/34% 34%', Checks: 'conic-gradient(#fffb 25%,transparent 0 50%,#fffb 0 75%,transparent 0) 0 0/50% 50%', Zigzag: 'linear-gradient(135deg,#fffb 25%,transparent 25%) 0 0/40% 40%,linear-gradient(225deg,#fffb 25%,transparent 25%) 0 0/40% 40%', Bars: 'repeating-linear-gradient(90deg,#fffc 0 14%,transparent 0 30%)', Diamonds: 'conic-gradient(from 45deg,#fffb 25%,transparent 0 50%,#fffb 0 75%,transparent 0) 0 0/36% 36%' };
 const mug = m => m.m >= 0 ? `<b class="mug" style="--m:${+m.m}"></b>` : esc(m.icon); // the runner's own face, from the strip the TV uses too
-const face = m => `<i class="face" style="background:${P[m.pattern] || 'none'},${hex(m.color)}">${mug(m)}</i>`;
+// marks are white on dark colors and ink on light ones, as on the TV
+const light = c => { const n = parseInt(c.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 156; }, marks = (p, c) => light(c) ? (P[p] || 'none').replace(/#fff[bc]/g, '#1b1230b0') : P[p] || 'none';
+const face = m => `<i class="face" style="background:${marks(m.pattern, hex(m.color))},${hex(m.color)}">${mug(m)}</i>`;
 function show(o) {
   if (o.v > LINK_V) try { if (sessionStorage.getItem('fh-c-up') !== String(o.v)) { sessionStorage.setItem('fh-c-up', o.v); location.reload(); } } catch (e) {}
   shown = o; const play = o.mode === 'play' || o.full; $('swipe').hidden = !play; $('menu').hidden = play; $('back').hidden = o.full || o.mode === 'title' || o.mode === 'end'; $('whoBtn').hidden = !!o.full;

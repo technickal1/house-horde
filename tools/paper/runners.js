@@ -1,19 +1,20 @@
 // The runners as paper dolls: a dozen flat pieces each, every one turning on its own pin (fence-hoppers/paper/doll.js puts them together).
 // Names, colours and patterns follow RUNNERS in fence-hoppers/cast.js, in the same order.
+import { markOn } from '../../fence-hoppers/cast.js';
 import { INK, CREAM, g, shade, cut, ell, box, line, flat, inside, star, eyes, add, words } from './pen.js';
 const RP = 150;
 export const RUNNERS = [
-  { key: 'biscuit', color: '#ff5a5f', fur: '#e8b47a', dark: '#b9804c', belly: '#fff0d6', limb: '#e8b47a', hand: '#fff0d6', boots: ['#ffc72e', '#46b865'], pat: 0 },
-  { key: 'pogo', color: '#3d8bff', fur: '#74d046', dark: '#3f9328', belly: '#f3f7a6', limb: '#74d046', boots: ['#ffc72e', '#ffc72e'], pat: 1 },
-  { key: 'maple', color: '#1fc7a9', fur: '#f5792a', dark: '#a8430f', belly: '#fff0e0', limb: '#4a2c26', boots: ['#4a2c26', '#4a2c26'], pat: 2 },
-  { key: 'nugget', color: '#ffc83d', fur: '#fff3e0', dark: '#e5c793', belly: '#ffffff', limb: '#ffa02e', hand: '#efd9b4', boots: ['#ffa02e', '#ffa02e'], pat: 3, wing: '#fff3e0', bird: 1 },
-  { key: 'pockets', color: '#9a6bff', fur: '#9aa1b8', dark: '#474d66', belly: '#e9ecf5', limb: '#5e647a', hand: '#474d66', boots: ['#ff9a3d', '#ff9a3d'], pat: 4 },
-  { key: 'thistle', color: '#ff8fc0', fur: '#e0b083', dark: '#6b4630', belly: '#ffe6c8', limb: '#e0b083', boots: ['#6cc93f', '#6cc93f'], pat: 5 },
-  { key: 'puddles', color: '#b6e34a', fur: '#3f9a70', dark: '#1e5a3e', belly: '#f6efe4', limb: '#ff9a2e', hand: '#f6efe4', boots: ['#ff9a2e', '#ff9a2e'], pat: 2, coat: '#d9c8b0', wing: '#3d6fd8', bird: 1 },
-  { key: 'clover', color: '#ff9a3d', fur: '#f6f0e4', dark: '#b9a888', belly: '#ffffff', limb: '#f6f0e4', hand: '#7a5a48', boots: ['#7a5a48', '#7a5a48'], pat: 0 },
-  { key: 'mochi', color: '#58d0ff', fur: '#ffffff', dark: '#2c2844', belly: '#ffffff', limb: '#2c2844', boots: ['#ff7fb0', '#ff7fb0'], pat: 1 },
-  { key: 'rumble', color: '#a8324a', fur: '#45b5b0', dark: '#23807d', belly: '#f6efc4', limb: '#45b5b0', hand: '#23807d', boots: ['#ffc72e', '#ffc72e'], pat: 4 },
-  { key: 'twinkle', color: '#e03ec8', fur: '#fffaf5', dark: '#cbbcd8', belly: '#ffffff', limb: '#fffaf5', hand: '#ffc83d', boots: ['#ffc83d', '#ffc83d'], pat: 2 },
+  { key: 'biscuit', color: '#cd072b', fur: '#e8b47a', dark: '#b9804c', belly: '#fff0d6', limb: '#e8b47a', hand: '#fff0d6', boots: ['#ffc72e', '#46b865'], pat: 0 },
+  { key: 'pogo', color: '#258bf3', fur: '#74d046', dark: '#3f9328', belly: '#f3f7a6', limb: '#74d046', boots: ['#ffc72e', '#ffc72e'], pat: 1 },
+  { key: 'maple', color: '#219366', fur: '#f5792a', dark: '#a8430f', belly: '#fff0e0', limb: '#4a2c26', boots: ['#4a2c26', '#4a2c26'], pat: 2 },
+  { key: 'nugget', color: '#fee7a3', fur: '#fff3e0', dark: '#e5c793', belly: '#ffffff', limb: '#ffa02e', hand: '#efd9b4', boots: ['#ffa02e', '#ffa02e'], pat: 3, wing: '#fff3e0', bird: 1 },
+  { key: 'pockets', color: '#7f25dd', fur: '#9aa1b8', dark: '#474d66', belly: '#e9ecf5', limb: '#5e647a', hand: '#474d66', boots: ['#ff9a3d', '#ff9a3d'], pat: 4 },
+  { key: 'thistle', color: '#e7a9bc', fur: '#e0b083', dark: '#6b4630', belly: '#ffe6c8', limb: '#e0b083', boots: ['#6cc93f', '#6cc93f'], pat: 5 },
+  { key: 'puddles', color: '#c5f921', fur: '#3f9a70', dark: '#1e5a3e', belly: '#f6efe4', limb: '#ff9a2e', hand: '#f6efe4', boots: ['#ff9a2e', '#ff9a2e'], pat: 2, coat: '#d9c8b0', wing: '#3d6fd8', bird: 1 },
+  { key: 'clover', color: '#ea8f29', fur: '#f6f0e4', dark: '#b9a888', belly: '#ffffff', limb: '#f6f0e4', hand: '#7a5a48', boots: ['#7a5a48', '#7a5a48'], pat: 0 },
+  { key: 'mochi', color: '#bbdcfc', fur: '#ffffff', dark: '#2c2844', belly: '#ffffff', limb: '#2c2844', boots: ['#ff7fb0', '#ff7fb0'], pat: 1 },
+  { key: 'rumble', color: '#922940', fur: '#45b5b0', dark: '#23807d', belly: '#f6efc4', limb: '#45b5b0', hand: '#23807d', boots: ['#ffc72e', '#ffc72e'], pat: 4 },
+  { key: 'twinkle', color: '#cd58a2', fur: '#fffaf5', dark: '#cbbcd8', belly: '#ffffff', limb: '#fffaf5', hand: '#ffc83d', boots: ['#ffc83d', '#ffc83d'], pat: 3 },
 ];
 const inPattern = [(u, v) => (u + v) % 3 === 0, (u, v) => u % 2 === 1 && v % 2 === 1, (u, v) => (u + v) % 2 === 0, (u, v) => (v + (u % 4 < 2 ? u % 4 : 4 - u % 4)) % 3 === 0, u => u % 2 === 0, (u, v) => Math.abs(u - 3) + Math.abs(v - 3) === 2 || (u === 3 && v === 3)];
 const HEAD = 'M-46 -6 C-62 -22 -60 -66 -42 -80 C-24 -94 24 -94 42 -80 C60 -66 62 -22 46 -6 C28 6 -28 6 -46 -6Z';
@@ -99,7 +100,7 @@ for (const r of RUNNERS) {
   add(k + 'tum', 84, 56, 8, as(() => { cut(BODY, r.coat || r.fur); if (r.key === 'mochi') cut('M-25 -50 C-31 -40 -36 -30 -37 -24 C-20 -18 20 -18 37 -24 C36 -30 31 -40 25 -50 C12 -56 -12 -56 -25 -50Z', r.dark, 4, 0); else cut(ell(0, -20, 23, 21), r.belly, 3.5, 0); }), RP, 4);
   add(k + 'arm', 40, 6, 46, as(() => { if (r.wing) { cut('M-10 -3 C-20 14 -20 34 -2 46 C16 40 20 14 10 -3Z', r.wing); line('M-7 22 q7 7 13 -1 M-4 33 q5 5 10 -1', shade(r.wing, -0.25), 4); return; } cut('M-9 -2 C-13 14 -13 28 -11 40 C-6 47 6 47 11 40 C13 28 13 14 9 -2Z', r.limb); cut(ell(0, 37, 11, 9), r.hand || r.limb, 4, 0); }), RP, 4);
   add(k + 'cape', 118, 6, 88, as(() => { // the player's colour and pattern, where everybody can see it
-    cut(CAPE, r.color); inside(CAPE, () => { g.fillStyle = '#fff'; const s = 17, pat = inPattern[r.pat]; for (let u = 0; u < 7; u++) for (let v = 0; v < 6; v++) if (pat(u, v)) { if (r.pat === 1) flat(ell((u - 3) * s, v * s - 5, 8.6), '#fff'); else g.fillRect((u - 3.5) * s, v * s - 8, s, s); } });
+    cut(CAPE, r.color); inside(CAPE, () => { const mark = markOn(r.color); g.fillStyle = mark; const s = 17, pat = inPattern[r.pat]; for (let u = 0; u < 7; u++) for (let v = 0; v < 6; v++) if (pat(u, v)) { if (r.pat === 1) flat(ell((u - 3) * s, v * s - 5, 8.6), mark); else g.fillRect((u - 3.5) * s, v * s - 8, s, s); } });
     line(CAPE, INK, 4.5); cut(box(-25, -5, 50, 12, 6), shade(r.color, -0.18), 4); cut(ell(0, 1, 5.5), '#ffc83d', 3.5, 0); }), RP, 4);
   add(k + 'bow', 62, 18, 18, as(() => { cut('M0 0 L-28 -15 Q-32 0 -28 15Z', r.color, 4); cut('M0 0 L28 -15 Q32 0 28 15Z', r.color, 4); cut(ell(0, 0, 8), shade(r.color, -0.18), 4); }), RP, 4);
   r.boots.forEach((c, i) => {

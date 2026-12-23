@@ -86,12 +86,17 @@
   // picks who is playing on it and can change their own name, face, colour and pattern; the TV keeps the list.
   const FACES = ['👨', '👩', '👧', '👦', '🧔', '👵', '👴', '👶', '🧑', '🦸', '🥷', '🤖', '🦄', '🐱'];
   const PATS = ['Stripes', 'Dots', 'Checks', 'Zigzag', 'Grid', 'Waves'];
-  const PAL = ['#4aa3ff', '#ff5a5f', '#ffc83d', '#3ddc84', '#b47cff', '#ff8a3d', '#2fd6c8', '#ff6fb5', '#9aa7b8'];
+  // no two look alike with any kind of colour blindness (tools/colorblind.mjs); PAL_WAS is the same nine before Dec 23
+  const PAL = ['#729eec', '#da224a', '#ffe212', '#3fedb2', '#8245e7', '#e09342', '#009574', '#fe5492', '#9da2ad'];
+  const PAL_WAS = ['#4aa3ff', '#ff5a5f', '#ffc83d', '#3ddc84', '#b47cff', '#ff8a3d', '#2fd6c8', '#ff6fb5', '#9aa7b8'];
+  // a pattern's marks: light on dark colours, dark on light ones
+  const lightCol = c => { const n = parseInt(c.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255) > 156; };
+  const markOn = c => lightCol(c) ? '#3a241699' : '#ffffffbb';
   const FAM0 = [['Dad', '👨'], ['Mom', '👩'], ['Ava', '👧'], ['Leo', '👦'], ['Gran', '👵'], ['Max', '🧑']].map(([n, e], i) => ({ n, e, c: PAL[i], p: i }));
   const okName = v => typeof v === 'string' && v.trim() !== '';
   function famValid(o) {
     const ms = o && Array.isArray(o.members) ? o.members : [];
-    const f = FAM0.map((d, i) => { const m = ms[i] && typeof ms[i] === 'object' ? ms[i] : {}; return { n: okName(m.n) ? m.n.trim().slice(0, 10) : d.n, e: FACES.includes(m.e) ? m.e : d.e, c: PAL.includes(m.c) ? m.c : d.c, p: Number.isInteger(m.p) && m.p >= 0 && m.p < PATS.length ? m.p : d.p }; });
+    const f = FAM0.map((d, i) => { const m = ms[i] && typeof ms[i] === 'object' ? ms[i] : {}; return { n: okName(m.n) ? m.n.trim().slice(0, 10) : d.n, e: FACES.includes(m.e) ? m.e : d.e, c: PAL.includes(m.c) ? m.c : PAL[PAL_WAS.indexOf(m.c)] || d.c, p: Number.isInteger(m.p) && m.p >= 0 && m.p < PATS.length ? m.p : d.p }; });
     const cs = new Set(), ps = new Set();
     for (const m of f) {
       if (cs.has(m.c)) m.c = PAL.find(c => !cs.has(c) && !f.some(z => z !== m && z.c === c)); cs.add(m.c);
@@ -585,7 +590,7 @@
     soundOff: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 9l6 6M21.5 9l-6 6" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg>',
   };
   // a person's chip: face in their colour and pattern, and their name
-  const chip = (s, extra) => { const L = lookOf(s); return `<span class="who" style="--me:${L.color}"><i class="pat-${L.pattern}">${L.face}</i><span>${esc(L.name)}</span>${extra || ''}</span>`; };
+  const chip = (s, extra) => { const L = lookOf(s); return `<span class="who" style="--me:${L.color};--mk:${markOn(L.color)}"><i class="pat-${L.pattern}">${L.face}</i><span>${esc(L.name)}</span>${extra || ''}</span>`; };
   // Teamwork's end card: one fun badge each, never a ranking. Each player gets the badge they lead in, one per badge.
   const BADGES = [['weeds', '🌱', 'Weed puller'], ['combo', '🔥', 'Combo maker'], ['made', '✨', 'Special maker'], ['pieces', '🍓', 'Matchmaker']];
   function badges() {
@@ -829,7 +834,7 @@
     if (v.sel >= 0 && !v.anim) ring(v, Math.floor(v.sel / COLS), v.sel % COLS, '#fff', now);
     // the remote's cursor (seat 0), in its player's colour when others are playing
     const multi = seats.length > 1;
-    if (remote && cursorShown && (TV || mode === 'play') && v.state === 'play') ring(v, v.cur.r, v.cur.c, v.lifted ? '#ffd23a' : multi ? lookOf(me).color : '#fff', now, multi ? me : null);
+    if (remote && cursorShown && (TV || mode === 'play') && v.state === 'play') ring(v, v.cur.r, v.cur.c, multi ? lookOf(me).color : v.lifted ? '#ffd23a' : '#fff', now, multi ? me : null, v.lifted);
     // each phone's finger: a ring in that person's colour and pattern, with their face
     for (const st of seats) {
       if (st.hover < 0 || viewOf(st) !== v || (st.hold < 0 && now * 1000 - st.hoverAt > 1500)) continue;
@@ -854,7 +859,7 @@
     if (!who) return;
     // the person's pattern as the ring's dashes (so two players never look alike, colour or not), and their face
     const L = lookOf(who), dash = PAT_DASH[L.pattern] || [];
-    if (dash.length) { ctx.setLineDash(dash.map(d => d * s)); ctx.lineWidth = w * 0.7; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.setLineDash([]); }
+    if (dash.length) { ctx.setLineDash(dash.map(d => d * s)); ctx.lineWidth = w * 0.7; ctx.strokeStyle = lightCol(color) ? '#3a2416' : '#fff'; ctx.stroke(); ctx.setLineDash([]); }
     ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x + s * 0.12, y + s * 0.12, s * 0.22, 0, Math.PI * 2); ctx.fill();
     ctx.lineWidth = s * 0.04; ctx.strokeStyle = '#3a2416'; ctx.stroke();
@@ -871,7 +876,7 @@
       ctx.textAlign = align; ctx.font = `${size || fs}px SS, sans-serif`; ctx.lineJoin = 'round';
       ctx.lineWidth = (size || fs) * 0.16; ctx.strokeStyle = '#3a2416'; ctx.strokeText(t, x, cy); ctx.fillStyle = color || '#fff'; ctx.fillText(t, x, cy);
     };
-    text(L.name, h.x + h.h * 1.1, 'left', L.color, Math.round(fs * 0.8));
+    text(L.name, h.x + h.h * 1.1, 'left', '#fff', Math.round(fs * 0.8));
     // moves and goals in the middle, score on the right
     let x = h.x + h.w * 0.42;
     text(g.movesLeft() + '⇄', x, 'center', g.movesLeft() <= 3 ? '#ff8a7a' : '#ffd23a');

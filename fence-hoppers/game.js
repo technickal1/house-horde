@@ -149,7 +149,7 @@ const PCSS = { Stripes: 'repeating-linear-gradient(45deg,#fffc 0 14%,transparent
 const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const lookOf = s => { const R = CAST.RUNNERS[s.m]; return { m: s.m, name: save.names[s.m] || R.name, kind: R.kind, icon: R.icon, color: R.color, pattern: CAST.PATTERNS[R.p] }; };
 const mug = m => `<b class="mug" style="--m:${m}"></b>`;
-const face = L => `<i class="face" style="background:${PCSS[L.pattern]},${L.color}">${mug(L.m)}</i>`;
+const face = L => `<i class="face" style="background:${CAST.markOn(L.color) === '#ffffff' ? PCSS[L.pattern] : PCSS[L.pattern].replace(/#fff[bc]/g, '#1b1230b0')},${L.color}">${mug(L.m)}</i>`;
 const seats = [{ n: 0, m: CAST.RUNNERS[save.me] && save.own.includes(save.me) ? save.me : 0, phone: null }];
 const freeRunner = () => save.own.find(i => !seats.some(s => s.m === i)) ?? 0;
 function newSeat(o = {}) { if (seats.length >= MAX) return null; let n = 1; while (seats.some(s => s.n === n)) n++; const s = Object.assign({ n, m: freeRunner(), phone: null }, o); if (s.n) seats.push(s); else seats.unshift(s); if (mode === 'title') attract(); else if ((mode === 'play' || mode === 'pause') && run && !run.over) { addCrit(run.addPlayer(s.n)); helpers(); } return s; }

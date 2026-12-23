@@ -203,13 +203,15 @@ async function wake(){try{if(navigator.wakeLock)await navigator.wakeLock.request
 const marks={Stripes(x){for(let i=-24;i<48;i+=12){x.beginPath();x.moveTo(i,24);x.lineTo(i+24,0);x.stroke()}},Dots(x){for(const[a,b]of[[6,6],[18,18],[18,6],[6,18]]){x.beginPath();x.arc(a,b,(a+b)%24?2.6:3.6,0,7);x.fill()}},
   Checks(x){x.globalAlpha=.75;x.fillRect(0,0,12,12);x.fillRect(12,12,12,12)},Zigzag(x){x.lineWidth=2.6;for(const y of[6,18]){x.beginPath();for(let i=0;i<5;i++)x.lineTo(i*6,y+(i%2?-3:3));x.stroke()}},
   Grid(x){x.lineWidth=2;for(const v of[4,16]){x.beginPath();x.moveTo(v,0);x.lineTo(v,24);x.moveTo(0,v);x.lineTo(24,v);x.stroke()}},Waves(x){x.lineWidth=2.6;for(const y of[7,19]){x.beginPath();for(let i=0;i<=24;i++)x.lineTo(i,y+Math.sin(i/24*6.283)*3.5);x.stroke()}}},tiled={};
-function tile(p){if(!marks[p])return 'none';if(!tiled[p]){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');x.scale(3,3);x.fillStyle=x.strokeStyle='#ffffffb8';x.lineWidth=3.2;x.lineCap='round';marks[p](x);tiled[p]=`url(${c.toDataURL()}) 0 0/28px 28px`}return tiled[p]}
+// light marks on dark colors, dark marks on light ones, as on the TV
+const light=c=>{const n=parseInt(hex(c).slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>156};
+function tile(p,c){if(!marks[p])return 'none';const ink=light(c)?'#1b123099':'#ffffffc8',k=p+ink;if(!tiled[k]){const c=document.createElement('canvas');c.width=c.height=72;const x=c.getContext('2d');x.scale(3,3);x.fillStyle=x.strokeStyle=ink;x.lineWidth=3.2;x.lineCap='round';marks[p](x);tiled[k]=`url(${c.toDataURL()}) 0 0/28px 28px`}return tiled[k]}
 // Buddy and Leo as the game draws them, sent by the TV. Any other helper is an emoji.
 let art={};
 // the game's money as it draws it (buttons or coins); the built-in button until the TV has sent its own picture
 const cash=mk=>art.mk&&art.mk===mk&&/^data:image\/(webp|png);base64,[\w+/=]+$/.test(art.money||'')?`<i class="bt" style="background-image:url(${art.money})"></i>`:mk==='coins'?'🪙':'<i class="bt"></i>';
 const pic=h=>h&&/^data:image\/(webp|png);base64,[\w+/=]+$/.test(art[h.kind]||'')?`<img src="${art[h.kind]}" alt="">`:esc(h&&h.icon||'🐶'),helper=()=>{const l=st&&st.lanes[lane-1];return l&&l.helper||{name:'Buddy',icon:'🐶'}};
-const face=m=>`<i class="face" style="background:${tile(m.pattern)} ${hex(m.color)}">${esc(m.face||'')}</i>`;
+const face=m=>`<i class="face" style="background:${tile(m.pattern,m.color)} ${hex(m.color)}">${esc(m.face||'')}</i>`;
 const lostText=(h,p)=>{$('lost').innerHTML=`<h2>${h}</h2><p>${p}</p>`};
 let was='',sentAt=0,flying=0;
 // Android phones buzz. iPhones and iPads can't from a web page, so every buzz also has something to see.
@@ -224,7 +226,7 @@ function show(){const moved=lane!==st.lane;lane=st.lane;if(moved||home()!==base)
   $('lost').hidden=!!lane||st.room;$('tag').hidden=!st.badge;if(st.badge&&$('tag').firstChild.textContent!==st.badge+''){$('tag').firstChild.textContent=st.badge}$('tag').lastChild.textContent='On the TV: '+(st.device||'this one');
   // without a lane the picker stays open until Play or a face is tapped: only that adds a player
   if(!lane&&st.room){pick();$('pick').hidden=false;out=true;asked=true}else if(out){out=false;$('pick').hidden=true}
-  const m=me||{name:'You',color:'#777',face:'🎮'};document.body.style.setProperty('--me',hex(m.color));document.body.style.setProperty('--tile',tile(m.pattern));document.body.classList.toggle('me',!!lane);
+  const m=me||{name:'You',color:'#777',face:'🎮'};document.body.style.setProperty('--me',hex(m.color));document.body.style.setProperty('--tile',tile(m.pattern,m.color));document.body.classList.toggle('me',!!lane);
   const w=face(m)+`<span>${esc(m.name)}</span>`+(lane?'<em>✏️</em>':'');if(w!==was)$('who').innerHTML=was=w;$('car').textContent=m.face;
   if(!$('mine').hidden)mine();
   if(lane&&!asked){asked=true;pick();$('pick').hidden=false}else if(!$('pick').hidden)pick();
@@ -255,7 +257,7 @@ function mine(){const i=my(),m=st.family[i];if(!m||!st.faces){$('mine').hidden=$
   for(const[k,v]of[['myname',m.name],['dog',m.helper?m.helper.name:'']])if(document.activeElement!==$(k))$(k).value=v;
   const key=JSON.stringify([i,m,st.family,others(),st.swaps]);if(key===minis)return;minis=key;$('hero').firstElementChild.textContent=m.face;
   const now=(k,h)=>{const d=document.querySelector(`[data-o="${k}"]`);d.hidden=!h;if(h)d.lastElementChild.innerHTML=h};
-  now('color',`<i style="background:${hex(m.color)}"></i>`);now('pattern',(st.patterns||[]).length&&`<i style="background:${tile(m.pattern)} ${hex(m.color)}"></i>`);now('face',`<i>${esc(m.face)}</i>`);
+  now('color',`<i style="background:${hex(m.color)}"></i>`);now('pattern',(st.patterns||[]).length&&`<i style="background:${tile(m.pattern,m.color)} ${hex(m.color)}"></i>`);now('face',`<i>${esc(m.face)}</i>`);
   $('helprow').hidden=!(m.helper&&st.helpers);if(m.helper)now('helper',`<i>${pic(m.helper)}</i><b>${esc(((st.helpers||[]).find(h=>h.kind===m.helper.kind)||m.helper).name)}</b>`);if(!$('opts').hidden)opts()}
 // one choice at a time, over the whole screen, so nothing needs scrolling
 let choice='';
@@ -263,7 +265,7 @@ function opts(){const i=my(),m=st.family[i];if(!m){$('opts').hidden=true;return}
   const b=(v,css,txt,off,cls)=>`<button data-w="${w}" data-v="${esc(v)}" aria-label="${esc(v)}" class="${cls||''}${at===(w==='helper'?v:v.toLowerCase())?' sel':''}" style="${css}"${off?' disabled':''}>${txt}</button>`;
   // everyone has their own color and pattern. Taking one from someone who isn't playing trades with them, and the others are off.
   const look=(v,css,txt)=>{const o=owner(v),on=o<0||st.swaps&&!gone.includes(o);return b(v,css,(on?'':esc(st.family[o].face))+txt,!on)};
-  const [title,n,wide,h]={color:()=>['Your color',3,5,st.colors.map(v=>look(v,`background:${hex(v)}`,''))],pattern:()=>['Your pattern',2,3,st.patterns.map(v=>look(v,`background:${tile(v)} ${hex(m.color)}`,`<u>${esc(v)}</u>`))],face:()=>['Your face',4,7,st.faces.map(v=>b(v,'',esc(v)))],
+  const [title,n,wide,h]={color:()=>['Your color',3,5,st.colors.map(v=>look(v,`background:${hex(v)}`,''))],pattern:()=>['Your pattern',2,3,st.patterns.map(v=>look(v,`background:${tile(v,m.color)} ${hex(m.color)}`,`<u>${esc(v)}</u>`))],face:()=>['Your face',4,7,st.faces.map(v=>b(v,'',esc(v)))],
     helper:()=>['Your helper',4,8,[...st.helpers.filter(h=>h.preset).map(h=>b(h.kind,'',`${pic(h)}<b>${esc(h.name)}</b>`,false,'pre')),'<p>Or pick an animal and name it</p>',...st.helpers.filter(h=>!h.preset).map(h=>b(h.kind,'',pic(h)))]]}[w]();
   const c=$('opts').children[1];c.style.setProperty('--n',n);c.style.setProperty('--w',wide);$('opts').firstElementChild.textContent=title;c.innerHTML=h.join('')}
 const name=(i,w,v)=>send('N '+i+' '+w+' '+v),openMine=()=>{if(!st)return;if(my()<0||!st.faces){pick();$('pick').hidden=false;return}drop();minis='';$('mine').hidden=false;mine()};

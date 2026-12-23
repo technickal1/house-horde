@@ -65,7 +65,7 @@ const flat = (w, l) => new THREE.PlaneGeometry(w, l, 1, 4).rotateX(-Math.PI / 2)
 const hopMat = new THREE.Mesh(flat(TW, 1), ART.curved(new THREE.MeshBasicMaterial({ map: matTex }))), hopGood = new THREE.Mesh(flat(TW, 1), ART.curved(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false })));
 for (const m of [hopGood, hopMat]) { m.frustumCulled = false; m.visible = false; world.add(m); }
 const ringGeo = new THREE.TorusGeometry(0.95, 0.075, 6, 28).rotateX(Math.PI / 2), ringMat = ART.curved(new THREE.MeshBasicMaterial());
-const rings = new ART.Pool(scene, ringGeo, MAX * 3, ringMat, false);
+const rings = new ART.Pool(scene, ringGeo, MAX * 4, ringMat, false);
 const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 6, 32, 32, 31); r.addColorStop(0, 'rgba(20,10,50,.55)'); r.addColorStop(1, 'rgba(20,10,50,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const blobs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), ART.curved(new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })), 48); blobs.frustumCulled = false; scene.add(blobs);
 
@@ -269,7 +269,7 @@ function draw(dt, show) {
     const many = R.players.length > 1, col = ART.RUNNERS[c.i].color;
     if ((p.kite > 0 || p.floating) && p.act !== 'ride' && !posed) { const k = pools.kiteHeld.add(x, y - (p.act === 'slide' ? 0.7 : 0), z - d + 0.12, { s: (many ? 0.86 : 1) * Math.max(0.55, Math.min(1, R.toFence(p) / 2.6)) }); if (k) { k.rz = Math.sin(time * 3 + c.i) * 0.09; k.rx = p.act === 'jump' ? 0 : 0.32; pools.kiteHeld.put(k); } }
     if (!posed && many && !R.big) rings.add(x, p.floor + 0.05, z, { color: col, s: 0.78, sy: 0.6 });
-    if (!posed && f && !R.big && !p.hop && p.act !== 'hop') { const t2 = (f.b - d - p.off) / Math.max(1, v), e = t2 - HOP_AT; if (t2 < (many ? 0.95 : 1.25) && t2 > 0) { const s = (1 + Math.max(-0.25, e) * (many ? 1.5 : 2.7)) * (many ? 0.8 : 1); rings.add(x, p.floor + 0.09, z, { color: Math.abs(e) < R.S.perfect ? 0xffe14a : 0xffffff, s, sy: 1.4 }); if (!many) rings.add(x, p.floor + 0.07, z, { color: 0x1b1230, s: 1 }); } }
+    if (!posed && f && !R.big && !p.hop && p.act !== 'hop') { const t2 = (f.b - d - p.off) / Math.max(1, v), e = t2 - HOP_AT; if (t2 < (many ? 0.95 : 1.25) && t2 > 0) { const s = (1 + Math.max(-0.25, e) * (many ? 1.5 : 2.7)) * (many ? 0.8 : 1); rings.add(x, p.floor + 0.09, z, { color: Math.abs(e) < R.S.perfect ? 0xffe14a : 0xffffff, s, sy: 1.4 }); if (Math.abs(e) < R.S.perfect) rings.add(x, p.floor + 0.08, z, { color: 0x1b1230, s: s * 1.28, sy: 1.4 }); /* a second ring says now without the colour */ if (!many) rings.add(x, p.floor + 0.07, z, { color: 0x1b1230, s: 1 }); } }
   }
   stepRibbons();
   if (!HQ) { for (const o of R.obs) { if (o.d > d + 46) break; if (o.d < d - 4 || o.t === 'plat' || o.t === 'slick' || o.t === 'tramp' || o.gone) continue; blob(o.lane * LANE, 0.03, d - o.d, 2.9); } blobs.count = bi; blobs.instanceMatrix.needsUpdate = true; }

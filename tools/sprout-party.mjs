@@ -24,7 +24,7 @@ const phoneLink = () => {
 };
 
 const errors = [];
-const watch = (p, who) => { p.on('pageerror', e => errors.push(who + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/WebSocket|ERR_|net::/.test(m.text())) errors.push(who + ': ' + m.text()); }); };
+const watch = (p, who) => { p.on('pageerror', e => errors.push(who + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error' && !/WebSocket|ERR_|net::|Blocked call to navigator.vibrate/.test(m.text())) errors.push(who + ': ' + m.text()); }); };
 const b = await chromium.launch();
 const cx = await b.newContext();
 const tv = await cx.newPage();

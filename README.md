@@ -9,6 +9,7 @@ A family crowd-shooter for the living room. Plain static files, no build step on
 - `stew.html` is Stew's Wide Load, Stew's own one-round style (spread/focus stream width, moving boss weak point), picked from Style in Settings. It saves only to `hh-stew` and does not change Advance, Runner or Clone.
 - `start.html`, `controller.html` and `link.js` (phone as a controller) come from the TV app; the installed app opens on `start.html`, and `index.html?play` goes straight to the game.
 
+- Colors: `node tools/colorblind.mjs` reads the player, gate, runner, piece and arrow colors out of every game and fails if two look alike to people with red, green or blue color blindness. Run it after changing any color. Color is never the only clue: keep a pattern, shape, sign or word next to it, and don't reuse a color that means something else on the same screen.
 - Checks: `node tools/horde/fuzz.js` (random input), `node tools/horde/camp.js` (people-like bots, for balance), `node tools/horde/shots.js` (a picture of every screen) and `node tools/horde/party.js` (real phone pages joined to the Cast TV page). They need Playwright.
 
 All paths are relative, so the site works from any folder (for example a GitHub Pages project site).
