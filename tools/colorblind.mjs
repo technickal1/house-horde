@@ -46,6 +46,8 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   if (String(pick('sprout-swap/game.js', /const PAL = \[([^\]]*)\]/)) !== String(fam)) { bad++; console.log('FAIL Sprout Swap and House Horde have different player colors'); }
   const gates = /GCOL=\{(.*?)\},PAPER/.exec(read('index.html'))[1]; check('House Horde, gates', ['bad', 'gold', 'big', 'mul', 'plus'].map(k => new RegExp(k + ":\\['(#\\w{6})").exec(gates)[1]), 16);
   crowd('Fence Hoppers runners', run.map(r => r[1])); check('Fence Hoppers, runners who share a pattern', run.map(r => r[1]), 20, (i, j) => run[i][2] !== run[j][2]);
+  const cross = [...read('crosswalk-crew/art.js').matchAll(/shape: '\w+', color: '(#\w{6})'/g)].map(m => m[1]); crowd('Crosswalk Crew hoppers', cross);
+  if (String(cross) !== String(fam.slice(0, 6))) { bad++; console.log('FAIL Crosswalk Crew and House Horde have different player colors'); }
   check('Sprout Swap, pieces', pick('sprout-swap/art.js', /const COLORS = \[([^\]]*)\]/), 13);
   check('Riff Pals, arrows', [...read('riff-pals/art.js').matchAll(/name: '(?:Left|Up|Right)', fill: '(#\w{6})'/g)].map(m => m[1]), 19);
   const paper = [...read('tools/paper/runners.js').matchAll(/key: '\w+', color: '(#\w{6})'.*? pat: (\d)/g)];

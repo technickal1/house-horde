@@ -9,7 +9,7 @@ async function look(name, setup, secs) {
     const D = ccDebug, c = document.createElement('canvas'), W = 40, H = 23; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), n = W * H;
     const ext = new Float32Array(n).fill(-1), dir = new Int8Array(n), turns = Array.from({ length: n }, () => []); let worst = 0, spots = 0, share = 0; g.imageSmoothingQuality = 'high'; (0, eval)(setup)(D);
     for (let k = 0; k < secs * FPS; k++) {
-      if (D.mode === 'play' && D.w.sign.state === 'ready') D.press(); for (let i = 0; i < 3; i++) D.step(1 / FPS / 4, false); D.step(1 / FPS / 4); g.drawImage(document.getElementById('c'), 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data; let many = 0;
+      if (D.mode === 'play' && D.w.phase === 'play' && !D.w.sign.go) D.press(); for (let i = 0; i < 3; i++) D.step(1 / FPS / 4, false); D.step(1 / FPS / 4); g.drawImage(document.getElementById('c'), 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data; let many = 0;
       for (let i = 0; i < n; i++) { const v = (((d[i * 4] / 255) ** 2.2) * 0.2126 + ((d[i * 4 + 1] / 255) ** 2.2) * 0.7152 + ((d[i * 4 + 2] / 255) ** 2.2) * 0.0722); if (ext[i] < 0) ext[i] = v;
         if (dir[i] >= 0 && v > ext[i]) { ext[i] = v; if (!dir[i]) dir[i] = 1; } else if (dir[i] <= 0 && v < ext[i]) { ext[i] = v; if (!dir[i]) dir[i] = -1; } else if (Math.abs(v - ext[i]) > 0.1) { dir[i] = v > ext[i] ? 1 : -1; ext[i] = v; turns[i].push(k); }
         while (turns[i].length && turns[i][0] <= k - FPS) turns[i].shift(); const f = turns[i].length / 2; worst = Math.max(worst, f); if (f > 3) spots++; if (f >= 2) many++; }
@@ -18,5 +18,5 @@ async function look(name, setup, secs) {
   }, [setup, secs, FPS]); await p.close();
   console.log(`${name.padEnd(22)} busiest patch ${r.worst} light-dark swings in a second; patches over three: ${r.spots}; most of the picture swinging twice at once: ${(r.share * 100).toFixed(1)}% (reached street ${r.at + 1})`); assert.equal(r.spots, 0, name); assert.ok(r.share < 0.05, name);
 }
-await Promise.all([look('title', '(D) => {}', 12), look('stroll', '(D) => { D.choose(0); }', 60), look('dare, the fair, six', '(D) => { D.save.level = "dare"; D.save.walk = 3; for (let i = 0; i < 6; i++) D.join("p" + i); D.choose(0); for (let i = 0; i < 40; i++) D.step(1 / 30, false); D.w.crew.forEach((h) => { h.bot = true; }); }', 60)]);
+await Promise.all([look('title', '(D) => {}', 12), look('to school', '(D) => { D.choose(0); }', 60), look('the fair, six', '(D) => { D.save.walk = 3; for (let i = 0; i < 6; i++) D.join("p" + i); D.choose(0); for (let i = 0; i < 40; i++) D.step(1 / 30, false); D.w.crew.forEach((h) => { h.bot = true; }); }', 60)]);
 console.log('ok: no flashing found'); await b.close();
