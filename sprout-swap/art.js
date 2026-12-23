@@ -4,8 +4,8 @@
 (function (root) {
   'use strict';
   const INK = '#3a2416';
-  const COLORS = ['#ef3e4a', '#ff8b1f', '#ffd23a', '#46c25a', '#3d8bff', '#9150db'];
-  const DARK = ['#a51f2c', '#c45a00', '#c79200', '#1f7a32', '#1c55b8', '#5c2a9a'];
+  const COLORS = ['#c8193f', '#ff9238', '#ffee3a', '#7fe89a', '#4a94ff', '#7434c4']; // checked by tools/colorblind.mjs
+  const DARK = ['#8a0f2a', '#c45a00', '#c79200', '#1f7a4a', '#1c55b8', '#4c1f86'];
 
   function outline(ctx, s, w) { ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = s * (w || 0.05); ctx.strokeStyle = INK; ctx.stroke(); }
   function shine(ctx, s, path, x, y, r) {

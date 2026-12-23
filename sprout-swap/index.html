@@ -114,12 +114,12 @@ html:not(.tv) .stone.sel:not(.done){background:#ffd23a}
 .who{display:inline-flex;align-items:center;gap:calc(.8*var(--u));background:#fff;border:calc(.5*var(--u)) solid var(--me);border-radius:calc(4*var(--u));padding:calc(.3*var(--u)) calc(1.4*var(--u)) calc(.3*var(--u)) calc(.3*var(--u));font-size:calc(3.2*var(--u));color:var(--ink);white-space:nowrap}
 .who i{font-style:normal;display:grid;place-items:center;width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background-color:var(--me);font:calc(3.2*var(--u))/1 sans-serif}
 .who em{font-style:normal;font-size:.9em;margin-left:calc(.6*var(--u));color:#6b4a2a}
-.pat-Stripes{background-image:repeating-linear-gradient(45deg,#fff9 0 3px,transparent 3px 8px)}
-.pat-Dots{background-image:radial-gradient(#fffb 28%,transparent 32%);background-size:50% 50%}
-.pat-Checks{background-image:conic-gradient(#fffa 25%,transparent 0 50%,#fffa 0 75%,transparent 0);background-size:50% 50%}
-.pat-Zigzag{background-image:linear-gradient(135deg,#fff9 25%,transparent 25%),linear-gradient(225deg,#fff9 25%,transparent 25%);background-size:40% 40%}
-.pat-Grid{background-image:linear-gradient(#fff9 2px,transparent 2px),linear-gradient(90deg,#fff9 2px,transparent 2px);background-size:33% 33%}
-.pat-Waves{background-image:radial-gradient(circle at 50% 0,transparent 40%,#fff9 42% 55%,transparent 57%);background-size:50% 50%}
+.pat-Stripes{background-image:repeating-linear-gradient(45deg,var(--mk,#fffb) 0 3px,transparent 3px 8px)}
+.pat-Dots{background-image:radial-gradient(var(--mk,#fffb) 28%,transparent 32%);background-size:50% 50%}
+.pat-Checks{background-image:conic-gradient(var(--mk,#fffb) 25%,transparent 0 50%,var(--mk,#fffb) 0 75%,transparent 0);background-size:50% 50%}
+.pat-Zigzag{background-image:linear-gradient(135deg,var(--mk,#fffb) 25%,transparent 25%),linear-gradient(225deg,var(--mk,#fffb) 25%,transparent 25%);background-size:40% 40%}
+.pat-Grid{background-image:linear-gradient(var(--mk,#fffb) 2px,transparent 2px),linear-gradient(90deg,var(--mk,#fffb) 2px,transparent 2px);background-size:33% 33%}
+.pat-Waves{background-image:radial-gradient(circle at 50% 0,transparent 40%,var(--mk,#fffb) 42% 55%,transparent 57%);background-size:50% 50%}
 /* the mode pick: Teamwork or Rivals, the same two cards on the TV and every phone */
 .pickh,.team{display:flex;flex-wrap:wrap;gap:calc(1.2*var(--u));justify-content:center;max-width:calc(84*var(--u))}
 .team .who{font-size:calc(3*var(--u))}

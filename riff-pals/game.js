@@ -227,10 +227,10 @@
     btnFlash[shape] = performance.now();
     if (r.kind === 'hit') {
       const [px, py] = gradeAt(r.note);
-      pop(C.GRADES[r.grade] + (r.grade === 0 ? '!' : ''), px, py, ['#ffc83d', '#7dff6a', '#8fd3ff'][r.grade], 0.9);
+      pop(C.GRADES[r.grade] + (r.grade === 0 ? '!' : ''), px, py, SAY, [1.1, 0.9, 0.75][r.grade]);
       burst(r.note, r.grade);
       if (r.grade === 0) buzz(18); else buzz(10);
-    } else if (r.kind === 'free') { const [px, py] = save.style === 'copy' ? [beatX(r.slot), L.strip.y + L.strip.h * 0.3] : gradeAt({ s: shape }); pop('+' + C.FREE_POINTS, px, py - L.u * 4, '#ffc83d', 0.8); sfx(A.sparkle); buzz(12); }
+    } else if (r.kind === 'free') { const [px, py] = save.style === 'copy' ? [beatX(r.slot), L.strip.y + L.strip.h * 0.3] : gradeAt({ s: shape }); pop('+' + C.FREE_POINTS, px, py - L.u * 4, SAY, 0.8); sfx(A.sparkle); buzz(12); }
   }
   const buzz = ms => { if (navigator.vibrate && TOUCH) try { navigator.vibrate(ms); } catch (e) { /* not allowed */ } };
   // where a note's grade word shows: under its beat (Copy me), at its lane's line (Fall), above the ring (Slide)
@@ -242,6 +242,8 @@
   const midAt = () => save.style === 'fall' ? [L.fall.x + L.fall.w / 2, L.fall.y + L.fall.h * 0.35] : [W / 2, L.strip.y + L.strip.h / 2];
   const bursts = [];
   function burst(n, g) { if (save.style !== 'copy') bursts.push({ s: n.s, g, t: performance.now() }); if (bursts.length > 12) bursts.shift(); }
+  // Words and rings are cream: gold, pink and blue belong to the left, up and right arrows, so nothing else on the music uses them.
+  const SAY = '#fff4e0';
   function pop(text, x, y, color, size = 1) { pops.push({ text, x, y, color, size, t: performance.now() }); if (pops.length > 24) pops.shift(); }
 
   // ---------- each frame ----------
@@ -254,8 +256,8 @@
         if (e.kind === 'miss') { const [px, py] = gradeAt(e.note); pop('Miss', px, py, '#c9c2d6', 0.75); pupState.worryUntil = t + 0.5; }
         else if (e.kind === 'line') {
           const words = e.q >= 0.85 ? 'Super!' : e.q >= 0.6 ? 'Nice!' : e.q >= 0.35 ? 'Keep going!' : 'Try again!';
-          pop(words, ...midAt(), e.q >= 0.6 ? '#ffc83d' : '#ff9f7a', 1.5);
-          if (e.glow) setTimeout(() => pop('Freestyle on!', W / 2, L.info.y + L.info.h * 2, '#7dff6a', 1.1), 300);
+          pop(words, ...midAt(), SAY, 1.5);
+          if (e.glow) setTimeout(() => pop('Freestyle on!', W / 2, L.info.y + L.info.h * 2, SAY, 1.1), 300);
           if (e.q < 0.35) teach.worryUntil = t + 2 * run.spb;
         } else if (e.kind === 'end' && run.kind === 'song') { run.ended = performance.now(); }
       }
@@ -330,11 +332,11 @@
     const ri = (bar - song.introBars - 1) / 2, resp = Number.isInteger(ri) && ri >= 0 && ri < song.lines.length;
     // header: whose turn
     const hx = S.x + L.head / 2, hy = S.y + S.h / 2;
-    cx.fillStyle = call ? '#c9f07a' : resp ? '#ffd1dc' : '#ffe9a8';
+    cx.fillStyle = call ? '#c9f07a' : resp ? '#ddd0ff' : '#efe4d0';
     cx.beginPath(); cx.roundRect(S.x + u * 0.8, S.y + u * 0.8, L.head - u * 0.8, S.h - u * 1.6, u * 2.4); cx.fill();
     const fpx = Math.min(S.h * 0.6, L.head * 0.62), fdev = Math.round(fpx * DPR);
     if (call || bar < song.introBars) { const face = ART.face('frog', fdev); cx.drawImage(face, hx - fpx * 0.65, S.y + S.h * 0.02, fpx * 1.3, fpx * 1.3); }
-    else if (resp) { const im = ART.shape(1, fdev * 0.8); cx.drawImage(im, hx - fpx * 0.5, S.y + S.h * 0.1, fpx, fpx); }
+    else if (resp) { cx.font = `${Math.round(fpx * 0.8)}px sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = ART.INK; cx.fillText('👏', hx, S.y + S.h * 0.38); }
     text(call ? 'Listen' : resp ? 'You!' : bar < song.introBars ? 'Ready' : 'Done', hx, S.y + S.h * 0.86, Math.round(Math.min(S.h * 0.17, L.head * 0.2)));
     // beat lines: solid on beats, little ticks on half beats
     cx.strokeStyle = 'rgba(27,18,48,.25)'; cx.lineWidth = Math.max(1, u * 0.3);
@@ -344,8 +346,8 @@
     const put = (img, x, scale = 1) => { const w = sz * 1.32 * scale; cx.drawImage(img, x - w / 2, hy - w / 2, w, w); };
     if (bar < song.introBars) {
       // count-in: 1 2 3 4, then "Ready?"
-      if (bar === 0 && bb >= 0) text(String(Math.min(4, Math.floor(bb) + 1)), beatX(Math.floor(bb)), hy, Math.round(S.h * 0.5), '#ffc83d');
-      else if (bar === 1) text('Get ready…', (L.x0 + L.x1) / 2, hy, Math.round(S.h * 0.32), '#8fd3ff');
+      if (bar === 0 && bb >= 0) text(String(Math.min(4, Math.floor(bb) + 1)), beatX(Math.floor(bb)), hy, Math.round(S.h * 0.5), SAY);
+      else if (bar === 1) text('Get ready…', (L.x0 + L.x1) / 2, hy, Math.round(S.h * 0.32), SAY);
     } else if (call) {
       const ln = song.lines[li];
       for (const n of ln) {
@@ -354,19 +356,19 @@
           put(ART.shape(n.s, sz * DPR, age < 0 ? 'ghost' : 'full'), beatX(n.b), pop);
         }
       }
-      if (bb > 3) text('Your turn!', (L.x0 + L.x1) / 2, S.y + S.h * 0.14, Math.round(S.h * 0.18), '#ff6f91');
+      if (bb > 3) text('Your turn!', (L.x0 + L.x1) / 2, S.y + S.h * 0.14, Math.round(S.h * 0.18), SAY);
     } else if (resp) {
       for (const n of run.round.notes) {
         if (n.line !== ri) continue;
         const look = n.g < 0 ? 'ghost' : n.g === 3 ? 'dim' : 'full';
         put(ART.shape(n.s, sz * DPR, look), beatX(n.b), n.g >= 0 && n.g < 3 ? 1.08 : 1);
       }
-      if (run.round.freeOn[ri]) text('Freestyle!', (L.x0 + L.x1) / 2, S.y + S.h * 0.14, Math.round(S.h * 0.16), '#ffc83d');
+      if (run.round.freeOn[ri]) text('Freestyle!', (L.x0 + L.x1) / 2, S.y + S.h * 0.14, Math.round(S.h * 0.16), SAY);
     }
     // the cursor: a pencil line sweeping the bar
     if (bar >= 0 && bar < song.bars - song.outroBars) {
       const x = L.x0 + Math.max(0, Math.min(1, bb / 4)) * L.tw;
-      cx.lineWidth = Math.max(3, u * 0.8); cx.strokeStyle = call ? '#2f9a4a' : '#e8436a';
+      cx.lineWidth = Math.max(3, u * 0.8); cx.strokeStyle = ART.INK;
       cx.beginPath(); cx.moveTo(x, S.y + S.h * 0.1); cx.lineTo(x, S.y + S.h * 0.9); cx.stroke();
       cx.fillStyle = cx.strokeStyle; cx.beginPath(); cx.moveTo(x - u * 1.4, S.y + S.h * 0.04); cx.lineTo(x + u * 1.4, S.y + S.h * 0.04); cx.lineTo(x, S.y + S.h * 0.14); cx.fill();
     }
@@ -448,8 +450,8 @@
   // the count-in, 1 2 3 4 then "Get ready"
   function drawCount(t, x, y, px) {
     const bar = Math.floor(t / (4 * run.spb)), bb = t / run.spb - bar * 4;
-    if (bar === 0 && bb >= 0) text(String(Math.min(4, Math.floor(bb) + 1)), x, y, Math.round(px), '#ffc83d');
-    else if (bar === 1 && bb < 2) text('Get ready…', x, y, Math.round(px * 0.6), '#8fd3ff');
+    if (bar === 0 && bb >= 0) text(String(Math.min(4, Math.floor(bb) + 1)), x, y, Math.round(px), SAY);
+    else if (bar === 1 && bb < 2) text('Get ready…', x, y, Math.round(px * 0.6), SAY);
   }
   function drawBursts(at, size) {
     const now = performance.now();
@@ -458,7 +460,7 @@
       if (a >= 1) { bursts.splice(i, 1); continue; }
       const [x, y] = at(b.s), w = size * 1.32 * (1 + a * 0.6);
       cx.globalAlpha = 1 - a; cx.drawImage(ART.shape(b.s, size * DPR, 'full'), x - w / 2, y - w / 2, w, w);
-      cx.beginPath(); cx.arc(x, y, size * (0.7 + a * 0.8), 0, Math.PI * 2); cx.lineWidth = L.u * (1 - a) * 1.2; cx.strokeStyle = ['#ffc83d', '#7dff6a', '#8fd3ff'][b.g]; cx.stroke();
+      cx.beginPath(); cx.arc(x, y, size * (0.7 + a * 0.8), 0, Math.PI * 2); cx.lineWidth = L.u * (1 - a) * [2, 1.2, 0.7][b.g]; cx.strokeStyle = ART.INK; cx.stroke();
       cx.globalAlpha = 1;
     }
   }
@@ -470,8 +472,8 @@
     const sw = Math.min(I.w * 0.36, Math.max(I.h * 3.4, px * 6.2));
     rr(I.x, I.y, sw, I.h, I.h / 2, '#fff4e0');
     text(r.score.toLocaleString(), I.x + sw / 2, I.y + I.h / 2, px, '#fff');
-    if (r.combo >= 4) text(r.combo + ' in a row', I.x + (save.style === 'fall' ? sw / 2 : sw + u * 2), I.y + I.h * (save.style === 'fall' ? 1.6 : 0.5), Math.round(px * 0.8), '#ffc83d', save.style === 'fall' ? 'center' : 'left');
-    if (run.kind === 'practice') { text(Math.round(r.acc() * 100) + '%', I.x + I.w - u, I.y + I.h / 2, px, '#7dff6a', 'right'); return; }
+    if (r.combo >= 4) text(r.combo + ' in a row', I.x + (save.style === 'fall' ? sw / 2 : sw + u * 2), I.y + I.h * (save.style === 'fall' ? 1.6 : 0.5), Math.round(px * 0.8), SAY, save.style === 'fall' ? 'center' : 'left');
+    if (run.kind === 'practice') { text(Math.round(r.acc() * 100) + '%', I.x + I.w - u, I.y + I.h / 2, px, SAY, 'right'); return; }
     // groove meter: four stickers, the current one big and bright
     const names = C.GROOVE, cols = ['#b9b3c4', '#ff9f7a', '#7fd6b5', '#ffc83d'];
     const gw = Math.min(I.w * 0.6, I.h * 9), cw = gw / 4, gx = I.x + I.w - gw;

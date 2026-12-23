@@ -4,7 +4,7 @@ import * as THREE from './three.module.min.js';
 import { KIT } from './kit.js';
 import { readGlb } from './glb.js';
 import { BLOCKS, BLOCK_HATS, BLOCK_ROTOR } from './blocks.js';
-import { RUNNERS, YARD_LOOK, HATS, faces } from './cast.js';
+import { RUNNERS, YARD_LOOK, HATS, faces, markOn } from './cast.js';
 export { RUNNERS, YARD_LOOK, HATS, PATTERNS, faces } from './cast.js';
 
 export const bend = { value: new THREE.Vector2(0, 0.0016) }, clock = { value: 0 }, night = { value: 0 };
@@ -452,7 +452,7 @@ function critter(i) {
   const body = [['S', [0.86, 0.92, 0.74], [0, 0.42, 0], F], ['S', [0.62, 0.7, 0.3], [0, 0.4, -0.27], B], ['t', [0.3, 0.1, Math.PI * 2, 14], [0, 0.8, 0], col, [Math.PI / 2, 0, 0]]];
   // the cape: the player's colour with the player's pattern, on the back where everyone can see it
   const pat = inPattern[R.p], cells = 7, cw = 0.72 / cells;
-  for (let u = 0; u < cells; u++) for (let v = 0; v < cells - 1; v++) { const wide = 0.62 + v * 0.045, x = (u - 3) * cw * wide * 1.25, y = 0.82 - v * cw * 0.8, a = x * 0.9; body.push(['b', [cw * wide * 1.3, cw * 0.92, 0.05], [x, y, 0.36 + v * 0.03 - x * x * 0.5], pat(u, v) ? 0xffffff : col, [-0.22, a, 0]]); }
+  for (let u = 0; u < cells; u++) for (let v = 0; v < cells - 1; v++) { const wide = 0.62 + v * 0.045, x = (u - 3) * cw * wide * 1.25, y = 0.82 - v * cw * 0.8, a = x * 0.9; body.push(['b', [cw * wide * 1.3, cw * 0.92, 0.05], [x, y, 0.36 + v * 0.03 - x * x * 0.5], pat(u, v) ? markOn(R.color) : col, [-0.22, a, 0]]); }
   const head = [['S', [0.84, 0.76, 0.76], [0, 0.34, 0], F], ...(K === 'Raccoon' || K === 'Panda' ? [] : [-1, 1].map(x => ['s', [0.15, 0.1, 0.06, 7], [x * 0.29, 0.25, -0.24], 0xff9d9d, [0, x * 0.85, 0]]))];
   const eye = (x, y, z, s = 0.13) => { head.push(['s', [s, s * 1.3, s, 8], [x, y, z], INK], ['s', [s * 0.4, s * 0.4, s * 0.4, 6], [x + 0.02, y + 0.04, z - 0.05], 0xffffff]); };
   if (K !== 'Frog') { eye(-0.2, 0.42, -0.34); eye(0.2, 0.42, -0.34); }
@@ -523,7 +523,7 @@ export const hasModel = i => !!MODELS[i];
 export async function loadModel(i) { const [m, q] = await Promise.all([getGlb(`models/${RUNNERS[i].name.toLowerCase()}.glb`), moves || (moves = getGlb('models/moves.glb').catch(e => { moves = null; throw e; }))]); calm(q.clips.run); m.clips = q.clips; MODELS[i] = m; }
 export const isModel = c => c instanceof ModelCritter;
 export const retire = c => { for (const [free, m] of c.mats || []) free.push(m); c.mats = null; }; // the next runner of this kind takes over its materials, so nothing is compiled again
-const patternTex = i => { const R = RUNNERS[i], pat = inPattern[R.p]; const t = canvas(140, 140, g => { g.fillStyle = R.color; g.fillRect(0, 0, 140, 140); g.fillStyle = '#fff'; for (let u = 0; u < 7; u++) for (let v = 0; v < 7; v++) if (pat(u, v)) g.fillRect(u * 20, v * 20, 20, 20); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+const patternTex = i => { const R = RUNNERS[i], pat = inPattern[R.p], mark = markOn(R.color); const t = canvas(140, 140, g => { g.fillStyle = R.color; g.fillRect(0, 0, 140, 140); g.fillStyle = mark; for (let u = 0; u < 7; u++) for (let v = 0; v < 7; v++) if (pat(u, v)) g.fillRect(u * 20, v * 20, 20, 20); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 // A runner is nearly always seen from behind, so the cape is the player's flag: this makes it wider and longer than the model's own
 const bigCape = (g, bones) => {
   const cape = bones.map(b => +(/^cape(\d)$/.exec(b.name) || [0, 0])[1]), P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
