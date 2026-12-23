@@ -1,7 +1,7 @@
 {
   "name": "The Henry Story",
   "short_name": "Henry Story",
-  "description": "Pick a game: House Horde, Sprout Swap, Leap Street or Riff Pals.",
+  "description": "Pick a game: House Horde, Sprout Swap, Leap Street, Riff Pals, Fence Hoppers or Clunker Dash.",
   "id": "/house-horde/games/",
   "start_url": "./",
   "scope": "./",
