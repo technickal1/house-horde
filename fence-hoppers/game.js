@@ -1,7 +1,7 @@
 // Fence Hoppers: the page. Plays the run (run.js) and its sounds, runs the menus and seats the phones. What it all looks like is up to blocks-view.js or paper/view.js.
 import { Run, Bot, LANE, HOP_AT, SKILLS } from './run.js';
 import * as CAST from './cast.js';
-import { wake, musicAfter, setSound, duck, tempo, mowerNear, suspend, fx, sound } from './audio.js';
+import { wake, musicAfter, setSound, duck, tempo, mowerNear, suspend, fx, sound, tvMusic } from './audio.js';
 
 const MAX = 6;
 const $ = i => document.getElementById(i);
@@ -13,7 +13,7 @@ const TOUCH = !TV && matchMedia('(pointer:coarse)').matches;
 const store = { get(k, d) { try { const v = localStorage.getItem(SAVE + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SAVE + k, JSON.stringify(v)); } catch (e) {} } };
 const save = { caps: store.get('caps', 0), best: store.get('best', {}), own: store.get('own', [0, 1, 2, 3, 4, 5]), me: store.get('me', 0), skill: store.get('skill', 'normal'), play: store.get('play', 'team'), music: store.get('music', true), fx: store.get('fx', true), names: store.get('names', {}), hats: store.get('hats', [0]), hat: store.get('hat', {}), runs: store.get('runs', 0) };
 const keep = k => store.set(k, save[k]);
-setSound(save.music, save.fx);
+if (TV) tvMusic(); setSound(save.music, save.fx);
 // Two looks to choose from in the menu: blocks (blocks-view.js) or paper cut-outs (paper/view.js). ?look=blocks or ?look=paper shows one without changing what's saved
 const LOOKS = { blocks: 'Blocks', paper: 'Paper' }, lookAsked = LOOKS[query.get('look')] ? query.get('look') : LOOK !== 'blocks' ? 'blocks' : null;
 let look = lookAsked || (LOOKS[store.get('look', 'blocks')] ? store.get('look', 'blocks') : 'blocks'), lookNext = look;
