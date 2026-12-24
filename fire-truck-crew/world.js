@@ -102,8 +102,8 @@ export function makeWorld({ canvas, TV, CALM, people }) {
   }
   /** A spray with no fire under it waters the window box: flowers grow, and grow bigger next time. */
   function bloom(c, f) { const k = c + ',' + f, was = beds.get(k); if (was) { was.size = Math.min(1.25, was.size + 0.15); return; } const m = mesh(shape('planter'), still); m.position.set(colX(c), floorY(f) - 0.66, 0.5); m.scale.setScalar(0.01); beds.set(k, { m, size: 0.95, now: 0.01 }); }
-  /** The ending: neighbors who were helped come out and stand along the pavement, clear of the truck and the mailbox. */
-  function gather(from, x0, t) { const spots = []; for (let x = -8.4; x < 8.5; x += 1.4) if ((x < x0 - 2.5 || x > x0 + 2.4) && Math.abs(x - GAP * 1.5) > 0.6) spots.push(x); crowd = spots.slice(0, FOLKS).map((x, k) => { const g = neighbor((from + k) % FOLKS, true); g.position.set(x, 0.05, 1.45); g.scale.setScalar(0.01); g.userData.t = t + 0.5 + k * 0.15; scene.add(g); return g; }); }
+  /** A street is clear: neighbors who were helped come out onto the pavement, nearest the truck first, clear of it and the mailbox. */
+  function gather(from, x0, t, most) { const spots = []; for (let x = -8.4; x < 8.5; x += 1.4) if ((x < x0 - 2.5 || x > x0 + 2.4) && Math.abs(x - GAP * 1.5) > 0.6) spots.push(x); crowd = spots.sort((a, b) => Math.abs(a - x0) - Math.abs(b - x0)).slice(0, most).map((x, k) => { const g = neighbor((from + k) % FOLKS, true); g.position.set(x, 0.05, 1.45); g.scale.setScalar(0.01); g.userData.t = t + 0.5 + k * 0.15; scene.add(g); return g; }); }
 
   // ---- one frame ----
   const seen = new Map(), puffs = []; let was = 0;

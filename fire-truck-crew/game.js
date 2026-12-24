@@ -39,7 +39,7 @@ function layout(lv) {
   while (out.length < T.fires.length) { const near = out.length % 2 ? open().filter(([c, f]) => { const q = out[out.length - 1]; return Math.abs(q[0] - c) + Math.abs(q[1] - f) === 1; }) : [], [c, f] = pick(near.length ? near : open()); out.push([c, f, T.fires[out.length][2]]); } return out;
 }
 function setStreet(lv, saved) {
-  S.lv = lv; S.leaving = false; S.cheer = 0; S.folk = []; S.wasOn = false;
+  S.lv = lv; S.openAt = S.t; S.leaving = false; S.cheer = 0; S.folk = []; S.wasOn = false;
   if (team()) { S.fires = []; if (lv === 0) G.T.crew.length = 0; syncCrew(); if (S.tapped && lv === 0) local('key'); G.start(lv); S.aimY = floorY(0); world.setStreet({ ...LOOKS[lv], floors: TEAM[lv].floors }); } else {
     const two = has('hose') ? 1 : 0; Object.assign(STREETS[0], { floors: 1 + two, fires: FIRST[two] }); S.fires = (saved || layout(lv)).map(([c, f, n, left = n], i) => ({ c, f, n, i, left, out: left ? 0 : -9, seen: left ? 0 : -9 }));
     Object.assign(S, { x: colX(2) - (S.mode === 'play' && !saved ? 11 : 0), v: 0, col: 2, aim: 0, aimY: floorY(0), spray: 99, early: false, coming: S.mode === 'play' && !saved, flow: 0, driveIn: 0.4, hoseIn: 0.3, readyFor: 0 }); world.setStreet(STREETS[lv]);
@@ -114,14 +114,14 @@ function step(dt) {
   S.readyFor = ready() ? S.readyFor + dt : 0; if (ready()) S.waterMine = Math.max(0, S.waterMine - dt); if (botWater() && S.readyFor > 5) water();
 }
 function done() {
-  S.mode = 'done'; S.end = S.t + (last() ? 4 : 2); S.cheer = S.t; S.lit = 0; S.litAt = S.end; S.moved = false; if (last()) world.gather(S.plays * 5, team() ? colX(G.T.truck.x) : S.x, S.t); fx.done(); buzz('win');
+  S.mode = 'done'; S.end = S.t + (last() ? 4 : 2); S.cheer = S.t; S.lit = 0; S.litAt = S.end; S.moved = false; world.gather(S.plays * 5 + S.lv * 4, team() ? colX(G.T.truck.x) : S.x, S.t, last() ? 12 : 5); fx.done(); buzz('win');
 }
 
 // ---------- the Teamwork version (rules in team.js) ----------
 const G = makeTeam({ on: teamNews }), shift = () => S.t - G.T.t; // the two clocks run side by side
 function teamNews(what, fire, ids) {
   const tell = (k) => { for (const id of ids) for (const [n, p] of phones) if (p.role === 'fire' && walkerId(p) === id) sendTo(n, 'H ' + k); };
-  if (what === 'joined') tell('two');
+  if (what === 'joined') { tell('two'); fx.joined(); }
   if (what === 'out') { world.puff(fire.c, fire.f, S.t); S.folk.push({ id: 'n' + fire.id, who: S.who++, c: fire.c, f: fire.f, since: S.t + 0.5, until: S.t + 4.6 }); world.bloom(fire.c, fire.f); fx.out(G.T.out % 5, fire.n > 1); tell('out'); drawFires(); }
   if (what === 'done') { S.stars++; store('stars', S.stars); done(); }
 }
@@ -144,11 +144,14 @@ function places() {
   const by = {}; for (const w of G.T.crew) (by[Math.round(w.to)] ||= []).push(w);
   return Object.values(by).flatMap((all) => all.map((w, i) => { const two = all.length > 4, row = two ? i % 2 : 0, inRow = two ? Math.ceil((all.length - row) / 2) : all.length, j = two ? (i - row) / 2 : i, off = (j - (inRow - 1) / 2) * 0.95; return { ...w, color: w.bot ? -1 : w.color, name: w.name || '?', off, z: (S.mode === 'play' ? 5.15 : 4.6) + row * 0.8, glad: !!G.T.done, ready: !w.moving && !!G.at(Math.round(w.x)), nth: Math.sign(off), high: two && !row, hit: w.flow > 0 ? w.on : null }; }));
 }
+/** What is new on a street, shown while it opens. */
+const OPENS = { one: ['Small fires first', 'Now with an upstairs', 'Big fires: 2 sprays'], team: ['Small fires first', 'Big fires: 2 hoses', 'Fires on top of fires', 'Big fires in pairs', 'A giant fire comes last'] };
+const opening = () => (S.mode !== 'play' ? '' : team() ? (G.T.out || S.t - S.openAt > 3.5 ? '' : OPENS.team[S.lv]) : S.coming ? OPENS.one[S.lv] : '');
 /** The one line on the TV: what the crew could do now. */
 function teamHint() {
   const T = G.T, feet = T.crew.filter((w) => !w.bot && !w.gone), big = G.live().find((f) => f.n > 1 && G.hoses(f) < f.n), first = G.live()[0]; if (S.mode !== 'play' || !first || T.t - first.born < 0.3 && !T.out) return 'Get ready';
-  if (!feet.length) return truckReady() ? 'Press for water' : G.spraying() ? 'Water!' : T.truck.early ? 'Water is coming' : T.truck.v ? 'On the way' : 'Get ready'; if (big && (G.hoses(big) || big.n > 2)) return `Big fire: ${big.n} hoses`;
-  if (feet.some((w) => !w.moving && !w.hold && G.at(Math.round(w.x)))) return 'Hold for water'; return feet.some((w) => w.flow > 0 && w.on) ? 'Water!' : 'Walk to a fire';
+  const end = T.goal - T.out === 1; if (!feet.length) return truckReady() ? 'Press for water' : G.spraying() ? 'Water!' : T.truck.early ? 'Water is coming' : T.truck.v ? 'On the way' : 'Get ready'; if (big && (G.hoses(big) || big.n > 2)) return `${end ? 'Last' : 'Big'} fire: ${big.n} hoses`;
+  if (feet.some((w) => !w.moving && !w.hold && G.at(Math.round(w.x)))) return 'Hold for water'; return feet.some((w) => w.flow > 0 && w.on) ? 'Water!' : end ? 'One more fire' : 'Walk to a fire';
 }
 const truckReady = () => S.mode === 'play' && team() && G.ready();
 function walkerSays(p) {
@@ -169,7 +172,7 @@ const named = (job) => [...phones.values()].filter((p) => (job === 'water' ? p.r
 function words() {
   const play = S.mode === 'play', two = team(), now = two ? truckReady() && G.T.truck.person : ready(), on = target(), who = (job, mine) => named(job).slice(0, 2).join(', ') || (mine ? (TV ? 'Player' : 'You') : 'Helper'), d = who('drive', myDrive()), h = who('hose', myHose()), w = named('water')[0] || (botWater() ? 'Water helper' : 'Water');
   // only tell people to do a job that a person has
-  let hint = two ? teamHint() : HINTS[!play || S.coming ? 5 : spraying() ? 6 : S.early ? 7 : busy() ? 5 : on ? (botWater() ? 5 : on.n < 2 ? 2 : on.left > 1 ? 4 : 3) : here().length && S.x === colX(S.col) ? (myHose() ? 1 : 9) : myDrive() && !here().length ? 0 : 8];
+  let hint = opening() || (two ? teamHint() : HINTS[!play || S.coming ? 5 : spraying() ? 6 : S.early ? 7 : busy() ? 5 : on ? (botWater() ? 5 : on.n < 2 ? 2 : on.left > 1 ? 4 : 3) : here().length && S.x === colX(S.col) ? (myHose() ? 1 : 9) : myDrive() && !here().length ? 0 : 8]);
   // with many people the Teamwork line could change very often: it stays at least 2 seconds
   if (two && play && hint !== hintNow && S.t - hintAt < 2) hint = hintNow; if (hint !== hintNow) { hintNow = hint; hintAt = S.t; }
   const crew = two ? G.T.crew.filter((q) => !q.bot && !q.gone).map((q) => q.color + q.name).join() : '', pads = !TV && !phones.size, key = [S.game, S.mode, S.lit, loud, now, hint, d, h, w, crew, pads, S.lv, S.early, spraying(), S.t > S.end].join('|'); if (key === shown) return; const fits = shown.split('|')[0] !== S.game || shown.split('|')[10] !== String(pads); shown = key;
@@ -210,7 +213,7 @@ const level = (name, v, slow = 0.12) => loops[name]?.g.gain.setTargetAtTime(v, a
 function clip(name, vol, at = 0, rate = 1) { if (!clips[name] || ac.state !== 'running') return; const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + at; s.buffer = clips[name]; s.playbackRate.value = rate; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.15); s.connect(g).connect(master); s.start(t); }
 function note(f, at = 0, len = 0.35, vol = 0.2, type = 'triangle') { if (!ac || ac.state !== 'running') return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(master); o.start(t); o.stop(t + len + 0.05); }
 const tune = (a, gap, len, vol) => a.forEach((f, i) => note(f, i * gap, len, vol));
-const fx = { ready: () => note(659, 0, 1.1, 0.16, 'sine'), bloom: () => tune([784, 880], 0.25, 0.8, 0.1), done: () => { tune([392, 494, 587, 784], 0.4, 1.3, 0.18); clip('crowd', last() ? 0.8 : 0.5, 0.4); },
+const fx = { joined: () => tune([587, 784], 0.15, 0.9, 0.12), ready: () => note(659, 0, 1.1, 0.16, 'sine'), bloom: () => tune([784, 880], 0.25, 0.8, 0.1), done: () => { tune([392, 494, 587, 784], 0.4, 1.3, 0.18); clip('crowd', last() ? 0.8 : 0.5, 0.4); },
   /** A fire goes out: steam, two rising notes, and a neighbor's "yay" when it was a big one or the crew is small enough not to hear it all the time. */
   out: (k, yay) => { clip('steam', 0.5); tune([[392, 494], [440, 523], [494, 587], [523, 659], [587, 740]][Math.min(4, k)], 0.3, 1, 0.15); if (yay) clip('yay', 0.4, 0.7, 0.9 + 0.05 * (k % 5)); } };
 
@@ -223,7 +226,7 @@ function draw() {
   if (team()) {
     const T = G.T, k = T.truck, dt = shift(), flow = k.spray < SPRAY ? Math.min(1, k.spray / 0.5, (SPRAY - k.spray) / 0.5) : 0, p = [...phones.values()].find((q) => q.role === 'water'), x = colX(k.x);
     world.draw({ t, truck: { x, z: 3.1, flow, seen: k.spray, to: [x, S.aimY], cheer: away, tag: p && p.color >= 0 ? p : null }, walkers: places(), folk: S.folk,
-      fires: T.fires.map((f) => ({ id: f.id, c: f.c, f: f.f, fresh: t - (f.born + dt) < 1, size: f.left > 0 ? SIZE[f.n] * (0.45 + 0.55 * f.left) * Math.min(1, t - (f.born + dt)) : 0, drops: f.n, full: f.left > 0 ? G.hoses(f) : 0 })) });
+      fires: T.fires.map((f) => ({ id: f.id, c: f.c, f: f.f, fresh: t - (f.born + dt) < 1, size: f.left > 0 ? SIZE[f.giant ? 3 : f.n] * (0.45 + 0.55 * f.left) * Math.min(1, t - (f.born + dt)) : 0, drops: f.n, full: f.left > 0 ? G.hoses(f) : 0 })) });
     hum(Math.min(1, flow + T.crew.reduce((s, w) => s + w.flow, 0) * 0.4), k.v || k.leaving ? 1 : 0, G.live().length); return;
   }
   // the ring steps aside while the truck drives, and once somebody is waving from that window
@@ -264,8 +267,8 @@ const JOB = { drive: 'lr', hose: 'ud', both: 'lrud' }, has = (kind) => [...phone
 function sendTo(n, t) { const p = phones.get(n); if (!p || (t[0] === 'H' && p.role !== 'fire')) return; if (fakes.has(n)) { if (fakeHook) fakeHook(n, t); } else if (host) host.send(n, t); }
 function buzz(k) { for (const n of phones.keys()) sendTo(n, 'H ' + k); }
 function sayFor(p) {
-  if (S.mode !== 'play') return 'Get ready'; if (team()) return p.role === 'water' ? (truckReady() ? 'Press for water' : G.spraying() ? 'Spraying' : G.T.truck.early ? 'Water is coming' : 'Get ready') : walkerSays(p); const on = target(), h = here().length, there = S.x === colX(S.col);
-  if (p.role === 'water') return ready() ? (on.n < 2 ? 'Press for water' : on.left > 1 ? 'Big fire: 2 sprays' : 'One more spray') : spraying() ? 'Spraying' : S.early ? 'Water is coming' : 'Get ready';
+  if (S.mode !== 'play') return 'Get ready'; if (team()) return p.role === 'water' ? (truckReady() ? 'Press for water' : G.spraying() ? 'Spraying' : G.T.truck.early ? 'Water is coming' : G.T.truck.v ? 'On the way' : 'Get ready') : walkerSays(p); const on = target(), h = here().length, there = S.x === colX(S.col);
+  if (p.role === 'water') return ready() ? (on.n < 2 ? 'Press for water' : on.left > 1 ? 'Big fire: 2 sprays' : 'One more spray') : spraying() ? 'Spraying' : S.early ? 'Water is coming' : S.x !== colX(S.col) ? 'On the way' : 'Get ready';
   if (spraying()) return on ? 'Water!' : p.job === 'hose' ? 'Aim at a fire' : 'Move to a fire'; if (on) return 'Wait for the water'; if (p.job === 'hose') return h && there ? 'Aim at the fire' : 'Wait for the truck'; if (h) return p.job === 'both' && there ? 'Aim at the fire' : there ? 'Wait for the hose' : 'On the way'; return 'Drive to a fire';
 }
 let toldAt = 0;
