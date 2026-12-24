@@ -38,6 +38,7 @@ About 1 in 12 boys can't tell red from green the way others do, so color-blind s
 - Each game has a look of its own. Don't restyle one game to match another.
 - Don't use emoji or pictures drawn in code as art in a new game. Build models in Blender or Blockbench (`tools/3d/`, `tools/skewer-art/`), or use CC0 packs. Models and packs are CC0 or our own; music and sounds are credited with their license.
 - The blocky games use slightly rounded corners, one small radius on every block of a set.
+- Fire Truck Crew is no longer blocky (Dec 24, 2026): it aims for the look of a polished Unity game. Round toy shapes, real surfaces (siding, brick, shingles, leaves), and soft light and shadow baked in Blender, so it stays cheap on a TV. Keep every model in one set of light: `tools/fire-art/`.
 
 ### House Horde's paper look
 
