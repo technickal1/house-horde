@@ -66,6 +66,6 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   check('Skewer Crew, foods as rendered', seenFood, 16); check('Skewer Crew, sauces as rendered', seenSauce, 20); check('Skewer Crew, a sauce on a food as rendered', [...seenSauce, ...seenFood], 13, (i, j) => (i < 3) === (j < 3));
   if (skYou !== '#414bc1' || pick('skewer-crew/index.html', /--you:(#\w{6})/)[0] !== skYou) { bad++; console.log("FAIL Skewer Crew's own player is not the kit's first player color"); }
   // Fire Truck Crew: the flames have to stand out from every wall they burn on, and the truck must not look like a fire.
-  const fire = read('fire-truck-crew/game.js'), walls = [...new Set([...fire.matchAll(/walls: \[([^\]]*)\]/g)].flatMap(m => hex(m[1])))], flame = hex(/\[\[1, (0x\w{6}), 0\]/.exec(fire)[1])[0]; check('Fire Truck Crew, flames against the walls', [flame, ...walls], 20, i => i > 0); check('Fire Truck Crew, flames against the truck', [flame, '#b9403a'], 20);
+  const fire = read('fire-truck-crew/game.js'), walls = [...new Set([...fire.matchAll(/walls: \[([^\]]*)\]/g)].flatMap(m => hex(m[1])))], flame = hex(/const FLAMES = \[(0x\w{6})/.exec(fire)[1])[0]; check('Fire Truck Crew, flames against the walls', [flame, ...walls], 20, i => i > 0); check('Fire Truck Crew, flames against the truck', [flame, '#b9403a'], 20);
   console.log(bad ? bad + ' problems' : 'all good'); process.exitCode = bad ? 1 : 0;
 }
