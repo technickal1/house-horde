@@ -44,6 +44,15 @@ async function rules() {
   assert.ok(await on(() => { const D = ftDebug, S = D.S; let n = 0; until(() => { if (++n % 6 === 0) crewGo(); return S.mode === 'done'; }, 200); return S.mode === 'done' && S.stars === 1 && localStorage.getItem('ft-stars') === '1'; }), 'a cleared street is one crew star, kept');
   assert.equal(await on(() => { const P = ftDebug.phones, S = ftDebug.S; P.open(5); let e = ''; for (const t of ['C 9', 'C -1', 'N <img src=x onerror=alert(1)>', 'R boss', 'M 7', 'L 5', 'W 2', 'D z', 'x'.repeat(5000), '', 'J', 'G', 'R fire', 'L 1', 'W 1']) P.say(5, t); const q = P.map.get(5); e = [q.role, q.color, q.name].join(); P.say(5, 'C 3'); P.say(5, 'N <b>hi</b>'); P.say(5, 'R fire'); e += [q.role, q.color, q.name].join(); P.gone(5); return e; }), ',-1,fire,3,Ice', 'nonsense from a phone does nothing'); await p.close();
 }
+// the recordings load after the first press, follow the game, stay clear of too loud, and the title's third choice stops the music, then everything
+async function sound() {
+  const p = await page(await b.newContext(), '#still', 320, 180); await tools(p); await p.mouse.click(4, 4); await heard(p);
+  const loudest = await p.evaluate(async () => { const D = ftDebug, s = D.sound(), an = s.ac.createAnalyser(), buf = new Float32Array(an.fftSize = 32768); s.master.connect(an); let top = 0, water = 0; fresh(1); for (let i = 0; i < 12; i++) { go(1); if (D.ready()) D.press(); go(0.8); D.draw(); await new Promise((r) => setTimeout(r, 500)); water = Math.max(water, s.loops.water.g.gain.value); an.getFloatTimeDomainData(buf); for (const v of buf) top = Math.max(top, Math.abs(v)); } return [top, water]; });
+  assert.ok(loudest[0] > 0.05 && loudest[0] < 0.95 && loudest[1] > 0.2, 'the sound follows the game and is never too loud: ' + loudest);
+  const pick = () => p.evaluate(async () => { title(); ftDebug.press(2); await new Promise((r) => setTimeout(r, 1500)); const s = ftDebug.sound(); return [s.master.gain.value > 0.5, s.tunes.gain.value > 0.1, localStorage.getItem('ft-sound')].join(); });
+  assert.deepEqual([await pick(), await pick(), await pick()], ['true,false,1', 'false,false,0', 'true,true,2'], 'no music, then no sound, then all of it'); await p.close();
+}
+const heard = (p) => p.waitForFunction(() => { const s = ftDebug.sound(); return Object.keys(s.loops).length === 4 && Object.keys(s.clips).length === 3; }, null, { timeout: 60000 });
 async function screens(list) {
   for (const [w, h, u] of list) {
     const p = await page(await b.newContext(), u, w, h), look = async (what) => { await p.evaluate(() => { ftDebug.step(0.02); ftDebug.draw(); ftDebug.fit(); ftDebug.draw(); }); assert.deepEqual(await spill(p, '.box,.pick,[data-k]'), [], `${what} fits ${w}x${h}`); assert.deepEqual(await crossed(p, ['card', 'join']), [], `${what} ${w}x${h}`); await p.waitForTimeout(700); await p.screenshot({ path: `/tmp/ft-${w}x${h}-${what}.png` }); }; await tools(p);
@@ -100,10 +109,10 @@ async function packed() {
     if (!touch) { await p.keyboard.down('w'); await p.waitForFunction(() => ftDebug.G.T.crew.find((w) => w.id === 'key').flow > 0.9, null, { timeout: 60000 }); await p.keyboard.up('w'); }
     await p.evaluate(() => ftBack()); await p.waitForFunction(() => ftDebug.S.mode === 'title', null, { timeout: 60000 }); await p.waitForTimeout(1500);
     await tap('[data-i="1"]'); await p.waitForFunction(() => ftDebug.S.mode === 'play'); if (touch) await p.tap('#jDrive [data-k=right]'); else await p.keyboard.press('ArrowRight'); await p.waitForFunction(() => ftDebug.S.col === 3);
-    await p.waitForFunction(() => ftDebug.ready(), null, { timeout: 90000 }); if (touch) await p.touchscreen.tap(195, 300); else await p.keyboard.press('Enter'); await p.waitForFunction(() => ftDebug.S.spray < 3); await p.close();
+    await p.waitForFunction(() => ftDebug.ready(), null, { timeout: 90000 }); if (touch) await p.touchscreen.tap(195, 300); else await p.keyboard.press('Enter'); await p.waitForFunction(() => ftDebug.S.spray < 3); await heard(p); await p.close();
   }
 }
 const T = '?tv#still,join', L = '#still';
-const parts = { oneButton, rules, party, packed, tv: () => screens([[1280, 720, T], [960, 540, T], [1920, 1080, T]]), hand: () => screens([[390, 844, L], [844, 390, L], [320, 568, L]]), tablet: () => screens([[820, 1180, L], [1180, 820, L], [1366, 768, '#still,join']]) };
+const parts = { oneButton, rules, sound, party, packed, tv: () => screens([[1280, 720, T], [960, 540, T], [1920, 1080, T]]), hand: () => screens([[390, 844, L], [844, 390, L], [320, 568, L]]), tablet: () => screens([[820, 1180, L], [1180, 820, L], [1366, 768, '#still,join']]) };
 const pick = process.argv.slice(2), done = await Promise.allSettled(Object.entries(parts).filter(([k]) => !pick.length || pick.includes(k)).map(async ([k, f]) => { const t = Date.now(); try { await f(); console.log('ok', k, Math.round((Date.now() - t) / 1000) + ' s'); } catch (e) { console.log('FAILED', k, e.stack); throw e; } }));
 await b.close(); assert.deepEqual(errors, []); assert.ok(done.every((d) => d.status === 'fulfilled')); console.log('ok: page test passed');
