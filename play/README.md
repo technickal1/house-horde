@@ -1,10 +1,11 @@
-# The store apps
+# The apps
 
-One Android project that makes seven Play Store apps out of the web games: The Henry Story, which holds several games, and each game by itself. The games stay where they are and are not edited for the store; `sync.mjs` copies them and changes what a store app needs changed.
+One Android project that makes eight apps out of the web games: Game Room, the family's own TV app with every game, and seven for the Play Store: The Henry Story, which holds several games, and each game by itself. The games stay where they are and are not edited for the store; `sync.mjs` copies them and changes what a store app needs changed.
 
 | File | What it is |
 | --- | --- |
-| `apps.json` | the seven apps: permanent ID, name, color, icon, games inside |
+| `apps.json` | the apps: permanent ID, name, color, icon, games inside; `family` marks the one that stays at home |
+| `gameroom.sh` | builds Game Room and puts it on the TV |
 | `sync.mjs` | gathers each app's web files into `build/<app>/`, and refuses anything that must not ship |
 | `web/` | what the store apps add: the link between page and app, phones over home Wi-Fi, the privacy policy |
 | `android/` | the app itself: one screen that plays the files, for phones, tablets and Google TV |
@@ -12,6 +13,17 @@ One Android project that makes seven Play Store apps out of the web games: The H
 | `shots.mjs` | takes store screenshots |
 | `store/` | listings, form answers and graphics to upload |
 | `tests/` | opens every app in a browser, and joins phones through the app's real server |
+
+## Game Room, for the TV at home
+
+`play/gameroom.sh` builds it and installs it in the background, without opening it, on the device named in `ANDROID_SERIAL`. It opens on the picker from `games/`, and Back from any game leads there again.
+
+- It holds every game with a card in `games/`, with each game's own music and House Horde's Clone style, which the store apps leave out.
+- Phones join over the home Wi-Fi, as in the store apps. Nothing needs the internet. The games are inside the app, so a changed game reaches the TV with the next `gameroom.sh`, or with its own app's install.
+- **Progress stays where it is.** House Horde, Clunker Dash, Sprout Swap, Fence Hoppers and Leap Street have older TV apps of their own, with the family's saves in them. When one is on the TV, its card opens that app, and Back out of it leads to the list again (`installed` in `apps.json`). So keep them installed and keep updating them. Without it, the copy inside Game Room plays, with a save of its own.
+- Skewer Crew is made for touch, so there the remote moves a ring from button to button (`web/ths-remote.js`). If the game gets a `window.onRemoteKey`, that takes over.
+- **Build it on the same computer every time.** It is signed with that computer's own debug key, and Android refuses an update signed with another one. Removing the app to get around that deletes its saves.
+- A new game: add its card in `games/`, its folder to `games` in `apps.json` and to Game Room's list, its files to `PARTS`, its link to `CHANGE`, and its card's class to `cards` in `sync.mjs`.
 
 ## Build
 
@@ -31,7 +43,7 @@ The store takes signed files only. Set `THS_KEYSTORE`, `THS_KEYSTORE_PASSWORD` a
 ## Test
 
 ```
-node play/tests/app.mjs       # every app on a TV, a phone and a tablet
+node play/tests/app.mjs       # every app on a TV, a phone and a tablet (name an app, and games in it, to run a part)
 node play/tests/phones.mjs    # phones as controllers
 ```
 

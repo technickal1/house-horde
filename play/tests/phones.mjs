@@ -1,4 +1,4 @@
-// node play/tests/phones.mjs [app ...]: a TV and a phone for each app that takes phones. The phone joins with the code,
+// node play/tests/phones.mjs [name ...]: a TV and a phone for each game that takes phones (the names are in CASES). The phone joins with the code,
 // plays, reloads and comes back without it; a wrong code, a foreign page and a made-up path get nothing.
 // Run node play/sync.mjs first, and one of these at a time: two at once take each other's ports.
 import assert from 'node:assert/strict';
@@ -11,6 +11,8 @@ const CASES = {
   sproutswap: { game: 'sprout-swap', on: '#pad:not([hidden])', seats: () => ssDebug.seats.some(s => s.phone != null) },
   fencehoppers: { game: 'fence-hoppers', on: '#who:not([hidden]), #menu:not([hidden])', seats: () => fhDebug.seats.some(s => s.phone != null) },
   clunkerdash: { game: 'clunker-dash', on: '#pad:not([hidden])', seats: () => /1 phone/.test(document.getElementById('phoneCount').textContent) },
+  crosswalk: { app: 'gameroom', game: 'crosswalk-crew', on: '#on:not([hidden])', seats: () => ccDebug.phones.map.size > 0 },
+  firetruck: { app: 'gameroom', game: 'fire-truck-crew', on: '#on:not([hidden])', seats: () => document.getElementById('joinWho').textContent !== 'Scan, or type the code' },
   househorde: { game: 'house-horde', on: '#find[hidden]', seats: () => true },
 };
 const get = (base, path, headers = {}) => new Promise((ok, no) => { const u = new URL(base); http.get({ host: '127.0.0.1', port: u.port, path, headers: { Host: u.host, ...headers } }, r => { r.resume(); ok({ status: r.statusCode, to: r.headers.location }); }).on('error', no); });
@@ -19,8 +21,9 @@ const until = async (f, what, ms = 15000) => { for (const end = Date.now() + ms;
 compile();
 const SHOTS = path.join(PLAY, 'build/shots'); fs.mkdirSync(SHOTS, { recursive: true });
 const browser = await launch(), want = process.argv.slice(2);
-for (const [app, c] of Object.entries(CASES)) {
-  if (want.length && !want.includes(app)) continue;
+for (const [name, c] of Object.entries(CASES)) {
+  if (want.length && !want.includes(name)) continue;
+  const app = c.app || name;
   const { start, dir } = games[c.game], at = dir ? `/${dir}/` : '/';
   const tv = await device(browser, app, { tv: true }); await tv.open(start);
   await until(() => tv.base, 'the TV offers a place for phones');
@@ -37,7 +40,7 @@ for (const [app, c] of Object.entries(CASES)) {
   const ph = await phone(browser, tv.base + at + 'controller.html#' + code);
   await ph.page.waitForSelector(c.on, { state: 'attached' }); await until(() => tv.page.evaluate(c.seats), 'the phone has a place');
   assert.equal(await ph.page.evaluate(() => isSecureContext), false, 'the page runs as plain http, as it will at home');
-  await ph.page.waitForTimeout(1000); await tv.page.screenshot({ path: `${SHOTS}/${app}-tv.png` }); await ph.page.screenshot({ path: `${SHOTS}/${app}-phone.png` });
+  await ph.page.waitForTimeout(1000); await tv.page.screenshot({ path: `${SHOTS}/${name}-tv.png` }); await ph.page.screenshot({ path: `${SHOTS}/${name}-phone.png` });
   // the same phone again, without the code
   await ph.page.goto('about:blank'); await ph.page.goto(tv.base + at + 'controller.html'); await ph.page.waitForSelector(c.on, { state: 'attached' });
   // the app goes off screen and comes back
@@ -51,6 +54,6 @@ for (const [app, c] of Object.entries(CASES)) {
   // a phone that typed a wrong code is told so
   const lost = await phone(browser, tv.base + at + 'controller.html#' + (code === '1234' ? '1235' : '1234')); await lost.page.waitForFunction(() => /No TV answered/.test(document.body.innerText), null, { timeout: 15000 });
   assert.deepEqual([tv.errors, tv.outside, tv.missing, ph.errors.filter(e => !/WebSocket|navigator.vibrate/.test(e))], [[], [], [], []]);
-  console.log('ok', app); await Promise.all([tv.close(), ph.cx.close(), lost.cx.close()]);
+  console.log('ok', name); await Promise.all([tv.close(), ph.cx.close(), lost.cx.close()]);
 }
 await browser.close();

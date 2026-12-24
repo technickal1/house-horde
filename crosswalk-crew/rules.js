@@ -13,7 +13,7 @@ export const LINE = HALF + 2.3;   // cars stop this far from the middle, clear o
 export const WORLD = 19;          // traffic runs from -WORLD to WORLD
 export const WALK = 3;            // rows of pavement between streets
 export const MAX = 6;             // hoppers
-const HOP = 0.2;                  // seconds a hop takes
+export const HOP = 0.2;                  // seconds a hop takes
 const BACK = 1.6, EDGE = 0.9;     // where the guard waits, and where the second press brings them at once: rows short of the road
 const SPEED = 2.1, BRAKE = 3.2, STRIDE = 2.4;   // cars, how hard they brake, and the guard's walk
 
@@ -26,6 +26,7 @@ export const WALKS = [
 ];
 export const ITEMS = ['ball', 'lunch', 'teddy', 'letter', 'hat'];
 const LOST = 3;                   // lost things on a street
+export const THINK = 0.25;        // a helper's shortest pause between hops, seconds
 
 /** A repeatable random number source, so a walk is the same each time. */
 export function seeded(a) {
@@ -39,20 +40,24 @@ export class Walk {
     this.ev = []; this.time = 0; this.over = false; this.streets = []; this.kinds = [];
     const row = (kind, n) => { for (let k = 0; k < n; k++) this.kinds.push(kind); };
     row('walk', WALK);
-    this.walk.streets.forEach((n, i) => {
-      const base = this.kinds.length, lanes = Array.from({ length: n }, (_, k) => base + k); row('lane', n); row('walk', WALK);
-      const s = { i, base, n, lanes, done: false, items: [], traffic: null }; this.streets.push(s);
-      while (s.items.length < LOST) { const k = s.items.length, r = lanes[Math.min(k, n - 1)], x = 2 * (Math.floor(this.rnd() * 5) - 2);   // on the dark squares, and not hidden behind the crew at the curb
-        if ((r > base || Math.abs(x) === 4) && !s.items.some((q) => q.x === x)) s.items.push({ x, r, kind: ITEMS[(s.items.length + i) % ITEMS.length], got: null }); }
-      s.traffic = this.traffic(s);
+    this.layout().forEach((roads, i) => {   // the roads of a street, with a safe island between them; the one-button game has one road a street
+      const base = this.kinds.length, parts = roads.map((n, k) => { if (k) row('isle', 1); const p = { k, base: this.kinds.length, n }; row('lane', n); return p; }), n = this.kinds.length - base; row('walk', WALK);
+      const s = { i, base, n, parts, lanes: parts.flatMap((p) => Array.from({ length: p.n }, (_, k) => p.base + k)), done: false, items: [], traffic: null }; this.streets.push(s);
+      this.scatter(s, o); s.traffic = this.traffic(s);
     });
     this.at = 0; this.crew = []; this.guard = { r: this.street.base - BACK }; this.begin();
     for (const c of o.crew || []) this.join(c.id, c.bot, true);
   }
+  layout() { return this.walk.streets.map((n) => [n]); }
+  /** The lost things lie on the dark squares, and not hidden behind the crew at the curb. */
+  scatter(s) {
+    while (s.items.length < LOST) { const k = s.items.length, r = s.lanes[Math.min(k, s.n - 1)], x = 2 * (Math.floor(this.rnd() * 5) - 2);
+      if ((r > s.base || Math.abs(x) === 4) && !s.items.some((q) => q.x === x)) s.items.push({ x, r, kind: ITEMS[(k + s.i) % ITEMS.length], got: null }); }
+  }
   get street() { return this.streets[this.at]; }
   get items() { return this.street.items; }
   get found() { return this.streets.reduce((n, s) => n + s.items.filter((q) => q.got !== null).length, 0); }
-  get lost() { return this.streets.length * LOST; }
+  get lost() { return this.streets.reduce((n, s) => n + s.items.length, 0); }
   kind(r) { return this.kinds[r] || 'walk'; }
 
   /** sign: 'down', then 'up' (the cars stop), then 'out' (the guard is walking into the road); clear: the crew may cross */
@@ -64,7 +69,7 @@ export class Walk {
       return { r, dir: i % 2 ? -1 : 1, cars, speed: SPEED * (0.9 + this.rnd() * 0.25) };
     });
   }
-  car(u) { const q = this.rnd(), kind = q < 0.65 ? 'car' : q < 0.85 ? 'van' : 'truck'; return { u, v: SPEED, kind, len: { car: 1.7, van: 2.1, truck: 2.7 }[kind], color: Math.floor(this.rnd() * 6), go: false }; }
+  car(u) { const kind = ['sedan', 'hatch', 'wagon'][Math.floor(this.rnd() * 3)]; return { u, v: SPEED, kind, len: kind === 'hatch' ? 1.55 : 1.8, color: Math.floor(this.rnd() * 6), go: false }; }
 
   // ---------- the crew ----------
   join(id, bot, quiet) {
@@ -111,7 +116,7 @@ export class Walk {
   step(dt) {
     if (this.over) return;
     this.time += dt; this.t += dt; const s = this.street, g = this.sign, stop = g.state !== 'down';
-    if (stop && !this.stopped) for (const l of s.traffic) for (const c of l.cars) { const room = -LINE - (c.u + c.len / 2); c.go = room < (c.v * c.v) / (2 * BRAKE) + 0.05; }
+    if (stop && !this.stopped) s.traffic.forEach(this.brake);
     this.stopped = stop;
     this.flow(dt, s, stop); if (this.at) this.flow(dt, this.streets[this.at - 1], this.t < 3.4);   // the last street's cars drive off once the view has moved on
     if (this.phase === 'play') {
@@ -126,7 +131,7 @@ export class Walk {
       if (h.hop) { h.hop.t += dt / h.hop.len; if (h.hop.t >= 1) this.land(h); }
       // someone who has put the phone down gets walked across, until they move again
       if (!h.bot && this.phase === 'play' && g.clear && !this.across(h)) { h.still += dt; if (h.still > 10 || this.open > 60) h.helped = true; }   // or after a minute, so nobody can hold the walk up for good
-      if ((h.bot || h.helped) && !h.hop) { h.think -= dt; if (h.think <= 0) { h.think = 0.4 + this.rnd() * 0.25; this.bot(h); } }
+      if ((h.bot || h.helped) && !h.hop) { h.think -= dt; if (h.think <= 0) { h.think = THINK + this.rnd() * 0.1; this.bot(h); } }
     }
     if (this.phase === 'play') {
       this.doneT = this.crew.length > 0 && this.crew.every((h) => this.across(h) && !h.hop) ? this.doneT + dt : 0;
@@ -134,7 +139,7 @@ export class Walk {
     } else {
       // the guard follows with the sign still up, right on to the next curb; after the last street the crew hops to the door
       const last = this.at + 1 >= this.streets.length, to = s.base + s.n + (last ? 0.5 : WALK - BACK); this.t2 += dt;
-      if (last && this.t2 > 0.9) this.crew.forEach((h, i) => { if (h.hop || (h.think -= dt) > 0) return; h.think = 0.12; const x = [-1, 1, 0, 2, -2, 3][i], r = s.base + s.n + WALK - 1; if (h.r < r) this.move(h, 0, 1); else if (h.x !== x) this.move(h, Math.sign(x - h.x), 0); }); this.guard.r = Math.min(to, this.guard.r + dt * STRIDE);
+      if (last && this.t2 > 0.9) this.home(dt); this.guard.r = Math.min(to, this.guard.r + dt * STRIDE);
       if (this.t2 > (last ? 5 : 1.4) && this.guard.r >= to) {
         if (last) { this.over = true; this.ev.push({ k: 'over' }); return; }
         for (const l of s.traffic) l.cars = l.cars.filter((c) => c.u > -LINE - 4.5);   // the cars at the line drive off, and that street stays empty
@@ -142,8 +147,13 @@ export class Walk {
       }
     }
   }
-  flow(dt, s, stop) {
+  /** After the last street the crew hops to the door. */
+  home(dt) { const s = this.street; this.crew.forEach((h, i) => { if (h.hop || (h.think -= dt) > 0) return; h.think = 0.12; const x = [-1, 1, 0, 2, -2, 3][i], r = s.base + s.n + WALK - 1; if (h.r < r) this.move(h, 0, 1); else if (h.x !== x) this.move(h, Math.sign(x - h.x), 0); }); }
+  /** Cars that are too close to the line to stop roll on through. */
+  brake(l) { for (const c of l.cars) { const room = -LINE - (c.u + c.len / 2); c.go = room < (c.v * c.v) / (2 * BRAKE) + 0.05; } }
+  flow(dt, s, halt) {
     for (const l of s.traffic) {
+      const stop = halt === true || (halt && halt(l));
       l.cars.sort((p, q) => q.u - p.u);
       for (let i = 0; i < l.cars.length; i++) {
         const c = l.cars[i], front = c.u + c.len / 2; let want = l.speed, room = Infinity; if (!stop) c.go = false;

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#26304a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Crosswalk Crew</title>
-<meta name="claude:search" content="A family co-op street-crossing game in a blocky 3D town. One player is the crossing guard and uses a single button to raise the stop sign; everyone else hops across, picks up lost things and brings them home. Works with one switch, a keyboard, touch or gamepads.">
+<meta name="claude:search" content="A family co-op street-crossing game in a blocky 3D town. Two ways to play: one player is the crossing guard with a single button while everyone else hops across, or, in Teamwork, everybody hops and takes turns standing on the stop signs that hold the cars. Works with one switch, a keyboard, touch or gamepads.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 @font-face{font-family:"HH Round";src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
@@ -28,8 +28,8 @@ body.tv{--safe:5vmin}body.tv #ui{padding:5vh 5vw}
 [data-job=stop] .w,[data-job=walk] .s,[data-job=rest] .w{display:none}#sign[data-job=rest] svg{display:none}#sign[data-job=rest]{padding-left:calc(32*var(--u))}#stop[data-job=rest] .s path:first-child{fill:#8b93a3}
 /* touch: the one button under the thumb, hop anywhere else */
 #stop{font:inherit;pointer-events:auto;position:absolute;right:0;bottom:0;width:calc(190*var(--u));height:calc(190*var(--u));border:0;padding:0;background:none}#stop svg{width:100%;height:100%;display:block}
-body.touch #sign svg{display:none}body.touch #sign{left:0;transform:none;padding-left:calc(32*var(--u))}
-@media(max-aspect-ratio:1/1){body{--u:clamp(.6px,.17vw,2px)}body.touch #sign{left:50%;transform:translateX(-50%);bottom:calc(270*var(--u))}#stop{width:calc(250*var(--u));height:calc(250*var(--u));right:50%;transform:translateX(50%)}}
+body.touch #sign svg{display:none}body.touch #sign.mid{left:50%;transform:translateX(-50%)}body.touch #sign{left:0;transform:none;padding-left:calc(32*var(--u))}
+@media(max-aspect-ratio:1/1){body{--u:clamp(.6px,.17vw,2px)}body.touch #sign{left:50%;transform:translateX(-50%);bottom:calc(270*var(--u))}body.touch #sign.mid{bottom:calc(30*var(--u));width:max-content;max-width:100%;white-space:normal;text-align:center}#stop{width:calc(250*var(--u));height:calc(250*var(--u));right:50%;transform:translateX(50%)}}
 /* menus: five big things at most, one lit at a time */
 #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:calc(26*var(--u));pointer-events:none;padding:inherit;transition:opacity .4s}
 #menu .in{pointer-events:auto;padding:calc(24*var(--u)) calc(34*var(--u)) calc(28*var(--u));width:min(calc(760*var(--u)),100%);display:grid;gap:calc(12*var(--u))}
@@ -47,7 +47,7 @@ h1{margin:0;text-align:center;font-size:calc(74*var(--u));line-height:.95;font-w
 #fps{position:fixed;left:5vw;top:50%;font:700 14px monospace;background:#fff;padding:2px 6px}
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#26304a;color:#fffdf6;font-size:calc(40*var(--u))}
 </style></head><body>
-<canvas id="c"></canvas>
+<canvas id="c"></canvas><div id="fade"></div>
 <div id="ui"><div id="hud" hidden>
   <div id="tl"><div class="box chip"><span class="dots" id="dots"></span></div></div>
   <div id="tr"><button class="box" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z"/></svg></button></div>
@@ -55,7 +55,7 @@ h1{margin:0;text-align:center;font-size:calc(74*var(--u));line-height:.95;font-w
   <button id="stop" hidden aria-label="Raise the stop sign"><svg viewBox="0 0 100 100"><g class="s"><path d="M30 3H70L97 30V70L70 97H30L3 70V30Z" fill="#c42b34" stroke="#26304a" stroke-width="5"/><path d="M32.500 9H67.500L91 32.500V67.500L67.500 91H32.500L9 67.500V32.500Z" fill="none" stroke="#fff" stroke-width="3"/><text x="50" y="60" text-anchor="middle" font-size="27" font-weight="900" fill="#fff">STOP</text></g><g class="w"><path d="M50 4 94 50H70V96H30V50H6Z" fill="#fff" stroke="#26304a" stroke-width="5" stroke-linejoin="round"/></g></svg></button>
 </div>
 <div id="menu" hidden><div class="box in" id="menuIn"></div><div id="join" class="box" hidden><svg id="joinQr"><path fill="#26304a"/></svg><div>Play with phones<b id="joinCode"></b><span id="joinWho"></span></div></div></div></div>
-<div id="fade"></div><div id="fps" hidden></div><div id="load">Crosswalk Crew</div>
+<div id="fps" hidden></div><div id="load">Crosswalk Crew</div>
 <script src="qr.js"></script><script src="link.js"></script>
 <script type="module" src="game.js"></script>
 </body></html>

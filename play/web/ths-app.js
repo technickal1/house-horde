@@ -6,7 +6,7 @@
   // Everything is already inside the app, so the website's offline copy is left out.
   if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.reject(new Error('store app'));
   if (tv) {
-    for (const k of ['FH_TV', 'SS_TV', 'LS_TV', 'RP_TV', 'rrTV']) window[k] = true;
+    for (const k of ['FH_TV', 'SS_TV', 'LS_TV', 'RP_TV', 'CC_TV', 'rrTV']) window[k] = true;
     // Pages laid out 1280 wide draw at the screen's own resolution, not the TV's doubled one.
     if (document.currentScript.dataset.wide) Object.defineProperty(window, 'devicePixelRatio', { value: app.ratio() });
   }
@@ -31,7 +31,7 @@
 
   /** Back was pressed. True when the page used it; false lets the app go back to the picker, or close. */
   window.thsBack = () => {
-    for (const f of ['fhBack', 'ssBack', 'lsBack', 'rpBack']) if (window[f]) return !!window[f]();
+    for (const f of ['fhBack', 'ssBack', 'lsBack', 'rpBack', 'ccBack', 'ftBack', 'scBack']) if (window[f]) return !!window[f]();
     if (window.rrShown || document.getElementById('titleMenu')) { // Clunker Dash
       if (top || !window.onRemoteKey) return false;
       onRemoteKey(1, 'Back', true); onRemoteKey(1, 'Back', false); return true;

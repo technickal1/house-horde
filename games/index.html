@@ -26,8 +26,8 @@ a.off{opacity:.45}
 #saved{margin:0;color:var(--pp);font:inherit;font-size:calc(24*var(--u));text-align:center;background:none;border:0;padding:0}#saved.ask{background:var(--pp);color:var(--ik);border:calc(4*var(--u)) solid var(--ik);border-radius:calc(20*var(--u));padding:calc(12*var(--u)) calc(24*var(--u))}
 p.hint{margin:0;color:var(--pp);font-size:calc(24*var(--u));text-align:center;opacity:.85}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(26*var(--u));width:min(100%,calc(1140*var(--u)))}
-/* nine cards: five across, then four set in the middle under them (each card is two half-columns wide) */
-@media(min-aspect-ratio:5/4){nav:has(a:nth-child(9)){grid-template-columns:repeat(10,1fr);width:min(100%,calc(1880*var(--u)))}nav:has(a:nth-child(9)) a{grid-column:span 2}nav:has(a:nth-child(9)) a:nth-child(6){grid-column:2/span 2}
+/* nine or ten cards: five across, then the rest under them, four set in the middle (each card is two half-columns wide) */
+@media(min-aspect-ratio:5/4){nav:has(a:nth-child(9)){grid-template-columns:repeat(10,1fr);width:min(100%,calc(1880*var(--u)))}nav:has(a:nth-child(9)) a{grid-column:span 2}nav:has(a:nth-child(9):last-child) a:nth-child(6){grid-column:2/span 2}
 /* smaller pictures leave room for words a couch can read */
 nav:has(a:nth-child(9)) a img{width:calc(150*var(--u))}nav:has(a:nth-child(9)) a b{font-size:calc(43*var(--u))}nav:has(a:nth-child(9)) a span{font-size:calc(28*var(--u))}}
 a{--c:#fff;--e:var(--ik);display:grid;grid-template-rows:auto auto 1fr;justify-items:center;gap:calc(10*var(--u));text-align:center;color:var(--ik);text-decoration:none;
@@ -54,8 +54,8 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 @media(hover:hover){a:hover{transform:translateY(calc(-6*var(--u)))}}
 /* tall screens (phones, an iPad held upright): two by two, an odd last one in the middle */
 @media(max-aspect-ratio:5/4){nav{grid-template-columns:1fr 1fr;width:min(100%,calc(760*var(--u)))}nav a:nth-child(odd):last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 13*var(--u))}a img{width:calc(230*var(--u))}}
-/* nine on a tall screen: three by three */
-@media(max-aspect-ratio:5/4){nav:has(a:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,calc(900*var(--u)));gap:calc(20*var(--u))}nav:has(a:nth-child(9)) a:nth-child(odd):last-child{grid-column:auto;width:auto}}
+/* nine or ten on a tall screen: three across, a tenth in the middle */
+@media(max-aspect-ratio:5/4){nav:has(a:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,calc(900*var(--u)));gap:calc(20*var(--u))}nav:has(a:nth-child(9)) a:nth-child(odd):last-child{grid-column:auto;width:auto}nav a:nth-child(10):last-child{grid-column:2}nav:has(a:nth-child(10)) a img{width:72%}}
 @media(hover:none){p.hint{display:none}}
 /* small phones: shorter blurbs so the cards stay big enough to tap */
 @media(max-width:500px),(max-height:500px){a span{display:none}}
@@ -84,8 +84,10 @@ addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);
 const cards=[...document.querySelectorAll('#games a')],KEY='gr-last';
 let cur=Math.max(0,cards.findIndex(a=>a.dataset.k===(()=>{try{return localStorage.getItem(KEY)}catch(e){}})()));
 const pick=(i,focus)=>{cards.forEach(a=>a.classList.remove('on'));cur=i;if(focus){cards[i].classList.add('on');cards[i].focus({preventScroll:true})}};
-const move=(dx,dy)=>{const r=cards[cur].getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;let best=-1,bd=1e9;
-  cards.forEach((a,i)=>{if(i===cur)return;const q=a.getBoundingClientRect(),x=q.x+q.width/2-cx,y=q.y+q.height/2-cy,along=x*dx+y*dy,side=Math.abs(x*dy)+Math.abs(y*dx);
+// (offsets, not what is drawn: the picked card is lifted, which made its neighbors look like the row below)
+const mid=a=>[a.offsetLeft+a.offsetWidth/2,a.offsetTop+a.offsetHeight/2];
+const move=(dx,dy)=>{const[cx,cy]=mid(cards[cur]);let best=-1,bd=1e9;
+  cards.forEach((a,i)=>{if(i===cur)return;const m=mid(a),x=m[0]-cx,y=m[1]-cy,along=x*dx+y*dy,side=Math.abs(x*dy)+Math.abs(y*dx);
     if(along<=4)return;const d=along+side*2;if(d<bd){bd=d;best=i}});if(best>=0)pick(best,true)};
 const keys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 addEventListener('keydown',e=>{const k=keys[e.key];
