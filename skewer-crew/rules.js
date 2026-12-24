@@ -21,7 +21,9 @@
     lastCallPart: 1 / 30,  // no new customers this close to the end
     closingMax: 20,        // after the moon sets, open orders are finished for at most this long (a third of a short night)
     gap: 8.4, gapRush: 5, // seconds between customers when the stall is as busy as it should be
-    openMost: 10,          // nobody new walks up while this many skewers are still to be made
+    openMost: 6,           // nobody new walks up while this many skewers are still to be made
+    calmPart: 1 / 3,       // the first third of the night is calm: orders of one or two, and customers one at a time...
+    calmMost: 4,           // ...with at most this many skewers still to be made
     travel: 0.8,           // seconds along the counter between stations
     cook: 2.2,             // seconds per side
     glow: 1.1,             // flipping within this long of the glow is a perfect
@@ -31,7 +33,7 @@
     waveBack: 3,           // a wave gives this many seconds of smile back
     base: 4, smileMult: [1, 1.5, 2], perfect: 3, perfectServe: 2, rushMult: 2,
     // Tips for 2 and 3 stars, on a full night and on the 40-second test night; lengths in between are in between.
-    stars: { 180: [505, 690], 40: [240, 305] },
+    stars: { 180: [505, 690], 40: [215, 270] },
     // what a bot needs before each move, in seconds
     bot: { pick: 0.95, chop: 0.72, drop: 0.7, flip: 1.3, off: 0.7, brush: 0.9, dab: 0.31, place: 1.5, serve: 1.6 },
     closingHurry: 1.5,     // bots hurry a little at closing time...
@@ -48,7 +50,7 @@
   function newNight(opt = {}) {
     const n = {
       v: 2, phase: 'open', t: 0, len: opt.len || TUNE.night, rush: false, rng: (opt.seed || 1) >>> 0,
-      crew: each(() => 'bot'), tips: 0, served: 0, nextTicket: 1, nextItem: 1, arriveIn: 2.5, hats: 0,
+      crew: each(() => 'bot'), tips: 0, served: 0, nextTicket: 1, nextItem: 1, arriveIn: 1.2, hats: 0,
       customers: [], items: [],
       prep: { todo: [], board: null, missed: false },
       grill: { queue: [], slots: [null, null], free: 0, mine: 0 }, // mine = the place a player touched last
@@ -59,12 +61,17 @@
       stats: each(stat), events: [],
     };
     if (opt.station) n.crew[opt.station] = 'you';
-    // The crew got going before the stall opened: there is something to do at every station from the first second.
-    for (let i = 0; i < 3; i++) arrive(n, 2);
-    n.items.slice(0, 4).forEach((it, i) => { n.prep.todo.shift(); it.at = ['pass', 'sauce', 'slot', 'grill'][i]; });
-    const [a, b, c, d] = n.items;
-    a.wait = 0; n.serve.tray.push(a.id); n.sauce.queue.push(b.id); nextSkewer(n);
-    n.grill.slots[0] = { item: c.id, side: 0, cook: 0, done: 0, perfect: false }; n.grill.queue.push(d.id);
+    // One customer to begin with. The crew has already started on the order, so the player's station has something to do from the first second.
+    arrive(n, 2);
+    const [a, b] = n.items, st = opt.station || 'grill', before = { grill: 'prep', sauce: 'grill', serve: 'sauce' }[st];
+    const put = (it, at) => {
+      if (!at || at === 'prep') return;
+      n.prep.todo.splice(n.prep.todo.indexOf(it.id), 1);
+      if (at === 'grill') { it.at = 'slot'; n.grill.slots[0] = { item: it.id, side: 0, cook: 0, done: 0, perfect: false }; }
+      else if (at === 'sauce') { it.at = 'sauce'; n.sauce.queue.push(it.id); nextSkewer(n); }
+      else { it.at = 'pass'; n.serve.tray.push(it.id); }
+    };
+    put(a, st); put(b, before);
     n.events = [];
     return n;
   }
@@ -106,7 +113,8 @@
   function arrive(n, size) {
     const ticket = n.nextTicket++, r = rand(n);
     const idle = !n.prep.todo.length; // an empty chopping board brings a hungrier customer
-    size = size || (r < (idle ? 0 : 0.06) ? 1 : r < (idle ? 0.25 : 0.62) ? 2 : 3);
+    const calm = n.t < n.len * TUNE.calmPart;
+    size = size || (calm ? (r < (idle ? 0 : 0.3) ? 1 : 2) : r < (idle ? 0 : 0.12) ? 1 : r < (idle ? 0.5 : 0.8) ? 2 : 3);
     const spots = n.customers.map(c => c.spot), plates = n.customers.map(c => c.plate), all = [...Array(SPOTS).keys()];
     const spot = all.find(i => !spots.includes(i));
     // the plate usually stands somewhere else than straight under its customer, so there is something to match
@@ -416,7 +424,7 @@
     if (n.phase === 'open' && n.t < n.len * (1 - TUNE.lastCallPart)) {
       const left = unmade(n), todo = n.prep.todo.length;
       n.arriveIn -= dt * (left <= 3 ? 3 : left <= 5 ? 1.7 : 1) * (todo === 0 ? 5 : todo === 1 ? 2 : 1);
-      if (n.customers.length < SPOTS && left < TUNE.openMost && n.arriveIn <= 0) {
+      if (n.customers.length < SPOTS && left < (n.t < n.len * TUNE.calmPart ? TUNE.calmMost : TUNE.openMost) && n.arriveIn <= 0) {
         arrive(n);
         n.arriveIn = (n.rush ? TUNE.gapRush : TUNE.gap) * (0.9 + rand(n) * 0.2);
       }

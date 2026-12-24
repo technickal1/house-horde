@@ -78,17 +78,16 @@ function buildScene() {
   $('street').innerHTML = A.pic('street', 'fill'); $('beam').innerHTML = A.pic('roof', 'fill'); $('counterPic').innerHTML = A.pic('counter', 'fill');
   for (const p of document.querySelectorAll('.post')) p.innerHTML = A.pic('post', 'fill');
   // the string of lights hangs in soft loops under the beam
-  $('lights').innerHTML = Array.from({ length: 25 }, (_, i) => { const p = i / 24, loop = (p * 4) % 1; return A.pic('bulb', 'bulb', `left:${2 + p * 95}cqw;top:calc(${(Math.sin(loop * Math.PI) * 3).toFixed(2)}*var(--v));animation-delay:-${((i * 0.7) % 3).toFixed(1)}s`); }).join('');
-  $('lanterns').innerHTML = [2.5, 26, 50, 74, 97.5].map((x, i) => `<div class="lantern" style="left:${x}cqw;animation-delay:-${i * 1.3}s"><div class="halo"></div>${A.pic('lantern', 'wide')}</div>`).join('');
+  $('lights').innerHTML = Array.from({ length: 17 }, (_, i) => { const p = i / 16, loop = (p * 4) % 1; return A.pic('bulb', 'bulb', `left:${2 + p * 95}cqw;top:calc(${(Math.sin(loop * Math.PI) * 3).toFixed(2)}*var(--v));animation-delay:-${((i * 0.7) % 3).toFixed(1)}s`); }).join('');
+  $('lanterns').innerHTML = [25.8, 50, 74.2].map((x, i) => `<div class="lantern" style="left:${x}cqw;animation-delay:-${i * 1.3}s"><div class="halo"></div>${A.pic('lantern', 'wide')}</div>`).join('');
   // the dotted path of the moon, with a lantern where the rush begins
   const [mx, my] = moonAt(1 - R.TUNE.rushPart);
   $('moon').innerHTML = A.pic('moon', 'fill');
   $('sky').insertAdjacentHTML('afterbegin', Array.from({ length: 15 }, (_, i) => { const [x, y] = moonAt(i / 14); return `<i class="dot" style="left:${x}%;top:${y}%"></i>`; }).join('') + `<span class="mark" style="left:${mx}%;top:${my}%">${em('lantern')}</span>`);
   $('tBoard').innerHTML = A.pic('cuttingboard', 'wide'); $('tKnife').innerHTML = em('knife'); $('tGrill').innerHTML = A.pic('grill', 'wide'); $('tTray').innerHTML = A.pic('saucetray', 'wide');
-  $('tPots').innerHTML = R.SAUCES.map(s => em(s)).join(''); $('x2').innerHTML = em('coin') + em('coin');
-  $('tPlates').innerHTML = [0, 1, 2, 3].map(i => `<div class="t-plate" style="left:${(i % 2) * 51}%;top:${i < 2 ? -12 : 48}%">${A.pic('plate', 'fill')}${em('tick')}</div>`).join('');
+  $('x2').textContent = '×2'; $('tPlate').innerHTML = A.pic('plate', 'wide');
   $('hand').innerHTML = '<span>' + em('pointer') + '</span>'; $('help').innerHTML = em('question');
-  $('tabs').innerHTML = ST.map((k, i) => `<button class="tab" data-tab="${k}" aria-label="${STATION[k].name} station, key ${i + 1}"><span class="nm">${em(STATION[k].icon, 'big-ic')}${STATION[k].name}</span><span class="lo"><span class="who"></span><span class="pips"></span></span></button>`).join('');
+  $('tabs').innerHTML = ST.map((k, i) => `<button class="tab" data-tab="${k}" aria-label="${STATION[k].name} station, key ${i + 1}"><span class="nm">${em(STATION[k].icon, 'big-ic')}${STATION[k].name}</span><span class="pips"></span>${YOU}</button>`).join('');
 }
 
 /* ---------- Where things are in the stall view (measured again only when the size changes) ---------- */
@@ -100,9 +99,9 @@ function measure() {
     const r = el.getBoundingClientRect(), z = el.querySelector('.zone').getBoundingClientRect();
     c[el.dataset.st] = { x: r.left - tv.left, w: r.width, zx: z.left - tv.left, zy: z.top - tv.top, zw: z.width, zh: z.height };
   }
-  const k = $('counter').getBoundingClientRect(), j = $('jar').getBoundingClientRect();
-  spotAt = { w: tv.width, h: tv.height, st: c, beltY: k.top - tv.top + k.height * 0.655, jar: [j.left - tv.left + j.width / 2, j.top - tv.top + j.height * 0.55],
-    plates: [...document.querySelectorAll('.t-plate')].map(p => { const r = p.getBoundingClientRect(); return [r.left - tv.left + r.width / 2, r.top - tv.top + r.height / 2, r.width]; }) };
+  const j = $('jar').getBoundingClientRect(), p = $('panel').getBoundingClientRect();
+  spotAt = { w: tv.width, h: tv.height, st: c, jar: [j.left - tv.left + j.width / 2, j.top - tv.top + j.height * 0.55] };
+  $('app').style.setProperty('--pu', Math.min(p.width / 100, p.height * 0.0095).toFixed(2) + 'px'); // the panel's unit, for the hand and what a finger carries
   seen.clear();
 }
 const custX = spot => 1.6 + spot * 24.2 + 12.1; // centre, percent of the view's width
@@ -115,7 +114,11 @@ function replay(el, cls) { if (!el) return; el.classList.remove(cls); void el.of
 const at = (x, y, extra = '') => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${extra}`;
 // how far along a skewer is, as options for the drawing
 const look = it => ({ stick: !['todo', 'board', 'help'].includes(it.at), marks: ['to-sauce', 'sauce', 'to-serve', 'pass', 'plate'].includes(it.at) ? 2 : 0, sauce: ['to-serve', 'pass', 'plate'].includes(it.at) ? it.sauce : null });
-const wish = (it, o) => A.icon(it.food, o || { stick: true }) + em(it.sauce); // one ordered item: the skewer and its sauce
+const wish = it => A.icon(it.food, { stick: true }) + em(it.sauce); // one ordered item: the skewer and its sauce
+const finished = it => A.icon(it.food, { stick: true, marks: 2, sauce: it.sauce }); // the same thing as one picture, the way it looks when it is done
+
+// an order: a row for everything still to be made, and one line of small ticks for what is on its plate
+const orderList = its => { const done = its.filter(i => i.at === 'plate').length; return its.filter(i => i.at !== 'plate').map(i => `<div class="chip">${wish(i)}</div>`).join('') + (done ? `<div class="ticks">${em('tick').repeat(done)}</div>` : ''); };
 
 /* ---------- The stall view ---------- */
 const people = new Map(), tokens = new Map();
@@ -126,27 +129,30 @@ function drawTv() {
   const n = night, S = spotAt, sky = $('sky'), [mx, my] = moonAt(Math.min(1, n.t / n.len));
   $('moon').style.transform = at(mx / 100 * sky.clientWidth, my / 100 * sky.clientHeight);
   setClass($('tv'), 'rush', n.rush && n.phase !== 'over');
+  // Each thing is shown once: Serve has the orders on its plates, so the bubbles go; Chop and Grill have no use for the sauces, so those step back.
+  const here = mine(), holdsPlate = !!(n.serve.hand && n.serve.hand.plate) && here === 'serve';
+  setClass($('tv'), 'at-serve', here === 'serve'); setClass($('tv'), 'food-only', here === 'prep' || here === 'grill'); setClass($('tv'), 'give', holdsPlate);
   for (const c of n.customers) {
     let el = people.get(c.ticket);
     if (!el) {
       el = document.createElement('div'); el.className = 'cust'; el.style.transform = `translateX(${S.w * 1.02}px)`;
-      el.innerHTML = '<div class="bubble"></div><div class="fig"></div>';
+      el.innerHTML = `<div class="bubble"></div><button class="fig" data-act="person" data-v="${c.ticket}" aria-label="Customer ${c.ticket}"></button>`;
       el.dataset.who = who(c); $('folkTv').append(el); people.set(c.ticket, el); void el.offsetWidth;
     }
     const x = `translateX(${(c.spot * 0.242 * S.w).toFixed(1)}px)`;
     if (el.style.transform !== x) el.style.transform = x;
-    put(el.firstChild, 'b' + c.ticket, R.ticketItems(n, c.ticket).map(i => `<div class="chip ${i.at === 'plate' ? 'done' : ''}">${wish(i)}${i.at === 'plate' ? em('tick', 'ok') : ''}</div>`).join(''));
+    put(el.firstChild, 'b' + c.ticket, orderList(R.ticketItems(n, c.ticket)));
+    if (el.lastChild.disabled !== (here !== 'serve')) el.lastChild.disabled = here !== 'serve'; // people can be tapped from Serve only
     put(el.lastChild, 'f' + c.ticket, A.pic(figure(c), 'body') + A.ticket(c.ticket));
   }
   for (const [t, el] of people) if (!R.customerOf(n, t)) { // served: walk away happy
     people.delete(t); seen.delete('b' + t); seen.delete('f' + t);
-    el.classList.add('away'); el.firstChild.style.visibility = 'hidden';
+    el.classList.add('away'); el.firstChild.style.visibility = 'hidden'; el.lastChild.disabled = true; el.lastChild.removeAttribute('data-act');
     el.lastChild.innerHTML = A.pic(el.dataset.who + '-wave', 'body');
     el.style.transform += ` translate(-${S.w * 0.16}px,4%) scale(.8)`; el.style.opacity = 0;
     setTimeout(() => el.remove(), 1200);
   }
-  const live = new Set(), line = st => (st === 'serve' ? n.serve.tray : n[st].queue).concat(n.items.filter(i => i.at === 'to-' + st).map(i => i.id));
-  const queued = { grill: line('grill'), sauce: line('sauce'), serve: line('serve') };
+  const live = new Set();
   for (const it of n.items) {
     if (it.at === 'todo') continue;
     live.add(it.id);
@@ -154,34 +160,25 @@ function drawTv() {
     if (!el) { el = document.createElement('div'); el.className = 'tok'; $('toks').append(el); tokens.set(it.id, el); }
     const slot = it.at === 'slot' ? n.grill.slots.find(s => s && s.item === it.id) : null, hot = slot && slot.cook >= R.TUNE.cook, o = look(it);
     if (slot) o.marks = slot.side;
-    put(el, 'k' + it.id, (hot ? A.pic('burst', 'burst') : '') + A.icon(it.food, o) + (o.sauce ? em(it.sauce) : ''));
-    const [x, y, size] = tokenSpot(n, it, queued), tr = at(x, y, `scale(${size})`);
+    put(el, 'k' + it.id, (hot ? A.pic('burst', 'burst') : '') + A.icon(it.food, o));
+    const [x, y, size, st] = tokenSpot(n, it), tr = at(x, y, `scale(${size || 0.5})`);
+    setClass(el, 'gone', !size || (st === here && !it.at.startsWith('to-'))); // what is waiting is counted on the station buttons, and your own work is in the panel
     if (el.dataset.tr !== tr) { el.dataset.tr = tr; el.style.transform = tr; }
   }
   for (const [id, el] of tokens) if (!live.has(id)) { tokens.delete(id); seen.delete('k' + id); el.style.opacity = 0; el.style.transform += ' translateY(-120%)'; setTimeout(() => el.remove(), 700); }
-  document.querySelectorAll('.t-plate').forEach((p, i) => setClass(p, 'on', n.customers.some(c => c.plate === i && c.ready !== null)));
-  for (const el of document.querySelectorAll('#counter .st[data-st]')) {
-    const st = el.dataset.st, you = n.crew[st] === 'you'; setClass(el, 'you', you);
-    put(el.querySelector('.sign'), 'sign' + st, em(STATION[st].icon) + (you ? YOU + (n.helping[st] > 0 ? em('robot') : '') : em('robot')));
-  }
   if (seen.get('jar') !== jarShown) { // the jar fills up as the tips come in
     seen.set('jar', jarShown); $('jarnum').textContent = jarShown;
     put($('jarPic'), 'jarpic', A.pic('jar-' + (jarShown ? Math.min(5, 1 + Math.floor(jarShown / R.starGoals(n)[2] * 4.01)) : 0), 'wide'));
   }
 }
-function tokenSpot(n, it, queued) {
-  const S = spotAt.st;
-  if (it.at === 'board') return [S.prep.zx + S.prep.zw / 2, S.prep.zy + S.prep.zh * 0.52, 1];
-  if (it.at === 'help') { const s = S[n.help.prep && n.help.prep.item === it.id ? 'prep' : 'sauce']; return [s.x + s.w * 0.75, spotAt.beltY, 0.75]; }
-  if (it.at === 'slot') { const k = n.grill.slots.findIndex(s => s && s.item === it.id); return [S.grill.zx + S.grill.zw * (k ? 0.72 : 0.28), S.grill.zy + S.grill.zh * 0.5, 1]; }
-  if (it.at === 'sauce' && n.sauce.cur && n.sauce.cur.item === it.id) return [S.sauce.zx + S.sauce.zw / 2, S.sauce.zy + S.sauce.zh * 0.66, 1];
-  if (it.at === 'plate') {
-    const [x, y, w] = spotAt.plates[R.customerOf(n, it.ticket).plate % 4], its = R.ticketItems(n, it.ticket), i = its.indexOf(it);
-    return [x + (i - (its.length - 1) / 2) * w * 0.31, y, 0.62];
-  }
-  // waiting in line on the belt, the first one nearest to the station
-  const st = it.at === 'pass' ? 'serve' : it.at.replace('to-', ''), q = queued[st] || [], i = Math.max(0, q.indexOf(it.id)), s = S[st], step = Math.min(0.29, 0.86 / Math.max(1, q.length));
-  return [s.x + s.w * (0.88 - i * step), spotAt.beltY, 0.8];
+function tokenSpot(n, it) { // [x, y, size (0 = not drawn), station]
+  const S = spotAt.st, on = (st, fx = 0.5, fy = 0.5, size = 1) => [S[st].zx + S[st].zw * fx, S[st].zy + S[st].zh * fy, size, st];
+  if (it.at === 'board') return on('prep');
+  if (it.at === 'slot') return on('grill', n.grill.slots.findIndex(s => s && s.item === it.id) ? 0.72 : 0.28);
+  if (it.at === 'sauce' && n.sauce.cur && n.sauce.cur.item === it.id) return on('sauce');
+  if (it.at === 'pass' && n.serve.tray[0] === it.id) return on('serve');
+  if (it.at.startsWith('to-')) return on(it.at.slice(3), 0.5, 0.5, 0.9);
+  return on({ grill: 'grill', sauce: 'sauce', pass: 'serve', plate: 'serve', help: n.help.prep && n.help.prep.item === it.id ? 'prep' : 'sauce' }[it.at], 0.5, 0.5, 0);
 }
 function flyCoins(spot, tip) {
   if (!spotAt) { jarShown = night.tips; return; }
@@ -207,119 +204,140 @@ const mine = () => ST.find(s => night.crew[s] === 'you') || null;
 // what a customer looks like right now: the smile, or a wave or a shrug for a moment
 const poses = new Map();
 const figure = c => { const p = poses.get(c.ticket); return who(c) + '-' + (p && p.till > performance.now() ? p.pose : R.smileOf(c)); };
-const MATE = '<div class="mate" id="mate" aria-hidden="true"></div>';
 const tools = (act, list, pic) => `<div class="tools">${list.map(f => `<button class="tool" data-act="${act}" data-v="${f}" aria-label="${NAME[f]}">${pic(f)}${act === 'brush' ? em('brush', 'brush') : ''}</button>`).join('')}</div>`;
+// Every station has the same paper slip on top: the one thing to do now, in big words. The helper robot stands at its end when it lends a hand.
+const NOW = '<div class="now"><div id="now"></div><div class="mate" id="mate" aria-hidden="true"></div></div>', REST = '<div class="rest" id="rest"></div>';
 const SHELL = { // the parts of each station's view that stay put
-  prep: () => `<div class="strip"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div><div class="work board" id="work" data-zone="board">${A.nine('board', 34)}<div class="hint" id="hint"></div><div id="dish"></div></div>${tools('pick', R.FOODS, f => A.icon(f))}`,
-  grill: () => `<div class="strip"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div><div class="work grill" id="work"><div class="hint" id="hint"></div>${[0, 1].map(i => `<button class="slot" id="slot${i}" data-act="slot" data-v="${i}" aria-label="Grill place ${i + 1}"></button>`).join('')}</div>`,
-  sauce: () => `<div class="strip"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div><div class="work sauce" id="work" data-zone="skewer">${A.nine('tray', 42)}<div class="hint" id="hint"></div><div id="dish"></div></div>${tools('brush', R.SAUCES, s => em(s))}`,
-  serve: () => `<div class="line"><div class="hint" id="hint"></div></div><div class="folk" id="folk"></div><div class="plates" id="plates"></div><div class="strip tray"><div class="strip" id="strip" style="flex:1"></div>${MATE}</div>`,
+  prep: () => `${NOW}<div class="work board" id="work" data-zone="board">${A.nine('board', 34)}<div id="dish"></div>${REST}</div>${tools('pick', R.FOODS, f => A.icon(f))}`,
+  grill: () => `${NOW}<div class="work grill" id="work">${[0, 1].map(i => `<button class="slot" id="slot${i}" data-act="slot" data-v="${i}" aria-label="Grill place ${i + 1}"></button>`).join('')}${REST}</div>`,
+  sauce: () => `${NOW}<div class="work sauce" id="work" data-zone="skewer">${A.nine('tray', 42)}<div id="dish"></div>${REST}</div>${tools('brush', R.SAUCES, s => em(s))}`,
+  serve: () => `${NOW}<div class="plates" id="plates"></div><div class="tray"><div class="strip" id="strip"></div>${REST}</div>`,
 };
 function drawPanel() {
   const n = night, st = mine();
   if (shown !== (st || 'none')) {
     shown = st || 'none';
     for (const k of [...seen.keys()]) if (k.startsWith('p:')) seen.delete(k);
-    $('view').innerHTML = st ? SHELL[st]() : `<div class="watch">${em('helper')}<div>The bots run every station.<br>Tap one below to take over!</div></div>`;
+    $('view').innerHTML = st ? SHELL[st]() : `<div class="watch">${em('helper')}<div>The bots run every station.<br>Tap one to take over!</div></div>`;
     replay($('view'), 'in'); dropDrag();
   }
   if (st) {
     VIEW[st](n);
-    const h = n.help[st], on = n.helping[st] > 0; setClass($('mate'), 'on', on);
-    if (on) put($('mate'), 'p:mate', em('helper') + (h ? A.icon(R.itemOf(n, h.item).food) : ''));
+    setClass($('mate'), 'on', n.helping[st] > 0); put($('mate'), 'p:mate', em('helper'));
+    rest(n, st);
     guide(n, st);
-  } else setClass($('hand'), 'on', false);
+  } else guide(n, null);
   for (const t of $('tabs').children) {
     const k = t.dataset.tab; setClass(t, 'on', k === st);
-    put(t.querySelector('.who'), 't' + k, k === st ? YOU : em('robot'));
     put(t.querySelector('.pips'), 'c' + k, '<i></i>'.repeat(Math.min(5, R.load(n, k))));
   }
 }
-const hint = html => put($('hint'), 'p:hint', html);
-const quiet = text => (night.phase === 'closing' ? 'Last orders! Hop to a busy station' : text);
-// the line of skewers in front of you: the first is big and says so
-const row = (list, draw, most = 4) => list.slice(0, most).map(draw).join('') + (list.length > most ? '<span class="more">…</span>' : '');
-const emptyRow = text => `<div class="empty">${quiet(text)}</div>`;
+const now = html => put($('now'), 'p:now', html);
+const quiet = text => (night.phase === 'closing' ? 'Last orders!' : text);
+// Nothing to do here for a moment: one button, to the station with the most waiting. It keeps still while it is on.
+let restFor = null, restSince = 0;
+function rest(n, st) {
+  const idle = !R.hasMove(n, st) && !R.load(n, st) && !(st === 'serve' && n.customers.some(R.canWave));
+  if (!idle) restFor = null, restSince = n.t;
+  else if (n.t - restSince > 1.2) {
+    if (!restFor || restFor === st || !R.load(n, restFor)) restFor = ST.filter(s => s !== st).sort((a, b) => R.load(n, b) - R.load(n, a))[0];
+    if (!R.load(n, restFor)) restFor = null;
+  }
+  setClass($('view'), 'idle', idle);
+  put($('rest'), 'p:rest', restFor ? `<button class="hop" data-act="hop" data-v="${restFor}">${em(STATION[restFor].icon)}Help at ${STATION[restFor].name}</button>` : '');
+}
 
 const VIEW = {
   prep(n) {
-    const b = n.prep.board, list = n.prep.todo.map(id => R.itemOf(n, id)); let now = b && R.itemOf(n, b.item);
-    if (!now) now = list.shift();
-    put($('strip'), 'p:strip', now ? `<div class="card next"><small>${b ? 'Chop' : 'Next'}</small>${A.icon(now.food)}</div>` + row(list, i => `<div class="card">${A.icon(i.food)}</div>`, 3) : emptyRow('All chopped! More orders soon…'));
-    put($('dish'), 'p:dish', b ? A.food(now.food, { cuts: b.cuts }) : now ? A.food(now.food, { cuts: [], cls: 'ghost' }) : '');
-    hint(b ? 'Chop on the dotted lines!' : now ? 'Pick ' + A.icon(now.food) : 'All chopped!');
+    const b = n.prep.board, id = b ? b.item : n.prep.todo[0], it = id && R.itemOf(n, id);
+    put($('dish'), 'p:dish', b ? A.food(it.food, { cuts: b.cuts }) : '');
+    now(b ? 'Cut on the lines' : it ? 'Pick the ' + NAME[it.food].toLowerCase() + A.icon(it.food) : quiet('All chopped!'));
   },
   grill(n) {
-    const g = n.grill, wait = g.queue.map(id => R.itemOf(n, id)), free = g.slots.includes(null);
-    put($('strip'), 'p:strip', wait.length ? row(wait, (i, k) => `<button class="card ${!k && free ? 'next' : ''}" data-act="drop" data-v="${i.id}" aria-label="Grill ${NAME[i.food]}">${!k && free ? '<small>Next</small>' : ''}${A.icon(i.food, { stick: true })}</button>`) : emptyRow('More skewers are on the way…'));
-    let say = '';
+    const g = n.grill, next = g.queue.length ? R.itemOf(n, g.queue[0]) : null; let say = '', first = true;
     g.slots.forEach((s, i) => {
-      const el = $('slot' + i), l = R.slotLook(s);
-      if (!s) put(el, 'p:slot' + i, `${COALS}${wait.length ? `<div class="do">${A.icon(wait[0].food, { stick: true })} Drop</div>` : ''}`);
+      const el = $('slot' + i), l = R.slotLook(s), offer = !s && next && first; if (!s) first = false; // the next skewer is offered in one place only
+      if (!s) put(el, 'p:slot' + i, COALS + (offer ? `<div class="do">Put it on</div>${A.food(next.food, { cls: 'ghost' })}` : ''));
       else {
         const it = R.itemOf(n, s.item);
-        put(el, 'p:slot' + i, `${COALS}${A.pic('burst', 'rays')}${A.food(it.food, { marks: s.side })}<div class="puff"></div><div class="puff"></div><div class="heat"><i></i></div><div class="do">${s.side ? em('pointer') + 'Take off' : em('arrows') + 'Flip!'}</div>`);
+        put(el, 'p:slot' + i, `${COALS}${A.pic('burst', 'rays')}<div class="do">${s.side ? 'Take off' : 'Flip!'}</div>${A.food(it.food, { marks: s.side })}<div class="heat"><i></i></div>`);
         const cook = Math.min(1, s.cook / R.TUNE.cook).toFixed(2);
         if (el.dataset.cook !== cook) { el.dataset.cook = cook; el.style.setProperty('--cook', cook); }
-        if (l === 'glow' && !s.side) say = 'It shines! Flip it now!';
+        if (l === 'glow' && !s.side) say = 'It shines! Flip it!';
         else if (l !== 'cooking' && !say) say = s.side ? 'Done! Take it off' : 'Flip it over';
       }
-      setClass(el, 'free', !s); setClass(el, 'glow', l === 'glow'); setClass(el, 'warm', l === 'warm');
+      setClass(el, 'free', !s); setClass(el, 'offer', offer); setClass(el, 'glow', l === 'glow'); setClass(el, 'warm', l === 'warm');
     });
-    hint(say || (wait.length && free ? 'Tap the next skewer' : free && !g.slots.some(Boolean) ? 'The grill is hot!' : 'Wait until it shines…'));
+    now(say || (next && !first ? 'Put one on the grill' : g.slots.some(Boolean) ? 'Wait for the shine…' : quiet('The grill is free!')));
   },
   sauce(n) {
-    const s = n.sauce, c = s.cur, now = c && R.itemOf(n, c.item), list = s.queue.map(id => R.itemOf(n, id));
-    put($('strip'), 'p:strip', now ? `<div class="card next"><small>Make</small>${wish(now, { stick: true, marks: 2 })}</div>` + row(list, i => `<div class="card">${wish(i, { stick: true, marks: 2 })}</div>`, 2) : emptyRow('More skewers are on the way…'));
-    put($('dish'), 'p:dish', now ? A.food(now.food, { painted: c.painted, marks: 2 }) : '');
+    const s = n.sauce, c = s.cur, it = c && R.itemOf(n, c.item);
+    put($('dish'), 'p:dish', it ? A.food(it.food, { painted: c.painted, marks: 2 }) : '');
     for (const b of document.querySelectorAll('.tool')) setClass(b, 'sel', b.dataset.v === s.brush);
-    const right = now && s.brush === now.sauce;
-    hint(!now ? 'Brush ready!' : !right ? 'Pick ' + em(now.sauce) : c.side ? em('arrows') + 'Now the other side!' : 'Swipe across the skewer!');
+    now(!it ? quiet('All brushed!') : s.brush !== it.sauce ? 'Pick the ' + NAME[it.sauce].toLowerCase() + em(it.sauce) : c.side ? 'Now the other side!' : 'Swipe across!');
   },
   serve(n) {
-    const h = n.serve.hand, holdsItem = h && h.item, holdsPlate = h && h.plate, tray = n.serve.tray.map(id => R.itemOf(n, id)), four = [0, 1, 2, 3];
-    put($('folk'), 'p:folk', four.map(i => n.customers.find(c => c.spot === i)).map(c => c ? `<button class="person ${holdsPlate ? 'want' : ''}" data-act="person" data-v="${c.ticket}" aria-label="Customer ${c.ticket}">${A.pic(figure(c), 'pf')}${A.ticket(c.ticket)}${!h && R.canWave(c) ? em('hand', 'hi') : ''}</button>` : '<div class="person none"></div>').join(''));
-    put($('plates'), 'p:plates', four.map(i => n.customers.find(c => c.plate === i)).map(c => {
+    const h = n.serve.hand, holdsItem = h && h.item, holdsPlate = h && h.plate, tray = n.serve.tray.map(id => R.itemOf(n, id));
+    put($('plates'), 'p:plates', [0, 1, 2, 3].map(i => n.customers.find(c => c.plate === i)).map(c => {
       if (!c) return '<div class="plate none"></div>';
       const full = c.ready !== null, steamy = full && c.ready <= R.TUNE.steam;
-      return `<button class="plate ${full ? 'ready' : ''} ${holdsPlate === c.ticket ? 'held' : ''}" data-act="plate" data-v="${c.ticket}" aria-label="Plate ${c.ticket}">${A.nine('dish', 40)}${A.ticket(c.ticket)}${R.ticketItems(n, c.ticket).map(i => `<div class="bit ${i.at === 'plate' ? 'got' : 'miss'}">${A.icon(i.food, i.at === 'plate' ? { stick: true, marks: 2, sauce: i.sauce } : { stick: true })}${em(i.sauce)}</div>`).join('')}${full ? em('bell', 'bell') : ''}${steamy ? '<i class="puff"></i><i class="puff"></i>' : ''}</button>`;
+      return `<button class="plate ${full ? 'ready' : ''} ${holdsPlate === c.ticket ? 'held' : ''}" data-act="plate" data-v="${c.ticket}" aria-label="Plate ${c.ticket}">${A.nine('dish', 40)}${A.ticket(c.ticket)}<div class="bits">${R.ticketItems(n, c.ticket).map(i => `<div class="bit ${i.at === 'plate' ? 'got' : 'miss'}" role="img" aria-label="${NAME[i.food]} with ${NAME[i.sauce]}">${finished(i)}</div>`).join('')}</div>${steamy ? '<i class="puff"></i><i class="puff"></i>' : ''}</button>`;
     }).join(''));
-    put($('strip'), 'p:strip', tray.length ? row(tray, (i, k) => `<button class="card ${!k && !h ? 'next' : ''} ${holdsItem === i.id ? 'next held' : ''}" data-act="take" data-v="${i.id}" aria-label="${NAME[i.food]} with ${NAME[i.sauce]}">${wish(i, { stick: true, marks: 2, sauce: i.sauce })}</button>`, 3) : emptyRow(n.customers.length ? 'More skewers are on the way…' : 'Waiting for the next customer…'));
-    hint(holdsPlate ? 'Now tap customer ' + A.ticket(holdsPlate) : holdsItem ? 'Tap the plate that wants it' : n.customers.some(c => c.ready !== null) ? 'Tap the full plate ' + em('bell') : tray.length ? 'Tap the skewer' : n.customers.some(R.canWave) ? 'Wave hello! ' + em('hand') : 'Plates are filling up…');
+    put($('strip'), 'p:strip', tray.slice(0, 3).map((i, k) => `<button class="card ${!k && !h ? 'next' : ''} ${holdsItem === i.id ? 'held' : ''}" data-act="take" data-v="${i.id}" aria-label="${NAME[i.food]} with ${NAME[i.sauce]}">${finished(i)}</button>`).join(''));
+    now(holdsPlate ? 'Give it to ' + A.ticket(holdsPlate) : holdsItem ? 'Find its plate' : n.customers.some(c => c.ready !== null) ? 'Tap the full plate' : tray.length ? 'Tap the skewer' : n.customers.some(R.canWave) ? 'Wave hello!' + em('hand') : quiet(n.customers.length ? 'More is on the way…' : 'Nobody waiting yet…'));
   },
 };
 
-/* ---------- The guiding hand: shows the first go at each station, and points again when nobody has moved for a while ---------- */
-function guideSpot(n, st) { // [element, fx, fy, sweep] of the next thing to touch
-  const q = s => document.querySelector(s), tool = v => [q(`.tool[data-v="${v}"]`), 0.5, 0.6];
+/* ---------- The guide: a white ring on the next thing to touch, and a hand that points at it from beside ---------- */
+// [what gets the ring, what the hand points at (the same unless given), sideways place 0..1, sweep]
+function guideSpot(n, st) {
+  const q = s => document.querySelector(s), dish = () => $('dish').firstElementChild;
   if (st === 'prep') {
-    const b = n.prep.board, id = b ? null : n.prep.todo[0];
-    if (b) return [$('dish').firstElementChild, A.CUT_X(b.cuts.indexOf(false)) / 240, 0.6];
-    return id ? tool(R.itemOf(n, id).food) : null;
+    const b = n.prep.board;
+    return b ? [null, dish(), A.CUT_X(b.cuts.indexOf(false)) / 240] : n.prep.todo.length ? [q(`.tool[data-v="${R.itemOf(n, n.prep.todo[0]).food}"]`)] : null;
   }
   if (st === 'grill') {
-    const i = n.grill.slots.findIndex(s => s && s.cook >= R.TUNE.cook);
-    if (i >= 0) return [$('slot' + i), 0.8, 0.5]; // beside the word, not on it
-    return n.grill.queue.length && n.grill.slots.includes(null) ? [q('#strip .card'), 0.6, 0.6] : null;
+    const i = n.grill.slots.findIndex(s => s && s.cook >= R.TUNE.cook), el = i >= 0 ? $('slot' + i) : q('.slot.offer');
+    return el ? [el, el.querySelector('.food')] : null;
   }
   if (st === 'sauce') {
     const c = n.sauce.cur; if (!c) return null;
     const want = R.itemOf(n, c.item).sauce;
-    return n.sauce.brush !== want ? tool(want) : [$('dish').firstElementChild, 0.5, 0.75, true];
+    return n.sauce.brush !== want ? [q(`.tool[data-v="${want}"]`)] : [null, dish(), 0.5, true];
   }
-  const h = n.serve.hand;
-  if (h && h.plate) return [q(`.person[data-v="${h.plate}"]`), 0.5, 0.6];
-  if (h) { const it = R.itemOf(n, h.item), c = n.customers.find(c => R.wants(n, c.ticket, it)); return c ? [q(`.plate[data-v="${c.ticket}"]`), 0.5, 0.6] : null; }
-  const c = n.customers.find(c => c.ready !== null);
-  return c ? [q(`.plate[data-v="${c.ticket}"]`), 0.5, 0.6] : n.serve.tray.length ? [q('#strip .card'), 0.5, 0.6] : null;
+  const h = n.serve.hand, fig = t => q(`.fig[data-v="${t}"]`), plate = t => q(`.plate[data-v="${t}"]`);
+  if (h && h.plate) return [fig(h.plate)];
+  if (h) { const it = R.itemOf(n, h.item), c = n.customers.find(c => R.wants(n, c.ticket, it)); return c ? [plate(c.ticket)] : null; }
+  const c = n.customers.find(c => c.ready !== null), w = n.customers.find(R.canWave);
+  return c ? [plate(c.ticket)] : n.serve.tray.length ? [q('#strip .card')] : w ? [fig(w.ticket)] : null;
 }
+// Four places for the hand, by the way it points; its box is measured from the picture, with the fingertip at 0,0. It takes the first
+// one where it covers no button, word or picture. Where all four are taken the ring is enough.
+const HAND = { up: [0, -0.22, 0, 0.45, 0.96], left: [-90, 0, -0.45, 0.96, 0.22], down: [180, -0.45, -0.96, 0.22, 0], right: [90, -0.96, -0.22, 0, 0.45] };
+let ringed = null, handAt = { key: null, t: 0 };
 function guide(n, st) {
-  const hand = $('hand'), on = !drag && (!taught.has(st) || n.still[st] > 3) && guideSpot(n, st);
-  setClass(hand, 'on', on && on[0]);
-  if (!on || !on[0]) return;
-  const p = $('panel').getBoundingClientRect(), r = on[0].getBoundingClientRect();
-  const go = on[3] ? 0.14 + 0.72 * (0.5 - 0.5 * Math.cos(performance.now() / 1000 * 2.4)) : on[1]; // sweeping there and back
-  hand.style.transform = at(r.left - p.left + r.width * go, r.top - p.top + r.height * on[2]);
+  const hand = $('hand'), spot = st && !drag && (!taught.has(st) || n.still[st] > 3) ? guideSpot(n, st) : null, ring = spot && spot[0];
+  if (ringed !== ring) { if (ringed) ringed.classList.remove('ring'); if (ring) ring.classList.add('ring'); ringed = ring; }
+  else if (ring) setClass(ring, 'ring', true);
+  const el = spot && (spot[1] || ring);
+  if (!el) { setClass(hand, 'on', false); handAt.key = null; return; }
+  const t = performance.now();
+  if (handAt.key !== el || t - handAt.t > 200) { // look again now and then: things around it move
+    handAt = { key: el, t, way: null };
+    const r = el.getBoundingClientRect(), z = 15 * parseFloat($('app').style.getPropertyValue('--pu')), cx = r.left + r.width * (spot[2] ?? 0.5), cy = r.top + r.height / 2, gap = 4;
+    const walls = [...document.querySelectorAll('#app button,#dish .food,.slot .food,.slot .do,.slot .heat,.now,.stub,.bubble,.sky .moon')].filter(w => w !== el && !(w.contains(el) && w !== $('app')) && w.getBoundingClientRect().width && getComputedStyle(w).opacity > 0.05).map(w => w.getBoundingClientRect());
+    walls.push(r);
+    for (const way of ['up', 'left', 'down', 'right']) {
+      const [, x0, y0, x1, y1] = HAND[way], x = way === 'left' ? r.right + gap : way === 'right' ? r.left - gap : cx, y = way === 'up' ? r.bottom + gap : way === 'down' ? r.top - gap : cy, sway = spot[3] ? r.width * 0.36 : 0;
+      const b = [x + x0 * z - sway, y + y0 * z, x + x1 * z + sway, y + y1 * z];
+      if (spot[3] && (way === 'left' || way === 'right')) continue;
+      if (b[0] < 2 || b[1] < 2 || b[2] > innerWidth - 2 || b[3] > innerHeight - 2 || walls.some(w => w.left < b[2] - 1 && w.right > b[0] + 1 && w.top < b[3] - 1 && w.bottom > b[1] + 1)) continue;
+      handAt.way = way; handAt.x = x; handAt.y = y; handAt.sway = sway; break;
+    }
+  }
+  setClass(hand, 'on', !!handAt.way);
+  if (!handAt.way) return;
+  hand.style.transform = at(handAt.x - handAt.sway * Math.cos(t / 1000 * 2.4), handAt.y, `rotate(${HAND[handAt.way][0]}deg)`);
 }
 function learned(st) { if (!taught.has(st)) { taught.add(st); keep.set('taught', [...taught].join()); } }
 
@@ -341,7 +359,7 @@ function react(ev) {
   switch (ev.e) {
     case 'arrive': sound.hello(); break;
     case 'pick': if (you) sound.pick(); break;
-    case 'wrongFood': if (you) { sound.no(); shake(`.tool[data-v="${ev.food}"]`); shake('#strip .next'); } break;
+    case 'wrongFood': if (you) { sound.no(); shake(`.tool[data-v="${ev.food}"]`); shake('#now'); } break;
     case 'chop': replay($('tKnife'), 'go'); if (you) { sound.chop(ev.neat); if (ev.neat) pop('Neat!'); } break;
     case 'perfect': if (ev.st === st) { sound.perfect(); pop('Perfect!', 'sparkle'); } break;
     case 'pass': if (you) learned(ev.st); break;
@@ -359,11 +377,11 @@ function react(ev) {
     case 'take': case 'hold': case 'place': if (st === 'serve') sound.pick(); break;
     case 'noFit': if (you) { sound.no(); shake(`.plate[data-v="${ev.ticket}"]`); pop('Not on this plate'); } break;
     case 'notFull': if (st === 'serve') { sound.no(); shake(`.plate[data-v="${ev.ticket}"]`); pop(night.serve.tray.length ? 'Take a skewer first' : 'Not full yet…'); } break;
-    case 'shrug': pose(ev.ticket, 'shrug'); if (you) { sound.no(); shake(`.person[data-v="${ev.ticket}"]`); pop('Not mine!'); } break;
+    case 'shrug': pose(ev.ticket, 'shrug'); if (you) { sound.no(); shake(`.fig[data-v="${ev.ticket}"]`); pop('Not mine!'); } break;
     case 'wave': pose(ev.ticket, 'wave'); sound.hello(); break;
     case 'serve': flyCoins(ev.spot, ev.tip); if (you) learned('serve'); break;
-    case 'rush': sound.rush(); banner(em('lantern') + 'Lantern rush! Double tips'); break;
-    case 'closing': banner(em('moon') + 'Last orders!'); break;
+    case 'rush': sound.rush(); banner('Lantern rush! Double tips'); break;
+    case 'closing': banner('Last orders!'); break;
     case 'over': showCard(); break;
   }
 }
@@ -375,12 +393,12 @@ function press(act, v) {
   if (!playing()) return;
   const h = night.serve.hand;
   if (act === 'pick') { if (night.prep.board) sound.no(); else R.pick(night, v); }
-  else if (act === 'drop') { if (!R.drop(night, +v)) { sound.no(); pop('The grill is full'); } }
+  else if (act === 'hop') goTo(v);
   else if (act === 'slot') R.tapSlot(night, +v);
   else if (act === 'brush') R.brush(night, v);
   else if (act === 'take') { if (h && h.item === +v) R.hold(night, null); else R.take(night, +v); }
   else if (act === 'plate') { if (h && h.item) R.place(night, +v); else R.hold(night, h && h.plate === +v ? null : +v); }
-  else if (act === 'person') { if (h && h.plate) R.serve(night, +v); else if (!R.wave(night, +v) && h) { sound.no(); shake('#plates'); } }
+  else if (act === 'person') { if (h && h.plate) R.serve(night, +v); else if (mine() === 'serve' && !R.wave(night, +v) && h) { sound.no(); shake('#plates'); } }
 }
 // where a finger is on the food drawing: x in drawing units, inside = over the food's height
 function onFood(e) {
@@ -417,11 +435,11 @@ function paintTo(e) { // paint every piece the finger passed since the last time
 function dropDrag() { drag = null; $('ghost').hidden = true; }
 function carry(e) { // what is held follows the finger once it really moves
   if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 12) return;
-  const g = $('ghost'), p = $('panel').getBoundingClientRect(), h = night.serve.hand;
+  const g = $('ghost'), h = night.serve.hand;
   if (!drag.moved) { drag.moved = true; g.innerHTML = h && h.item ? A.icon(R.itemOf(night, h.item).food, { stick: true, marks: 2, sauce: R.itemOf(night, h.item).sauce }) : em('cloche'); g.hidden = false; }
-  g.style.transform = at(e.clientX - p.left, e.clientY - p.top, 'translate(-50%,-75%)');
+  g.style.transform = at(e.clientX, e.clientY, 'translate(-50%,-75%)');
 }
-$('panel').addEventListener('pointerdown', e => {
+$('app').addEventListener('pointerdown', e => {
   if (!playing() || (e.pointerType === 'mouse' && e.button !== 0) || (drag && drag.pid !== e.pointerId)) return;
   const b = e.target.closest('[data-act]');
   if (b) {
@@ -456,7 +474,7 @@ function lift(e) {
   if (!playing()) return;
   if (d.kind === 'chop' && !d.cut && e.type === 'pointerup') { const p = onFood(e); if (p) chopAt(e, p.x); } // a tap beside the food still counts
   if (d.kind === 'carry' && d.moved && e.type === 'pointerup' && night.serve.hand) {
-    const sel = night.serve.hand.item ? '.plate[data-act]' : '.person[data-act]', over = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest(sel)).find(Boolean);
+    const sel = night.serve.hand.item ? '.plate[data-act]' : '.fig[data-act]', over = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest(sel)).find(Boolean);
     if (over && +over.dataset.v !== undefined) press(over.dataset.act, over.dataset.v); else R.hold(night, null);
   }
   flush();
@@ -464,7 +482,7 @@ function lift(e) {
 window.addEventListener('pointerup', e => { sound.wake(); lift(e); });
 window.addEventListener('pointercancel', lift);
 // keyboard "clicks" on buttons (detail 0); touches and the mouse were handled on pointerdown
-$('panel').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && e.detail === 0) { press(b.dataset.act, b.dataset.v); flush(); } });
+$('app').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && e.detail === 0) { press(b.dataset.act, b.dataset.v); flush(); } });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) goTo(b.dataset.tab); });
 function goTo(st) {
   if (!playing() || night.crew[st] === 'you') return;
@@ -497,16 +515,18 @@ document.addEventListener('keydown', e => {
 
 /* ---------- Start screen, how-to and result ---------- */
 const LOGO = `<span role="img" aria-label="Skewer Crew">${A.pic('logo', 'wide')}</span>`;
-const step = (when, name, pic, text) => `<div class="step"><div class="pics">${pic}</div><b><i>${when}:</i> ${name}</b><span class="t">${text}</span></div>`;
-const STEPS = `<div class="steps">${step('First', 'chop', A.icon('corn') + em('knife'), 'Pick the food, cut on the lines')}${step('Then', 'grill', em('flame') + A.icon('chicken', { stick: true, marks: 2 }) + em('arrows'), 'Flip it when it shines')}${step('Next', 'sauce', em('sweet') + em('spicy') + em('plain'), 'Brush one side, then the other')}${step('Last', 'serve', A.icon('mushroom', { stick: true, marks: 2, sauce: 'sweet' }) + em('plate') + em('bunny-2'), 'Fill the plate, hand it over')}</div>`;
-const ALL_GAMES = SOLO ? '' : '<a class="allg" href="../games/">‹ All games</a>'; // back to the game picker
-
+// the four stations, once: on the start screen they are what you pick from, on the how-to card they remind you
+const HOW = {
+  prep: [() => A.icon('corn') + em('knife'), 'Cut on the lines'], grill: [() => em('flame') + A.icon('chicken', { stick: true, marks: 2 }), 'Wait, then flip'],
+  sauce: [() => em('brush') + em('sweet'), 'Brush both sides'], serve: [() => em('plate') + em('bunny-2'), 'Fill the plates'],
+};
+const ALL_GAMES = SOLO ? '' : '<a class="allg" href="../games/">‹ All games</a>'; // back to the game picker, quietly in the corner
 function drawHome(help) {
-  const best = Math.min(3, +keep.get('best') || 0);
-  $('home').innerHTML = `<div class="home"><div><div class="logo">${LOGO}</div><div class="tag">One night, one stall, one crew.</div><div class="best">${best ? 'Best night ' + em('star').repeat(best) : ''}</div></div>
-    <div class="right">${STEPS}${help ? '<div class="sub">Nothing burns and nobody leaves. The moon shows the time. Swap station whenever you like, and if things pile up a robot lends a hand.</div>' : `
-    <div class="choose">Pick your station. Bots run the rest.<div class="pick">${ST.map(k => `<button data-seat="${k}" class="${k === choice ? 'on' : ''}" aria-pressed="${k === choice}">${em(STATION[k].icon)}${STATION[k].name}${YOU}</button>`).join('')}</div></div>`}
-    <div class="pair">${ALL_GAMES}<button class="big" id="go">${help ? 'Keep cooking' : 'Open the stall'}</button></div></div></div>`;
+  const best = Math.min(3, +keep.get('best') || 0), me = help ? mine() : choice;
+  const card = k => { const on = k === me, inside = `<span class="pics">${HOW[k][0]()}</span><b>${STATION[k].name}</b><span class="t">${HOW[k][1]}</span>${YOU}`; return help ? `<div class="step ${on ? 'on' : ''}">${inside}</div>` : `<button class="step ${on ? 'on' : ''}" data-seat="${k}" aria-pressed="${on}">${inside}</button>`; };
+  $('home').innerHTML = `${ALL_GAMES}<div class="home"><div class="head"><div class="logo">${LOGO}</div>${help ? '' : '<div class="tag">One night, one stall, one crew.</div>'}${best && !help ? `<div class="best">Best night ${em('star').repeat(best)}</div>` : ''}</div>
+    <div class="right"><h2>${help ? 'How to play' : 'Pick your station'}</h2><div class="steps">${ST.map(card).join('')}</div>${help ? '<div class="sub">Nothing burns and nobody leaves.<br>The moon shows the time.</div>' : ''}
+    <button class="big" id="go">${help ? 'Keep cooking' : 'Open the stall'}</button></div></div>`;
   $('home').hidden = false;
 }
 $('home').addEventListener('click', e => {
@@ -532,7 +552,7 @@ function showCard() {
   $('card').innerHTML = `<div class="cardbox" role="dialog" aria-label="Night over"><h2>${title}</h2><div class="stars">${[1, 2, 3].map(i => `<div class="${i > stars ? 'off' : ''}">${em(i > stars ? 'star-off' : 'star')}<small>${i === 1 ? 'open!' : goals[i - 1] + ' tips'}</small></div>`).join('')}</div>
     <div class="total">${em('coin')}<span id="total">0</span> tips</div><div class="sub">${em('bunny-2')} ${n.served} happy customers${full ? '' : ' in a short night'}</div>
     <div class="rows">${ST.map(k => { const s = n.stats[k]; return `<div class="row ${s.you ? 'me' : ''}">${em(STATION[k].icon)}<span>${STATION[k].did(s.you + s.bot)}</span><span class="cnt">${s.you ? YOU + s.you : em('robot')}</span><i>${s.perfect ? em('sparkle') + s.perfect : ''}</i></div>`; }).join('')}</div>
-    ${played ? `<div class="sub">${em('sparkle')} = perfect ones</div>` : ''}<div class="pair">${ALL_GAMES}<button class="big" id="again">Play another night</button></div></div>`;
+    ${played ? `<div class="sub">${em('sparkle')} = perfect ones</div>` : ''}<button class="big" id="again">Play another night</button></div>${ALL_GAMES}`;
   $('card').hidden = false;
   choice = mine() || choice;
   // count the tips up, then pop the stars one by one
@@ -551,7 +571,7 @@ $('card').addEventListener('click', e => { if (e.target.closest('#again')) { sou
 /* ---------- Running the night ---------- */
 function openNight(station, saved) {
   clearInterval(countTimer);
-  people.clear(); tokens.clear(); poses.clear(); seen.clear(); shown = null; dropDrag();
+  people.clear(); tokens.clear(); poses.clear(); seen.clear(); shown = null; restFor = null; restSince = 0; dropDrag();
   document.querySelectorAll('.cust,.tok,.coin,.plus').forEach(e => e.remove());
   night = saved || R.newNight({ len: NIGHT_LENGTH, station, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   jarShown = night.tips; paused = false; screenName = 'play';
