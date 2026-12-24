@@ -137,6 +137,23 @@ A family team game in the same blocky 3D style. One player drives the truck, one
 - `node tools/fire-artifact.mjs out.html` packs the one-page version for Claude (one device, no phones), so there is only one source.
 - Tests, with the repo served on port 8765: `node tools/fire-party.mjs [part ...]` (one-button bots, nine screen sizes, phones on a pretend link, the packed page) and `node tools/fire-flash.mjs`. `node tools/fire-icons.mjs` draws the icons.
 
+## Home Run Crew (home-run-crew/)
+
+Family baseball in a backyard ballpark, with two games on the title. It lives in its own folder and installs as its own app.
+
+- **Teamwork**: three innings. Everyone bats once an inning while the others run the bases, then a machine lobs balls out and everyone catches. A run home or a catch is one point for the whole crew. The team best is kept for each crew size. There is no Rivals game.
+- **One Button**: player 1 (Blue) swings with one press when the ball fills the ring; the others run, one tap a base. 12 balls. Calm turns every press into a hit; Real can miss, has a goal, and sends a runner caught between bases back one.
+- In both, nobody is ever out, and the dog bringing the ball home is the only clock. When nobody can make another base the dog hurries. Every third ball hit while it fills the ring is a home run, and everybody jogs home by themselves.
+- **One button is enough for everything, in Teamwork too.** Space, Enter, OK or a tap swings, runs, and in the field runs to the nearest ball nobody has called. In a menu it takes the lit choice; the light moves on by itself. Nothing needs a hold, a double press or a quick press; a second press within 0.6 seconds is dropped. Steering in the field (arrows, WASD for player 2, a drag, a phone) is extra.
+- Two to six play. Helpers fill the crew up to four, take over from anybody who is quiet for two plays, and give the seat back at the next press. In the field they leave a ball for each person. A game nobody touches pauses.
+- `rules.js` all rules and numbers (`Game` is One Button, `Team` adds Teamwork; no page needed), `game.js` page, input, phones and drawing, `audio.js` sounds made in code (all swell in), `art/` the pictures.
+- Pictures are rendered in Blender from our own models: `tools/homerun-art/build.sh` remakes them (about 5 minutes; same needs as Skewer Crew's) and reads the player colors from `rules.js`. It also writes where each field picture was seen from, so the page can place everybody on it. The page draws sprites on one canvas over a still picture.
+- **No flashing.** Nothing blinks, pulses or shakes, and runners leave one after the other so a bunched-up crew doesn't flicker past. `tools/homerun-flash.mjs` checks patches the size of a player. Never call the game medically safe.
+- Phones: `controller.html` (pick one of the six, then one big button; in the field a drag steers), `link.js` (the party kit's link with this game's own room salt). The One Button batter's phone keeps one button on every screen, menus included, and never buzzes. Messages are listed above `LINK_V` in `game.js`.
+- `index.html?tv` is the TV view. The TV app may call `window.onRemoteKey(player, key, down)` and `window.hrBack()` (false on the title screen, so the app can close). `#fps` shows the frame rate. Saves are under `hr-`.
+- `node tools/homerun-artifact.mjs out.html` packs the one-page version for Claude (one device, no phones).
+- Tests: `node tools/homerun-sim.mjs` (whole games without a page; fails when the balance is off), and with the repo served on port 8765, `node tools/homerun-party.mjs [part ...]` (one-button bots, the rules above, ten screen sizes, phones on a pretend link, the packed page), `node tools/homerun-flash.mjs` and `node tools/pair-test.mjs home-run-crew`. `node tools/homerun-icons.mjs` draws the icons.
+
 ## The Henry Story (games/)
 
 The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every family game: `https://technickal1.github.io/house-horde/games/`. One page, no build step, nothing cached by a service worker.
