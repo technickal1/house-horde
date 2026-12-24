@@ -84,7 +84,7 @@ svg{display:block;overflow:visible}
 .fig .body{position:absolute;left:50%;bottom:0;margin-left:-.5em;font-size:calc(24*var(--v))}
 .fig.hop .body{animation:hop .4s 2}
 /* the ticket is pinned on the coat, under the smile */
-.fig .stub{position:absolute;left:50%;margin-left:-.71em;bottom:calc(-2.4*var(--v));font-size:calc(7.2*var(--v))}
+.fig .stub{position:absolute;left:50%;margin-left:-.71em;bottom:calc(-2.4*var(--v));font-size:max(28px,calc(7.2*var(--v)))}
 .give .fig .body{animation:nudge 1s ease-in-out infinite}
 .fig.ring{border-radius:calc(4*var(--v))}
 @keyframes hop{40%{transform:translateY(-14%)}}
@@ -116,7 +116,7 @@ svg{display:block;overflow:visible}
 .tok{position:absolute;left:0;top:0;width:calc(8*var(--v));height:calc(8*var(--v));margin:calc(-4*var(--v));transition:transform .78s cubic-bezier(.45,.1,.4,1),opacity .5s;font-size:calc(8*var(--v))}
 .tok.gone{opacity:0}
 .tok .ic{position:relative;font-size:1.15em;margin:-.07em}
-.burst{position:absolute;inset:-28%;width:156%;height:156%}
+.tok .wisp{position:absolute;left:20%;top:-62%;font-size:.8em;opacity:.8}
 .coin{position:absolute;left:0;top:0;font-size:calc(6*var(--v));z-index:7;pointer-events:none}
 .plus{position:absolute;left:0;top:0;font-size:calc(7.4*var(--v));color:var(--gold);-webkit-text-stroke:calc(.9*var(--v)) #2b1a14;paint-order:stroke fill;z-index:7;pointer-events:none;white-space:nowrap}
 .banner{position:absolute;left:50%;top:28cqh;transform:translate(-50%,-50%) scale(.6);opacity:0;background:var(--paper);color:var(--ink);border:4px solid var(--ink);border-radius:99px;padding:.3em .9em;font-size:calc(6*var(--v));white-space:nowrap;z-index:8;pointer-events:none;transition:.35s;display:flex;align-items:center;gap:.2em}
@@ -133,10 +133,11 @@ svg{display:block;overflow:visible}
 @keyframes slide{from{transform:translateX(8%);opacity:0}}
 /* a station button: its picture, its name and what is waiting; the blue one is yours */
 .tabs{height:max(60px,calc(16*var(--u)));flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1.6*var(--u))}
-.tab{position:relative;border-radius:calc(3*var(--u));background:var(--wood);border:3px solid var(--wood-lo);border-bottom-width:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.6*var(--u));font-size:max(16px,calc(4.7*var(--u)));line-height:1;color:#ffeacb;min-width:0}
+.tab{position:relative;border-radius:calc(3*var(--u));background:var(--wood);border:3px solid var(--wood-lo);border-bottom-width:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(1.6*var(--u));font-size:max(17px,calc(4.7*var(--u)));line-height:1;color:#ffeacb;min-width:0}
 .tab .nm{display:flex;align-items:center;gap:.18em}
+@container (max-height:480px){.tab .big-ic{font-size:1.25em!important}.tab .you-tag{top:-17px!important}}
 .tab .big-ic{font-size:1.6em;margin:-.3em -.12em -.3em -.2em}
-.tab .you-tag{position:absolute;right:calc(-.8*var(--u));top:calc(-5.4*var(--u));font-size:max(16px,calc(4.1*var(--u)));opacity:0}
+.tab .you-tag{position:absolute;right:calc(-.8*var(--u));top:calc(-5.4*var(--u));font-size:max(17px,calc(4.1*var(--u)));opacity:0}
 .tab.on{background:var(--stripes);color:#fff;border-color:#fff}.tab.on .you-tag{opacity:1}
 .tab:active{transform:translateY(2px)}
 /* work waiting at a station: one little stick for each skewer, never a number */
@@ -189,26 +190,40 @@ svg{display:block;overflow:visible}
 .grill{grid-template-columns:1fr 1fr;gap:calc(2*var(--u));background:#1c1922;padding:calc(1.6*var(--u));border:calc(1.2*var(--u)) solid #4d4757}
 .slot{position:relative;width:100%;height:100%;border-radius:calc(3*var(--u));overflow:hidden;display:grid;place-items:center;background:#241f2a}
 .slot .coals{position:absolute;left:50%;top:50%;width:170%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);opacity:.6}.slot .coals.flip{display:none}
-/* ready = a turning burst of rays, a jumping skewer and a word, not only light */
-.slot .rays{position:absolute;left:50%;top:50%;width:120%;height:auto;aspect-ratio:1;margin:-60% 0 0 -60%;opacity:0}
-.slot.glow .rays{opacity:.92;animation:turn 7s linear infinite}
-.slot.warm .rays{opacity:.25}
-@keyframes turn{to{transform:rotate(360deg)}}
-.slot .food{position:relative;width:calc(42*var(--u));z-index:1}
-.slot.glow .food{animation:jump .5s ease-in-out infinite}
-@keyframes jump{50%{transform:translateY(-10%)}}
-.slot .do{position:absolute;z-index:2;top:5%;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);border-radius:99px;font-size:max(18px,calc(5.8*var(--u)));padding:.1em .7em;white-space:nowrap;opacity:0}
-.slot.glow .do,.slot.warm .do,.slot.offer .do{opacity:1}
-.slot .heat{position:absolute;left:12%;right:12%;bottom:12%;height:calc(2.8*var(--u));border-radius:9px;background:#0b0a10cc;border:1px solid #fff8;overflow:hidden}
-.slot .heat i{display:block;height:100%;background:var(--paper);transform-origin:0 50%;transform:scaleX(var(--cook,0))}
-.slot.glow .heat,.slot.warm .heat{opacity:0}
+/* what is cooking: the grill marks come up slowly (--done), and it darkens as it starts to smoke (--dark) */
+.slot .bin{position:absolute;left:50%;transform:translateX(-50%)}
+.slot .food{position:absolute;left:0;right:0;top:36%;margin:calc(-5.2*var(--u)) auto 0;width:calc(42*var(--u));z-index:1;filter:brightness(calc(1.04 - .1*var(--done,0) - .5*var(--dark,0)))}
+.slot.burnt .food,.slot.free .food{filter:none}
+.food .next{position:absolute;inset:0;opacity:var(--done,0)}
+.slot .do{position:absolute;z-index:2;top:4%;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);border-radius:99px;font-size:max(18px,calc(5.8*var(--u)));line-height:1.3;padding:.05em .7em;white-space:nowrap;opacity:0;transition:opacity .25s}
+.slot.ready .do,.slot.smoke .do,.slot.burnt .do,.slot.offer .do{opacity:1}
+.slot .puff{position:absolute;left:44%;top:22%;width:calc(8*var(--u));height:calc(8*var(--u));border-radius:50%;background:radial-gradient(circle,#ffffff70,#ffffff00 70%);opacity:0}
+.slot.ready .puff{animation:steam 3s linear infinite}
+.wisps{position:absolute;inset:0;opacity:0;transition:opacity .6s}.slot.smoke .wisps{opacity:1}
+.wisps .wisp{position:absolute;left:7%;top:10%;font-size:calc(21*var(--u));animation:wisp 2.8s ease-in-out infinite}
+.wisps .wisp+.wisp{left:70%;animation-delay:-1.4s}
+@keyframes wisp{0%{transform:translateY(35%) scale(.7);opacity:0}35%{opacity:.95}100%{transform:translateY(-35%) scale(1.1);opacity:0}}
+/* the meter: hatched = raw, plain and taller = just right (the raised block in it is best), jagged = smoking, and at its end the food is burnt */
+.meter{position:absolute;z-index:2;left:8%;right:8%;bottom:8%;height:calc(6*var(--u));display:flex;align-items:stretch;background:var(--paper);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink);border-radius:calc(1*var(--u))}
+.meter i{display:block;position:relative;min-width:0}
+.meter .raw{border-radius:calc(1*var(--u)) 0 0 calc(1*var(--u));background-image:repeating-linear-gradient(135deg,#4b4268 0 2px,transparent 2px 8px)}
+.meter .ok{margin:-2px 0;border:solid var(--ink);border-width:2px 3px}
+.meter .middle{position:absolute;box-sizing:border-box;top:calc(-1.9*var(--u));bottom:calc(-1.9*var(--u));left:50%;transform:translateX(-50%);border:3px solid var(--ink);border-radius:calc(1.2*var(--u));background:inherit}
+.meter .hot{border-radius:0 calc(1*var(--u)) calc(1*var(--u)) 0;--t:calc(3*var(--u));background-image:linear-gradient(45deg,#cfc5d4 26%,transparent 27%),linear-gradient(-45deg,#cfc5d4 26%,transparent 27%);background-size:var(--t) var(--t);background-position:0 100%;background-repeat:repeat-x}
+.meter u{position:absolute;left:calc(100%*var(--at,0));top:calc(-3.4*var(--u));bottom:calc(-2.6*var(--u));width:4px;margin-left:-2px;border-radius:9px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.meter u::before,.meter u::after{content:"";position:absolute;left:50%;top:calc(-1.6*var(--u));transform:translateX(-50%);border:solid transparent;border-top-color:var(--ink);border-width:calc(3.4*var(--u)) calc(2.5*var(--u)) 0}
+.meter u::after{top:calc(-1.6*var(--u) + 2px);border-top-color:#fff;border-width:calc(3.4*var(--u) - 5px) calc(2.5*var(--u) - 4px) 0}
+/* burnt: the coals go grey, and the bin stands ready */
+.slot.burnt{background:#b8b0be}.slot.burnt .coals{opacity:.22}
+.slot .bin,.tossed .bin{bottom:5%;font-size:calc(17*var(--u))}
+.tossed{position:absolute;pointer-events:none;z-index:3}.tossed span{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font-size:calc(12*var(--u));line-height:1}.tossed .bin{position:absolute;left:50%;transform:translateX(-50%)}
 /* sauce */
 .brushy{position:absolute;left:0;top:0;font-size:calc(24*var(--u));pointer-events:none;z-index:3;opacity:0}
 /* serve: the four plates, each with its ticket and pictures of what goes on it */
 .plates{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1.6*var(--u));padding-top:calc(1.6*var(--u))}
 .plate.none{border:2px dashed #463870}
 .plate{position:relative;border-radius:calc(4*var(--u));--e:calc(3.4*var(--u));color:var(--ink);min-width:0;min-height:0;padding:calc(6*var(--u)) calc(1.5*var(--u)) calc(2*var(--u))}
-.plate .stub{position:absolute;left:50%;margin-left:-.71em;top:calc(-1.8*var(--u));font-size:calc(7.6*var(--u))}
+.plate .stub{position:absolute;left:50%;margin-left:-.71em;top:calc(-1.8*var(--u));font-size:max(28px,calc(7.6*var(--u)))}
 .bits{position:relative;height:100%;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:calc(.8*var(--u));font-size:calc(10*var(--u))}
 /* still wanted = pale in a dashed box; on the plate = full, in a solid box */
 .bit{display:grid;place-items:center;width:1.32em;height:1.04em;border:2px solid var(--ink);border-radius:.24em;background:#fff0d2}
@@ -222,13 +237,13 @@ svg{display:block;overflow:visible}
 #ghost{position:absolute;left:0;top:0;pointer-events:none;z-index:8;font-size:calc(17*var(--pu))}
 @container (max-aspect-ratio:3/4){
   .grill{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
-  .slot .food{width:calc(66*var(--u))}.slot .rays{width:54%;margin:-27% 0 0 -27%}
+  .slot .food{width:calc(62*var(--u));margin-top:calc(-7.7*var(--u))}
   .slot .coals{width:70%;transform:translate(-99.8%,-50%)}.slot .coals.flip{display:block;transform:translate(0,-50%) scaleX(-1)}
   .food{width:calc(90*var(--u))}
   .bits{font-size:calc(14*var(--u))}
 }
 .pops{position:absolute;inset:0;pointer-events:none;z-index:9;overflow:hidden}
-.popt{position:absolute;left:50%;top:60%;font-size:calc(8.4*var(--u));color:#fff;-webkit-text-stroke:calc(1.3*var(--u)) #1b1230;paint-order:stroke fill;white-space:nowrap;display:flex;align-items:center;gap:.1em}
+.popt{position:absolute;left:50%;top:60%;font-size:max(20px,calc(8.4*var(--u)));color:#fff;-webkit-text-stroke:calc(1.3*var(--u)) #1b1230;paint-order:stroke fill;white-space:nowrap;display:flex;align-items:center;gap:.1em}
 .popt .em{font-size:1.6em}
 /* the guiding hand: 0,0 is its fingertip */
 #hand{position:absolute;left:0;top:0;pointer-events:none;z-index:7;font-size:calc(15*var(--pu));opacity:0;width:0;height:0}
@@ -247,8 +262,8 @@ svg{display:block;overflow:visible}
 .head{display:flex;flex-direction:column;align-items:center;gap:calc(2.4*var(--s))}
 .logo{width:calc(80*var(--s))}
 .logo span{display:block}
-.tag{font-size:calc(5.2*var(--s));text-align:center}
-.best{color:var(--gold);font-size:calc(5*var(--s));text-align:center}
+.tag{font-size:max(17px,calc(5.2*var(--s)));text-align:center}
+.best{color:var(--gold);font-size:max(17px,calc(5*var(--s)));text-align:center}
 .right{display:flex;flex-direction:column;align-items:center;gap:calc(4.4*var(--s));width:calc(94*var(--s))}
 .right h2{font-size:calc(6.4*var(--s));line-height:1}
 .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(3.4*var(--s)) calc(3*var(--s));width:100%}
@@ -256,12 +271,12 @@ svg{display:block;overflow:visible}
 .step{position:relative;min-height:56px;background:var(--wood);color:#ffeacb;border:3px solid var(--wood-lo);border-bottom-width:7px;border-radius:calc(4*var(--s));padding:calc(2.4*var(--s)) calc(1*var(--s));display:flex;flex-direction:column;align-items:center;gap:calc(1*var(--s))}
 .step .pics{font-size:calc(14.5*var(--s));line-height:1;display:flex;justify-content:center;gap:calc(1.6*var(--s));align-items:center}
 .step b{font-size:calc(6*var(--s));line-height:1.1}
-.step .t{font-size:max(16px,calc(4.6*var(--s)));line-height:1.15;white-space:nowrap}
-.step .you-tag{position:absolute;top:calc(-2.6*var(--s));right:calc(-1*var(--s));font-size:calc(4.6*var(--s));opacity:0}
+.step .t{font-size:max(17px,calc(4.6*var(--s)));line-height:1.15;white-space:nowrap}
+.step .you-tag{position:absolute;top:calc(-2.6*var(--s));right:calc(-1*var(--s));font-size:max(17px,calc(4.6*var(--s)));opacity:0}
 .step.on{background:var(--stripes);color:#fff;border-color:#fff}.step.on .you-tag{opacity:1}
 .big{min-height:max(60px,calc(17*var(--s)));padding:0 calc(9*var(--s));border-radius:99px;background:var(--paper);color:var(--ink);font-size:calc(7*var(--s));border:4px solid var(--ink);border-bottom-width:9px;box-shadow:0 0 0 3px var(--paper);white-space:nowrap;margin-top:calc(2*var(--s))}
 .big:active{transform:translateY(3px)}
-.allg{position:absolute;left:calc(1*var(--s));top:0;z-index:1;min-height:56px;min-width:56px;display:grid;place-items:center;padding:0 12px;color:#cfc4ee;text-decoration:none;font-size:max(16px,calc(4.2*var(--s)));font-weight:600;white-space:nowrap}
+.allg{position:absolute;left:calc(1*var(--s));top:0;z-index:1;min-height:56px;min-width:56px;display:grid;place-items:center;padding:0 12px;color:#cfc4ee;text-decoration:none;font-size:max(17px,calc(4.2*var(--s)));font-weight:600;white-space:nowrap}
 @container (min-aspect-ratio:1/1){.home{flex-direction:row;gap:calc(10*var(--s))}.logo{width:calc(82*var(--s))}.right{width:calc(94*var(--s))}}
 .cardbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(94*var(--s));background:linear-gradient(#3b2c63,#1f1642);border:4px solid var(--paper2);border-radius:calc(6*var(--s));padding:calc(4*var(--s));display:flex;flex-direction:column;align-items:center;gap:calc(2.8*var(--s));box-shadow:0 12px 40px #0008}
 .cardbox h2{font-size:calc(7.4*var(--s));text-align:center;line-height:1.1}
@@ -270,17 +285,24 @@ svg{display:block;overflow:visible}
 .stars div{display:flex;flex-direction:column;align-items:center}
 .stars{--k:1}.stars .em{transform:scale(0);transition:transform .45s cubic-bezier(.3,1.9,.5,1)}
 .stars .on .em{transform:none}.stars .off .em{transform:scale(.92)}
-.stars small{font-size:calc(4.5*var(--s));color:#e6dcff;line-height:1.2}
+.stars small{font-size:max(17px,calc(4.5*var(--s)));color:#e6dcff;line-height:1.2}
 .total .em{font-size:1.25em}.best .em{font-size:1.4em}.sub .em{font-size:1.6em;margin:-.4em 0}
 .total{font-size:calc(11*var(--s));color:var(--gold);display:flex;align-items:center;gap:.25em}
 .rows{width:100%;display:grid;gap:calc(1.6*var(--s))}
-.row{display:grid;grid-template-columns:calc(10*var(--s)) 1fr auto calc(15*var(--s));align-items:center;gap:calc(2*var(--s));background:#1b123099;border:2px solid transparent;border-radius:calc(3*var(--s));padding:calc(1.4*var(--s)) calc(3*var(--s));font-size:calc(4.9*var(--s))}
-.row .em{font-size:calc(8*var(--s));margin:-.1em 0}.row i:not(.pic) .em{font-size:1.3em}.row .you-tag{font-size:.94em}
+.row{display:grid;grid-template-columns:calc(10*var(--s)) 1fr auto calc(15*var(--s));align-items:center;gap:calc(2*var(--s));background:#1b123099;border:2px solid transparent;border-radius:calc(3*var(--s));padding:calc(1.4*var(--s)) calc(3*var(--s));font-size:max(17px,calc(4.9*var(--s)))}
+.row .em{font-size:calc(8*var(--s));margin:-.1em 0}.row i:not(.pic) .em{font-size:1.3em}.row .you-tag{font-size:max(17px,.94em)}
 .row.me{border-color:#fff}
 .row .cnt{display:flex;gap:.35em;align-items:center}
 .row>i:not(.pic){font-style:normal;text-align:right;white-space:nowrap}
-.sub{font-size:calc(4.9*var(--s));color:#e6dcff;text-align:center;line-height:1.25}
-@media (prefers-reduced-motion:reduce){.lantern,.bulb,.star,.steam,.nudge,.plate.ready,.give .fig .body,.ring,.slot.glow .rays,.slot.glow .food,#hand span{animation:none}}
+.sub{font-size:max(17px,calc(4.9*var(--s)));color:#e6dcff;text-align:center;line-height:1.25}
+/* a phone held sideways: words keep their size, so the cards get wider and the result stands in two columns */
+@container (max-height:480px) and (min-aspect-ratio:1/1){
+  .home .right{width:min(56cqw,370px);gap:9px}.home .right h2{font-size:18px}.home .steps{gap:9px 10px}.step{padding:5px 4px;gap:2px}.step .pics{font-size:36px}
+  .home .sub{line-height:1.15}.home .big{min-height:56px;margin-top:2px}
+  .over>.cardbox{--s:.76cqh;width:min(94cqw,700px);display:grid;grid-template-columns:4fr 5fr;gap:8px 20px;justify-items:center;align-items:center}
+  .cardbox>*{grid-column:1}.cardbox>.rows{grid-column:2;grid-row:1/span 3;gap:6px}.cardbox>.big{grid-column:2;grid-row:4/span 2}
+}
+@media (prefers-reduced-motion:reduce){.lantern,.bulb,.star,.steam,.slot.ready .puff,.wisps .wisp,.nudge,.plate.ready,.give .fig .body,.ring,#hand span{animation:none}}
 </style></head>
 <body>
 <div id="app">
