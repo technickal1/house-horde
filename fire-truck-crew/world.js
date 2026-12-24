@@ -2,7 +2,7 @@
 // The models are made in Blender (tools/fire-art), with light and shadow already in their textures, so a TV mostly just copies pixels.
 // Nothing here blinks, pulses or shakes, ever.
 import * as THREE from './three.module.min.js';
-import { shape as model } from './shapes.js';
+import { model } from './shapes.js';
 
 export const GAP = 3.7, COLS = 5, FLOOR = 1.65, BASE = 2.05, colX = (c) => (c - (COLS - 1) / 2) * GAP, floorY = (f) => BASE + f * FLOOR;
 const INK = 0x26304a, FLAMES = [0xffa01c, 0xffd548, 0xfff8dc], TIPS = [0xee7010, 0xff9a16, 0xffd65c], WAIT = 0xe4ddcc, PETS = [1, 4, 7, 9], FOLKS = 12, ROAD = -0.05, BRIGHT = 1.6, ART = { cast: './art/cast.webp', street1: './art/street1.webp', street2: './art/street2.webp', street3: './art/street3.webp' };
