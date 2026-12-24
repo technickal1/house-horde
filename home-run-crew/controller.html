@@ -77,6 +77,7 @@ $('who').lastElementChild.innerHTML = COLORS.map((_, i) => `<button data-j="${i}
 // ---- what the TV says is on ----
 let menuKey = '', drag = null;
 function show(o) {
+  if (!o || typeof o !== 'object') return; if (![0, 1, 2, 3, 4, 5].includes(o.seat)) o.seat = null; if (!Array.isArray(o.taken)) o.taken = []; // only the six players there are
   if (o.v > LINK_V) try { if (sessionStorage.getItem('hr-c-up') !== String(o.v)) { sessionStorage.setItem('hr-c-up', o.v); location.reload(); } } catch (e) {}
   if (!asked) { asked = true; const was = store('seat'); if (was && o.seat === null && !o.taken.includes(+was)) send('J ' + was); }
   if (o.seat !== null && (!shown || shown.seat !== o.seat)) picking = false; shown = o;

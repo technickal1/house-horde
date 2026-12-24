@@ -62,5 +62,22 @@
 {"c":"b0a0e0d0a0d0e0d0a0e0a0c0e0d0e0c0c0b0e0c0b0a0d0a0d0c0e0c0b0e4a0d0c0b0e0d0e0d0a0a0e0b0e0e0b0d0b0a0c0e0a0d0e0d0e0a0d0e0d0b0d0b0c4e0a0d3d0a0b3a0e0a0d0e0a0a0e0e0d0b0","m":0,"s":10810,"g":[["t2",0]],"st":"win","n":3},
 {"v":1,"mode":"rend","play":"Rivals","player":{"n":2,"name":"Dad","face":"👨","color":"#414bc1","pattern":"Stripes","many":false},"me":0,"fam":[{"name":"Dad","face":"👨","color":"#414bc1","pattern":"Stripes","taken":false,"playing":true},{"name":"Mom","face":"👩","color":"#a23304","pattern":"Dots","taken":false,"playing":false},{"name":"Ava","face":"👧","color":"#fffe30","pattern":"Checks","taken":false,"playing":false},{"name":"Leo","face":"👦","color":"#a1fffb","pattern":"Zigzag","taken":false,"playing":false},{"name":"Gran","face":"👵","color":"#9689ff","pattern":"Grid","taken":false,"playing":false},{"name":"Max","face":"🧑","color":"#b09928","pattern":"Waves","taken":false,"playing":false}],"faces":["👨","👩","👧","👦","🧔","👵","👴","👶","🧑","🦸","🥷","🤖","🦄","🐱"],"colors":["#414bc1","#a23304","#fffe30","#a1fffb","#9689ff","#b09928","#2cb2ac","#ff488f","#696f63"],"patterns":["Stripes","Dots","Checks","Zigzag","Grid","Waves"],"menu":{"k":"card","kind":"rend","at":0,"items":["again","map"],"level":2,"rows":[{"name":"Dad","face":"👨","color":"#414bc1","score":290,"stars":0},{"name":"Ava","face":"👧","color":"#fffe30","score":290,"stars":0}]}},
 {"c":"a0a0b0b0a0e0e0d0a0d0e4c0b0a0b0b0b0c0d6b0c6e6c0e0e0a0a6b0d6c6c0a0d0e0d6c6c6e6a0d0c0e0e6d6a6c6e0d0e0d0c0d0c0a0c0e0d0e0e0b0c0b0b0d0","m":0,"s":290,"g":[["weed",14]],"st":"lose","n":0}
-]
+],
+  "home-run-crew": [
+    {"v":1,"seat":null,"taken":[],"one":false,"menu":{"title":"Home Run Crew","rows":["Teamwork: bat, run and catch together","One Button: one swings, everyone runs"],"at":0,"wait":false},"word":"Ready","go":false,"stick":false,"say":""},
+    {"v":1,"seat":0,"taken":[],"one":false,"menu":{"title":"Home Run Crew","rows":["Teamwork: bat, run and catch together","One Button: one swings, everyone runs"],"at":0,"wait":false},"word":"Ready","go":false,"stick":false,"say":"Get ready"},
+    {"v":1,"seat":null,"taken":[0],"one":false,"menu":{"title":"Home Run Crew","rows":["Teamwork: bat, run and catch together","One Button: one swings, everyone runs"],"at":0,"wait":false},"word":"Ready","go":false,"stick":false,"say":""},
+    {"v":1,"seat":0,"taken":[1],"one":false,"menu":{"title":"Home Run Crew","rows":["Teamwork: bat, run and catch together","One Button: one swings, everyone runs"],"at":0,"wait":false},"word":"Ready","go":false,"stick":false,"say":"Get ready"},
+    {"v":1,"seat":1,"taken":[0],"one":false,"menu":{"title":"Home Run Crew","rows":["Teamwork: bat, run and catch together","One Button: one swings, everyone runs"],"at":0,"wait":false},"word":"Ready","go":false,"stick":false,"say":"Get ready"},
+    {"v":1,"seat":0,"taken":[1],"one":false,"menu":{"title":"Teamwork","rows":["Play: 3 innings","Speed: Medium","Back"],"at":0,"wait":false},"word":"Ready","go":false,"stick":false,"say":"Get ready"},
+    {"v":1,"seat":1,"taken":[0],"one":false,"menu":{"title":"Teamwork","rows":["Play: 3 innings","Speed: Medium","Back"],"at":0,"wait":false},"word":"Ready","go":false,"stick":false,"say":"Get ready"},
+    {"v":1,"seat":0,"taken":[1],"one":false,"menu":null,"word":"Swing","go":false,"stick":false,"say":"You bat"},
+    {"v":1,"seat":1,"taken":[0],"one":false,"menu":null,"word":"Run","go":false,"stick":false,"say":"Get ready to run"},
+    {"v":1,"seat":0,"taken":[1],"one":false,"menu":null,"word":"Swing","go":true,"stick":false,"say":"Press when the ball fills the ring"},
+    {"v":1,"seat":1,"taken":[0],"one":false,"menu":null,"word":"Run","go":true,"stick":false,"say":"Press to run"},
+    {"v":1,"seat":0,"taken":[1],"one":false,"menu":null,"word":"Catch","go":true,"stick":true,"say":"Steer, or press to run to a ball"},
+    {"v":1,"seat":1,"taken":[0],"one":false,"menu":null,"word":"Catch","go":true,"stick":true,"say":"Steer, or press to run to a ball"},
+    {"v":1,"seat":0,"taken":[1],"one":true,"menu":{"title":"One Button","rows":["Play Calm: no way to lose","Play Real: reach the goal","Speed: Slow","Back"],"at":0,"wait":false},"word":"Ready","go":false,"stick":false,"say":"Get ready"},
+    {"v":1,"seat":1,"taken":[0],"one":false,"menu":{"title":"One Button","rows":["Play Calm: no way to lose","Play Real: reach the goal","Speed: Slow","Back"],"at":0,"wait":false},"word":"Ready","go":false,"stick":false,"say":"Get ready"}
+  ]
 }

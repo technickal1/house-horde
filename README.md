@@ -152,7 +152,7 @@ Family baseball in a backyard ballpark, with two games on the title. It lives in
 - Phones: `controller.html` (pick one of the six, then one big button; in the field a drag steers), `link.js` (the party kit's link with this game's own room salt). The One Button batter's phone keeps one button on every screen, menus included, and never buzzes. Messages are listed above `LINK_V` in `game.js`.
 - `index.html?tv` is the TV view. The TV app may call `window.onRemoteKey(player, key, down)` and `window.hrBack()` (false on the title screen, so the app can close). `#fps` shows the frame rate. Saves are under `hr-`.
 - `node tools/homerun-artifact.mjs out.html` packs the one-page version for Claude (one device, no phones).
-- Tests: `node tools/homerun-sim.mjs` (whole games without a page; fails when the balance is off), and with the repo served on port 8765, `node tools/homerun-party.mjs [part ...]` (one-button bots, the rules above, ten screen sizes, phones on a pretend link, the packed page), `node tools/homerun-flash.mjs` and `node tools/pair-test.mjs home-run-crew`. `node tools/homerun-icons.mjs` draws the icons.
+- Tests: `node tools/homerun-sim.mjs` (whole games without a page; fails when the balance is off), and with the repo served on port 8765, `node tools/homerun-party.mjs [part ...]` (one-button bots, the rules above, ten screen sizes, phones on a pretend link, the packed page), `node tools/homerun-flash.mjs` and `node tools/pair-test.mjs home-run-crew` and `node tools/phone-text-test.mjs home-run-crew`. `node tools/homerun-icons.mjs` draws the icons.
 
 ## The Henry Story (games/)
 
