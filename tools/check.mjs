@@ -11,7 +11,7 @@ import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:f
 const REPO = path.resolve(import.meta.dirname, '..'), OUT = process.env.OUT || '/tmp/check', PORT = 8765, LANES = 3;
 const LIMITS = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/targets.json'), 'utf8')), args = process.argv.slice(2), flag = f => args.includes('--' + f);
 const GAMES = ['house-horde', ...fs.readdirSync(REPO).filter(d => fs.existsSync(path.join(REPO, d, 'manifest.webmanifest')))];
-const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew']; // these pair with phones over the internet
+const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew']; // these pair with phones over the internet
 const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' });
 
 // ---- which games ----
@@ -22,7 +22,7 @@ function touches(f) {
   if (/^(offline\.js|fonts\/)/.test(f) || /^tools\/(check|offline|colorblind|targets)/.test(f)) return GAMES; if (f === 'tools/pair-test.mjs') return PHONES;
   if (/^cast\.js$/.test(f)) return ['house-horde', 'sprout-swap', 'fence-hoppers'];
   if (/^play\//.test(f)) return ['play'];
-  const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', riff: 'riff-pals', skewer: 'skewer-crew', sprout: 'sprout-swap', calm: 'leap-street', horde: 'house-horde' }[tool];
+  const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', homerun: 'home-run-crew', riff: 'riff-pals', skewer: 'skewer-crew', sprout: 'sprout-swap', calm: 'leap-street', horde: 'house-horde' }[tool];
   return tool ? (own ? [own] : []) : ['house-horde'];
 }
 let want = args.filter(a => !a.startsWith('--')); for (const a of args) if (/^--/.test(a) && !/^--(changed|quick|list)$/.test(a)) stop(`Unknown option ${a}`);
@@ -48,6 +48,7 @@ const TESTS = [
   ['riff rules', ['riff-pals'], node('tools/riff-rules.mjs')],
   ['crosswalk rules', ['crosswalk-crew'], node('tools/crosswalk-sim.mjs')],
   ['crosswalk teamwork rules', ['crosswalk-crew'], node('tools/crosswalk-team-sim.mjs')],
+  ['home run balance', ['home-run-crew'], node('tools/homerun-sim.mjs')],
   ['skewer balance', ['skewer-crew'], node('tools/skewer-sim.mjs')],
   ['fence always a way through', ['fence-hoppers'], node('tools/fence-fair.mjs')],
   // from here on: played in a browser, so not part of --quick
@@ -62,6 +63,8 @@ const TESTS = [
   ['fire truck flashing', ['fire-truck-crew'], node('tools/fire-flash.mjs'), null, 1],
   ['crosswalk flashing', ['crosswalk-crew'], node('tools/crosswalk-flash.mjs'), null, 1],
   ['fire truck phones', ['fire-truck-crew'], node('tools/fire-party.mjs'), null, 1],
+  ['home run flashing', ['home-run-crew'], node('tools/homerun-flash.mjs'), null, 1],
+  ['home run play-through and phones', ['home-run-crew'], node('tools/homerun-party.mjs'), null, 1],
   ['sprout phones', ['sprout-swap'], node('tools/sprout-party.mjs'), null, 1],
   ['fence phones', ['fence-hoppers'], node('tools/fence-party.mjs'), null, 1],
   ['fence pairing', ['fence-hoppers'], node('tools/fence-link.mjs'), null, 1],
