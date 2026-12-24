@@ -21,8 +21,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #fires b{font-size:max(16px,calc(32*var(--u)));font-weight:900}
 #where{padding:calc(14*var(--u)) calc(24*var(--u));font-weight:900;font-size:max(16px,calc(32*var(--u)))}
 #jobs{position:fixed;left:0;right:0;bottom:0;padding:0 var(--sx) var(--sy);display:flex;justify-content:center;align-items:flex-end;gap:calc(22*var(--u))}
-.job{text-align:center;flex:none}.job b{display:block;font-weight:900;font-size:max(13px,calc(28*var(--u)));margin-top:calc(5*var(--u))}
-.job small{display:block;font-weight:800;font-size:max(13px,calc(22*var(--u)))}
+.job{text-align:center;flex:none}.job b{display:block;font-weight:900;font-size:max(16px,calc(28*var(--u)));margin-top:calc(5*var(--u))}
+.job small{display:block;font-weight:800;font-size:max(16px,calc(22*var(--u)))}
 .job{padding:calc(11*var(--u)) calc(14*var(--u)) calc(7*var(--u))}
 .pair{display:flex;gap:calc(12*var(--u));justify-content:center}
 .pair button{width:max(44px,calc(78*var(--u)));height:max(44px,calc(62*var(--u)));background:#fff;border:calc(4*var(--u)) solid var(--ink);border-radius:calc(18*var(--u));display:grid;place-items:center}
@@ -42,7 +42,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 /* Teamwork: the hint and everybody's names; on a phone or a computer, also walk and water buttons */
 #squad{position:fixed;left:0;right:0;bottom:0;padding:0 var(--sx) var(--sy);display:flex;justify-content:center;align-items:flex-end;gap:calc(22*var(--u))}
 #both{flex:1;min-width:0;display:grid;justify-items:center;gap:calc(10*var(--u))}#tip{padding:calc(9*var(--u)) calc(30*var(--u));font-size:max(17px,calc(34*var(--u)));font-weight:900;text-align:center}
-#crew,.crew{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--u))}.chip{display:inline-flex;align-items:center;gap:calc(9*var(--u));padding:calc(5*var(--u)) calc(14*var(--u));border-radius:calc(16*var(--u));font-size:max(14px,calc(25*var(--u)));white-space:nowrap;transition:background .5s,color .5s}.chip i{width:1.3em;height:1.3em;border:calc(3*var(--u)) solid var(--ink);border-radius:.35em;font-size:1em}
+#crew,.crew{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--u))}.chip{display:inline-flex;align-items:center;gap:calc(9*var(--u));padding:calc(5*var(--u)) calc(14*var(--u));border-radius:calc(16*var(--u));font-size:max(16px,calc(25*var(--u)));white-space:nowrap;transition:background .5s,color .5s}.chip i{width:1.3em;height:1.3em;border:calc(3*var(--u)) solid var(--ink);border-radius:.35em;font-size:1em}
 .chip.now{background:var(--water);color:#fff}body:not(.pads) #squad .job{display:none}#squad .spray button{width:max(84px,calc(150*var(--u)));background:var(--water)}#squad .spray svg{width:auto;height:70%;fill:#fff}#squad .spray button.down{background:#00507e}#squad .pair button{height:max(56px,calc(84*var(--u)))}#squad .walk button{width:max(56px,calc(92*var(--u)))}
 #card p{margin:0;font-size:max(17px,calc(32*var(--u)))}
 /* phones can join from the title */
@@ -59,7 +59,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .tv #card{max-width:90vw}.tv #card.done h1{font-size:calc(46*var(--u));white-space:nowrap}.tv #card.done{display:flex;align-items:center;gap:calc(28*var(--u));padding:calc(12*var(--u)) calc(24*var(--u))}
 @media(max-height:480px){#water{min-height:76px}.job small{display:none}#hint{padding-block:3px}}
 @media(max-aspect-ratio:1/1){#squad{display:grid;grid-template-columns:1fr 1fr;gap:12px}#both{grid-column:1/3;grid-row:1}#tip{font-size:20px}#squad .pair button{height:76px}#squad .walk button{width:72px}#squad .spray button{width:100%}}
-@media(max-height:480px){#tip{padding-block:3px}#squad .job b{font-size:14px}}
+@media(max-height:480px){#tip{padding-block:3px}#squad .job b{font-size:16px}}
 @media(max-width:350px){#squad .walk button{width:60px}}
 </style></head><body>
 <canvas id="c"></canvas>
