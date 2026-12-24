@@ -155,9 +155,9 @@ Family baseball in a backyard ballpark, with two games on the title. It lives in
 
 ## The Henry Story (games/)
 
-The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every family game: `https://technickal1.github.io/house-horde/games/`. One page, no build step, nothing cached by a service worker.
+The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every family game: `https://technickal1.github.io/house-horde/games/`. One page, no build step. The Game Room TV app (`play/README.md`) is this page with the games packed in; it picks up a new card only with its next install.
 
-- Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`, `../fence-hoppers/`, `../skewer-crew/`). Clunker Dash lives in its own repo on the same site, so its card links to `../../clunker-dash/` and its icon is a copy in `games/icons/`. Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
+- Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`, `../fence-hoppers/`, `../home-run-crew/`). Clunker Dash lives in its own repo on the same site, so its card links to `../../clunker-dash/` and its icon is a copy in `games/icons/`. Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
 - Remote and keyboard: arrows move to the nearest card, OK/Enter plays it. The last game played (`gr-last`) starts picked. Touch screens just tap.
 - App naming: new games' TV app ids use the `thehenrystory` name (for example `app.thehenrystory.riffpals`). Installed TV apps (`app.househorde.tv`, `app.sproutswap.tv`, `app.leapstreet.tv`) keep their ids, because a new id means empty saves.
-- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); four and three across on wide screens (three across with six cards or fewer), two by two on tall ones; blurbs hide on small phones.
+- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); five across on wide screens and three across on tall ones (an eleventh card needs new rules); blurbs hide on small phones.
