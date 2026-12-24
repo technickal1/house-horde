@@ -10,7 +10,7 @@
 @font-face{font-family:SS;src:url(fonts/lilita-one.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:#4f9e3e}
-body{--u:min(1vw,1vh);font:400 calc(4*var(--u))/1.1 SS,"Arial Rounded MT Bold",system-ui,sans-serif;color:#fff;--ink:#3a2416}
+body{--u:min(1vw,1vh);font:400 max(16px,calc(4*var(--u)))/1.1 SS,"Arial Rounded MT Bold",system-ui,sans-serif;color:#fff;--ink:#3a2416}
 canvas#cv{position:fixed;left:0;top:0;display:block}
 [hidden]{display:none!important}
 /* outlined, couch-readable text */
@@ -27,7 +27,7 @@ canvas#cv{position:fixed;left:0;top:0;display:block}
 #lvl{font-size:calc(7*var(--u))}
 #movesBox{display:grid;justify-items:center;padding:calc(1.2*var(--u)) calc(3*var(--u));background:#ffd23a}
 #moves{font-size:calc(12*var(--u));line-height:1}
-#movesBox i{font-style:normal;font-size:calc(4*var(--u));color:var(--ink)}
+#movesBox i{font-style:normal;font-size:max(16px,calc(4*var(--u)));color:var(--ink)}
 #hud.low #movesBox{background:#ff8a7a;animation:throb .8s ease-in-out infinite}
 @keyframes throb{50%{transform:scale(1.07)}}
 #goals{display:flex;gap:calc(1.5*var(--u));padding:calc(1.2*var(--u)) calc(2*var(--u))}
@@ -36,7 +36,7 @@ canvas#cv{position:fixed;left:0;top:0;display:block}
 .goal canvas{width:calc(8*var(--u))!important;height:calc(8*var(--u))!important}
 .goal b{font-size:calc(7*var(--u));min-width:calc(7*var(--u))}
 .goal.met b{color:#7dff6a}
-#score{font-size:calc(4*var(--u));opacity:.95}
+#score{font-size:max(16px,calc(4*var(--u)));opacity:.95}
 .port #score{display:none}
 #pauseBtn{position:fixed;z-index:3;width:calc(10*var(--u));height:calc(10*var(--u));border-radius:50%;background:#fff4e0;border:calc(.7*var(--u)) solid var(--ink);box-shadow:0 calc(.8*var(--u)) 0 var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
 #pauseBtn::before{content:"";width:40%;height:40%;border-left:calc(1.6*var(--u)) solid var(--ink);border-right:calc(1.6*var(--u)) solid var(--ink);box-sizing:border-box;margin-left:5%}
@@ -103,7 +103,7 @@ html:not(.tv) .stone.sel:not(.done){background:#ffd23a}
 /* the join panel on the map (TV and big screens): play with a phone, the QR code, the room code, who's playing */
 #join{position:absolute;pointer-events:auto;left:calc(3*var(--u));top:calc(3*var(--u));display:grid;justify-items:center;gap:calc(1*var(--u));padding:calc(1.4*var(--u)) calc(2*var(--u));background:#fff4e0;color:var(--ink);border:calc(.7*var(--u)) solid var(--ink);border-radius:calc(4*var(--u));box-shadow:0 calc(1*var(--u)) 0 var(--ink);max-width:calc(40*var(--u))}
 .tv #join{left:calc(5*var(--u));top:calc(5*var(--u))}
-#join>b{font-size:calc(3.6*var(--u))}
+#join>b{font-size:max(16px,calc(3.6*var(--u)))}
 #joinQr{width:calc(17*var(--u));height:calc(17*var(--u));background:#fff;border-radius:calc(1*var(--u));padding:calc(.8*var(--u));box-sizing:content-box}
 #joinQr path{fill:var(--ink)}
 #joinCode{display:flex;gap:calc(.8*var(--u))}
@@ -111,9 +111,9 @@ html:not(.tv) .stone.sel:not(.done){background:#ffd23a}
 #joinWho{display:flex;flex-wrap:wrap;gap:calc(.8*var(--u));justify-content:center}
 #joinWho:empty{display:none}
 /* a person: face in their colour and pattern, and their name */
-.who{display:inline-flex;align-items:center;gap:calc(.8*var(--u));background:#fff;border:calc(.5*var(--u)) solid var(--me);border-radius:calc(4*var(--u));padding:calc(.3*var(--u)) calc(1.4*var(--u)) calc(.3*var(--u)) calc(.3*var(--u));font-size:calc(3.2*var(--u));color:var(--ink);white-space:nowrap}
+.who{display:inline-flex;align-items:center;gap:calc(.8*var(--u));background:#fff;border:calc(.5*var(--u)) solid var(--me);border-radius:calc(4*var(--u));padding:calc(.3*var(--u)) calc(1.4*var(--u)) calc(.3*var(--u)) calc(.3*var(--u));font-size:max(16px,calc(3.2*var(--u)));color:var(--ink);white-space:nowrap}
 .who i{font-style:normal;display:grid;place-items:center;width:calc(5*var(--u));height:calc(5*var(--u));border-radius:50%;background-color:var(--me);font:calc(3.2*var(--u))/1 sans-serif}
-.who em{font-style:normal;font-size:.9em;margin-left:calc(.6*var(--u));color:#6b4a2a}
+.who em{font-style:normal;font-size:max(16px,.9em);margin-left:calc(.6*var(--u));color:#6b4a2a}
 .pat-Stripes{background-image:repeating-linear-gradient(45deg,var(--mk,#fffb) 0 3px,transparent 3px 8px)}
 .pat-Dots{background-image:radial-gradient(var(--mk,#fffb) 28%,transparent 32%);background-size:50% 50%}
 .pat-Checks{background-image:conic-gradient(var(--mk,#fffb) 25%,transparent 0 50%,var(--mk,#fffb) 0 75%,transparent 0);background-size:50% 50%}
@@ -122,7 +122,7 @@ html:not(.tv) .stone.sel:not(.done){background:#ffd23a}
 .pat-Waves{background-image:radial-gradient(circle at 50% 0,transparent 40%,var(--mk,#fffb) 42% 55%,transparent 57%);background-size:50% 50%}
 /* the mode pick: Teamwork or Rivals, the same two cards on the TV and every phone */
 .pickh,.team{display:flex;flex-wrap:wrap;gap:calc(1.2*var(--u));justify-content:center;max-width:calc(84*var(--u))}
-.team .who{font-size:calc(3*var(--u))}
+.team .who{font-size:max(16px,calc(3*var(--u)))}
 .picks{display:flex;gap:calc(4*var(--u))}
 .mpick{width:calc(32*var(--u));height:calc(28*var(--u));border-radius:calc(5*var(--u));background:#c9b8ff;border:calc(.8*var(--u)) solid var(--ink);box-shadow:0 calc(1.2*var(--u)) 0 var(--ink);display:grid;place-items:center;align-content:center;gap:calc(1*var(--u));padding:0;cursor:pointer;font:inherit;color:var(--ink)}
 .mpick[data-a="team"]{background:#46c25a}.mpick[data-a="rivals"]{background:#ffb347}
@@ -139,7 +139,7 @@ html:not(.tv) .mpick.sel:not(:focus-visible){outline:none}
 .rows{display:grid;gap:calc(1.2*var(--u));min-width:calc(60*var(--u))}
 .rows .row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:calc(3*var(--u));padding:calc(.6*var(--u)) calc(1.5*var(--u));border-radius:calc(3*var(--u))}
 .rows .row.win{background:#ffd23a}
-.rows .row .who{font-size:calc(4*var(--u))}.rows .row .who i{width:calc(6*var(--u));height:calc(6*var(--u));font-size:calc(4*var(--u))}
+.rows .row .who{font-size:max(16px,calc(4*var(--u)))}.rows .row .who i{width:calc(6*var(--u));height:calc(6*var(--u));font-size:calc(4*var(--u))}
 .rows .st{color:#ffb400;font:400 calc(5*var(--u))/1 system-ui,sans-serif;-webkit-text-stroke:calc(.3*var(--u)) var(--ink);paint-order:stroke fill}
 .rows b{font-size:calc(6*var(--u))}
 </style></head><body>

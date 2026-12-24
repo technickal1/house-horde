@@ -35,6 +35,7 @@ The tests cover what was there before. Drive your own change in the browser as a
 
 - **FAIL**: fix it, then run that game again. The full output is in the file named under it.
 - **2nd try**: it failed once and then passed. Say so in your report, and look at why if it happens twice.
+- **Words too small**: `node tools/check-screens.mjs --small <game>` lists each one and where it is. The check opens a game's first screens only, so look at its shops, pause and end screens yourself.
 - **A limit was passed** (`tools/targets.json`): make the game lighter or the words bigger. Raise a limit only on purpose, and say why in the pull request. When a number gets better, tighten its limit in the same change.
 
 If you find a bug that your change didn't cause, report it. Don't hide it by changing the test.
