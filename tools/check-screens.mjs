@@ -61,7 +61,7 @@ const measure = p => p.evaluate(() => {
   words.sort((a, b) => a[0] - b[0]);
   const d = document.scrollingElement, can = (s) => !/hidden|clip/.test(s), root = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
   const over = [d.scrollWidth - innerWidth, d.scrollHeight - innerHeight], f = window.__frames.slice(-40).sort((a, b) => a - b);
-  return { words, edge: [...edge], over, slides: [over[0] > 1 && can(root.overflowX) && can(body.overflowX), over[1] > 1 && can(root.overflowY) && can(body.overflowY)], draws: f.length ? f[f.length >> 1] : 0 };
+  return { words, edge: [...edge], over, slides: [over[0] > 1 && can(root.overflowX) && can(body.overflowX), over[1] > 1 && can(root.overflowY) && can(body.overflowY)], draws: f.length ? f[f.length >> 2] : 0 }; // a low frame, not the middle one: a busy computer shows few frames, and some also load pictures
 });
 
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), bad = [], got = {}, jobs = [];

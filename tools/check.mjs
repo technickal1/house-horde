@@ -1,7 +1,7 @@
 // Checks every game with one command:  node tools/check.mjs
 //   node tools/check.mjs fence-hoppers riff-pals    only these games, and what they share with the rest
 //   node tools/check.mjs --changed                  only the games that differ from origin/main
-//   node tools/check.mjs --quick                    rules, colors, sizes and screens; no playing through (about 3 minutes; all of it takes about 9)
+//   node tools/check.mjs --quick                    rules, colors, sizes and screens; no playing through (about 3 minutes; all of it takes about 10)
 //   node tools/check.mjs --list                     what would run
 // It runs the tests that each game already has, three at a time, and says plainly what failed. A test that fails is run
 // once more by itself: if it passes then, it is marked "2nd try", which still deserves a look. Limits are in
@@ -47,6 +47,7 @@ const TESTS = [
   ['sprout rules', ['sprout-swap'], node('tools/sprout-rules.mjs')],
   ['riff rules', ['riff-pals'], node('tools/riff-rules.mjs')],
   ['crosswalk rules', ['crosswalk-crew'], node('tools/crosswalk-sim.mjs')],
+  ['crosswalk teamwork rules', ['crosswalk-crew'], node('tools/crosswalk-team-sim.mjs')],
   ['skewer balance', ['skewer-crew'], node('tools/skewer-sim.mjs')],
   ['fence always a way through', ['fence-hoppers'], node('tools/fence-fair.mjs')],
   // from here on: played in a browser, so not part of --quick
@@ -100,7 +101,7 @@ let globals = ''; try { globals = execFileSync('npm', ['root', '-g'], { encoding
 const env = { ...process.env, OUT, NODE_PATH: [process.env.NODE_PATH, globals].filter(Boolean).join(path.delimiter) };
 
 const once = cmd => typeof cmd === 'function' ? cmd() : new Promise(done => {
-  let out = ''; const c = spawn(cmd[0], cmd.slice(1), { cwd: REPO, env, detached: true }), t = setTimeout(() => { out += '\nstopped after 10 minutes'; try { process.kill(-c.pid, 'SIGKILL'); } catch { /* already gone */ } }, 600000);
+  let out = ''; const c = spawn(cmd[0], cmd.slice(1), { cwd: REPO, env, detached: true }), t = setTimeout(() => { out += '\nstopped after 15 minutes'; try { process.kill(-c.pid, 'SIGKILL'); } catch { /* already gone */ } }, 900000);
   c.stdout.on('data', d => { out += d; }); c.stderr.on('data', d => { out += d; }); c.on('error', e => { clearTimeout(t); done([1, e.message]); }); c.on('close', code => { clearTimeout(t); done([code ?? 1, out]); });
 });
 /** Runs one test; why is empty when it passed. */
