@@ -328,17 +328,17 @@ let menuKey = '';
 function menu(m) {
   const key = JSON.stringify(m); if (key === menuKey) return; menuKey = key;
   const el = $('menu'); let h = '';
-  const btns = () => `<div class="big-btns">${m.items.map((a, i) => `<button class="raised${a === 'go' || a === 'resume' || (a === 'next' && m.kind === 'win') || (a === 'again' && m.kind !== 'win' && m.kind !== 'pause') ? ' go' : ''}${i === m.at ? ' on' : ''}" data-m="a ${a}" aria-label="${a}">${ICON[a] || ''}</button>`).join('')}</div>`;
+  const btns = () => `<div class="big-btns">${m.items.map((a, i) => `<button class="raised${a === 'go' || a === 'resume' || (a === 'next' && m.kind === 'win') || (a === 'again' && m.kind !== 'win' && m.kind !== 'pause') ? ' go' : ''}${i === m.at ? ' on' : ''}" data-m="a ${esc(a)}" aria-label="${esc(a)}">${ICON[a] || ''}</button>`).join('')}</div>`;
   const face = p => `<i class="face" style="--c:${/^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#d8c9a8'}">${esc(p.face)}</i>`;
   if (m.k === 'map') {
-    h = `<h3>Pick a level</h3><div class="lv">${m.levels.map(([n, st, open], k) => `<button class="raised${st ? ' done' : ''}${k === m.at ? ' on' : ''}" data-m="lv ${k}"${open ? '' : ' disabled'}>${n}<s>${'★'.repeat(st)}</s></button>`).join('')}</div>`
+    h = `<h3>Pick a level</h3><div class="lv">${m.levels.map(([n, st, open], k) => `<button class="raised${st ? ' done' : ''}${k === m.at ? ' on' : ''}" data-m="lv ${k}"${open ? '' : ' disabled'}>${esc(n)}<s>${'★'.repeat(st)}</s></button>`).join('')}</div>`
       + (m.playMode ? `<button class="raised toggle" data-m="mode">${m.playMode === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork'} ⇄</button>` : '');
   } else if (m.k === 'pick') {
     h = `<h3>How do you want to play?</h3><div class="modes">${m.modes.map((o, i) => `<button class="raised mode${i === m.at ? ' on' : ''}" data-m="a ${esc(o.id)}"><i>${esc(o.icon)}</i><b>${esc(o.name)}</b><span>${esc(o.line)}</span></button>`).join('')}</div>`;
   } else if (m.k === 'card') {
-    if (m.kind === 'intro') h = `<span class="badge">${m.level}</span><div class="gl" id="mGoals"></div><span class="mv">${m.moves} ⇄</span>` + btns();
+    if (m.kind === 'intro') h = `<span class="badge">${esc(m.level)}</span><div class="gl" id="mGoals"></div><span class="mv">${esc(m.moves)} ⇄</span>` + btns();
     else if (m.kind === 'lose') h = `<span class="mv out">0 ⇄</span><div class="gl" id="mGoals"></div>` + btns();
-    else if (m.kind === 'pause') h = `<span class="badge">${m.level}</span>` + btns();
+    else if (m.kind === 'pause') h = `<span class="badge">${esc(m.level)}</span>` + btns();
     else if (m.kind === 'win') h = `<div class="stars">${[1, 2, 3].map(k => k <= m.stars ? '<b>★</b>' : '★').join('')}</div><div class="score">${Number(m.score).toLocaleString()}</div>`
       + (m.badges ? `<div class="ppl">${m.badges.map(p => `<div class="pp">${face(p)}<span>${esc(p.name)}</span><em>${esc(p.badge)}</em></div>`).join('')}</div>` : '') + btns();
     else if (m.kind === 'rend') h = `<div class="stars">👑</div><div class="ppl">${m.rows.map(p => `<div class="pp${p.score === m.rows[0].score ? ' top' : ''}">${face(p)}<span>${esc(p.name)} ${'★'.repeat(p.stars)}</span><b>${Number(p.score).toLocaleString()}</b></div>`).join('')}</div>` + btns();

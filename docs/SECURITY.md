@@ -51,7 +51,7 @@ The family's Game Room app (`play/gameroom.sh`) works like the store apps. The o
 These come from the owner's decisions, the privacy policy and how the code works today. Keep them true.
 
 1. **Joining a room gives a controller, nothing more.** A phone can play, use the menus and edit players. Never let a message read other saves, open an address, run code or reach files.
-2. **Check every message.** Limit its length, match it against a fixed pattern, and accept only choices the game offers. Put names on the page with `textContent` or `esc()`.
+2. **Check every message.** Limit its length, match it against a fixed pattern, and accept only choices the game offers. It goes both ways: phone pages check what the TV sends. Put every value from a message on the page with `textContent` or `esc()`, numbers and button names too, and colors through `hex()`.
 3. **Use the browser's secure random numbers** for codes and secrets. The four digits are for people to type at home: never send a secret or play through a relay on the strength of them.
 4. **Collect nothing.** No analytics, tracking or outside scripts. Cast is the one exception, on its own pages. The lab test page in `lab/` also loads from outside and is not part of any game.
 5. **Store apps stay off the internet.** They ask for no location, camera, microphone, contacts or files, and open no outside links.
@@ -64,6 +64,7 @@ These come from the owner's decisions, the privacy policy and how the code works
 
 - `node play/tests/phones.mjs` joins phones through the store apps' real server, wrong codes included.
 - `node tools/pair-test.mjs` pairs phones in every game here by QR code and by digits, with and without a direct link.
+- `node tools/phone-text-test.mjs` checks that phone pages show every value from the TV as text. Give it a message that holds each new field.
 - The game's own party test (`tools/*-party.mjs`, `tools/horde/party.js`) joins phones on the website version.
 - `node play/sync.mjs` stops on private names and outside addresses.
 - Try an old save, and a phone that was paired before the change.
