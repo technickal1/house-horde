@@ -48,6 +48,8 @@ a i{position:absolute;inset:calc(-5*var(--u)) calc(-5*var(--u)) auto;height:calc
 .sc{--c:#f3dcb4;--e:#6a3a20;--p:radial-gradient(circle at 50% 0,#6a3a20 calc(8*var(--u)),transparent calc(8.5*var(--u))) 0 0/calc(24*var(--u)) 100%}
 .cc{--c:#ff9d4d;--e:#9a4a00;--p:repeating-linear-gradient(90deg,#9a4a00 0 calc(18*var(--u)),transparent 0 calc(30*var(--u)))}
 .ft{--c:#e9eef5;--e:#46566e;--p:linear-gradient(135deg,#46566e 25%,transparent 0 50%,#46566e 0 75%,transparent 0) 0 0/calc(24*var(--u)) calc(24*var(--u))}
+/* stitches, like a baseball's */
+.hr{--c:#ffa8d0;--e:#96306a;--p:linear-gradient(60deg,transparent 42%,#96306a 0 58%,transparent 0) 0 0/calc(16*var(--u)) 100%,linear-gradient(#96306a,#96306a) 0 50%/100% calc(2*var(--u)) no-repeat}
 /* the picked card: lifted, with a thick cream ring a TV can show from the couch */
 a:focus-visible,a.on{transform:translateY(calc(-10*var(--u))) scale(1.04);box-shadow:0 calc(16*var(--u)) 0 var(--e);outline:calc(8*var(--u)) solid var(--pp);outline-offset:calc(7*var(--u))}
 a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 var(--e)}
@@ -72,6 +74,7 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 <a class="sc" href="../skewer-crew/" data-k="sc"><i></i><img src="../skewer-crew/icons/icon-192.png" alt=""><b>Skewer Crew</b><span>Run a night market food stall together</span></a>
 <a class="cc" href="../crosswalk-crew/" data-k="cc"><i></i><img src="../crosswalk-crew/icons/icon-192.png" alt=""><b>Crosswalk Crew</b><span>Stop the cars and get everyone across</span></a>
 <a class="ft" href="../fire-truck-crew/" data-k="ft"><i></i><img src="../fire-truck-crew/icons/icon-192.png" alt=""><b>Fire Truck Crew</b><span>Drive, aim the hose and put out the fires</span></a>
+<a class="hr" href="../home-run-crew/" data-k="hr"><i></i><img src="../home-run-crew/icons/icon-192.png" alt=""><b>Home Run Crew</b><span>Bat, run and catch as one crew</span></a>
 </nav>
 <p class="hint">Arrows to pick, OK to play</p>
 <button id="saved" tabindex="-1" hidden></button>

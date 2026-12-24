@@ -17,7 +17,7 @@ const PARTS = {
   'leap-street': { from: path.join(REPO, 'leap-street'), take: ['index.html', 'game.js', 'shapes.js', 'models.js', 'one', 'three.module.min.js', 'three-LICENSE.txt', 'sfx', 'icons', 'CREDITS.txt'] },
   'riff-pals': { from: path.join(REPO, 'riff-pals'), shared: ['fonts'], take: ['index.html', 'art.js', 'audio.js', 'chart.js', 'game.js', 'music', 'icons', 'CREDITS.txt'] },
   // Everything in the folder but what only the website needs.
-  ...Object.fromEntries(['skewer-crew', 'crosswalk-crew', 'fire-truck-crew'].map(g => [g, { from: path.join(REPO, g), take: fs.readdirSync(path.join(REPO, g)).filter(f => !/^(manifest\.webmanifest|sw\.js)$/.test(f)) }])),
+  ...Object.fromEntries(['skewer-crew', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew'].map(g => [g, { from: path.join(REPO, g), take: fs.readdirSync(path.join(REPO, g)).filter(f => !/^(manifest\.webmanifest|sw\.js)$/.test(f)) }])),
   'clunker-dash': { from: CLUNKER, wide: true, take: null }, // its page lists its own scripts: see clunkerFiles
 };
 /** Music a store app may not carry yet: nobody has the page it came from, so its licence isn't known. A track that is
@@ -76,6 +76,7 @@ const CHANGE = {
     fs.copyFileSync(path.join(HERE, 'web/ths-remote.js'), path.join(d, 'ths-remote.js')); edit(path.join(d, 'index.html'), [['</body>', '<script src="ths-remote.js"></script></body>']]);
   },
   'crosswalk-crew'(d) { link('crosswalk-crew', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
+  'home-run-crew'(d) { link('home-run-crew', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'fire-truck-crew'(d) { link('fire-truck-crew', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'clunker-dash'(d) {
     link('clunker-dash', d);
@@ -120,7 +121,7 @@ for (const name of want) {
   if (app.start) { // the picker, with a card for each game this app holds
     fs.cpSync(path.join(REPO, 'games'), path.join(out, 'games'), { recursive: true }); for (const f of ['manifest.webmanifest', 'sw.js']) fs.rmSync(path.join(out, 'games', f));
     fs.cpSync(path.join(REPO, 'fonts'), path.join(out, 'fonts'), { recursive: true });
-    const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd', 'skewer-crew': 'sc', 'crosswalk-crew': 'cc', 'fire-truck-crew': 'ft' };
+    const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd', 'skewer-crew': 'sc', 'crosswalk-crew': 'cc', 'fire-truck-crew': 'ft', 'home-run-crew': 'hr' };
     edit(f, Object.entries(cards).filter(([g]) => !app.games.includes(g)).map(([, c]) => [new RegExp(`<a class="${c}"[^\\n]*</a>\\n`), '']));
     edit(f, [['href="../start.html"', 'href="../index.html"', app.games.includes('house-horde') ? 1 : 0], ['href="../../clunker-dash/"', 'href="../clunker-dash/"', app.games.includes('clunker-dash') ? 1 : 0]]);
     if (!app.games.includes('clunker-dash')) fs.rmSync(path.join(out, 'games/icons/clunker-dash.png'));
