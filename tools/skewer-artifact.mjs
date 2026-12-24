@@ -14,6 +14,7 @@ swap(/<link rel="manifest"[^>]*><link rel="icon"[^>]*><link rel="apple-touch-ico
 swap('<title>Skewer Crew</title>', '<title>Skewer Crew</title>\n<meta name="claude:search" content="Skewer Crew, a cosy family teamwork game about one night at a night market food stall. Run one of four stations (chop, grill, sauce, serve) while friendly bots run the others, and pass each skewer along until every customer is happy. Nothing burns, nobody leaves, and a night takes three minutes. Plays with touch, mouse or keyboard.">');
 const scripts = ['rules.js', 'art/sprites.js', 'art.js', 'game.js'];
 swap(new RegExp(scripts.map(f => `<script src="${f.replace('.', '\\.')}"></script>`).join('\\s*')), ['window.SC_SOLO = true; // no game room beside a single page', ...scripts.map(read)].map(t => `<script>\n${t.replace(/<\/script/g, '<\\/script')}\n</script>`).join('\n'));
+swap(/<script>\s*if \('serviceWorker'[\s\S]*?<\/script>\n/, ''); // the offline copy is for the site; a single page has no sw.js beside it
 const outside = html.match(/(?:src|href)="(?!data:|#)[^"$]+"|url\((?!data:|#)[^)]+\)/g); // nothing may be loaded from elsewhere
 if (outside && outside.some(s => !s.includes('../games/'))) throw new Error('still loads from outside: ' + outside.join(', '));
 mkdirSync(dirname(resolve(out)), { recursive: true }); writeFileSync(out, html);

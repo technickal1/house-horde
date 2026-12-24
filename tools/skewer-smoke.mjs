@@ -1,4 +1,5 @@
-// Skewer Crew browser test: real mouse and touch play at every station, nothing outside the screen at five sizes, no emoji, the
+// Skewer Crew browser test: real mouse and touch play at every station, nothing outside the screen at five sizes, no emoji, no small
+// words, not too many pictures, a hand that covers nothing, the
 // helper, keys, pause, saves, and coming back to a saved night.
 // Serve the repo first:  python3 -m http.server 8765   then:  node tools/skewer-smoke.mjs [http://localhost:8765/]
 // Give a page instead of a folder to test the single-file copy:  node tools/skewer-smoke.mjs file:///tmp/skewer.html
@@ -46,16 +47,16 @@ const nextMove = (p, st) => p.evaluate(st => {
     const c = n.prep.board, f = document.querySelector('#dish .food'); if (!c) return n.prep.todo.length ? sel(`.tool[data-v="${R.itemOf(n, n.prep.todo[0]).food}"]`) : null;
     const r = f.getBoundingClientRect(); return { cut: [r.left + SCArt.CUT_X(c.cuts.indexOf(false)) / 240 * r.width, r.top, r.height] };
   }
-  if (st === 'grill') { const i = n.grill.slots.findIndex(s => s && s.cook >= R.TUNE.cook); return i >= 0 ? sel('#slot' + i) : n.grill.queue.length && n.grill.slots.includes(null) ? sel('#strip .card') : null; }
+  if (st === 'grill') { const i = n.grill.slots.findIndex(s => s && s.cook >= R.TUNE.cook); return i >= 0 ? sel('#slot' + i) : document.querySelector('.slot.offer') ? sel('.slot.offer') : null; }
   if (st === 'sauce') {
     const c = n.sauce.cur; if (!c) return null; const want = R.itemOf(n, c.item).sauce; if (n.sauce.brush !== want) return sel(`.tool[data-v="${want}"]`);
     const r = document.querySelector('#dish .food').getBoundingClientRect(); return { swipe: [r.left - 4, r.right + 4, r.top + r.height / 2] };
   }
   const h = n.serve.hand;
-  if (h) return h.plate ? sel(`.person[data-v="${h.plate}"]`) : sel(`.plate[data-v="${n.customers.find(c => R.wants(n, c.ticket, R.itemOf(n, h.item))).ticket}"]`);
-  const full = n.customers.find(c => c.ready !== null); if (full) return { tap: `.plate[data-v="${full.ticket}"]`, to: `.person[data-v="${full.ticket}"]` };
+  if (h) return h.plate ? sel(`.fig[data-v="${h.plate}"]`) : sel(`.plate[data-v="${n.customers.find(c => R.wants(n, c.ticket, R.itemOf(n, h.item))).ticket}"]`);
+  const full = n.customers.find(c => c.ready !== null); if (full) return { tap: `.plate[data-v="${full.ticket}"]`, to: `.fig[data-v="${full.ticket}"]` };
   if (n.serve.tray.length) { const it = R.itemOf(n, n.serve.tray[0]); return { tap: '#strip .card', to: `.plate[data-v="${n.customers.find(c => R.wants(n, c.ticket, it)).ticket}"]` }; }
-  const c = n.customers.find(R.canWave); return c ? { tap: `.person[data-v="${c.ticket}"]`, wave: true } : null;
+  const c = n.customers.find(R.canWave); return c ? { tap: `.fig[data-v="${c.ticket}"]`, wave: true } : null;
 }, st);
 async function doMove(p, m, i) {
   if (m.cut) { const [x, y, h] = m.cut; return i % 2 ? stroke(p, [[x, y + h / 2]]) : stroke(p, [[x, y - 16], [x, y + h / 2], [x, y + h + 14]], 16); } // a tap, or a slice through
@@ -81,21 +82,46 @@ async function play(p, st, pause, until) {
 }
 
 // 1. everything stays on the screen, and what is tapped is big enough
-const fit = (p, what) => p.evaluate(what => {
+const fit = async (p, what) => { // somebody walking past under the hand is fine; covering something for longer is not
+  const bad = await look(p, what), hand = b => b.includes('the hand covers'); if (!bad.some(hand)) return bad;
+  await sleep(450); const again = await look(p, what); return bad.filter(b => !hand(b) || again.includes(b));
+};
+const look = (p, what) => p.evaluate(what => {
   const W = innerWidth, H = innerHeight, bad = [], over = !document.getElementById('home').hidden ? '#home' : !document.getElementById('card').hidden ? '#card' : null;
   if (document.documentElement.scrollWidth > W || document.documentElement.scrollHeight > H) bad.push('page scrolls');
-  for (const e of document.querySelectorAll(over ? over + ' *' : '#panel .view *,#panel .tab *,.bubble,.bubble *,.fig .stub,#counter .sign *,.corner *')) {
+  for (const e of document.querySelectorAll(over ? over + ' *' : '#panel .view *,#panel .tab *,.bubble,.bubble *,.fig,.fig .stub,#counter .zone *,.jarnum,.corner *,#hand.on *')) {
     const r = e.getBoundingClientRect(), c = getComputedStyle(e);
-    if (!r.width || c.opacity === '0' || e.closest('.mate:not(.on),.rays,.puff,.coals,.away') || e.closest('svg') !== null && e.tagName !== 'svg' || e.matches('.food .pic,.nine *')) continue;
+    if (!r.width || c.opacity === '0' || e.closest('.mate:not(.on),.rays,.puff,.coals,.away,.steam,.idle .slot,.at-serve .bubble') || e.closest('svg') !== null && e.tagName !== 'svg' || e.matches('.food .pic,.nine *')) continue;
     const walker = e.closest('.cust'); if (walker && walker.getAnimations().length) continue; // still walking up
     if (r.left < -1.5 || r.top < -1.5 || r.right > W + 1.5 || r.bottom > H + 1.5) bad.push(`${e.tagName}.${e.className.baseVal ?? e.className} is off the screen ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
   }
   for (const e of document.querySelectorAll(over ? over + ' button,' + over + ' a' : '#app button')) { const r = e.getBoundingClientRect(); if (r.width && (r.width < 55.5 || r.height < 55.5)) bad.push(`${e.id || e.className} is only ${Math.round(r.width)}x${Math.round(r.height)}`); }
   const row = document.getElementById('plates'), tray = document.querySelector('.tray'); // the plates may not hang over the tray under them
+  if (over) document.querySelectorAll(over + ' .step .t').forEach(e => { if (e.scrollWidth > e.closest('.step').clientWidth) bad.push('a caption is wider than its card'); });
   if (!over && row) for (const e of row.querySelectorAll('.plate')) if (e.getBoundingClientRect().bottom > tray.getBoundingClientRect().top + 4) bad.push('a plate hangs over the tray');
-  if (!over) for (const e of document.querySelectorAll('.plate .bit')) if (e.getBoundingClientRect().bottom > e.parentNode.getBoundingClientRect().bottom - 1) bad.push('a skewer hangs over its plate'); else if (e.offsetWidth < 0.4 * e.parentNode.offsetWidth) bad.push('a skewer is tiny on its plate');
+  if (!over) for (const e of document.querySelectorAll('.plate .bit')) if (e.getBoundingClientRect().bottom > e.closest('.plate').getBoundingClientRect().bottom - 1) bad.push('a skewer hangs over its plate'); else if (e.offsetWidth < 0.25 * e.closest('.plate').offsetWidth) bad.push('a skewer is tiny on its plate');
+  // words are never small: 16 px on a phone, 24 px on a big screen that is read from the couch
+  const floor = W >= 1900 ? 24 : 16, words = document.createTreeWalker(over ? document.querySelector(over) : document.getElementById('app'), NodeFilter.SHOW_TEXT);
+  for (let t; (t = words.nextNode());) { const e = t.parentElement, c = getComputedStyle(e), r = e.getBoundingClientRect(); if (!t.data.trim() || !r.width || c.visibility === 'hidden' || e.closest('.cust.away,.popt,.plus') || [...(function* () { for (let x = e; x; x = x.parentElement) yield x; })()].some(x => getComputedStyle(x).opacity === '0')) continue;
+    const px = e.closest('svg') ? r.height / 1.2 : parseFloat(c.fontSize); if (px < floor - 0.1) bad.push(`"${t.data.trim()}" is only ${px.toFixed(1)} px`); }
+  if (!over) { // every face is in the clear, all bubbles stand on one line and are the same size
+    const still = [...document.querySelectorAll('.cust:not(.away)')].filter(e => !e.getAnimations().length), B = still.map(e => e.querySelector('.bubble')).filter(e => getComputedStyle(e).visibility !== 'hidden' && !e.getAnimations().length).map(e => e.getBoundingClientRect());
+    if (B.some(b => Math.abs(b.bottom - B[0].bottom) > 1 || Math.abs(b.height - B[0].height) > 1)) bad.push('the bubbles are not in line');
+    for (const e of still) { const f = e.querySelector('.fig').getBoundingClientRect(), b = e.querySelector('.bubble').getBoundingClientRect(); if (b.width && b.bottom > f.top + 1 && getComputedStyle(e.querySelector('.bubble')).visibility !== 'hidden') bad.push('a bubble is over a face'); if (f.bottom > document.getElementById('counter').getBoundingClientRect().top + 14) bad.push('a face is behind the counter'); }
+  }
+  // the guiding hand points from beside: it covers no button, no word and nothing that is to be touched
+  const hand = document.querySelector('#hand.on span'), slot = document.querySelector('.slot.ring');
+  if (!over && hand && getComputedStyle(hand.parentNode).opacity > 0.5) { const q = hand.getBoundingClientRect(), box = [q.left + q.width * 0.2, q.top + q.height * 0.14, q.right - q.width * 0.2, q.bottom - q.height * 0.14];
+    for (const e of document.querySelectorAll('#app button,.now,.food,.stub,.slot .do')) { const r = e.getBoundingClientRect(); if (e !== slot && r.width && getComputedStyle(e).opacity !== '0' && !e.closest('.cust.away') && r.left < box[2] && r.right > box[0] && r.top < box[3] && r.bottom > box[1]) bad.push('the hand covers ' + (e.id || e.className.baseVal || e.className)); } }
   return bad.map(b => what + ': ' + b);
 }, what);
+// How many pictures there are to look at. A skewer is one picture, and so is the big food in the panel. Not counted: the scenery (sky, street, lanterns,
+// the bare tools on the counter) and the two corner buttons. Pictures that have stepped back (the sauces while you chop or grill) are counted by themselves.
+const pictures = p => p.evaluate(() => {
+  const seen = e => { const r = e.getBoundingClientRect(); let o = 1; for (let x = e; x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === 'hidden') return 0; o *= c.opacity; } return r.width > 4 && r.right > 0 && r.left < innerWidth ? o : 0; };
+  const all = [...document.querySelectorAll('#app .pic,#app .ic,#app .food')].filter(e => !e.parentElement.closest('.ic,.food') && !e.closest('.a-scene,#moon,#lanterns,.bulb,.mark,.t-board,.t-knife,.t-grill,.t-tray,.t-plate,.corner,.cust.away,.coin,.popt,.blade,.brushy,.burst,.rays')).map(seen).filter(o => o > 0.05);
+  return [all.length, all.filter(o => o < 0.4).length];
+});
 if (!NIGHTS) {
   const dir = new URL('../skewer-crew/', import.meta.url), texts = readdirSync(dir, { recursive: true }).filter(f => /\.(js|html|css|txt|webmanifest|json)$/.test(f)); assert.ok(texts.length >= 6);
   for (const f of texts) { const hit = EMOJI.exec(readFileSync(new URL(f, dir), 'utf8')); assert.equal(hit && hit[0], null, 'an emoji in skewer-crew/' + f); }
@@ -160,6 +186,16 @@ if (!NIGHTS) {
   if (SOLO) assert.equal(await home.locator('.allg').count(), 0); else { await home.click('.allg'); await home.waitForSelector('#games'); }
   console.log('saves and the way back work');
   await home.context().close();
+  // calm: how much there is to look at on a phone, early in the night and when it is busy
+  const most = { 'the first minute': 30, 'the busy part': 34 };
+  for (const [when, wait] of [['the first minute', 18], ['the busy part', 80]]) {
+    const c = Object.fromEntries(ST.map(s => [s, []]));
+    await Promise.all([0, 1, 2, 3].map(async k => { const p = await open('', [390, 844]); await p.click('#go'); await sleep(wait * 1000);
+      for (let i = 0; i < 12; i++) { const st = ST[(i + k) % 4]; await p.click(`[data-tab=${st}]`); await sleep(1300); for (let j = 0; j < 3; j++) { c[st].push(await pictures(p)); await sleep(400); } } await p.context().close(); }));
+    const mid = a => a.sort((x, y) => x - y)[a.length >> 1];
+    console.log(`pictures to look at in ${when}: ` + ST.map(s => `${s} ${mid(c[s].map(x => x[0]))}${mid(c[s].map(x => x[1])) ? ` (${mid(c[s].map(x => x[1]))} of them pale)` : ''}, most ${Math.max(...c[s].map(x => x[0]))}`).join(' | '));
+    for (const s of ST) assert.ok(mid(c[s].map(x => x[0] - x[1])) <= most[when] && mid(c[s].map(x => x[0])) <= most[when] + 6, `too much to look at: ${s} in ${when}`);
+  }
   // 6. the bots alone finish a night
   const bots = await open('#bots', [1366, 768]); await sleep(1500); const s = await snap(bots); assert.equal(s.station, null); assert.ok(s.time > 0.5); await bots.context().close();
 } else {

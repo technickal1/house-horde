@@ -55,7 +55,7 @@
   }
 
   /** A ticket stub with its number: the only dark notched shape in the game. */
-  const ticket = n => `<svg class="stub" viewBox="0 0 48 34" role="img" aria-label="ticket ${n}"><path d="M4 2H44V11A6 6 0 0 0 44 23V32H4V23A6 6 0 0 0 4 11Z" fill="${TICKET}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><text x="24" y="26" text-anchor="middle" font-size="25" font-weight="900" fill="#fff">${n}</text></svg>`;
+  const ticket = n => `<svg class="stub" viewBox="0 0 48 34" role="img" aria-label="ticket ${n}"><path d="M4 2H44V11A6 6 0 0 0 44 23V32H4V23A6 6 0 0 0 4 11Z" fill="${TICKET}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><text x="24" y="${n > 9 ? 24.5 : 26}" text-anchor="middle" font-size="${n > 9 ? 21 : 25}" font-weight="900" fill="#fff">${n}</text></svg>`;
 
   root.SCArt = Object.assign(api, { pic, nine, icon, food, ticket, PX, CUT_X });
 })(typeof self !== 'undefined' ? self : this);
