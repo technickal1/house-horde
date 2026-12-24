@@ -6,15 +6,15 @@ These are decisions the owner has already made. Add a rule here when the owner d
 
 ## Who it is for
 
-One family room: people of different ages and skills, one TV, and whatever phones and tablets are around. The games are The Henry Story, a set of small games with one title screen (`games/`): House Horde, Sprout Swap, Leap Street, Riff Pals, Fence Hoppers, Crosswalk Crew, Skewer Crew and Fire Truck Crew, plus Clunker Dash from its own repo.
+One family room: people of different ages and skills, one TV, and whatever phones and tablets are around. The games are The Henry Story, a set of small games with one title screen (`games/`): House Horde, Sprout Swap, Leap Street, Riff Pals, Fence Hoppers, Crosswalk Crew, Skewer Crew, Fire Truck Crew and Home Run Crew, plus Clunker Dash from its own repo.
 
 ## Principles
 
 1. **Together first.** Where a game has teams, Teamwork is the default and Rivals is the other choice. Teamwork means one shared goal, not the same game side by side.
 2. **Everyone gets a seat of their own.** The TV remote and every phone are separate players. Nobody shares a player by accident, and a remote nobody touches steps out of the way.
-3. **One button can be enough.** In Crosswalk Crew, Fire Truck Crew and Leap Street's one-button mode, one button does everything, menus included, with no holds, double presses or quick presses. In the two crew games the one-button player has a job the team needs, not a spare one.
-4. **Simple beats more.** Crosswalk Crew was cut back because too much was happening. Don't add removed extras back unasked. It now has a one-button game, which stays that simple, and a Teamwork game beside it where every player stops the cars for the others. Fire Truck Crew has the same pair: One button stays, and in Teamwork everybody has a hose and big fires need two people. Show what to do now, and leave the rest out.
-5. **Calm games stay calm.** Crosswalk Crew, Skewer Crew and Fire Truck Crew have no way to lose. Helpers cover for a slow or resting player. House Horde and the runners may be hard, but a wall that stops people is a bug to measure and fix.
+3. **One button can be enough.** In Crosswalk Crew, Fire Truck Crew, Home Run Crew and Leap Street's one-button mode, one button does everything, menus included, with no holds, double presses or quick presses. In the three crew games the one-button player has a job the team needs, not a spare one.
+4. **Simple beats more.** Crosswalk Crew was cut back because too much was happening. Don't add removed extras back unasked. It now has a one-button game, which stays that simple, and a Teamwork game beside it where every player stops the cars for the others. Fire Truck Crew has the same pair: One button stays, and in Teamwork everybody has a hose and big fires need two people. Home Run Crew has the same two: One Button (one swings, the others run) and Teamwork (everyone bats, runs and catches). Show what to do now, and leave the rest out.
+5. **Calm games stay calm.** Crosswalk Crew, Skewer Crew, Fire Truck Crew and Home Run Crew have no way to lose (Home Run Crew's Real game has a goal to reach). Helpers cover for a slow or resting player. House Horde and the runners may be hard, but a wall that stops people is a bug to measure and fix.
 6. **Original.** Each game has its own theme, art and two-word name, and the name is checked for clashes before building. A genre is fine to learn from; another game's art, names and levels are not ours to use.
 7. **Plays with no internet.** Once a game has been opened online, everything on that device works offline. Phones as controllers on the website are the one exception, because they find the TV through an internet relay.
 8. **Saves are precious.** An update never loses progress. Convert old saves, keep each game's save prefix, never change an app ID that people have installed, and back up before a risky change.

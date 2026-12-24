@@ -5,7 +5,7 @@
 // For a game elsewhere, give its address:  node tools/pair-test.mjs http://localhost:8766/
 import { createRequire } from 'module'; import assert from 'assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const GAMES = process.argv.length > 2 ? process.argv.slice(2) : ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew'];
+const GAMES = process.argv.length > 2 ? process.argv.slice(2) : ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew'];
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 // just enough of an MQTT broker: connect, subscribe, publish, ping
 const broker = clients => ws => {

@@ -68,5 +68,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   // Fire Truck Crew: the flames have to stand out from every wall they burn on, and the truck must not look like a fire.
   const fire = read('fire-truck-crew/game.js'), walls = [...new Set([...fire.matchAll(/walls: \[([^\]]*)\]/g)].flatMap(m => hex(m[1])))], flame = hex(/FLAMES = \[(0x\w{6})/.exec(read('fire-truck-crew/world.js'))[1])[0]; check('Fire Truck Crew, flames against the walls', [flame, ...walls], 20, i => i > 0); check('Fire Truck Crew, flames against the truck', [flame, '#b9403a'], 20);
   if (String(pick('fire-truck-crew/people.js', /const colors = \[([^\]]*)\]/).slice(0, fam.length)) !== String(fam)) { bad++; console.log('FAIL Fire Truck Crew and House Horde have different player colors'); }
+  // Home Run Crew: the kit's six players, each with a shape on its chest.
+  const crew = pick('home-run-crew/rules.js', /COLORS = \[([^\]]*)\]/); crowd('Home Run Crew players', crew); if (String(crew) !== String(fam.slice(0, 6))) { bad++; console.log('FAIL Home Run Crew and House Horde have different player colors'); }
   console.log(bad ? bad + ' problems' : 'all good'); process.exitCode = bad ? 1 : 0;
 }
