@@ -133,5 +133,17 @@ def salt_shaker():
     for x, z in ((-.16, .6), (.02, .62), (.19, .6), (-.07, .7), (.11, .7)): ball(touch(x, z)[0], (.04, .03, .04), C['INK'])
     flat([(-.2, -.2), (.2, -.2), (.2, .06), (-.2, .06)], .06, '#8d93a6', at=(0, -.5, -.2), round=.02)
 
-def burst(n=10, inner=.66):
-    pts = [(math.cos(math.pi*i/n+.1)*(inner if i % 2 else 1), math.sin(math.pi*i/n+.1)*(inner if i % 2 else 1)) for i in range(2*n)]; flat(pts, .1, paint('#fff6d2', glow=.35), round=.04)
+# ---------- left on the grill too long ----------
+CHAR, ASH = '#625a68', '#ddd6dc'
+def burnt(kind):                                         # shrunken, lumpy and black, with pale cracks and curled bits sticking up: no kind of cooked food has that edge
+    piece(kind); p = paint(CHAR, rough=.95, shine=.1); random.seed({'chicken': 3, 'corn': 5, 'mushroom': 8}[kind]); objs = everything()
+    o = melt(objs, p, .045, 1); move([o], (0, 0, -.03), .88)
+    for v in o.data.vertices:                            # crusty: every spot is pushed in or out a little
+        q = v.co; k = math.sin(q.x*17+1)*math.sin(q.z*15+q.y*9)*.035; v.co = q+q.normalized()*k
+    for x, z, a, l in ((-.36, .3, -34, .3), (-.1, .42, -8, .36), (.16, .4, 14, .3), (.37, .24, 42, .28)): # curls along the top
+        r = math.radians(a); at = body_touch(o, x*.8, z*.62); tube([at+Vector((0, .1, -.06)), at+Vector((math.sin(r)*l*.6, .08, math.cos(r)*l*.6)), at+Vector((math.sin(r)*l+.07, .08, math.cos(r)*l*.9))], .055, p, ends=[1.3, .9, .3])
+    for line in ([(-.3, .2), (-.17, .08), (-.24, -.06), (-.1, -.16)], [(.02, .3), (.1, .14), (.02, .02), (.14, -.12)], [(.3, .16), (.24, .03), (.33, -.06)]): # ash in the cracks
+        tube([body_touch(o, x, z)+Vector((0, .008, 0)) for x, z in line], .03, paint(ASH, rough=.95, shine=.1), ends=[.5]+[1.1]*(len(line)-2)+[.5])
+def smoke():                                             # one curl of dark smoke
+    p = paint('#8b8392', rough=1, shine=0, glow=.12)
+    melt([ball((.05, 0, -.62), (.2, .17, .2), p), ball((-.16, 0, -.3), (.3, .24, .28), p), ball((.16, 0, .02), (.36, .28, .32), p), ball((-.1, 0, .4), (.3, .24, .28), p), ball((.18, 0, .7), (.2, .17, .18), p), tube([(.05, 0, -.62), (-.14, 0, -.3), (.14, 0, .02), (-.08, 0, .4), (.18, 0, .7)], .24, p, ends=[.7, 1, 1.15, 1, .6])], p, .03, 45)
