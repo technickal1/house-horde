@@ -19,7 +19,7 @@ const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' });
 function touches(f) {
   const top = f.split('/')[0]; if (GAMES.includes(top)) return [top];
   if (/^(docs|\.claude|\.github|privacy|lab)$/.test(top) || /\.(md|txt)$/.test(f)) return [];
-  if (/^(offline\.js|fonts\/)/.test(f) || /^tools\/(check|offline|colorblind|targets)/.test(f)) return GAMES; if (f === 'tools/pair-test.mjs') return PHONES;
+  if (/^(offline\.js|fonts\/)/.test(f) || /^tools\/(check|offline|colorblind|targets)/.test(f)) return GAMES; if (/^tools\/(pair-test|phone-)/.test(f)) return ['house-horde', ...PHONES];
   if (/^cast\.js$/.test(f)) return ['house-horde', 'sprout-swap', 'fence-hoppers'];
   if (/^play\//.test(f)) return ['play'];
   const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', homerun: 'home-run-crew', riff: 'riff-pals', skewer: 'skewer-crew', sprout: 'sprout-swap', calm: 'leap-street', horde: 'house-horde' }[tool];
@@ -46,6 +46,7 @@ const TESTS = [
   ['screens', any, node('tools/check-screens.mjs', ...want.filter(w => w !== 'play'))],
   ['sprout rules', ['sprout-swap'], node('tools/sprout-rules.mjs')],
   ['riff rules', ['riff-pals'], node('tools/riff-rules.mjs')],
+  ['fire truck teamwork rules', ['fire-truck-crew'], node('tools/fire-sim.mjs')],
   ['crosswalk rules', ['crosswalk-crew'], node('tools/crosswalk-sim.mjs')],
   ['crosswalk teamwork rules', ['crosswalk-crew'], node('tools/crosswalk-team-sim.mjs')],
   ['home run balance', ['home-run-crew'], node('tools/homerun-sim.mjs')],
@@ -63,8 +64,6 @@ const TESTS = [
   ['fire truck flashing', ['fire-truck-crew'], node('tools/fire-flash.mjs'), null, 1],
   ['crosswalk flashing', ['crosswalk-crew'], node('tools/crosswalk-flash.mjs'), null, 1],
   ['fire truck phones', ['fire-truck-crew'], node('tools/fire-party.mjs'), null, 1],
-  ['home run flashing', ['home-run-crew'], node('tools/homerun-flash.mjs'), null, 1],
-  ['home run play-through and phones', ['home-run-crew'], node('tools/homerun-party.mjs'), null, 1],
   ['sprout phones', ['sprout-swap'], node('tools/sprout-party.mjs'), null, 1],
   ['fence phones', ['fence-hoppers'], node('tools/fence-party.mjs'), null, 1],
   ['fence pairing', ['fence-hoppers'], node('tools/fence-link.mjs'), null, 1],
@@ -73,6 +72,9 @@ const TESTS = [
   ['fence six players', ['fence-hoppers'], node('tools/fence-soak.mjs', '6', '60'), out => { const c = /"avgCalls":(\d+)/.exec(out)?.[1]; return !c ? 'no drawing count' : +c > LIMITS.fenceDrawsSixPlayers ? `${c} draws a picture, limit ${LIMITS.fenceDrawsSixPlayers}` : ''; }, 1],
   ['fence random input', ['fence-hoppers'], node('tools/fence-chaos.mjs', '1', '150'), null, 1],
   ['pairing by code and QR', PHONES, node('tools/pair-test.mjs', ...PHONES.filter(g => want.includes(g))), null, 1],
+  ['words from the TV on phones', ['house-horde', ...PHONES], node('tools/phone-text-test.mjs'), null, 1],
+  ['home run phones', ['home-run-crew'], node('tools/homerun-party.mjs'), null, 1],
+  ['home run flashing', ['home-run-crew'], node('tools/homerun-flash.mjs'), null, 1],
   ['crosswalk phones', ['crosswalk-crew'], node('tools/crosswalk-party.mjs'), null, 1],
   ['leap street one button', ['leap-street'], node('tools/calm/play.cjs'), null, 1],
   ['leap street flashing', ['leap-street'], node('tools/calm/check.cjs', 'still'), null, 1],

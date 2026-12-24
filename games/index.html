@@ -20,22 +20,23 @@ background-image:radial-gradient(#ffffff0d calc(3*var(--u)),transparent calc(3.5
 h1{margin:0;line-height:1;text-align:center}
 h1 span{display:inline-block;background:var(--pp);border:calc(5*var(--u)) solid var(--ik);box-shadow:0 calc(8*var(--u)) 0 var(--ik);border-radius:calc(26*var(--u));
 padding:calc(12*var(--u)) calc(34*var(--u)) calc(16*var(--u));font-size:calc(64*var(--u));font-weight:900;transform:rotate(-1.5deg)}
+/* no words under 16 px, however small the page has to be drawn (docs/DESIGN.md) */
 /* offline play: a tick on each saved game, and one line that says how far it is */
 a u{position:absolute;right:calc(10*var(--u));top:calc(18*var(--u));width:calc(40*var(--u));height:calc(40*var(--u));border-radius:50%;background:var(--pp);border:calc(4*var(--u)) solid var(--ik);font-size:calc(24*var(--u));font-weight:900;line-height:calc(32*var(--u));text-decoration:none}
 a.off{opacity:.45}
-#saved{margin:0;color:var(--pp);font:inherit;font-size:calc(24*var(--u));text-align:center;background:none;border:0;padding:0}#saved.ask{background:var(--pp);color:var(--ik);border:calc(4*var(--u)) solid var(--ik);border-radius:calc(20*var(--u));padding:calc(12*var(--u)) calc(24*var(--u))}
-p.hint{margin:0;color:var(--pp);font-size:calc(24*var(--u));text-align:center;opacity:.85}
+#saved{margin:0;color:var(--pp);font:inherit;font-size:max(16px,calc(26*var(--u)));text-align:center;background:none;border:0;padding:0}#saved.ask{background:var(--pp);color:var(--ik);border:calc(4*var(--u)) solid var(--ik);border-radius:calc(20*var(--u));padding:calc(12*var(--u)) calc(24*var(--u))}
+p.hint{margin:0;color:var(--pp);font-size:max(16px,calc(26*var(--u)));text-align:center;opacity:.85}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(26*var(--u));width:min(100%,calc(1140*var(--u)))}
 /* nine or ten cards: five across, then the rest under them, four set in the middle (each card is two half-columns wide) */
 @media(min-aspect-ratio:5/4){nav:has(a:nth-child(9)){grid-template-columns:repeat(10,1fr);width:min(100%,calc(1880*var(--u)))}nav:has(a:nth-child(9)) a{grid-column:span 2}nav:has(a:nth-child(9):last-child) a:nth-child(6){grid-column:2/span 2}
 /* smaller pictures leave room for words a couch can read */
-nav:has(a:nth-child(9)) a img{width:calc(150*var(--u))}nav:has(a:nth-child(9)) a b{font-size:calc(43*var(--u))}nav:has(a:nth-child(9)) a span{font-size:calc(28*var(--u))}}
+nav:has(a:nth-child(9)) a img{width:calc(150*var(--u))}nav:has(a:nth-child(9)) a b{font-size:calc(43*var(--u))}nav:has(a:nth-child(9)) a span{font-size:max(16px,calc(28*var(--u)))}}
 a{--c:#fff;--e:var(--ik);display:grid;grid-template-rows:auto auto 1fr;justify-items:center;gap:calc(10*var(--u));text-align:center;color:var(--ik);text-decoration:none;
 background:var(--c);border:calc(5*var(--u)) solid var(--e);box-shadow:0 calc(8*var(--u)) 0 var(--e);border-radius:calc(30*var(--u));padding:calc(18*var(--u)) calc(14*var(--u)) calc(20*var(--u));
 transition:transform .12s,box-shadow .12s;outline:none}
 a img{width:calc(200*var(--u));max-width:100%;aspect-ratio:1;border-radius:calc(24*var(--u));border:calc(4*var(--u)) solid var(--ik);background:var(--pp);display:block}
 a b{font-size:calc(40*var(--u));font-weight:900;line-height:1.05}
-a span{font-size:calc(21*var(--u));font-weight:700;line-height:1.2;color:var(--ik)}
+a span{font-size:max(16px,calc(21*var(--u)));font-weight:700;line-height:1.2;color:var(--ik)}
 /* colour-blind friendly: each card also carries its own pattern stripe along the top */
 a{position:relative;overflow:visible}
 a i{position:absolute;inset:calc(-5*var(--u)) calc(-5*var(--u)) auto;height:calc(14*var(--u));border-radius:calc(30*var(--u)) calc(30*var(--u)) 0 0;border:calc(5*var(--u)) solid var(--e);border-bottom:0;background:var(--p)}
@@ -61,7 +62,7 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 @media(hover:none){p.hint{display:none}}
 /* small phones: shorter blurbs so the cards stay big enough to tap */
 @media(max-width:500px),(max-height:500px){a span{display:none}}
-@media(max-width:500px){nav:has(a:nth-child(9)) a b{font-size:calc(27*var(--u))}nav:has(a:nth-child(9)) a{grid-template-columns:minmax(0,1fr);padding-inline:calc(8*var(--u))}h1 span{font-size:calc(54*var(--u))}}
+@media(max-width:500px){nav:has(a:nth-child(9)) a b{font-size:max(16px,calc(27*var(--u)))}nav:has(a:nth-child(9)) a{grid-template-columns:minmax(0,1fr);padding-inline:calc(8*var(--u))}h1 span{font-size:calc(54*var(--u))}}
 </style></head><body>
 <h1><span>The Henry Story</span></h1>
 <nav id="games">
