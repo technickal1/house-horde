@@ -1,7 +1,9 @@
-// Crosswalk Crew: every model, built in code from softly rounded blocks. Each thing is one mesh with vertex colours, so
-// a whole street is a few dozen draw calls. Nothing here blinks: no flashing light, ever (see README).
+// Crosswalk Crew: every model. The cars, shops and street furniture are KayKit's (models.js, CC0); the people, the lost
+// things and the ground are softly rounded blocks made here. Each thing is one mesh with vertex colours, so a whole
+// street is a few dozen draw calls. Nothing here blinks: no flashing light, ever (see README).
 import * as THREE from './three.module.min.js';
 import { HALF, LINE, WORLD, WALK, GUARD_X } from './rules.js';
+import { MODELS } from './models.js';
 
 // Six hoppers, in the first six player colours of the party kit (kit/README.md in clunker-dash; tools/colorblind.mjs
 // checks them). Each also has a shape and a hat, and dark trim so the pale ones stand out from the ground.
@@ -43,10 +45,29 @@ function block(w, h, d, r) {
   }
   return g.toNonIndexed();
 }
-/** Boxes: [w, h, d, x, y, z, colour, { r: roundness, ry, rz, rx }] merged into one geometry. */
+const loaded = new Map();
+/** One of the packed models, unpacked the first time it is needed. */
+function model(name) {
+  if (!loaded.has(name)) {
+    const [n, m, text] = MODELS[name], b = Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer; let at = 0; const cut = (T, k) => { const a = new T(b, at, k); at += k * T.BYTES_PER_ELEMENT; return a; };
+    loaded.set(name, { pos: cut(Int16Array, n * 3), index: cut(Uint16Array, m), nor: cut(Int8Array, n * 3), col: cut(Uint8Array, n * 4) });
+  }
+  return loaded.get(name);
+}
+/** Boxes: [w, h, d, x, y, z, colour, { r: roundness, ry, rz, rx }], and models: ['name', x, y, z, { ry, size, paint }], merged into one geometry. */
 function merge(boxes, round = 0) {
   const pos = [], nor = [], col = [];
-  for (const [w, h, d, x, y, z, color, o] of boxes) {
+  for (const box of boxes) {
+    if (typeof box[0] === 'string') {
+      const [name, x, y, z, { ry = 0, size = 1, paint = 0xffffff } = {}] = box, M = model(name), c = Math.cos(ry), s = Math.sin(ry), k = size / 1000, coat = new THREE.Color(paint);
+      for (const i of M.index) {
+        const X = M.pos[i * 3], Z = M.pos[i * 3 + 2], a = M.nor[i * 3] / 127, b = M.nor[i * 3 + 2] / 127, q = i * 4;
+        pos.push(x + (X * c + Z * s) * k, y + M.pos[i * 3 + 1] * k, z + (Z * c - X * s) * k); nor.push(a * c + b * s, M.nor[i * 3 + 1] / 127, b * c - a * s);
+        if (M.col[q + 3]) { const v = M.col[q] / 255; col.push(coat.r * v, coat.g * v, coat.b * v); } else { C.setRGB(M.col[q] / 255, M.col[q + 1] / 255, M.col[q + 2] / 255, THREE.SRGBColorSpace); col.push(C.r, C.g, C.b); }
+      }
+      continue;
+    }
+    const [w, h, d, x, y, z, color, o] = box;
     const r = o && o.r !== undefined ? o.r : round, g = o && o.geo ? o.geo.toNonIndexed() : block(w, h, d, r);
     if (o) { if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz); if (o.ry) g.rotateY(o.ry); }
     g.translate(x, y, z); C.set(color);
@@ -130,16 +151,9 @@ export function pose(g, up) {
 // (the guard wears white and navy for the same reason: a coat in a hopper's colour would look like a team)
 // quiet paint, close to the road in brightness so passing traffic never flickers, and none of it a hopper's colour
 const PAINT = [0xb3ada1, 0x9a8f80, 0x8a93a3, 0x6e6a66, 0xa8906c, 0x5a637a];
-const wheels = (xs, w) => xs.flatMap((x) => [[0.36, 0.36, w, x, 0.18, 0, 0x2a2e3a, { r: 0.12 }], [0.16, 0.16, w + 0.03, x, 0.18, 0, 0xcfd4dc, { r: 0 }]]);
-const lamps = (x, w) => [[0.06, 0.13, 0.17, x, 0.42, w, 0xd8cda0, { r: 0 }], [0.06, 0.13, 0.17, x, 0.42, -w, 0xd8cda0, { r: 0 }], [0.06, 0.12, 0.16, -x, 0.42, w, 0xc23a3a, { r: 0 }], [0.06, 0.12, 0.16, -x, 0.42, -w, 0xc23a3a, { r: 0 }]];
 const GLASS = 0x6f8fa0;
-const CARS = {
-  car: (c) => [[1.6, 0.4, 0.82, 0, 0.42, 0, c], [0.95, 0.36, 0.72, -0.1, 0.76, 0, GLASS], [0.98, 0.1, 0.76, -0.1, 0.96, 0, c], [0.12, 0.36, 0.75, -0.14, 0.76, 0, c, { r: 0 }], ...lamps(0.79, 0.26), ...wheels([-0.48, 0.48], 0.86)],
-  van: (c) => [[2.0, 0.85, 0.86, 0, 0.68, 0, c], [2.02, 0.12, 0.88, 0, 0.55, 0, 0xcfc6b4], [0.5, 0.3, 0.89, 0.62, 0.86, 0, GLASS, { r: 0.03 }], [0.06, 0.3, 0.7, 0.99, 0.86, 0, GLASS, { r: 0 }], [0.6, 0.26, 0.89, -0.4, 0.88, 0, GLASS, { r: 0.03 }], ...lamps(1.0, 0.28), ...wheels([-0.62, 0.62], 0.9)],
-  truck: (c) => [[1.75, 1.0, 0.88, -0.42, 0.82, 0, 0xb5b0a4], [1.77, 0.2, 0.9, -0.42, 0.74, 0, c], [0.76, 0.74, 0.86, 0.92, 0.62, 0, c], [0.44, 0.3, 0.89, 1.0, 0.78, 0, GLASS, { r: 0.03 }], ...lamps(1.32, 0.28), ...wheels([-0.9, 0.05, 0.92], 0.92)],
-};
 export function car(kind, color) {
-  const g = new THREE.Group(), c = PAINT[color % 6]; g.add(blob({ car: 1.8, van: 2.2, truck: 2.8 }[kind], 1.05), mesh(once(kind + color, () => merge(CARS[kind](c), 0.09)))); return g;
+  const g = new THREE.Group(); g.add(blob(kind === 'hatch' ? 1.65 : 1.9, 1.05), mesh(once(kind + color, () => merge([[kind, 0, 0, 0, { paint: PAINT[color % 6] }]])))); return g;
 }
 
 // ---------- lost things ----------
@@ -166,28 +180,35 @@ export function town(w, pal, rnd) {
   put([[wide + 30, 0.4, last + 70, 0, -0.32, -last / 2, P.grass]]);
   const pick = (a) => a[(rnd() * a.length) | 0];
   const tree = (b, x, z) => { const h = 0.5 + rnd() * 0.4, c = pick(P.leaf); b.push([0.24, h, 0.24, x, h / 2, z, 0x8a6040], [0.95, 0.75, 0.95, x, h + 0.3, z, c, { r: 0.22 }], [0.62, 0.45, 0.62, x + 0.08, h + 0.78, z - 0.05, c, { r: 0.18 }]); };
-  const house = (b, x, z) => {
-    const c = pick(P.walls), h = 1.5 + rnd() * 0.35, roof = pick([0x8c4a3c, 0x4f5f7d, 0x6a5a4a]);
-    b.push([2.2, h, 1.35, x, h / 2, z, c, { r: 0.05 }], [2.4, 0.2, 1.55, x, h + 0.08, z, roof, { r: 0.06 }], [1.7, 0.22, 1.0, x, h + 0.28, z, roof, { r: 0.08 }], [0.24, 0.4, 0.24, x + 0.6, h + 0.5, z, 0xa8695a, { r: 0.03 }],
-      [0.42, 0.8, 0.06, x - 0.55, 0.42, z + 0.69, INK, { r: 0 }], [0.6, 0.46, 0.06, x + 0.42, h * 0.56, z + 0.69, 0xfff4e0, { r: 0 }], [0.5, 0.36, 0.08, x + 0.42, h * 0.56, z + 0.69, GLASS, { r: 0 }], [0.72, 0.1, 0.2, x + 0.42, h * 0.56 - 0.3, z + 0.74, pick(P.leaf), { r: 0.03 }]);
-    b.push([0.9, 0.08, 0.34, x - 0.55, 0.95, z + 0.82, pick(PAINT), { r: 0.03 }]);
-  };
+  const wide1 = { A: 1.35, B: 1.8, C: 1.35, D: 1.8, E: 2.25, F: 2.25, G: 2.25 }; let shops = [];
+  /** The next shop along, so that no two neighbours are the same. */
+  const shop = () => { if (!shops.length) shops = 'ABCDEFG'.split('').sort(() => rnd() - 0.5); return shops.pop(); };
   const walk = (r0, first) => {
     const b = [], mid = r0 + 1;
     b.push([wide, 0.22, WALK, 0, -0.11, -mid, P.pave]);
     for (const e of first ? [r0 + WALK - 0.5] : [r0 - 0.5, r0 + WALK - 0.5]) b.push([wide, 0.24, 0.16, 0, -0.1, -e + (e > mid ? 0.08 : -0.08), P.curb]);
     b.push([WORLD - 3.4, 0.05, 0.9, -(WORLD + 9.4) / 2 - 1.2, 0.02, -mid, P.grass], [WORLD - 3.4, 0.05, 0.9, (WORLD + 9.4) / 2 + 1.2, 0.02, -mid, P.grass]);
     put(b, 0, mid); const t = [];
-    for (const side of [-1, 1]) for (let x = 10.2; x < WORLD + 3; x += 4.2) (rnd() < 0.62 ? house : tree)(t, side * (x + rnd() * 0.3), -mid - 0.1);
-    for (const x of [-8.9, 8.9]) tree(t, x + (x > 0 ? 0.1 : -0.6), -mid);
+    // shops stand at the front of the pavement, so they never hide the cars waiting behind them
+    for (const side of [-1, 1]) for (let x = 7.7, k = 0; x < WORLD + 3; k++) {
+      if (k % 3 === 2) { tree(t, side * (x + 0.6), -r0 - 0.7); t.push(rnd() < 0.5 ? ['bench', side * (x + 0.6), 0, -r0 + 0.1] : ['hydrant', side * (x + 0.25), 0, -r0 + 0.1]); x += 1.35; continue; }
+      const m = shop(); t.push(['shop' + m, side * (x + wide1[m] / 2), 0, -r0 - 0.3]); x += wide1[m] + 0.12;
+    }
+    t.push(['lamp', 7.35, 0, -r0 - 0.1]);
     put(t, 0.05, mid);
   };
   walk(0, true); { const t = []; for (let i = 0; i < 20; i++) { const x = (rnd() - 0.5) * (wide + 6), q = 1.6 + rnd() * 13; if (rnd() < 0.7 && (Math.abs(x) > 3 || q > 4)) tree(t, x, q); else { const c = pick([0xffffff, 0xffd84a, 0xf3a0bd]); for (let k = 0; k < 3; k++) t.push([0.13, 0.13, 0.13, x + (rnd() - 0.5) * 0.7, -0.03, q + (rnd() - 0.5) * 0.7, c, { r: 0 }]); } } put(t, 0.05, -5); }
   for (const s of w.streets) {
-    const b = [], z = -(s.base + (s.n - 1) / 2), road = 0x747986;
-    b.push([wide, 0.2, s.n, 0, -0.14, z, road]);
-    // the crossing: one soft stripe for every other column, so the stripes are also the hopping squares
-    for (let x = -HALF; x <= HALF; x += 2) b.push([0.92, 0.02, s.n - 0.16, x, -0.035, z, 0xb4b6b4]);
+    const b = [], road = 0x747986;
+    for (const p of s.parts) {
+      const z = -(p.base + (p.n - 1) / 2); b.push([wide, 0.2, p.n, 0, -0.14, z, road]);
+      // the crossing: one soft stripe for every other column, so the stripes are also the hopping squares
+      for (let x = -HALF; x <= HALF; x += 2) b.push([0.92, 0.02, p.n - 0.16, x, -0.035, z, 0xb4b6b4]);
+      if (p.k) {   // the safe island before this road
+        const m = -(p.base - 1); b.push([wide, 0.22, 1, 0, -0.11, m, P.pave]); for (const q of [-0.42, 0.42]) b.push([wide, 0.24, 0.16, 0, -0.1, m + q, P.curb]);
+        const t = []; for (const side of [-1, 1]) for (let x = 7.6; x < WORLD + 3; x += 1.9) t.push(['bush', side * x, 0, m, { size: 0.7 + rnd() * 0.25, ry: rnd() * 6 }]); put(t, 0, p.base - 1);
+      }
+    }
     for (let r = s.base; r < s.base + s.n; r++) {
       const dir = s.lanes.indexOf(r) % 2 ? -1 : 1; b.push([0.2, 0.02, 0.86, -dir * (LINE - 0.1), -0.03, -r, 0xf4f4ee]);
       if (r > s.base && w.kind(r - 1) === 'lane') for (const side of [-1, 1]) b.push([wide / 2 - LINE, 0.02, 0.06, side * (LINE + wide / 2) / 2, -0.035, -r + 0.5, 0xb9bcc2]);
@@ -197,6 +218,7 @@ export function town(w, pal, rnd) {
   // where the walk leads
   const z = -(last + 1.6), c = P.walls[(w.walk.id.length) % 4], d = [];
   d.push([9, 3, 3.4, 0, 1.5, z, c, { r: 0.08 }], [9.5, 0.3, 3.8, 0, 3.1, z, 0x4f5f7d, { r: 0.08 }], [3, 1.3, 3.5, 0, 3.6, z, c, { r: 0.08 }], [3.4, 0.28, 3.8, 0, 4.3, z, 0x4f5f7d, { r: 0.08 }], [1.5, 1.7, 0.1, 0, 0.85, z + 1.72, INK, { r: 0 }], [0.06, 1.7, 0.12, 0, 0.85, z + 1.74, 0xfff4e0, { r: 0 }]);
+  for (const x of [-6.4, 6.4]) d.push([x < 0 ? 'shopD' : 'shopB', x, 0, z + 0.9]);
   for (const x of [-3.4, -2, 2, 3.4]) d.push([0.95, 1, 0.08, x, 1.4, z + 1.72, 0xfff4e0, { r: 0 }], [0.8, 0.84, 0.1, x, 1.4, z + 1.73, GLASS, { r: 0 }]);
   put(d, 0.05, last);
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 112; const q = cv.getContext('2d'); q.fillStyle = '#fff4e0'; q.fillRect(0, 0, 512, 112); q.strokeStyle = '#26304a'; q.lineWidth = 10; q.strokeRect(5, 5, 502, 102); q.fillStyle = '#26304a'; q.font = '900 74px "HH Round",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText({ school: 'School', park: 'Park', toys: 'Toy shop', fair: 'Fair' }[w.walk.id], 256, 60);
@@ -204,6 +226,22 @@ export function town(w, pal, rnd) {
   g.traverse((o) => { if (o.isMesh) o.matrixAutoUpdate = false, o.updateMatrix(); });
   return g;
 }
+/** Teamwork: a flat stop sign on the curb, with an arrow to the road it stops, and a STOP sign on a post that goes up with it. */
+function padTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), oct = (r) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + (i * Math.PI) / 4; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.closePath(); };
+  oct(126); g.fillStyle = '#26304a'; g.fill(); oct(116); g.fillStyle = '#fff'; g.fill(); oct(102); g.fillStyle = '#c42b34'; g.fill(); g.fillStyle = '#fff'; g.fill(new Path2D('M128 50 196 126H152V204H104V126H60Z')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+let padMat = null, postMat = null;
+export function pad(down) {
+  padMat = padMat || new THREE.MeshBasicMaterial({ map: padTexture(), transparent: true, depthWrite: false }); const m = new THREE.Mesh(once('pad', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), padMat); if (down) m.rotation.y = Math.PI; m.position.y = 0.022; return m;
+}
+export function post() {
+  postMat = postMat || new THREE.SpriteMaterial({ map: signTexture(), transparent: true }); const g = new THREE.Group(), pole = mesh(once('pole', () => merge([[0.1, 1, 0.1, 0, 0.5, 0, 0xe9eef2, { r: 0 }]]))), foot = mesh(once('foot', () => merge([[0.34, 0.12, 0.34, 0, 0.06, 0, INK]], 0.04))), sign = new THREE.Sprite(postMat); sign.renderOrder = 4;
+  g.add(blob(0.6), foot, pole, sign); g.userData = { pole, sign }; return g;
+}
+/** 0 is folded down by the curb, 1 is up. */
+export function raise(g, up) { const { pole, sign } = g.userData, h = 0.45 + 1.15 * up, s = 0.62 + 0.6 * up; pole.scale.y = h; sign.position.set(0, h, 0.06); sign.scale.set(s, s, 1); }
+
 export function clear(g) { g.traverse((o) => { if (o.isMesh && ![...cache.values()].includes(o.geometry)) o.geometry.dispose(); if (o.material && o.material.map && o.material !== mat) { o.material.map.dispose(); o.material.dispose(); } }); g.removeFromParent(); }
 
 export { GUARD_X, INK };
