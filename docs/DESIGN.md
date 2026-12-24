@@ -23,6 +23,7 @@ About 1 in 12 boys can't tell red from green the way others do, so color-blind s
 
 - Crosswalk Crew, Fire Truck Crew, Home Run Crew and Leap Street's one-button mode have **no flashing**: nothing blinks, pulses or shakes, and the view glides or fades. Run `tools/crosswalk-flash.mjs`, `tools/fire-flash.mjs`, `tools/homerun-flash.mjs` or `tools/calm/check.cjs` after a change there. Home Run Crew's Teamwork game moves more, so its check allows 3 light-dark swings a second in one patch, where the one-button games allow 2.
 - Phones buzz for what happens to that player. The one-button phone in Fire Truck Crew and the batter's phone in Home Run Crew's One Button game never buzz.
+- Skewer Crew has recorded sound effects and one calm music track (Dec 24, 2026). Keep them soft: burnt food is a quiet puff, "not yet" a gentle double knock. The music sits well under the effects, halves on the result card and waits while the game is paused. One button silences all of it.
 - Boss music, once started, plays until the level ends.
 
 ## Controls
