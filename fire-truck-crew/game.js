@@ -283,7 +283,7 @@ window.ftBack = () => { if (S.mode === 'title') return false; if (S.mode !== 'fa
 const LINK_V = 2, phones = new Map(), fakes = new Set(); let host = null, fakeHook = null;
 const HOME = /\.github\.io$|^localhost$|^127\./.test(location.hostname) || !!window.hhApp, SITE = HOME && /^https?:$/.test(location.protocol) && !/\.invalid$|appassets/.test(location.hostname) ? new URL('.', location.href).href : 'https://technickal1.github.io/house-horde/fire-truck-crew/';
 const random = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, '0')).join(''), roomCode = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000));
-const secret = (() => { try { let v = localStorage.getItem('ft-secret'); if (!v) localStorage.setItem('ft-secret', v = random(20)); return v; } catch (e) { return random(20); } })();
+const secret = (() => { try { let v = localStorage.getItem('ft-secret2'); if (!v) localStorage.setItem('ft-secret2', v = random(20)); return v; } catch (e) { return random(20); } })();
 const JOB = { drive: 'lr', hose: 'ud', both: 'lrud', water: '' }, has = (kind) => [...phones.values()].some((p) => p.role === kind || (p.role === 'both' && kind !== 'water'));
 function sendTo(n, t) { if (fakes.has(n)) { if (fakeHook) fakeHook(n, t); } else if (host) host.send(n, t); }
 function buzz(k) { for (const [n, p] of phones) if (p.role && p.role !== 'water') sendTo(n, 'H ' + k); }
@@ -314,7 +314,7 @@ const phoneLink = {
 addEventListener('online', () => showJoin()); addEventListener('offline', () => showJoin());
 function showJoin() {
   const el = $('join'); el.hidden = !(host || flags.has('join')) || cardWas !== 'title' || (!navigator.onLine && !window.thsApp && !phones.size); if (el.hidden) return; $('joinCode').textContent = roomCode;
-  if (window.hhQr && !el.dataset.code) { const q = hhQr(SITE + 'controller.html#' + roomCode), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); el.dataset.code = roomCode; }
+  if (window.hhQr && !el.dataset.code) { const q = hhQr(SITE + 'controller.html#' + (window.hhTicket || roomCode)), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); el.dataset.code = roomCode; }
   const names = { drive: 'Drive', hose: 'Hose', both: 'Drive and hose', water: 'Water' }, on = [...phones.values()].filter((p) => p.role).map((p) => names[p.role]); $('joinWho').textContent = on.length ? `Ready: ${[...new Set(on)].join(', ')}` : phones.size ? 'Pick your job' : 'Scan, or type the code';
 }
 if (HOME && window.hhHost && window.RTCPeerConnection && crypto.subtle && !flags.has('still') && !TOUCH) hhHost({ code: roomCode, secret, name: 'Fire Truck Crew', address: () => { try { const a = window.hhApp; return a && a.address ? String(a.address()) : ''; } catch (e) { return ''; } }, ...phoneLink }).then((h) => { host = h; showJoin(); }).catch(() => {});

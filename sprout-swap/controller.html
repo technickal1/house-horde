@@ -161,7 +161,7 @@ function dial(words, isCode) {
   const me = ws;
   ws.onclose = () => {
     ws = null;
-    const why = { start: "Can't reach the pairing service from this device. Is it online? (A school or work device may block it.)", relay: 'No TV answered that code. Is Sprout Swap open on the TV? Check the code.', answered: "The TV answered, but the direct link to it didn't connect. Trying again…" }[me.stage] || "Couldn't find that TV. Check the code.";
+    const why = { start: "Can't reach the pairing service from this device. Is it online? (A school or work device may block it.)", relay: 'No TV answered that code. Is Sprout Swap open on the TV? Check the code.', answered: "The TV answered, but the direct link to it didn't connect. Trying again…", scan: "The TV answered, but this device needs the QR code. Scan the one on the TV." }[me.stage] || "Couldn't find that TV. Check the code.";
     if (me.stage === 'answered' && $('pad').hidden) {
       if (!me.again) { $('note').textContent = why; const w = me.words; retry = setTimeout(() => { dial(w, fromCode); if (ws) ws.again = true; }, 600); return; }
       if (fromCode) { typed = ''; showTyped(); }
@@ -394,8 +394,8 @@ $('whoDone').addEventListener('click', () => { buzz(10); if (document.activeElem
 setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
 
 // ---- start ----
-const fromHash = (location.hash.match(/^#(\d{4})$/) || [])[1];
-if (fromHash) { typed = fromHash; showTyped(); showConnect(); dial(fromHash, true); }
+const fromHash = (location.hash.match(/^#(\d{4}|[\w-]{22})$/) || [])[1];
+if (fromHash) { typed = fromHash.length === 4 ? fromHash : ''; showTyped(); showConnect(); dial(fromHash, true); }
 else if (tv) { showConnect(); dial(tv.secret, false); }
 else showConnect();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } else if (document.hidden && drag) { drag = null; send('C -1'); } });
