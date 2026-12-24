@@ -214,9 +214,9 @@ public class GameActivity extends Activity implements PhoneServer.Listener {
         return name.isEmpty() || name.endsWith("/") ? name + "index.html" : name;
     }
 
-    /** A page that can be opened: the picker's, or a game's first page. */
+    /** A page that can be opened: the picker's, a game's first page, or a mode that is its own page (leap-street/one/). */
     private boolean known(String name) {
-        if (!name.matches("([a-z0-9-]+/)?index\\.html")) return false;
+        if (!name.matches("([a-z0-9-]+/){0,2}(index|clone)\\.html")) return false;
         try (java.io.InputStream in = getAssets().open(name)) {
             return true;
         } catch (IOException e) {

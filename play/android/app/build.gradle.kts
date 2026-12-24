@@ -58,6 +58,15 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 
+// The family's own app never goes to a store. Its debug build is the one that is used, so it takes the real ID, and its
+// saves can be backed up. Always build it on the same computer: Android updates an app only when the key matches.
+androidComponents {
+    for ((key, app) in conf["apps"]!!) if (app["family"] == true) {
+        onVariants(selector().withBuildType("debug").withFlavor("app" to key)) { it.applicationId.set(app["id"] as String) }
+        beforeVariants(selector().withBuildType("release").withFlavor("app" to key)) { it.enable = false }
+    }
+}
+
 // A build without its web files would make an app that opens on nothing.
 tasks.configureEach {
     if (name.startsWith("merge") && name.endsWith("Assets")) doFirst {

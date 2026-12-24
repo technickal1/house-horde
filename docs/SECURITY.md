@@ -34,7 +34,7 @@ All the games on the website share one address, Clunker Dash included, so each c
 
 Play messages hold button presses, the name and look a player picks, and the kind of device. The relays are run by other companies, which can see that a device connected and its internet address.
 
-The family's own TV apps are built outside this repo. They follow the same rules.
+The family's Game Room app (`play/gameroom.sh`) works like the store apps. The older TV apps for single games are built outside this repo and follow the same rules.
 
 ## Who could cause trouble
 

@@ -36,7 +36,7 @@ const spread = async (src, size, scale) => page.evaluate(async ([src, size, scal
 }, [src, size, scale]);
 
 for (const [key, app] of Object.entries(apps)) {
-  const res = path.join(HERE, 'android/art', key), store = path.join(HERE, 'store', key);
+  const res = path.join(HERE, 'android/art', key), store = path.join(HERE, app.family ? 'build/art' : 'store', key); // a family app has no store page
   let icon, fit = .6;
   if (app.games.length > 1) {
     // The bundle's icon is its games, four at most, close enough together to survive a round mask.
