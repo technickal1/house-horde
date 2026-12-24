@@ -11,6 +11,7 @@ import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:f
 const REPO = path.resolve(import.meta.dirname, '..'), OUT = process.env.OUT || '/tmp/check', PORT = 8765, LANES = 3;
 const LIMITS = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/targets.json'), 'utf8')), args = process.argv.slice(2), flag = f => args.includes('--' + f);
 const GAMES = ['house-horde', ...fs.readdirSync(REPO).filter(d => fs.existsSync(path.join(REPO, d, 'manifest.webmanifest')))];
+const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew']; // these pair with phones over the internet
 const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' });
 
 // ---- which games ----
@@ -18,7 +19,7 @@ const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' });
 function touches(f) {
   const top = f.split('/')[0]; if (GAMES.includes(top)) return [top];
   if (/^(docs|\.claude|\.github|privacy|lab)$/.test(top) || /\.(md|txt)$/.test(f)) return [];
-  if (/^(offline\.js|fonts\/)/.test(f) || /^tools\/(check|offline|colorblind|targets)/.test(f)) return GAMES;
+  if (/^(offline\.js|fonts\/)/.test(f) || /^tools\/(check|offline|colorblind|targets)/.test(f)) return GAMES; if (f === 'tools/pair-test.mjs') return PHONES;
   if (/^cast\.js$/.test(f)) return ['house-horde', 'sprout-swap', 'fence-hoppers'];
   if (/^play\//.test(f)) return ['play'];
   const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', riff: 'riff-pals', skewer: 'skewer-crew', sprout: 'sprout-swap', calm: 'leap-street', horde: 'house-horde' }[tool];
@@ -67,6 +68,7 @@ const TESTS = [
   ['fence stutter and leaks', ['fence-hoppers'], node('tools/fence-hitch.mjs'), null, 1],
   ['fence six players', ['fence-hoppers'], node('tools/fence-soak.mjs', '6', '60'), out => { const c = /"avgCalls":(\d+)/.exec(out)?.[1]; return !c ? 'no drawing count' : +c > LIMITS.fenceDrawsSixPlayers ? `${c} draws a picture, limit ${LIMITS.fenceDrawsSixPlayers}` : ''; }, 1],
   ['fence random input', ['fence-hoppers'], node('tools/fence-chaos.mjs', '1', '150'), null, 1],
+  ['pairing by code and QR', PHONES, node('tools/pair-test.mjs', ...PHONES.filter(g => want.includes(g))), null, 1],
   ['crosswalk phones', ['crosswalk-crew'], node('tools/crosswalk-party.mjs'), null, 1],
   ['leap street one button', ['leap-street'], node('tools/calm/play.cjs'), null, 1],
   ['leap street flashing', ['leap-street'], node('tools/calm/check.cjs', 'still'), null, 1],
