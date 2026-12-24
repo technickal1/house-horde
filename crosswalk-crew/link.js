@@ -3,8 +3,9 @@
 //
 // A page from a secure site may not open a plain connection to a TV, so the two meet through a public message relay:
 // the phone posts an offer to a room, the TV answers, and from then on they talk directly over the home Wi-Fi (WebRTC
-// with local addresses only, so a phone on another network can't get in). The room is named by the four digits on the
-// TV, or after the first time by a long secret the TV hands over. Everything posted there is encrypted with a key made
+// with local addresses only, so a phone on another network can't get in). The room is named by the long
+// ticket in the TV's QR code, by the four digits on the TV, or after the first time by a long secret the TV hands over.
+// The four digits only ever open a direct link at home: nothing is played, and no secret is sent, through the relay for them. Everything posted there is encrypted with a key made
 // from the same digits or secret, and the room's name says nothing about what it is for.
 (() => {
   const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -23,6 +24,9 @@
       async open(b) { try { return JSON.parse(untext.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))); } catch { return null; } },
     };
   }
+
+  /** What the TV's QR code holds instead of the four digits: new each time the game opens. */
+  window.hhTicket = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 22);
 
   /** Just enough MQTT 3.1.1 to listen to some topics and post to others, on every relay at once. */
   function relay(topics, heard) {
@@ -74,7 +78,7 @@
    * The TV's side. to = { code, secret, name, address(), open(n), heard(n, text), gone(n) }; n numbers the phones.
    */
   window.hhHost = async to => {
-    const rooms = await Promise.all([to.code, to.secret].map(room)), phones = new Map(), answers = new Map();
+    const rooms = await Promise.all([to.code, to.secret, window.hhTicket].map(room)), phones = new Map(), answers = new Map();
     let count = 0, over = false;
     const end = p => { if (p.done) return; p.done = true; clearInterval(p.watch); p.pc.close(); phones.delete(p.n); if (p.opened) to.gone(p.n); };
     async function answer(o) {
@@ -130,7 +134,7 @@
     }
     const mail = relay(rooms.map(r => r.name + '/tv'), async (topic, body) => {
       const r = rooms.find(q => topic === q.name + '/tv'), o = r && await r.open(body);
-      if (!over && o && typeof o.try === 'string' && /^[a-z0-9]{6,24}$/.test(o.id) && Number.isInteger(o.q)) return relayed(r, o);
+      if (!over && o && typeof o.try === 'string' && /^[a-z0-9]{6,24}$/.test(o.id) && Number.isInteger(o.q)) return r === rooms[0] ? undefined : relayed(r, o); // (never for the four digits)
       // a phone asking whether this TV is on (hhFind): just say so, nothing is opened
       if (!over && o && typeof o.probe === 'string' && /^[a-z0-9]{6,24}$/.test(o.probe)) return mail.post(r.name + '/' + o.probe, await r.lock({ here: 1, name: to.name }));
       if (over || !o || !/^[a-z0-9]{6,24}$/.test(o.id) || typeof o.sdp !== 'string' || typeof o.try !== 'string') return;
@@ -177,10 +181,11 @@
   /** The phone's side: looks like a WebSocket to the page. onsaved gets the TV's secret and name for next time. */
   window.hhDial = (words, id, onsaved) => {
     // stage, for the page to say what went wrong: 'start', 'relay' (a message relay reached), 'answered' (the TV
-    // answered, so the code was right, but the direct Wi-Fi link didn't come up), 'open'
+    // answered, so the code was right, but the direct Wi-Fi link didn't come up), 'scan' (the same, for four typed
+    // digits: this device needs the QR code), 'open'
     const s = { readyState: 0, onopen: null, onmessage: null, onclose: null, stage: 'start' };
     let pc, mail, main, fast, again = 0, last = 0, aim = '', fallback = 0, up = null, pend = {}, flush = 0;
-    const end = () => { if (s.readyState === 3) return; if (s.via === 'relay' && up) try { up('X'); } catch {} s.readyState = 3; clearInterval(again); clearTimeout(late); clearTimeout(last); clearTimeout(fallback); if (pc) pc.close(); setTimeout(() => mail && mail.close(), 300); if (s.onclose) s.onclose(); };
+    const end = () => { if (s.readyState === 3) return; if (s.stage === 'answered' && /^\d{4}$/.test(words)) s.stage = 'scan'; if (s.via === 'relay' && up) try { up('X'); } catch {} s.readyState = 3; clearInterval(again); clearTimeout(late); clearTimeout(last); clearTimeout(fallback); if (pc) pc.close(); setTimeout(() => mail && mail.close(), 300); if (s.onclose) s.onclose(); };
     const late = setTimeout(end, 12000);
     s.close = end;
     // Steering is worth sending only once: a lost step is already out of date. The last one is repeated so it can't be lost.
@@ -225,7 +230,7 @@
         // (the answer comes over both relays, often at the same moment: only the first is used. Using the second too
         // failed with "wrong state" and closed the link, which looked like a direct link that never came up.)
         if (a && a.sdp && !s.answered && pc.signalingState === 'have-local-offer') {
-          s.answered = true; clearTimeout(fallback); fallback = setTimeout(viaRelay, 4000);
+          s.answered = true; clearTimeout(fallback); fallback = /^\d{4}$/.test(words) ? setTimeout(() => s.readyState === 0 && end(), 7000) : setTimeout(viaRelay, 4000);
           s.stage = 'answered'; clearInterval(again);
           // what the TV offered to be reached on, for the page to show if the direct link fails
           const at = home(a.sdp).split(/\r?\n/).filter(l => l.startsWith('a=candidate')).map(l => l.split(' ')[4]);

@@ -360,7 +360,7 @@ window.fhBack = () => { wake(); return !!L && back(); };
 // TV to phone:  JSON {v, mode, full, me, player, runners, menu, best} and 'H kind' to buzz
 const LINK_V = 1, phones = new Map(), fakes = new Set(), sent = new Map(); let host = null, fakeHook = null, tellDue = false, tellAt = 0;
 const SITE = /^https?:$/.test(location.protocol) && !/\.invalid$|appassets/.test(location.hostname) ? new URL('.', location.href).href : 'https://technickal1.github.io/house-horde/fence-hoppers/';
-const roomCode = String(1000 + crypto.getRandomValues(new Uint16Array(1))[0] % 9000), secret = (() => { let s = store.get('secret', null); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join(''); store.set('secret', s); } return s; })();
+const roomCode = String(1000 + crypto.getRandomValues(new Uint16Array(1))[0] % 9000), secret = (() => { let s = store.get('secret2', null); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join(''); store.set('secret2', s); } return s; })();
 function sendTo(n, t) { if (fakes.has(n)) { if (!sent.has(n)) sent.set(n, []); sent.get(n).push(t); if (fakeHook) fakeHook(n, t); } else if (host) host.send(n, t); }
 function feel(id, k) { const s = seats.find(q => q.n === id); if (s && s.phone != null) sendTo(s.phone, 'H ' + k); if (s && s.n === 0 && s.phone == null && TOUCH && navigator.vibrate) try { navigator.vibrate({ perfect: [20, 30, 45], good: 18, stumble: [30, 30, 30], crash: 90, big: [40, 30, 40, 30, 120], over: 200, bump: 30, back: 25, ready: 0, ride: 0, warn: [40, 40, 40] }[k] || 0); } catch (e) {} }
 function tell() { tellDue = true; }
@@ -389,7 +389,7 @@ const phoneLink = {
 addEventListener('online', () => showJoin()); addEventListener('offline', () => showJoin());
 function showJoin() {
   const el = $('join'); el.hidden = !(host || flags.has('join')) || mode !== 'title' || (TOUCH && Math.min(innerWidth, innerHeight) < 500) || (!navigator.onLine && !window.thsApp && !phones.size); if (el.hidden) return;
-  $('joinCode').textContent = roomCode; if (window.hhQr && !$('joinQr').dataset.code) { const q = hhQr(SITE + 'controller.html#' + roomCode), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); g.dataset.code = roomCode; }
+  $('joinCode').textContent = roomCode; if (window.hhQr && !$('joinQr').dataset.code) { const q = hhQr(SITE + 'controller.html#' + (window.hhTicket || roomCode)), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); g.dataset.code = roomCode; }
   $('joinWho').innerHTML = seats.length > 1 || !home() ? seats.map(s => face(lookOf(s))).join('') : '';
 }
 if (window.hhHost && window.RTCPeerConnection && crypto.subtle && !window.FH_SOLO && !STILL && !BOT) hhHost({ code: roomCode, secret, name: 'Fence Hoppers', address: () => { try { const a = window.hhApp; return a && a.address ? String(a.address()) : ''; } catch (e) { return ''; } }, ...phoneLink }).then(h => { host = h; showJoin(); }).catch(() => {});

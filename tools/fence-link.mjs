@@ -23,7 +23,7 @@ function broker(ws) {
 }
 const open = async (url, w, h, who) => { const cx = await b.newContext({ viewport: { width: w, height: h } }); cx.setDefaultTimeout(15000); await cx.routeWebSocket(/mqtt/, broker); const p = await cx.newPage(); p.on('pageerror', e => errors.push(who + ': ' + e.message)); await p.goto(BASE + url); return p; };
 const tv = await open('index.html?tv&seed=4#lo', 960, 540, 'tv'); await tv.waitForSelector('#join:not([hidden])'); const code = await tv.textContent('#joinCode'); assert.match(code, /^\d{4}$/);
-const t0 = Date.now(), phone = await open('controller.html#' + code, 390, 780, 'phone'); await phone.waitForSelector('#who:not([hidden])'); console.log(`paired in ${Date.now() - t0} ms, over ${await phone.evaluate('ws.via')}, ${await phone.evaluate('ws.tvAt')}`);
+const t0 = Date.now(), phone = await open('controller.html#' + await tv.evaluate(() => hhTicket), 390, 780, 'phone'); await phone.waitForSelector('#who:not([hidden])'); console.log(`paired in ${Date.now() - t0} ms, over ${await phone.evaluate('ws.via')}, ${await phone.evaluate('ws.tvAt')}`);
 await phone.click('.mem[data-f="3"]'); await phone.click('#whoDone'); await tv.waitForFunction(() => fhDebug.seats[1].m === 3);
 await phone.click('.m.go'); await tv.waitForFunction(() => fhDebug.mode === 'play'); await phone.waitForSelector('#swipe:not([hidden])');
 // how long from the finger to the runner

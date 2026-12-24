@@ -25,7 +25,7 @@ the publish step adds them to the list of files saved for offline play.
 - A new game needs a `manifest.webmanifest`, and a line in its page that registers `sw.js` (as in `leap-street/index.html`).
 - Don't load anything from another site. Fonts, libraries and sounds live in the repo.
 - Test: `node tools/offline-test.mjs` builds the site, saves every game, stops the server and plays each one.
-- Phones as controllers: on the website a phone and the TV find each other through a public relay, so that needs internet. The store apps (`play/`) use the home Wi-Fi only.
+- Phones as controllers: on the website a phone and the TV find each other through a public relay, so that needs internet. The QR code works on any phone; the four digits need the phone on the same Wi-Fi as the TV. `node tools/pair-test.mjs` checks both in every game. The store apps (`play/`) use the home Wi-Fi only.
 
 ## Casting to any TV (Google Cast)
 
