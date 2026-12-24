@@ -228,6 +228,15 @@ body.touch{height:100vh;height:100dvh;height:var(--vh,100dvh);min-height:0;touch
 /* bigger words that fill their buttons */
 .go{font-size:22px}.alt{font-size:18px}.tv .alt{font-size:21px}.champ{font-size:20px}.pill{font-size:18px}
 .mrow{font-size:19px}.mrow small{font-size:16px}.tv .mrow{font-size:24px}.tv .mrow small{font-size:20px}.land .mrow{font-size:19px}.land .mrow small{font-size:16px}
+/* words are at least 16 px on a phone or tablet, after the card has been shrunk to fit */
+.hint,.card p,.ttab,.ttab em,.shead,.shead .gain,.shead .coin,.res small,.srow{font-size:16px}
+.shead b{font-size:17px}.shead .gain{padding:3px 8px 2px}.ttab,.shop.n3 .ttab{padding:3px 3px 3px 6px}.ttab em{min-width:22px;padding:3px 5px 2px}
+.tv .hint,.tv .card:not(.wide) .hint{font-size:18px}
+.land .hint{margin-top:6px;font-size:18px}.land .card:has(.menu .mrow:nth-child(6)) .hint{font-size:0;margin:0}.land .card:has(.menu .mrow:nth-child(6)) .dsc{display:none}.land .mrow small,.land .wmap p{font-size:18px}
+.land .card.wide:has(.shop) .hint{font-size:0;margin:0}.land .shop{--art:clamp(50px,calc(var(--fh,540px)*.2),190px)}.land :is(.res small,.shead,.shead .gain,.shead .coin,.ttab,.ttab em){font-size:18px}
+.wmap.tall p{font-size:25px}.card .wmap.tall~.go{font-size:30px}.wmap.tall :is(.wb,.wl){font-size:26px}.land .wsvg :is(.wb,.wl){font-size:29px}.land .wsvg .wn{font-size:30px}
+.lp .ttab{font-size:16px;padding:3px 4px;justify-content:center}.lp .ttab em{position:absolute;right:3px;top:28px;z-index:1;font-size:16px}.lp .tart strong,.lp .tm .tart strong{font-size:17px}.lp .tile{position:relative}
+/* (end of the 16 px words) */
 </style>
 <style>
 /* the hosted copy has no phone frame: the game fills the whole screen */
@@ -1183,7 +1192,7 @@ function mapSvg(L,done,night){const{R,N,W,H}=L,cl=(done-1)%9+1,cr=cl===9?3:Math.
   R.forEach((r,w)=>{const d=WORLDS[w],cur=w===cr,past=w<cr;
     o+=`<g opacity="${cur||past?1:.5}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="22" fill="url(#wg${w})"${night?' style="filter:brightness(.6)"':''} stroke="${cur?'#ffc23d':'#ffffff30'}" stroke-width="${cur?5:2}"/>`+
       (L.W>400?`<image href="${bossUrl(w)}" x="${r.x+r.w/2-42}" y="${r.y+78}" width="84" height="84"/>`:`<image href="${bossUrl(w)}" x="${r.x+r.w-78}" y="${r.y+4}" width="72" height="72"/>`)+
-      `<text x="${r.x+16}" y="${r.y+40}" class="wn">${d.e} ${esc(d.n)}</text><text x="${r.x+16}" y="${r.y+68}" class="wb">${night?'🌙 ':''}Boss: ${esc(d.boss)}</text></g>`});
+      `<text x="${r.x+16}" y="${r.y+40}" class="wn">${d.e} ${esc(d.n)}</text><text x="${r.x+16}" y="${r.y+68}" class="wb">${night?'🌙 ':''}${tv&&!touch?'Boss: ':''}${esc(d.boss)}</text></g>`});
   const pts=N.map(n=>n.x+','+n.y);o+=`<polyline points="${pts.join(' ')}" class="wp"/><polyline points="${pts.slice(0,cl).join(' ')}" class="wp wpd"/>`;
   N.forEach((n,k)=>{const dn=k<cl,nx=k===cl,door=k%3===2;
     o+=`<g class="wnode${nx?' wnx':''}"><circle cx="${n.x}" cy="${n.y}" r="${door?30:24}" fill="${dn?'#ffc23d':nx?'#ffffff':'#ffffff38'}" stroke="${dn?'#b07a00':nx?'#b49a6e':'#1b1230'}" stroke-width="4"/>`+
