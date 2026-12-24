@@ -123,7 +123,7 @@ A calm teamwork game about one night at a night market food stall: chop, grill, 
 
 ## Fire Truck Crew (fire-truck-crew/)
 
-A family team game in the same blocky 3D style. One player drives the truck, one aims the hose, and one player runs the water with a single button. Three streets, about two to three minutes. It lives in its own folder and installs as its own app. It has a card in the Game Room; it is not on the TV yet.
+A family team game in the same blocky 3D style. One player drives the truck, one aims the hose, and one player runs the water with a single button. Three streets, about two to three minutes. It lives in its own folder and installs as its own app. It has a card in the Game Room and is in the Game Room TV app (`play/README.md`).
 
 - **Keep it simple.** One press does one thing: the truck moves one house, the hose one floor, and one press of water is one three second spray that stops by itself. No clock, score or way to lose, and one line of words on the screen.
 - **One button is enough for everything.** Space, Enter, OK or a tap is the water, and takes the lit choice in a menu; the title's light moves on by itself. Nothing needs a hold, a double press or a quick press. A second press within a second is dropped. An early press waits for the truck and hose to be on the fire at that house (5 seconds at most); with no fire there it waters the flowers.

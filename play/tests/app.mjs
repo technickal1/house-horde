@@ -1,5 +1,6 @@
-// node play/tests/app.mjs [app ...]: every app opens on a TV with only a remote, and on a phone and a tablet. On the TV,
+// node play/tests/app.mjs [app ...] [game ...]: every app opens on a TV with only a remote, and on a phone and a tablet. On the TV,
 // OK starts a game and Back leads home again: out of the round, out of the game, and never stuck.
+// An app with many games can be split over several runs at once by naming games, such as gameroom riff-pals leap-street.
 // Pictures land in play/build/shots/. Run node play/sync.mjs first.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,20 +9,24 @@ import { compile, device, launch, games, apps, origin, PLAY } from './kit.mjs';
 
 compile();
 const SHOTS = path.join(PLAY, 'build/shots'); fs.mkdirSync(SHOTS, { recursive: true });
-const browser = await launch(), want = process.argv.slice(2), clean = (d, who) => assert.deepEqual([d.errors, d.outside, d.missing], [[], [], []], who);
+const browser = await launch(), only = process.argv.slice(2).filter(g => games[g]), want = process.argv.slice(2).filter(g => !games[g]), clean = (d, who) => assert.deepEqual([d.errors, d.outside, d.missing], [[], [], []], who);
 const shot = (d, name) => d.page.screenshot({ path: path.join(SHOTS, name + '.png') });
 async function backHome(d, who) { let n = 0; while (await d.back()) { assert.ok(++n < 6, who + ': Back never gets home'); await d.page.waitForTimeout(700); } return n; }
 
 for (const [app, a] of Object.entries(apps)) {
   if (want.length && !want.includes(app)) continue;
   const tv = await device(browser, app, { tv: true });
-  for (const [i, g] of a.games.entries()) {
+  for (const g of a.games) {
+    if (only.length && !only.includes(g)) continue;
     if (a.start) { // from the picker, with the remote
       await tv.open(a.start); await tv.page.waitForTimeout(600);
       const hrefs = await tv.page.$$eval('a', l => l.filter(e => e.offsetWidth).map(e => e.href)); assert.equal(hrefs.length, a.games.length, 'one card per game');
       assert.equal(await tv.back(), false, 'Back in the picker closes the app');
       const to = origin + games[g].start.replace('index.html', '');
-      for (let n = 0; n < 18 && !(await tv.page.evaluate(() => document.activeElement.href || '')).startsWith(to); n++) await tv.key('Arrow' + ['Left', 'Left', 'Down', 'Right', 'Right', 'Up'][n % 6]);
+      const way = () => tv.page.evaluate(to => { // which arrow leads there: first the right row, then along it
+        const at = document.activeElement.getBoundingClientRect(), b = [...document.querySelectorAll('#games a')].find(e => e.href.startsWith(to)).getBoundingClientRect();
+        return Math.abs(b.y - at.y) > b.height / 2 ? (b.y > at.y ? 'Down' : 'Up') : b.x > at.x ? 'Right' : 'Left'; }, to);
+      for (let n = 0; n < 12 && !(await tv.page.evaluate(() => document.activeElement.href || '')).startsWith(to); n++) await tv.key('Arrow' + await way());
       assert.ok((await tv.page.evaluate(() => document.activeElement.href || '')).startsWith(to), 'the remote reaches ' + g);
       await Promise.all([tv.page.waitForURL(u => u.href.startsWith(to)), tv.key('Enter')]);
     }
@@ -33,8 +38,18 @@ for (const [app, a] of Object.entries(apps)) {
     const n = await backHome(tv, g); if (g !== 'leap-street') assert.ok(n > 0, g + ': Back pauses first'); // (a Leap Street run is over in seconds and has no pause)
      console.log(app, g, 'Back presses to get out of a round:', n + 1);
   }
+  if (a.family && (!only.length || only.includes('skewer-crew'))) { // Skewer Crew is made for touch: the ring reaches the food, the knife, and another station
+    await tv.open(a.start); await tv.open(games['skewer-crew'].start); await tv.page.waitForTimeout(1500); await tv.key('Enter'); await tv.page.waitForTimeout(1500);
+    for (let n = 0; n < 3; n++) { await tv.key('Enter'); await tv.page.waitForTimeout(300); if (await tv.page.evaluate(() => !!__skewer.night.prep.board)) break; await tv.key('ArrowRight'); } // the food the order asks for
+    await tv.key('ArrowUp'); const cut = await tv.page.evaluate(() => { const cuts = () => (__skewer.night.prep.board?.cuts || []).filter(Boolean).length, was = cuts(); thsKey(1, 'Enter', true); return cuts() - was; });
+    assert.equal(cut, 1, 'OK cuts the food once'); await shot(tv, 'skewer-remote');
+    for (const k of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'Enter']) { await tv.key(k); await tv.page.waitForTimeout(200); }
+    assert.notEqual(await tv.page.evaluate(() => __skewer.snapshot.station), 'prep', 'the remote changes station');
+    // House Horde's Clone style is its own page, with the same remote and phones
+    await tv.open('clone.html'); await tv.page.waitForTimeout(2500); await tv.key('Enter'); await tv.page.waitForTimeout(2500); await shot(tv, 'clone-tv'); assert.ok(tv.base, 'Clone takes phones'); console.log(app, 'clone', await backHome(tv, 'clone') + 1);
+  }
   clean(tv, app + ' on a TV'); await tv.close();
-  for (const [name, w, h] of [['phone', 390, 844], ['wide', 844, 390], ['tablet', 1180, 820]]) {
+  if (!only.length || only.includes(a.games[0])) for (const [name, w, h] of [['phone', 390, 844], ['wide', 844, 390], ['tablet', 1180, 820]]) {
     const d = await device(browser, app, { w, h, touch: true }); await d.open(a.start || games[a.games[0]].start); await d.page.waitForTimeout(2500);
     const over = await d.page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]);
     assert.ok(over[0] <= 1 && over[1] <= 1, `${app} ${name} scrolls: ${over}`); await shot(d, `${app}-${name}`); 

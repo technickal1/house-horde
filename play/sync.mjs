@@ -1,7 +1,8 @@
-// Gathers the web files each store app plays, into play/build/<app>/, and changes only what a store app needs changed.
+// Gathers the web files each app plays, into play/build/<app>/, and changes only what an app needs changed.
 //   node play/sync.mjs [app ...] [--clunker ../clunker-dash]
 // The games themselves are not edited. Each change below must find what it expects, or this stops, so a game that
-// moved on can't slip through half changed. At the end the result is searched for anything that must not ship.
+// moved on can't slip through half changed. An app marked "family" in apps.json is for the TV at home, not the store: it
+// keeps every game's own music, names and the Clone style. At the end the result is searched for anything that must not ship.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.dirname(HERE);
 const conf = JSON.parse(fs.readFileSync(path.join(HERE, 'apps.json'))), args = process.argv.slice(2);
@@ -15,6 +16,8 @@ const PARTS = {
   'fence-hoppers': { from: path.join(REPO, 'fence-hoppers'), take: ['index.html', 'controller.html', 'art.js', 'audio.js', 'blocks-view.js', 'blocks.js', 'cast.js', 'game.js', 'glb.js', 'kit.js', 'link.js', 'qr.js', 'run.js', 'three.module.min.js', 'three-LICENSE.txt', 'music.mp3', 'fonts', 'icons', 'models', 'paper', 'CREDITS.txt'] },
   'leap-street': { from: path.join(REPO, 'leap-street'), take: ['index.html', 'game.js', 'shapes.js', 'models.js', 'one', 'three.module.min.js', 'three-LICENSE.txt', 'sfx', 'icons', 'CREDITS.txt'] },
   'riff-pals': { from: path.join(REPO, 'riff-pals'), shared: ['fonts'], take: ['index.html', 'art.js', 'audio.js', 'chart.js', 'game.js', 'music', 'icons', 'CREDITS.txt'] },
+  // Everything in the folder but what only the website needs.
+  ...Object.fromEntries(['skewer-crew', 'crosswalk-crew', 'fire-truck-crew'].map(g => [g, { from: path.join(REPO, g), take: fs.readdirSync(path.join(REPO, g)).filter(f => !/^(manifest\.webmanifest|sw\.js)$/.test(f)) }])),
   'clunker-dash': { from: CLUNKER, wide: true, take: null }, // its page lists its own scripts: see clunkerFiles
 };
 /** Music a store app may not carry yet: nobody has the page it came from, so its licence isn't known. A track that is
@@ -37,38 +40,47 @@ function link(game, dst) { // the same calls over home Wi-Fi, plus the game's ow
   fs.writeFileSync(path.join(dst, 'link.js'), read(path.join(HERE, 'web/ths-link.js')) + (modes ? '(() => {\n' + modes[0] + '})();\n' : ''));
 }
 const NAME = Buffer.from('Tmljaw==', 'base64').toString(); // a first name in some games' comments; it doesn't ship, and isn't spelled out here
-const SITE = /const SITE = [^\n]*?'https:\/\/technickal1\.github\.io\/[^']*';/;
-const SITE_TO = 'const SITE = { toString: () => window.thsSite ? thsSite() : "" };';
+const SITE = /\bSITE = [^\n]*?'https:\/\/technickal1\.github\.io\/[^']*';/;
+const SITE_TO = 'SITE = { toString: () => window.thsSite ? thsSite() : "" };';
 // Google's TV rules: Back may not go round in circles. At home it opens and closes the pause card; in the store apps a
 // second press leaves the round.
 const BACK = {
   'sprout-swap': ["if (mode === 'pause') { act('resume'); return true; }", "if (mode === 'pause') { showMap(LEVELS.indexOf(level)); return true; }"],
   'fence-hoppers': ["if (mode === 'pause') { resume(); return true; }", "if (mode === 'pause') { quit(); return true; }"],
   'riff-pals': ["if (!card.hidden && paused) return resume();", "if (!card.hidden && paused) return title();"],
+  'crosswalk-crew': ["if (mode === 'pause') { resume(); return true; }", "if (mode === 'pause') { title(); return true; }"],
   'clunker-dash': ["function back() {\n  if (S.mode === 'pause') choose('resume');", "function back() {\n  if (S.mode === 'pause') choose('title');"],
 };
 const CHANGE = {
-  'house-horde'(d) {
+  'house-horde'(d, depth, family) {
+    const bot = family ? [] : [[/\bClaude\b/g, 'Robo', 'any']], phones = [
+      ['</head>', '<script>if(window.thsApp&&thsApp.tv())document.write(\'<link rel="stylesheet" href="hh-tv.css">\')</script></head>'],
+      ['</body>', '<script src="link.js"></script><script src="hh-phones.js"></script><script>if(window.thsApp&&thsApp.tv())document.write(\'<script src="hh-tv.js"><\\/script><script src="hh-host.js"><\\/script>\')</script></body>'],
+    ];
     link('house-horde', d);
     for (const f of ['phones.js', 'tv.js']) fs.copyFileSync(path.join(REPO, 'cast', f), path.join(d, 'hh-' + f));
     edit(path.join(d, 'hh-phones.js'), [["call('hhPhones', url,", "call('hhPhones', url(),"]]); // the address can change while the game is on
-    edit(path.join(d, 'hh-tv.js'), [["/\\/controller\\.html$/", "/\\/controller\\.html(#\\d+)?$/"], [/\bClaude\b/g, 'Robo', 'any'], ['or type this in the app', 'then this code, if it asks'], ["' or app code '", "', code '"], [/^\/\/ A copy of[^\n]*\n/, '']]);
+    edit(path.join(d, 'hh-tv.js'), [["/\\/controller\\.html$/", "/\\/controller\\.html(#\\d+)?$/"], ...bot, ['or type this in the app', 'then this code, if it asks'], ["' or app code '", "', code '"], [/^\/\/ A copy of[^\n]*\n/, '']]);
     fs.copyFileSync(path.join(HERE, 'web/hh-phones.js'), path.join(d, 'hh-host.js'));
     edit(path.join(d, 'index.html'), [
-      ['const CLONE_READY=true;', 'const CLONE_READY=false;'], ["n:'Claude'", "n:'Robo'"], [/\bClaude\b/g, 'Robo', 'any'],
-      ['</head>', '<script>if(window.thsApp&&thsApp.tv())document.write(\'<link rel="stylesheet" href="hh-tv.css">\')</script></head>'],
-      ['</body>', '<script src="link.js"></script><script src="hh-phones.js"></script><script>if(window.thsApp&&thsApp.tv())document.write(\'<script src="hh-tv.js"><\\/script><script src="hh-host.js"><\\/script>\')</script></body>'],
+      ...(family ? [] : [['const CLONE_READY=true;', 'const CLONE_READY=false;'], ["n:'Claude'", "n:'Robo'"]]), ...bot, ...phones,
     ]);
     fs.copyFileSync(path.join(REPO, 'cast/tv.css'), path.join(d, 'hh-tv.css'));
-    edit(path.join(d, 'controller.html'), [["const app=location.protocol==='https:'", 'const app=true'], ["let code='',tries=0", "let code=(location.hash.match(/^#(\\d{4})$/)||[])[1]||'',tries=0"], [/\bClaude\b/g, 'Robo', 'any']]);
+    edit(path.join(d, 'controller.html'), [["const app=location.protocol==='https:'", 'const app=true'], ["let code='',tries=0", "let code=(location.hash.match(/^#(\\d{4})$/)||[])[1]||'',tries=0"], ...bot]);
+    if (family) { const f = path.join(d, 'clone.html'); fs.copyFileSync(path.join(REPO, 'clone.html'), f); edit(f, [...phones, ['href="house-horde.html"', 'href="index.html"']]); page(f, 0, true); }
   },
   'sprout-swap'(d) { link('sprout-swap', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'fence-hoppers'(d) { link('fence-hoppers', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'leap-street'(d, depth) { page(path.join(d, 'one/index.html'), depth + 1, false); }, 'riff-pals'() {}, // the one-button mode is its own page
+  'skewer-crew'(d) { // made for touch, so a TV remote moves a ring from button to button
+    fs.copyFileSync(path.join(HERE, 'web/ths-remote.js'), path.join(d, 'ths-remote.js')); edit(path.join(d, 'index.html'), [['</body>', '<script src="ths-remote.js"></script></body>']]);
+  },
+  'crosswalk-crew'(d) { link('crosswalk-crew', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
+  'fire-truck-crew'(d) { link('fire-truck-crew', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'clunker-dash'(d) {
     link('clunker-dash', d);
     edit(path.join(d, 'game.js'), [[SITE, SITE_TO], // no code to scan until this device is on the network
-      ["  const url = SITE + 'controller.html#' + (window.hhTicket || roomCode);\n", "  $('join').hidden = !host; if (!host) return;\n  const url = SITE + 'controller.html#' + roomCode;\n"], ['.then(h => { host = h; })', '.then(h => { host = h; showJoin(); })']]);
+      [/  const url = SITE \+ 'controller\.html#' \+ (roomCode|\(window\.hhTicket \|\| roomCode\));\n/, "  $('join').hidden = !host; if (!host) return;\n  const url = SITE + 'controller.html#' + roomCode;\n"], ['.then(h => { host = h; })', '.then(h => { host = h; showJoin(); })']]);
     edit(path.join(d, 'index.html'), [[/<script src="update\.js"><\/script>/, '']]);
     edit(path.join(d, 'controller.html'), [[/<script src="cast\.js"><\/script>/, ''], [/\nhhCastSender\([^\n]*/, '\n$(\'castTv\').hidden = true;']]);
     for (const f of walk(d).filter(f => /\.(js|html|txt)$/.test(f))) edit(f, [[new RegExp(`\\b${NAME}'s\\b`, 'g'), 'our', 'any'], [new RegExp(`\\b${NAME}\\b`, 'g'), 'us', 'any']]); // comments only: names stay out of what ships
@@ -85,7 +97,7 @@ function about(app, out) {
   if (g.includes('sprout-swap')) fonts.push(first(ofl)); if (g.includes('clunker-dash')) fonts.push('Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit)', "Copyright 2012 The Faster Project Authors (https://github.com/etunni/faster), with Reserved Font Name 'Faster'");
   if (at < 0) stop('no font licence');
   const credits = g.map(x => path.join(PARTS[x].from, 'CREDITS.txt')).filter(f => fs.existsSync(f)).map(f => `<pre>${esc(read(f))}</pre>`).join('')
-    + (g.some(x => STAND_IN[x]) && !g.includes('fence-hoppers') ? `<pre>Music: ${esc(CLEARED.loop[1])}</pre>` : '');
+    + (!app.family && g.some(x => STAND_IN[x]) && !g.includes('fence-hoppers') ? `<pre>Music: ${esc(CLEARED.loop[1])}</pre>` : '');
   const home = `<a class="home" href="../${(app.start || conf.games[g[0]].start)}?play">◀ ${app.name}</a>`;
   fs.cpSync(path.join(REPO, 'fonts/grandstander.woff2'), path.join(out, 'fonts/grandstander.woff2')); fs.mkdirSync(path.join(out, 'about'), { recursive: true });
   fs.writeFileSync(path.join(out, 'about/index.html'), paper('Privacy and credits', `${home}\n${POLICY}<hr>\n<h1>Credits</h1>${credits}\n<h2>Fonts</h2><p>${fonts.map(esc).join('<br>')}</p><pre>${esc(ofl.slice(at))}</pre>\n<h2>Three.js</h2><pre>${esc(read(path.join(REPO, 'leap-street/three-LICENSE.txt')))}</pre>\n${home}`));
@@ -100,8 +112,8 @@ for (const name of want) {
     const p = PARTS[g], dst = path.join(out, conf.games[g].dir); fs.mkdirSync(dst, { recursive: true });
     for (const f of p.take || clunkerFiles()) fs.cpSync(path.join(p.from, f), path.join(dst, f), { recursive: true });
     for (const f of p.shared || []) fs.cpSync(path.join(REPO, f), path.join(out, f), { recursive: true });
-    for (const [f, by] of Object.entries(STAND_IN[g] || {})) { if (!fs.existsSync(path.join(dst, f))) stop(`${g} has no ${f} to stand in for`); fs.copyFileSync(CLEARED[by][0], path.join(dst, f)); }
-    CHANGE[g](dst, conf.games[g].dir ? 1 : 0); if (BACK[g]) edit(path.join(dst, 'game.js'), [BACK[g]]);
+    for (const [f, by] of Object.entries(!app.family && STAND_IN[g] || {})) { if (!fs.existsSync(path.join(dst, f))) stop(`${g} has no ${f} to stand in for`); fs.copyFileSync(CLEARED[by][0], path.join(dst, f)); }
+    CHANGE[g](dst, conf.games[g].dir ? 1 : 0, app.family); if (BACK[g]) edit(path.join(dst, 'game.js'), [BACK[g]]);
     page(path.join(dst, 'index.html'), conf.games[g].dir ? 1 : 0, p.wide);
     if (fs.existsSync(path.join(dst, 'controller.html'))) edit(path.join(dst, 'controller.html'), [[/<link rel="manifest"[^>]*>/, '', 'any']]);
   }
@@ -112,15 +124,16 @@ for (const name of want) {
     edit(f, Object.entries(cards).filter(([g]) => !app.games.includes(g)).map(([, c]) => [new RegExp(`<a class="${c}"[^\\n]*</a>\\n`), '']));
     edit(f, [['href="../start.html"', 'href="../index.html"', app.games.includes('house-horde') ? 1 : 0], ['href="../../clunker-dash/"', 'href="../clunker-dash/"', app.games.includes('clunker-dash') ? 1 : 0]]);
     if (!app.games.includes('clunker-dash')) fs.rmSync(path.join(out, 'games/icons/clunker-dash.png'));
+    if (app.name !== 'The Henry Story') edit(f, [['>The Henry Story<', `>${app.name}<`, 2]]);
     page(f, 1, false);
   }
   fs.copyFileSync(path.join(HERE, 'web/ths-app.js'), path.join(out, 'ths-app.js'));
   about(app, out);
-  // Nothing may reach the internet, and no private or borrowed name may ship.
+  // Nothing may reach the internet, and no private or borrowed name may ship. (The last three are the store's concern.)
   const bad = [];
   for (const f of walk(out).filter(f => /\.(js|html|css|txt)$/.test(f))) {
     const t = read(f);
-    for (const re of [/wss?:\/\/(?!' \+)[\w.]+/, /technickal1/, /gstatic|googleapis/, new RegExp(`\\b${NAME}\\b`), /\bClaude\b/i, /MobControl/i, /rust-to-rocket/]) { const m = re.exec(t); if (m) bad.push(`${path.relative(out, f)}: ${t.slice(Math.max(0, m.index - 50), m.index + 60).replace(/\s+/g, ' ')}`); }
+    for (const re of [/wss?:\/\/(?!' \+)[\w.]+/, /technickal1/, /gstatic|googleapis/, new RegExp(`\\b${NAME}\\b`), /\bClaude\b/i, /MobControl/i, /rust-to-rocket/].slice(0, app.family ? 4 : 7)) { const m = re.exec(t); if (m) bad.push(`${path.relative(out, f)}: ${t.slice(Math.max(0, m.index - 50), m.index + 60).replace(/\s+/g, ' ')}`); }
   }
   if (bad.length) stop(name + ' must not ship with:\n  ' + bad.join('\n  '));
   // Every file a page or script asks for by name is there.
