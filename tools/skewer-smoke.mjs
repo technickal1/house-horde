@@ -1,6 +1,6 @@
 // Skewer Crew browser test: real mouse and touch play at every station, nothing outside the screen at five sizes, no emoji, no small
 // words, not too many pictures, a hand that covers nothing, the
-// helper, keys, pause, saves, and coming back to a saved night.
+// helper, keys, pause, saves, coming back to a saved night, and sound: every recording loads, the music goes on and off, a night without the recordings.
 // Serve the repo first:  python3 -m http.server 8765   then:  node tools/skewer-smoke.mjs [http://localhost:8765/]
 // Give a page instead of a folder to test the single-file copy:  node tools/skewer-smoke.mjs file:///tmp/skewer.html
 // Add "nights" to play one full three-minute night at each station and print a play log (about 3.5 minutes).
@@ -18,7 +18,8 @@ const errors = [];
 const open = async (hash, [width, height], opts = {}) => {
   const ctx = await b.newContext({ viewport: { width, height }, hasTouch: !!opts.touch }), p = await ctx.newPage();
   p.on('pageerror', e => errors.push(hash + ': ' + e.message));
-  p.on('console', m => { if (m.type() === 'error') errors.push(hash + ': ' + m.text()); });
+  p.on('console', m => { if (m.type() === 'error' && !(opts.blocked && /Failed to load resource/.test(m.text()))) errors.push(hash + ': ' + m.text()); });
+  if (opts.blocked) await p.route('**/sounds/**', r => r.abort());
   if (opts.init) await p.addInitScript(opts.init, opts.arg);
   await p.goto(PAGE + hash); await p.waitForFunction(() => window.__skewer); await p.evaluate(() => document.fonts.ready);
   p.cdp = opts.touch ? await ctx.newCDPSession(p) : null;
@@ -225,7 +226,35 @@ if (!NIGHTS) {
     console.log(`pictures to look at in ${when}: ` + ST.map(s => `${s} ${mid(c[s].map(x => x[0]))}${mid(c[s].map(x => x[1])) ? ` (${mid(c[s].map(x => x[1]))} of them pale)` : ''}, most ${Math.max(...c[s].map(x => x[0]))}`).join(' | '));
     for (const s of ST) assert.ok(mid(c[s].map(x => x[0] - x[1])) <= most[when] && mid(c[s].map(x => x[0])) <= most[when] + 6, `too much to look at: ${s} in ${when}`);
   }
-  // 6. the bots alone finish a night
+  // 6. sound. Nobody can hear it here: this checks that it loads, plays, stops and never gets too loud
+  const LEN = { pick: [0.05, 0.45], chop: [0.05, 0.45], no: [0.05, 0.45], dab: [0.05, 0.45], sizzle: [0.5, 1.3], flip: [0.3, 1.3], ding: [0.5, 1.3], burnt: [0.3, 1.05], toss: [0.2, 1.3], perfect: [0.3, 1.3], coin: [0.5, 1.3], hello: [0.2, 1.3], star: [0.5, 1.3], rush: [1, 2.6], grill: [3, 5.5], music: [60, 101] };
+  const heard = () => { const join = AudioNode.prototype.connect; window.loudest = 0; AudioNode.prototype.connect = function (to, ...x) { // listens in on everything that goes to the speaker
+    if (to instanceof AudioDestinationNode) { const a = this.context.createAnalyser(), d = new Float32Array(a.fftSize = 32768); join.call(this, a); setInterval(() => { a.getFloatTimeDomainData(d); window.level = Math.max(...d.map(Math.abs)); window.loudest = Math.max(window.loudest, window.level); }, 300); } return join.call(this, to, ...x); }; };
+  const heardState = p => p.evaluate(() => __skewer.sound.state());
+  const a = await open('', [1366, 768], { init: heard }); assert.equal((await heardState(a)).audio, 'none', 'silent until the first tap');
+  await a.click('[data-seat=grill]'); await a.waitForFunction(() => { const s = __skewer.sound.state(); return Object.keys(s.loaded).length + s.missing.length === s.all; }, null, { timeout: 30000 });
+  const first = await heardState(a); assert.deepEqual(first.missing, [], 'every recording loads'); assert.deepEqual(Object.keys(first.loaded).sort(), Object.keys(LEN).sort());
+  for (const [n, sec] of Object.entries(first.loaded)) assert.ok(sec >= LEN[n][0] && sec <= LEN[n][1], `${n} is ${sec} s long`);
+  for (const [n, [, end]] of Object.entries(first.loops)) assert.ok(end + 0.05 < first.loaded[n], `${n} is long enough for its loop`);
+  assert.equal(first.music.on, false, 'no music on the start screen');
+  await a.click('#go'); await sleep(2500); let now2 = await heardState(a); assert.ok(now2.audio === 'running' && now2.music.on && now2.music.loop && now2.music.volume > 0.2, 'music plays and loops'); assert.ok(await a.evaluate(() => window.level) > 0.005, 'something comes out of the speaker');
+  await a.waitForFunction(() => __skewer.sound.state().grill, null, { timeout: 40000 }); // food cooks: the under-sizzle runs, and only at the grill
+  await a.click('[data-tab=serve]'); await sleep(100); assert.equal((await heardState(a)).grill, null, 'no sizzle away from the grill');
+  await a.click('#help'); await sleep(600); now2 = await heardState(a); assert.ok(!now2.music.on && now2.music.at > 2, 'music waits while the game is paused'); const at = now2.music.at;
+  await a.click('#go'); await sleep(600); now2 = await heardState(a); assert.ok(now2.music.on && now2.music.at >= at && now2.music.at < at + 3, 'and goes on from there');
+  await a.click('#mute'); await sleep(1200); now2 = await heardState(a); assert.ok(now2.muted && now2.volume === 0 && !now2.music.on && await a.evaluate(() => window.level) < 1e-4, 'the sound button silences everything');
+  await a.click('#mute'); await sleep(900); now2 = await heardState(a); assert.ok(now2.volume === 1 && now2.music.on, 'and brings it back');
+  const hide = v => a.evaluate(v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+  await hide(true); await sleep(400); assert.equal((await heardState(a)).audio, 'suspended', 'silent when the page is hidden'); await hide(false); await sleep(400); assert.equal((await heardState(a)).audio, 'running');
+  await a.click('#mute'); if (!SOLO) { await a.reload(); await a.waitForFunction(() => window.__skewer); await a.click('#go'); await sleep(800); now2 = await heardState(a); assert.ok(now2.muted && now2.audio === 'none' && !now2.music.on, 'silence is remembered'); }
+  await a.context().close();
+  const [loud, bare] = await Promise.all([{ init: heard }, ...(SOLO ? [] : [{ blocked: true }])].map(async o => { // a short busy night at the grill, with the recordings and without them
+    const p = await open('#fast', [390, 844], o); await tap(p, '[data-seat=grill]'); await p.click('#go'); await play(p, 'grill', [100, 250], () => false);
+    await p.waitForFunction(() => __skewer.snapshot.screen === 'card', null, { timeout: 60000 }); await sleep(3500); const s = await heardState(p); s.loudest = await p.evaluate(() => window.loudest); await p.context().close(); return s; }));
+  assert.ok(loud.music.on && loud.music.want === 0.5, 'softer music on the result card'); assert.ok(loud.loudest > 0.05 && loud.loudest < 0.95, 'loudest moment ' + loud.loudest);
+  if (bare) assert.ok(bare.missing.length === bare.all && bare.audio === 'running' && !bare.music.on, 'a night without the recordings');
+  console.log(`sound works: ${first.all} recordings, loudest moment ${loud.loudest.toFixed(2)} of 1${bare ? ', and a night without them' : ''}`);
+  // 7. the bots alone finish a night
   const bots = await open('#bots', [1366, 768]); await sleep(1500); const s = await snap(bots); assert.equal(s.station, null); assert.ok(s.time > 0.5); await bots.context().close();
 } else {
   // one full night at each station, at the speed of a person who has got the hang of it

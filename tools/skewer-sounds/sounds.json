@@ -1,0 +1,115 @@
+{
+ "made": "ElevenLabs on a paid plan, 2026-12-24",
+ "effects": "eleven_text_to_sound_v3, prompt influence 0.3, loop off, up to four takes each",
+ "music": "eleven_music_v2_5, two takes of 150 s",
+ "note": "take: picked by measuring (measure.py). len, lead, fade: seconds kept, dB below the loudest where it starts, seconds of fade out. eq: ffmpeg filters. bpm, one: the beat, and where bar one falls.",
+ "sounds": {
+  "chop": {
+   "prompt": "A single quick kitchen knife chop on a wooden cutting board, crisp and soft, close and dry, no echo",
+   "take": 1,
+   "len": 0.3,
+   "lead": 22,
+   "fade": 0.12
+  },
+  "sizzle": {
+   "prompt": "Food placed on a hot charcoal grill: a short, soft sizzle burst that fades quickly, gentle, about one second",
+   "take": 4,
+   "len": 1,
+   "fade": 0.3,
+   "eq": "highpass=f=200,treble=g=-5:f=6000"
+  },
+  "grill": {
+   "prompt": "Steady gentle sizzling of food grilling over charcoal, soft and even, quiet crackle, constant level with no start or end, seamless loop",
+   "take": 1,
+   "len": 4.5,
+   "eq": "highpass=f=250"
+  },
+  "flip": {
+   "prompt": "A skewer flipped on a grill: a light metal tong click and a brief soft sizzle, short and gentle",
+   "take": 4,
+   "len": 0.8,
+   "fade": 0.4,
+   "eq": "highpass=f=200,treble=g=-5:f=6000"
+  },
+  "burnt": {
+   "prompt": "A soft low puff of smoke, a gentle muffled whoosh like a small poof, short, not harsh, cartoon but subtle",
+   "take": 4,
+   "len": 0.95,
+   "fade": 0.4,
+   "eq": "highpass=f=60,lowpass=f=2500"
+  },
+  "toss": {
+   "prompt": "A small object dropped into a little metal bin with a soft dull clunk, short, gentle",
+   "take": 1,
+   "len": 0.6,
+   "fade": 0.2
+  },
+  "dab": {
+   "prompt": "A single soft wet brush stroke of sauce on food, a short gentle swish, close and dry",
+   "take": 2,
+   "len": 0.24,
+   "fade": 0.08,
+   "lead": 20,
+   "eq": "highpass=f=300,highpass=f=300"
+  },
+  "ding": {
+   "prompt": "A single small friendly service bell ding, bright and warm, short ring, like a food order is ready",
+   "take": 1,
+   "len": 1.1,
+   "fade": 0.4,
+   "eq": "treble=g=-6:f=5000"
+  },
+  "coin": {
+   "prompt": "A few coins dropping into a glass tip jar, light bright clinks, short and cheerful",
+   "take": 2,
+   "len": 1.15,
+   "fade": 0.15,
+   "eq": "highpass=f=200"
+  },
+  "perfect": {
+   "prompt": "A short gentle sparkle chime for a perfect move in a cozy game, three soft rising marimba notes, warm, under one second",
+   "take": 3,
+   "len": 0.65,
+   "fade": 0.2
+  },
+  "no": {
+   "prompt": "A soft low wooden double knock, a gentle 'not yet' game sound, muted and friendly, very short",
+   "take": 4,
+   "len": 0.4,
+   "fade": 0.15,
+   "lead": 45
+  },
+  "pick": {
+   "prompt": "A light soft tap on wood, a tiny pleasant user interface click for picking something up, very short",
+   "take": 2,
+   "len": 0.2,
+   "fade": 0.1
+  },
+  "hello": {
+   "prompt": "A small bamboo wind chime tinkling once as a customer arrives at a shop, two soft notes, gentle and welcoming, short",
+   "take": 1,
+   "len": 0.6,
+   "fade": 0.3,
+   "eq": "highpass=f=300"
+  },
+  "rush": {
+   "prompt": "A soft small gong with a gentle rising shimmer of chimes, a warm festive cue that lanterns are lighting up, about two seconds, not loud",
+   "take": 3,
+   "len": 1.9,
+   "fade": 0.5
+  },
+  "star": {
+   "prompt": "A single bright warm glockenspiel note with a tiny sparkle, a star being awarded in a children's game, short",
+   "take": 1,
+   "len": 1.15,
+   "fade": 0.4,
+   "eq": "treble=g=-5:f=8000"
+  },
+  "music": {
+   "prompt": "Calm, cozy instrumental background music for a family night-market food stall game. Gentle, unhurried, about 92 bpm. Soft marimba and kalimba melody, warm upright bass, light brushed percussion and shaker, a little mellow nylon guitar. Friendly and playful but relaxed, lantern-lit evening mood. No vocals, no big drops, steady volume throughout, designed to loop seamlessly as game background music.",
+   "take": 1,
+   "bpm": 92,
+   "one": 0.02
+  }
+ }
+}

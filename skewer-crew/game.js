@@ -24,15 +24,34 @@ const keep = { get(k) { try { return localStorage.getItem('sc-' + k); } catch (_
 let muted = keep.get('mute') === '1';
 const taught = new Set((keep.get('taught') || '').split(',').filter(s => ST.includes(s))); // stations where the guiding hand is done
 
-/* ---------- Sound: tiny blips, started from a tap ---------- */
+/* ---------- Sound: recordings from sounds/, started from a tap. Until one has loaded, or if it is missing, a blip made in code stands in ---------- */
 const sound = (() => {
-  let ctx = null;
+  const NAMES = ['pick', 'chop', 'no', 'sizzle', 'flip', 'ding', 'burnt', 'toss', 'dab', 'perfect', 'coin', 'hello', 'rush', 'star', 'grill', 'music']; // the music is big, so it comes last
+  const LOOP = { grill: [0.1, 4.6], music: [0.1, 83.5775] }; // seconds, printed by tools/skewer-sounds/build.py: change them together with the files
+  const MUSIC = 0.22, FOOD = { raw: [0.45, 3500, 0.95], right: [0.35, 9000, 1.08], smoke: [0.8, 1400, 0.8] }; // under-sizzle: how loud, how bright, how fast
+  const files = {}, missing = [];
+  let ctx = null, out = null, song = null, songAt = 0, songVol = 0, fry = null, fryLook = null, blipAt = 0;
   const ready = () => !muted && ctx && ctx.state === 'running';
   function wake() {
+    if (muted) return;
     try {
-      if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C(); }
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (!ctx) {
+        const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C();
+        const cap = ctx.createDynamicsCompressor(); cap.threshold.value = -10; cap.ratio.value = 12; cap.attack.value = 0.003; cap.release.value = 0.15; // keeps a busy moment from getting loud
+        out = ctx.createGain(); out.connect(cap).connect(ctx.destination); load();
+      }
+      if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
     } catch (_) { ctx = null; }
+  }
+  async function load() {
+    for (const n of NAMES) {
+      try {
+        const inside = window.SC_SOUNDS && window.SC_SOUNDS[n]; let data; // the single-file copy carries its sounds with it
+        if (inside) data = Uint8Array.from(atob(inside), c => c.charCodeAt(0)).buffer;
+        else { const r = await fetch(`sounds/${n}.mp3`); if (!r.ok) throw 0; data = await r.arrayBuffer(); }
+        files[n] = await ctx.decodeAudioData(data);
+      } catch (_) { missing.push(n); }
+    }
   }
   function tone(freq, len, o = {}) {
     if (!ready()) return;
@@ -41,7 +60,7 @@ const sound = (() => {
       osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(freq, t);
       if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + len);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.12, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      osc.connect(g).connect(ctx.destination); osc.start(t); osc.stop(t + len + 0.02);
+      osc.connect(g).connect(out); osc.start(t); osc.stop(t + len + 0.02);
     } catch (_) { /* sound is optional */ }
   }
   function hiss(len, freq, vol = 0.07) {
@@ -50,25 +69,69 @@ const sound = (() => {
       const buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
       const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol; s.buffer = buf; s.connect(f).connect(g).connect(ctx.destination); s.start();
+      f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol; s.buffer = buf; s.connect(f).connect(g).connect(out); s.start();
     } catch (_) { /* sound is optional */ }
   }
+  function play(name, vol, rate, blip) {
+    if (!ready()) return;
+    if (!files[name]) return blip();
+    try {
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = files[name]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(out); s.start();
+    } catch (_) { /* sound is optional */ }
+  }
+  const slide = (param, v, sec) => { const t = ctx.currentTime; param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + sec); };
+  function loop(name, from, through) { // a recording that goes round and round, silent until its volume slides up
+    const s = ctx.createBufferSource(), g = ctx.createGain(), [a, b] = LOOP[name];
+    s.buffer = files[name]; s.loop = true; s.loopStart = a; s.loopEnd = b; g.gain.value = 0;
+    (through ? s.connect(through) : s).connect(g).connect(out); s.start(0, a + from);
+    return { s, g, a, len: b - a, began: ctx.currentTime - from };
+  }
+  function music(want) { // 1 while the stall is open, 0.5 on the result card, 0 pauses it; it goes on from where it was
+    if (!ctx || muted) want = 0;
+    if (want === songVol || (want && (!ready() || !files.music))) return;
+    try {
+      const fresh = !song;
+      if (fresh) song = loop('music', songAt);
+      slide(song.g.gain, MUSIC * want, want ? (fresh ? 1.5 : 0.6) : 0.3);
+      if (!want) { songAt = (ctx.currentTime - song.began) % song.len; song.s.stop(ctx.currentTime + 0.35); song = null; }
+      songVol = want;
+    } catch (_) { song = null; songVol = want; }
+  }
+  function grill(look) { // the quiet sizzle under the cooking: higher when it is just right, low and rough when it smokes; null = nothing cooking here
+    if (!ready()) look = null;
+    if (look && !files.grill) { const now = performance.now(); if (now - blipAt > 480) { blipAt = now; hiss(0.6, { raw: 2600, right: 4800, smoke: 1500 }[look], 0.022); } return; }
+    if (look === fryLook) return;
+    try {
+      if (!look) { slide(fry.g.gain, 0, 0.3); fry.s.stop(ctx.currentTime + 0.35); fry = null; }
+      else {
+        const [vol, bright, rate] = FOOD[look];
+        if (!fry) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = bright; fry = loop('grill', 0, f); fry.f = f; fry.s.playbackRate.value = rate; }
+        slide(fry.g.gain, vol, 0.3); slide(fry.f.frequency, bright, 0.3); slide(fry.s.playbackRate, rate, 0.3);
+      }
+    } catch (_) { fry = null; }
+    fryLook = look;
+  }
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else if (!muted) ctx.resume().catch(() => {}); }); // hidden = everything stands still, and picks up again after
   return {
-    wake,
-    pick: () => tone(420, 0.09, { type: 'triangle' }),
-    chop: neat => { tone(neat ? 300 : 210, 0.07, { type: 'triangle', to: 90, vol: 0.25 }); hiss(0.05, 1800, 0.12); },
-    no: () => { tone(240, 0.12, { type: 'triangle' }); tone(200, 0.14, { type: 'triangle', at: 0.1 }); },
-    sizzle: () => hiss(0.55, 4200, 0.1),
-    ding: () => tone(1175, 0.35, { vol: 0.09 }),
-    grill: look => hiss(0.6, { raw: 2600, right: 4800, smoke: 1500 }[look], 0.022), // the quiet sizzle under the cooking: higher when it is just right, low and rough when it smokes
-    burnt: () => { hiss(0.5, 420, 0.09); tone(150, 0.35, { to: 95, vol: 0.09 }); },
-    toss: () => { tone(190, 0.12, { to: 120, vol: 0.12, type: 'triangle' }); hiss(0.08, 700, 0.06); },
-    dab: i => { hiss(0.09, 900, 0.09); tone(330 + i * 70, 0.08, { vol: 0.06 }); },
-    perfect: () => [784, 988, 1319].forEach((f, i) => tone(f, 0.22, { at: i * 0.07, vol: 0.09 })),
-    coin: () => { tone(988, 0.08, { vol: 0.07, type: 'square' }); tone(1319, 0.25, { at: 0.07, vol: 0.06, type: 'square' }); },
-    hello: () => { tone(523, 0.1, { vol: 0.05 }); tone(659, 0.14, { at: 0.09, vol: 0.05 }); },
-    rush: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, { at: i * 0.13, vol: 0.09, type: 'triangle' })),
-    star: i => tone(659 * Math.pow(1.26, i), 0.45, { vol: 0.12, type: 'triangle' }),
+    wake, music, grill,
+    mute() { if (!ctx) return; slide(out.gain, muted ? 0 : 1, 0.05); if (muted) { music(0); grill(null); } },
+    pick: () => play('pick', 0.5, 1, () => tone(420, 0.09, { type: 'triangle' })),
+    chop: neat => play('chop', neat ? 0.7 : 0.55, neat ? 1.1 : 0.95, () => { tone(neat ? 300 : 210, 0.07, { type: 'triangle', to: 90, vol: 0.25 }); hiss(0.05, 1800, 0.12); }),
+    no: () => play('no', 0.5, 1, () => { tone(240, 0.12, { type: 'triangle' }); tone(200, 0.14, { type: 'triangle', at: 0.1 }); }),
+    sizzle: () => play('sizzle', 0.5, 1, () => hiss(0.55, 4200, 0.1)),
+    flip: () => play('flip', 0.55, 1, () => hiss(0.55, 4200, 0.1)),
+    ding: () => play('ding', 0.45, 1, () => tone(1175, 0.35, { vol: 0.09 })),
+    burnt: () => play('burnt', 0.6, 1, () => { hiss(0.5, 420, 0.09); tone(150, 0.35, { to: 95, vol: 0.09 }); }),
+    toss: () => play('toss', 0.55, 1, () => { tone(190, 0.12, { to: 120, vol: 0.12, type: 'triangle' }); hiss(0.08, 700, 0.06); }),
+    dab: i => play('dab', 0.55, 0.92 + i * 0.08, () => { hiss(0.09, 900, 0.09); tone(330 + i * 70, 0.08, { vol: 0.06 }); }),
+    perfect: () => play('perfect', 0.5, 1, () => [784, 988, 1319].forEach((f, i) => tone(f, 0.22, { at: i * 0.07, vol: 0.09 }))),
+    coin: () => play('coin', 0.5, 1, () => { tone(988, 0.08, { vol: 0.07, type: 'square' }); tone(1319, 0.25, { at: 0.07, vol: 0.06, type: 'square' }); }),
+    hello: () => play('hello', 0.4, 1, () => { tone(523, 0.1, { vol: 0.05 }); tone(659, 0.14, { at: 0.09, vol: 0.05 }); }),
+    rush: () => play('rush', 0.6, 1, () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, { at: i * 0.13, vol: 0.09, type: 'triangle' }))),
+    star: i => play('star', 0.55, 0.8 * Math.pow(1.26, i), () => tone(659 * Math.pow(1.26, i), 0.45, { vol: 0.12, type: 'triangle' })),
+    state: () => ({ audio: ctx ? ctx.state : 'none', muted, volume: out ? out.gain.value : 0, all: NAMES.length, loaded: Object.fromEntries(Object.entries(files).map(([n, b]) => [n, b.duration])), missing: [...missing], loops: LOOP,
+      music: { on: !!song, loop: !!song && song.s.loop, want: songVol, volume: song ? song.g.gain.value : 0, at: song ? (ctx.currentTime - song.began) % song.len : songAt }, grill: fryLook }),
   };
 })();
 
@@ -382,7 +445,7 @@ function react(ev) {
     case 'burnt': if (st === 'grill') sound.burnt(); break;
     case 'toss': if (st === 'grill') { sound.toss(); tossed(ev.slot, ev.food); } break;
     case 'early': if (you) { sound.no(); shake(`#slot${ev.slot} .food`); pop('Not yet…'); } break;
-    case 'flip': if (st === 'grill') { sound.sizzle(); const f = document.querySelector(`#slot${ev.slot} .food`); if (f) f.animate([{ transform: 'translateY(0) scaleY(1)' }, { transform: 'translateY(-60%) scaleY(-.2)' }, { transform: 'translateY(0) scaleY(1)' }], 330); if (ev.perfect) { sound.perfect(); pop('Perfect flip!', 'sparkle'); } } break;
+    case 'flip': if (st === 'grill') { sound.flip(); const f = document.querySelector(`#slot${ev.slot} .food`); if (f) f.animate([{ transform: 'translateY(0) scaleY(1)' }, { transform: 'translateY(-60%) scaleY(-.2)' }, { transform: 'translateY(0) scaleY(1)' }], 330); if (ev.perfect) { sound.perfect(); pop('Perfect flip!', 'sparkle'); } } break;
     case 'off': if (you) sound.pick(); break;
     case 'brush': if (you) sound.pick(); break;
     case 'noBrush': if (you) { sound.no(); document.querySelectorAll('.tool').forEach(b => replay(b, 'no')); } break;
@@ -554,7 +617,7 @@ $('home').addEventListener('click', e => {
 });
 function openHelp() { if (screenName !== 'play' || paused) return; paused = true; dropDrag(); drawHome(true); }
 function closeHelp() { if (!paused) return; paused = false; $('home').hidden = true; }
-function toggleMute() { muted = !muted; keep.set('mute', muted ? '1' : '0'); drawMute(); if (!muted) { sound.wake(); sound.pick(); } }
+function toggleMute() { muted = !muted; keep.set('mute', muted ? '1' : '0'); drawMute(); if (!muted) sound.wake(); sound.mute(); sound.pick(); }
 function drawMute() { $('mute').innerHTML = em(muted ? 'sound-off' : 'sound-on'); $('mute').setAttribute('aria-pressed', muted); }
 $('mute').addEventListener('click', toggleMute);
 $('help').addEventListener('click', () => { sound.wake(); openHelp(); });
@@ -600,13 +663,15 @@ function flush() { // show what just happened without waiting for the next frame
   draw(); list.forEach(react);
 }
 function draw() { if (night && screenName !== 'home') { drawTv(); if (night.phase !== 'over') drawPanel(); } }
-let last = 0, sizzled = 0;
+let last = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
   if (night && !paused && screenName === 'play') {
     R.tick(night, dt); flush();
-    if (now - sizzled > 480 && mine() === 'grill') { sizzled = now; const looks = night.grill.slots.map(R.slotLook), l = ['smoke', 'right', 'raw'].find(k => looks.includes(k)); if (l) sound.grill(l); }
   }
+  const cooking = playing(), looks = cooking && mine() === 'grill' ? night.grill.slots.map(R.slotLook) : [];
+  sound.grill(['smoke', 'right', 'raw'].find(k => looks.includes(k)) || null);
+  sound.music(cooking ? 1 : screenName === 'card' ? 0.5 : 0); // softer on the result card, still while the game is paused
   requestAnimationFrame(frame);
 }
 let sizeTimer = 0;
@@ -615,6 +680,7 @@ window.addEventListener('resize', () => { clearTimeout(sizeTimer); sizeTimer = s
 // A read-only window for the tests, plus the pure rules so a night can be simulated.
 window.__skewer = Object.freeze({
   get snapshot() { return night ? { time: night.t, length: night.len, tips: night.tips, served: night.served, stars: R.starsOf(night), phase: night.phase, station: mine(), paused, screen: screenName } : { time: 0, length: NIGHT_LENGTH, tips: 0, served: 0, stars: 0, phase: 'home', station: null, paused, screen: screenName }; },
+  sound: Object.freeze({ state: sound.state }),
   get night() { return night ? JSON.parse(JSON.stringify(night)) : null; }, rules: R,
 });
 
