@@ -2,7 +2,7 @@
 // Each corner is 10 bytes: place (3 x int16, 1/2000 of a square), direction (3 x int8), colour number. Drops what can never be seen: undersides (the camera
 // looks down) and triangles buried inside another block of the same model.
 import fs from 'fs'; import { createRequire } from 'module'; import { PNG } from 'pngjs'; import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-const STREET = createRequire(import.meta.url)('./street.js'), [dst, ...jobs] = process.argv.slice(2), io = new NodeIO().registerExtensions(ALL_EXTENSIONS), out = {}, colours = [];
+const STREET = createRequire(import.meta.url)('./' + (process.env.SET || 'street') + '.js'), [dst, ...jobs] = process.argv.slice(2), io = new NodeIO().registerExtensions(ALL_EXTENSIONS), out = {}, colours = [];
 const srgb = v => Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)), hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 for (const job of jobs) {
   const [name, src] = job.split('='), d = await io.read(src), seen = new Map(), V = [], I = [], blocks = /blender/.test(src) ? [] : STREET[name].filter(b => !b[7]); let all = 0;
@@ -24,4 +24,4 @@ for (const job of jobs) {
   const b = Buffer.alloc(V.length * 10 + I.length * 2); V.forEach((v, i) => { for (let k = 0; k < 3; k++) { b.writeInt16LE(v[k], i * 10 + k * 2); b.writeInt8(v[3 + k], i * 10 + 6 + k); } b.writeUInt8(v[6], i * 10 + 9); }); I.forEach((v, i) => b.writeUInt16LE(v, V.length * 10 + i * 2));
   out[name] = [V.length, b.toString('base64')]; console.log(name.padEnd(7), 'made', all, 'drawn', I.length / 3, 'corners', V.length, 'bytes', b.length);
 }
-fs.writeFileSync(dst, `// Made by tools/3d/build-street.sh. Don't edit by hand: change tools/3d/street.js and build again.\nexport const COLOURS = ${JSON.stringify(colours)};\nexport const MODELS = ${JSON.stringify(out)};\n`.replaceAll('],"', '],\n"')); console.log(dst, (fs.statSync(dst).size / 1024).toFixed(1) + ' KB');
+fs.writeFileSync(dst, `// Made by tools/3d/build-${process.env.SET || 'street'}.sh. Don't edit by hand: change tools/3d/${process.env.SET || 'street'}.js and build again.\nexport const COLOURS = ${JSON.stringify(colours)};\nexport const MODELS = ${JSON.stringify(out)};\n`.replaceAll('],"', '],\n"')); console.log(dst, (fs.statSync(dst).size / 1024).toFixed(1) + ' KB');

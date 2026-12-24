@@ -22,7 +22,7 @@ About 1 in 12 boys can't tell red from green the way others do, so color-blind s
 ## Motion and sound
 
 - Crosswalk Crew, Fire Truck Crew and Leap Street's one-button mode have **no flashing**: nothing blinks, pulses or shakes, and the view glides or fades. Run `tools/crosswalk-flash.mjs`, `tools/fire-flash.mjs` or `tools/calm/check.cjs` after a change there.
-- Phones buzz for what happens to that player. A one-button Water phone in Fire Truck Crew never buzzes.
+- Phones buzz for what happens to that player. The one-button phone in Fire Truck Crew never buzzes.
 - Boss music, once started, plays until the level ends.
 
 ## Controls
