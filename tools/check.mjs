@@ -46,6 +46,7 @@ const TESTS = [
   ['screens', any, node('tools/check-screens.mjs', ...want.filter(w => w !== 'play'))],
   ['sprout rules', ['sprout-swap'], node('tools/sprout-rules.mjs')],
   ['riff rules', ['riff-pals'], node('tools/riff-rules.mjs')],
+  ['fire truck teamwork rules', ['fire-truck-crew'], node('tools/fire-sim.mjs')],
   ['crosswalk rules', ['crosswalk-crew'], node('tools/crosswalk-sim.mjs')],
   ['crosswalk teamwork rules', ['crosswalk-crew'], node('tools/crosswalk-team-sim.mjs')],
   ['home run balance', ['home-run-crew'], node('tools/homerun-sim.mjs')],

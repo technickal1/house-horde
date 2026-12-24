@@ -16,6 +16,10 @@ Scripts that build a game character in Blender and in Blockbench from one shared
 - `build-street-blender.py` makes the same models the Blender way, with real curves. It was built for a comparison and no game uses it yet.
 - The `calm` ones are for the one-button mode: plain sides, so nothing flickers. After changing them run `tools/calm/check.cjs` (flashing) and `tools/calm/play.cjs` (one slow button).
 
+## Fire Truck Crew
+
+- `fire.js` holds the truck, firefighters, neighbors, house pieces and street props in the same form as `street.js`, and `build-fire.sh` (about a minute) writes `fire-truck-crew/models.js`. It runs `build-street.sh` with `SET=fire`. The Blockbench projects land in `fire/`.
+
 ## Biscuit in both tools
 
 The first comparison, kept as a worked example.
