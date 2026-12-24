@@ -5,13 +5,14 @@ import { createRequire } from 'module'; const { chromium } = createRequire(impor
 const b = await chromium.launch();
 async function watch(url, from, crew = 0) {
   const p = await b.newPage({ viewport: { width: 480, height: 270 } }); await p.goto('http://localhost:8765/fire-truck-crew/' + url); await p.waitForFunction(() => window.ftDebug);
-  const [worst, seen] = await p.evaluate(([from, crew]) => {
+  const [worst, seen] = await p.evaluate(async ([from, crew]) => {
   const D = ftDebug, c = document.createElement('canvas'), W = 30, H = 17, n = W * H, F = 12; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
   const end = new Float32Array(n).fill(-1), way = new Int8Array(n), turns = Array.from({ length: n }, () => []); let worst = 0; D.fit();
   const walk = () => { const T = D.G.T; if (crew) for (const w of T.crew) { if (w.bot || w.gone) continue; const here = !w.moving && D.G.at(Math.round(w.x)); if (here) { if (!w.hold) D.G.water(w.id, true); continue; } if (w.hold) D.G.water(w.id, false); if (w.moving) continue; const cost = (f) => Math.abs(f.c - w.x) + T.crew.filter((q) => q !== w && Math.round(q.to) === f.c).length * (f.n > 1 ? 0.2 : 2), f = D.G.live().sort((a, b) => cost(a) - cost(b))[0]; if (f) { w.used = T.t; w.to = f.c; } } };
   for (let i = 0; i < crew; i++) { D.phones.open(i); D.phones.say(i, 'C ' + i); D.phones.say(i, 'R fire'); } const last = crew ? 4 : 2, more = () => D.ready() || (D.S.mode === 'done' && D.S.t > D.S.end && D.S.lv < last);
-  D.press(crew ? 0 : 1, 'phone'); while (D.S.lv < from || D.S.mode === 'fade') { D.step(1 / 60); walk(); if (more()) D.press(); } D.draw();
+  D.press(crew ? 0 : 1, 'phone'); while (D.S.lv < from || D.S.mode === 'fade') { D.step(1 / 60); walk(); if (more()) D.press(); } D.draw(); const drawn = async () => { while (!D.shown()) await new Promise((r) => setTimeout(r, 20)); };
   for (let k = 0; k < 45 * F; k++) {
+    await drawn();
     for (let i = 0; i < 5; i++) D.step(1 / 60); walk(); if (more()) D.press(); D.draw(); g.drawImage(document.getElementById('c'), 0, 0, W, H); const q = g.getImageData(0, 0, W, H).data;
     for (let i = 0; i < n; i++) {
       const v = 0.2126 * (q[i * 4] / 255) ** 2.2 + 0.7152 * (q[i * 4 + 1] / 255) ** 2.2 + 0.0722 * (q[i * 4 + 2] / 255) ** 2.2; if (end[i] < 0) end[i] = v;

@@ -294,7 +294,7 @@ function boot(d) {
   S.lit = firstPick(); if (d?.play && d.game === 'one' && STREETS[d.lv]) { S.plays = d.plays; S.mode = 'play'; const f = d.fires.map(([c, f, n, left]) => [c, f, n, Math.ceil(left)]); setStreet(d.lv, f.some((q) => q[3]) ? f : undefined); } else setStreet(0);
   let last = performance.now(); const held = flags.has('still'); let fpsN = 0, fpsT = 0;
   const loop = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); draw(); tellPhones(); if (flags.has('fps') && ((fpsN++, (fpsT += dt) > 2))) { $('fps').hidden = false; $('fps').textContent = (fpsN / fpsT).toFixed(1); fpsN = fpsT = 0; } requestAnimationFrame(loop); }; if (!held) requestAnimationFrame(loop);
-  window.ftDebug = { phones: { map: phones, open: (n) => { fakes.add(n); phoneLink.open(n); }, say: phoneLink.heard, gone: phoneLink.gone, set hook(f) { fakeHook = f; }, tell: () => { toldAt = -9; tellPhones(); } }, S, G, step, draw, press, arrow, hold, here, target, ready, truckReady, fit, STREETS, TEAM, info: world.info };
+  window.ftDebug = { phones: { map: phones, open: (n) => { fakes.add(n); phoneLink.open(n); }, say: phoneLink.heard, gone: phoneLink.gone, set hook(f) { fakeHook = f; }, tell: () => { toldAt = -9; tellPhones(); } }, S, G, step, draw, press, arrow, hold, here, target, ready, truckReady, fit, STREETS, TEAM, info: world.info, shown: world.shown };
 }
 window.claude?.hot?.snapshot(() => ({ game: S.game, lv: S.lv, play: S.mode === 'play', plays: S.plays, fires: S.fires.map((f) => [f.c, f.f, f.n, f.left]) }));
 if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data);
