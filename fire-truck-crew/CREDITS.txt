@@ -1,4 +1,5 @@
-Fire Truck Crew: all models are ours, made in Blender (tools/fire-art). All sounds are ours, made in code.
+Fire Truck Crew: all models are ours, made in Blender (tools/fire-art). The soft notes are ours, made in code.
+Music and recorded sounds (sound/): made for this game with ElevenLabs (Music v2.5 and Sound Effects v3, December 2026), then trimmed and evened out by us.
 Three.js r160 (three.module.min.js): MIT License, see three-LICENSE.txt.
 QR code maker (qr.js): npm "qrcode" 1.5.4, MIT License, Copyright (c) 2012 Ryan Day.
 Fonts: Grandstander and Fredoka, SIL Open Font License 1.1.

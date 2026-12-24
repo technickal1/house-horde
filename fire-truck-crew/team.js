@@ -20,18 +20,18 @@ export function makeTeam({ random = Math.random, on = () => {} } = {}) {
   const spraying = () => T.truck.spray < SPRAY, busy = () => T.truck.spray < SPRAY + REST;
   const wet = (w) => w.flow >= 1 && w.on, hoses = (f) => T.crew.filter((w) => w.on === f && w.flow > 0).length + (spraying() && T.truck.hit === f ? 1 : 0);
 
-  function light(n) {
+  function light(n, giant = false) {
     const g = TEAM[T.lv], taken = new Set(T.fires.filter((f) => f.left > 0 || T.t - f.gone < 4.6).map((f) => f.c + ',' + f.f)), all = []; for (let c = 0; c < COLS; c++) for (let f = 0; f < g.floors; f++) if (!taken.has(c + ',' + f)) all.push([c, f]);
     if (!all.length) return false; const live = burning(), count = (c) => live.filter((f) => f.c === c).length, big = live.filter((f) => f.n > 1);
     // spread along the street; "stack" likes a house that is already burning, "pairs" puts big fires next door to each other
     const score = ([c]) => random() * 0.8 + (g.stack && n === 1 ? -count(c) * 0.5 : count(c)) + (g.pairs && n > 1 && big.length ? Math.abs(Math.abs(big[0].c - c) - 1) : 0) + (n > 1 ? count(c) * 0.5 : 0);
-    const [c, f] = all.map((p) => [score(p), p]).sort((a, b) => a[0] - b[0])[0][1]; T.fires.push({ id: ++T.serial, c, f, n, left: 1, born: T.t, gone: 0, alone: 0 }); return true;
+    const [c, f] = all.map((p) => [score(p), p]).sort((a, b) => a[0] - b[0])[0][1]; T.fires.push({ id: ++T.serial, c, f, n, giant, left: 1, born: T.t, gone: 0, alone: 0 }); return true;
   }
   /** Keeps the street as busy as the crew is large, and never more fires than the street still has to give. */
   function stoke() {
     const g = TEAM[T.lv], live = burning(), n = feet(), [want, bigs] = AT_ONCE[Math.min(6, n)], room = T.goal - T.out - live.length; if (room <= 0 || live.length >= want) return;
     if (T.t < T.next) return; T.next = T.t + (T.out ? 0.5 : 0.15);
-    if (g.giant && room === 1 && T.out + live.length === T.goal - 1) { if (live.length) return; light(n >= 2 ? 3 : 2); return; }
+    if (g.giant && room === 1 && T.out + live.length === T.goal - 1) { if (live.length) return; light(n >= 2 ? 3 : 2, true); return; }
     const bigNow = live.filter((f) => f.n > 1).length, small = live.length - bigNow; light(g.big && bigNow < bigs && (small > 0 || want < 2) ? 2 : 1);
   }
   const api = {
@@ -85,7 +85,7 @@ export function makeTeam({ random = Math.random, on = () => {} } = {}) {
     // water on fires
     for (const f of burning()) {
       const n = T.crew.filter((w) => w.on === f && wet(w)).length + (k.hit === f && spraying() && k.spray > 0.4 ? 1 : 0); f.hoses = n; if (n && n < f.n) f.alone += dt;
-      if (n >= f.n) { f.left -= (dt / NEED[f.n]) * (f.n === 1 ? Math.min(2, n) : 1); if (f.n > 1 && !f.joined) { f.joined = true; on('joined', f, who(f)); } }
+      if (n >= f.n) { f.left -= (dt / NEED[f.giant ? 3 : f.n]) * (f.n === 1 ? Math.min(2, n) : 1); if (f.n > 1 && !f.joined) { f.joined = true; on('joined', f, who(f)); } }
       if (f.left <= 0) { f.left = 0; f.gone = T.t; T.out++; on('out', f, who(f)); if (T.out >= T.goal) { T.done = T.t; on('done'); } }
     }
     T.fires = T.fires.filter((f) => f.left > 0 || T.t - f.gone < 5 || T.done);
