@@ -467,17 +467,18 @@
 
   function drawInfo() {
     if (!run) return;
-    const I = L.info, u = L.u, r = run.round, px = Math.round(I.h * 0.5);
+    const I = L.info, u = L.u, r = run.round, px = Math.max(16, Math.round(I.h * 0.5));
     // score
     const sw = Math.min(I.w * 0.36, Math.max(I.h * 3.4, px * 6.2));
     rr(I.x, I.y, sw, I.h, I.h / 2, '#fff4e0');
     text(r.score.toLocaleString(), I.x + sw / 2, I.y + I.h / 2, px, '#fff');
-    if (r.combo >= 4) text(r.combo + ' in a row', I.x + (save.style === 'fall' ? sw / 2 : sw + u * 2), I.y + I.h * (save.style === 'fall' ? 1.6 : 0.5), Math.round(px * 0.8), SAY, save.style === 'fall' ? 'center' : 'left');
+    if (r.combo >= 4) text(r.combo + ' in a row', I.x + (save.style === 'fall' ? sw / 2 : sw + u * 2), I.y + I.h * (save.style === 'fall' ? 1.6 : 0.5), Math.max(16, Math.round(px * 0.8)), SAY, save.style === 'fall' ? 'center' : 'left');
     if (run.kind === 'practice') { text(Math.round(r.acc() * 100) + '%', I.x + I.w - u, I.y + I.h / 2, px, SAY, 'right'); return; }
     // groove meter: four stickers, the current one big and bright
     const names = C.GROOVE, cols = ['#b9b3c4', '#ff9f7a', '#7fd6b5', '#ffc83d'];
     const gw = Math.min(I.w * 0.6, I.h * 9), cw = gw / 4, gx = I.x + I.w - gw;
-    if (!L.land) { const nm = names[r.groove], w = Math.min(I.w * 0.45, I.h * 4.2); rr(I.x + I.w - w, I.y, w, I.h, I.h / 2.5, cols[r.groove], u * 0.6); text(nm, I.x + I.w - w / 2, I.y + I.h / 2, Math.round(I.h * 0.45), '#fff'); return; }
+    if (!L.land || cw < 90) { const nm = names[r.groove], w = Math.max(100, Math.min(I.w * 0.45, I.h * 4.2)); // four stickers don't fit on a phone with words big enough to read
+      rr(I.x + I.w - w, I.y, w, I.h, I.h / 2.5, cols[r.groove], u * 0.6); text(nm, I.x + I.w - w / 2, I.y + I.h / 2, Math.max(16, Math.round(I.h * 0.45)), '#fff'); return; }
     names.forEach((nm, i) => {
       const on = i === r.groove, h = on ? I.h : I.h * 0.72, y = I.y + (I.h - h) / 2;
       cx.globalAlpha = on ? 1 : 0.55;

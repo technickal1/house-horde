@@ -4,11 +4,12 @@
 // its screen, a blank screen, or a number that got worse than its limit in tools/targets.json.
 // Measured: the smallest words on the page, words too close to a TV's edge, and how many drawing commands one picture takes. Words that a game paints
 // inside its canvas can't be measured; look at the pictures for those. A computer can't tell how fast a TV will be.
+// Add --small to list every word on the page under the goal, and where it is.
 // Pictures go to OUT (default /tmp/check). Run with --numbers to print only the numbers, for setting new limits.
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const REPO = path.resolve(import.meta.dirname, '..'), OUT = process.env.OUT || '/tmp/check', LIMITS = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/targets.json'), 'utf8')).screens;
-const args = process.argv.slice(2), numbers = args.includes('--numbers'), want = args.filter(a => !a.startsWith('--'));
+const args = process.argv.slice(2), numbers = args.includes('--numbers'), small = args.includes('--small'), want = args.filter(a => !a.startsWith('--'));
 
 const SIZES = {
   tv: { viewport: { width: 1280, height: 720 } },
@@ -56,8 +57,8 @@ const measure = p => p.evaluate(() => {
     const r = document.createRange(); r.selectNodeContents(t); const b = r.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || b.right < 0 || b.bottom < 0 || b.left > innerWidth || b.top > innerHeight) continue;
     // a page or card that is shrunk to fit draws its words smaller than their style says
     if (b.left < innerWidth * 0.05 - 1 || b.right > innerWidth * 0.95 + 1 || b.top < innerHeight * 0.05 - 1 || b.bottom > innerHeight * 0.95 + 1) edge.add(text.slice(0, 24));
-    const o = e instanceof HTMLElement && e.offsetWidth ? e.getBoundingClientRect().width / e.offsetWidth : 1;
-    words.push([Math.round(parseFloat(getComputedStyle(e).fontSize) * o * 10) / 10, text.slice(0, 30)]);
+    let o = e instanceof HTMLElement && e.offsetWidth ? e.getBoundingClientRect().width / e.offsetWidth : 1; if (Math.abs(o - 1) < 0.02) o = 1; // offsetWidth is a whole number, so a hair off is only rounding
+    words.push([Math.round(parseFloat(getComputedStyle(e).fontSize) * o * 10) / 10, text.slice(0, 30), `${e.tagName.toLowerCase()}${e.id && '#' + e.id}${typeof e.className === 'string' && e.className && '.' + e.className.trim().replace(/ +/g, '.')} in ${e.parentElement?.id || e.parentElement?.className || e.parentElement?.tagName}`]);
   }
   words.sort((a, b) => a[0] - b[0]);
   const d = document.scrollingElement, can = (s) => !/hidden|clip/.test(s), root = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
@@ -77,10 +78,11 @@ async function look({ game, url, size, plays }) {
   await c.routeWebSocket(/.*/, () => {}); // the phone pairing service: never answers here
   await p.addInitScript(counter);
   const name = who.replace(/\W+/g, '-'), mine = { text: null, draws: 0, edge: [] };
-  const step = async tag => {
+  const tiny = new Set(), step = async tag => {
     // count only settled frames: the first ones also bake pictures that are kept
     await p.evaluate(() => { window.__frames.length = 0; }); await p.waitForFunction(() => window.__frames.length >= 8, null, { timeout: 2500 }).catch(() => {});
     const m = await measure(p), pic = await p.screenshot({ path: path.join(OUT, `${name}-${tag}.png`) });
+    for (const [px, text, at] of m.words) if (px < LIMITS.goal[size === 'tv' ? 'tv' : 'hand']) tiny.add(`       ${px} px "${text}" (${at}, ${tag})`);
     if (pic.length < 6000) errs.add(`blank screen (${tag})`); if (m.slides[0]) errs.add(`${m.over[0]} px wider than the screen (${tag})`); if (m.slides[1]) errs.add(`scrolls by ${m.over[1]} px (${tag})`);
     if (m.words.length && (!mine.text || m.words[0][0] < mine.text[0])) mine.text = m.words[0]; mine.draws = Math.max(mine.draws, m.draws); if (size === 'tv') mine.edge.push(...m.edge);
   };
@@ -90,8 +92,8 @@ async function look({ game, url, size, plays }) {
   } catch (e) { errs.add(e.message.split('\n')[0]); }
   await c.close();
   const g = got[game] ||= {}, k = size === 'tv' ? 'tv' : 'hand', s = g[k] ||= { text: null, draws: 0, edge: new Set() }; for (const e of mine.edge) s.edge.add(e);
-  if (mine.text && (!s.text || mine.text[0] < s.text[0])) s.text = [...mine.text, who]; s.draws = Math.max(s.draws, mine.draws);
-  if (!numbers) console.log(`${errs.size ? 'FAIL' : 'ok  '} ${who}${errs.size ? ': ' + [...errs].join('; ') : ''}`); for (const e of errs) bad.push(`${who}: ${e}`);
+  if (mine.text && (!s.text || mine.text[0] < s.text[0])) s.text = [mine.text[0], mine.text[1], who]; s.draws = Math.max(s.draws, mine.draws);
+  if (!numbers) console.log(`${errs.size ? 'FAIL' : 'ok  '} ${who}${errs.size ? ': ' + [...errs].join('; ') : ''}`); if (small && tiny.size) console.log(`small ${who}\n${[...tiny].join('\n')}`); for (const e of errs) bad.push(`${who}: ${e}`);
 }
 await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await look(jobs.shift()); }));
 

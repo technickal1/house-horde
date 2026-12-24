@@ -31,7 +31,7 @@
 
   /** Back was pressed. True when the page used it; false lets the app go back to the picker, or close. */
   window.thsBack = () => {
-    for (const f of ['fhBack', 'ssBack', 'lsBack', 'rpBack', 'ccBack', 'ftBack', 'scBack']) if (window[f]) return !!window[f]();
+    for (const f of ['fhBack', 'ssBack', 'lsBack', 'rpBack', 'ccBack', 'ftBack', 'hrBack', 'scBack']) if (window[f]) return !!window[f]();
     if (window.rrShown || document.getElementById('titleMenu')) { // Clunker Dash
       if (top || !window.onRemoteKey) return false;
       onRemoteKey(1, 'Back', true); onRemoteKey(1, 'Back', false); return true;

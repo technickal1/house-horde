@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fire Truck Crew</title>
-<meta name="claude:search" content="A playable prototype of a family co-op fire truck game in a blocky 3D town. One player drives, one aims the hose, and one player sprays the water with a single button: one press, one spray. Helpers do any job nobody has taken. Works with one switch, a keyboard, a mouse or touch.">
+<meta name="claude:search" content="A playable prototype of a family co-op fire truck game in a blocky 3D town. In Teamwork everybody has a firefighter with a hose, and big fires need two or three hoses at once. In the One button version one player drives, one aims, and one sprays with a single button: one press, one spray. Helpers do any job nobody has taken. Works with one switch, a keyboard, a mouse or touch.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="theme-color" content="#26304a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 @font-face{font-family:Grandstander;src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
@@ -17,11 +17,12 @@ button{font:inherit;color:inherit;cursor:pointer;padding:0}button:focus-visible{
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .box{background:var(--card);border:calc(4*var(--u)) solid var(--ink);border-radius:calc(24*var(--u));box-shadow:0 calc(5*var(--u)) 0 var(--ink)}
 #top{position:fixed;top:0;left:0;right:0;padding:var(--sy) var(--sx);display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
-#fires{display:flex;gap:calc(10*var(--u));padding:calc(9*var(--u)) calc(18*var(--u))}#fires svg{width:calc(46*var(--u));height:calc(46*var(--u));display:block}
+#fires{display:flex;align-items:center;gap:calc(10*var(--u));padding:calc(9*var(--u)) calc(18*var(--u))}#fires svg{width:calc(46*var(--u));height:calc(46*var(--u));display:block}
+#fires b{font-size:max(16px,calc(32*var(--u)));font-weight:900}
 #where{padding:calc(14*var(--u)) calc(24*var(--u));font-weight:900;font-size:max(16px,calc(32*var(--u)))}
 #jobs{position:fixed;left:0;right:0;bottom:0;padding:0 var(--sx) var(--sy);display:flex;justify-content:center;align-items:flex-end;gap:calc(22*var(--u))}
-.job{text-align:center;flex:none}.job b{display:block;font-weight:900;font-size:max(13px,calc(28*var(--u)));margin-top:calc(5*var(--u))}
-.job small{display:block;font-weight:800;font-size:max(13px,calc(22*var(--u)))}
+.job{text-align:center;flex:none}.job b{display:block;font-weight:900;font-size:max(16px,calc(28*var(--u)));margin-top:calc(5*var(--u))}
+.job small{display:block;font-weight:800;font-size:max(16px,calc(22*var(--u)))}
 .job{padding:calc(11*var(--u)) calc(14*var(--u)) calc(7*var(--u))}
 .pair{display:flex;gap:calc(12*var(--u));justify-content:center}
 .pair button{width:max(44px,calc(78*var(--u)));height:max(44px,calc(62*var(--u)));background:#fff;border:calc(4*var(--u)) solid var(--ink);border-radius:calc(18*var(--u));display:grid;place-items:center}
@@ -38,19 +39,28 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #card h1{margin:0;font-size:max(26px,calc(54*var(--u)));line-height:1;font-weight:900;text-wrap:balance}
 .pick{min-height:max(48px,calc(66*var(--u)));border:calc(4*var(--u)) solid #aeb6c4;border-radius:calc(20*var(--u));background:#fff;font-weight:900;font-size:max(17px,calc(34*var(--u)))}
 .pick.on{border-color:var(--ink);background:var(--ink);color:#fff}
+/* Teamwork: the hint and everybody's names; on a phone or a computer, also walk and water buttons */
+#squad{position:fixed;left:0;right:0;bottom:0;padding:0 var(--sx) var(--sy);display:flex;justify-content:center;align-items:flex-end;gap:calc(22*var(--u))}
+#both{flex:1;min-width:0;display:grid;justify-items:center;gap:calc(10*var(--u))}#tip{padding:calc(9*var(--u)) calc(30*var(--u));font-size:max(17px,calc(34*var(--u)));font-weight:900;text-align:center}
+#crew,.crew{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--u))}.chip{display:inline-flex;align-items:center;gap:calc(9*var(--u));padding:calc(5*var(--u)) calc(14*var(--u));border-radius:calc(16*var(--u));font-size:max(16px,calc(25*var(--u)));white-space:nowrap;transition:background .5s,color .5s}.chip i{width:1.3em;height:1.3em;border:calc(3*var(--u)) solid var(--ink);border-radius:.35em;font-size:1em}
+.chip.now{background:var(--water);color:#fff}body:not(.pads) #squad .job{display:none}#squad .spray button{width:max(84px,calc(150*var(--u)));background:var(--water)}#squad .spray svg{width:auto;height:70%;fill:#fff}#squad .spray button.down{background:#00507e}#squad .pair button{height:max(56px,calc(84*var(--u)))}#squad .walk button{width:max(56px,calc(92*var(--u)))}
+#card p{margin:0;font-size:max(17px,calc(32*var(--u)))}
 /* phones can join from the title */
-#join{background:#fff;position:fixed;top:var(--sy);right:var(--sx);display:flex;align-items:center;gap:calc(18*var(--u));padding:calc(14*var(--u)) calc(24*var(--u)) calc(14*var(--u)) calc(14*var(--u));font-size:calc(25*var(--u));text-align:center}#join svg{width:calc(168*var(--u));height:calc(168*var(--u));background:#fff}#join b{display:block;font-size:calc(74*var(--u));line-height:1.05;letter-spacing:.05em}
+#join{background:#fff;position:fixed;top:var(--sy);right:var(--sx);display:flex;align-items:center;gap:calc(18*var(--u));padding:calc(14*var(--u)) calc(24*var(--u)) calc(14*var(--u)) calc(14*var(--u));font-size:calc(25*var(--u));text-align:center}#join svg{width:calc(168*var(--u));height:calc(168*var(--u));background:#fff}#joinWho.crew{max-width:calc(330*var(--u))}#join b{display:block;font-size:calc(74*var(--u));line-height:1.05;letter-spacing:.05em}
 #fps{position:fixed;left:5vw;top:50%;font:700 14px monospace;background:#fff;padding:2px 6px}
 #fade{position:fixed;inset:0;background:#8fb9cc;opacity:0;pointer-events:none;transition:opacity .7s}#fade.on{opacity:1}
 @media(max-aspect-ratio:1/1){:root{--u:clamp(.6px,.13vw,2px)}#jobs{display:grid;grid-template-columns:1fr 1fr;gap:12px}#mid{grid-column:1/3;grid-row:1}#water{min-height:110px}#water b{font-size:40px}#water svg{width:62px;height:62px}.job{padding:10px}#fires svg{width:30px;height:30px}.pair button{width:62px;height:56px}#hint{font-size:20px}}
 @media(max-aspect-ratio:1/1){#card{width:94vw;padding:18px}#picks{flex-direction:column;gap:12px}#card h1{font-size:36px;margin-bottom:10px}.pick{min-height:58px;font-size:22px}}
-@media(max-width:350px){#fires{padding:7px 9px;gap:5px}#fires svg{width:25px;height:25px}#jobs{gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.job{padding:8px 6px}.pair{gap:8px}.pair button{width:52px;height:48px}#card{padding:14px 10px}.pick{font-size:19px;padding-left:8px;padding-right:8px}#card h1{font-size:32px}}
+@media(max-width:350px){#fires{padding:7px 7px;gap:2px}#fires svg{width:19px;height:19px}#jobs{gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.job{padding:8px 6px}.pair{gap:8px}.pair button{width:52px;height:48px}#card{padding:14px 10px}.pick{font-size:19px;padding-left:8px;padding-right:8px}#card h1{font-size:32px}}
 /* TV: nobody touches it, so one low row of name tags leaves the screen to the street */
 .tv #jobs{align-items:stretch;gap:calc(16*var(--u))}.tv .pair{display:none}.tv .job{display:grid;align-content:center;padding:calc(6*var(--u)) calc(20*var(--u))}.tv .job b{margin:0;font-size:calc(30*var(--u))}
 .tv #mid{flex:1;grid-template-columns:1fr 1fr;align-items:stretch;gap:calc(16*var(--u))}.tv #water{order:-1;min-height:calc(92*var(--u));padding:calc(8*var(--u))}.tv #water b{font-size:calc(46*var(--u))}.tv #water svg{width:calc(56*var(--u));height:calc(56*var(--u));left:5%}
 .tv #hint{display:grid;place-content:center;width:100%;padding:0 calc(10*var(--u));white-space:nowrap;font-size:calc(37*var(--u))}.tv #top{padding-top:3.5vh}
-.tv #card{max-width:90vw}.tv #card.done h1{font-size:calc(46*var(--u))}.tv #card.done{display:flex;align-items:center;gap:calc(28*var(--u));padding:calc(12*var(--u)) calc(24*var(--u))}
+.tv #card{max-width:90vw}.tv #card.done h1{font-size:calc(46*var(--u));white-space:nowrap}.tv #card.done{display:flex;align-items:center;gap:calc(28*var(--u));padding:calc(12*var(--u)) calc(24*var(--u))}
 @media(max-height:480px){#water{min-height:76px}.job small{display:none}#hint{padding-block:3px}}
+@media(max-aspect-ratio:1/1){#squad{display:grid;grid-template-columns:1fr 1fr;gap:12px}#both{grid-column:1/3;grid-row:1}#tip{font-size:20px}#squad .pair button{height:76px}#squad .walk button{width:72px}#squad .spray button{width:100%}}
+@media(max-height:480px){#tip{padding-block:3px}#squad .job b{font-size:16px}}
+@media(max-width:350px){#squad .walk button{width:60px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="top"><div class="box" id="where"></div><div class="box" id="fires" role="status"></div></div>
@@ -59,9 +69,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="mid"><div class="box" id="hint" role="status"></div><button class="box" id="water"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c7 11 14 18 14 27a14 14 0 0 1-28 0c0-9 7-16 14-27z" fill="#fff" stroke="#26304a" stroke-width="3"/></svg><b>Water</b></button></div>
   <div class="job box" id="jHose"><div class="pair"><button data-k="up" aria-label="Aim higher"><svg viewBox="0 0 24 24"><path d="M3 16l9-11 9 11z"/></svg></button><button data-k="down" aria-label="Aim lower"><svg viewBox="0 0 24 24"><path d="M3 8l9 11 9-11z"/></svg></button></div><b>Hose</b><small></small></div>
 </div>
+<div id="squad" hidden>
+  <div class="job box walk"><div class="pair"><button data-k="left" aria-label="Walk left"><svg viewBox="0 0 24 24"><path d="M16 3 5 12l11 9z"/></svg></button><button data-k="right" aria-label="Walk right"><svg viewBox="0 0 24 24"><path d="M8 3l11 9-11 9z"/></svg></button></div><b>Walk</b></div>
+  <div id="both"><div class="box" id="tip" role="status"></div><div id="crew"></div></div>
+  <div class="job box spray"><div class="pair"><button data-k="up" aria-label="Water, hold it down"><svg viewBox="0 0 48 48"><path d="M24 3c7 11 14 18 14 27a14 14 0 0 1-28 0c0-9 7-16 14-27z"/></svg></button></div><b>Water</b></div>
+</div>
 <div class="box" id="card"></div>
 <div class="box" id="join" hidden><svg id="joinQr"><path fill="#26304a"/></svg><div>Play with phones<b id="joinCode"></b><span id="joinWho"></span></div></div><div id="fps" hidden></div>
 <div id="fade"></div>
-<script src="qr.js"></script><script src="link.js"></script>
+<script src="people.js"></script><script src="qr.js"></script><script src="link.js"></script>
 <script type="module" src="game.js"></script>
 </body></html>
