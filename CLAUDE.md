@@ -8,6 +8,8 @@ Read the guide that fits before you start:
 - [docs/DESIGN.md](docs/DESIGN.md): text size, color, motion, controls, art and speed. Read it before changing anything a player sees or presses.
 - [docs/SECURITY.md](docs/SECURITY.md): what is stored and sent, and the rules for it. Read it before touching phones, saves, `play/` or publishing.
 
+After changing any game, or anything games share, run `node tools/check.mjs --changed` and follow the `verify` skill (`.claude/skills/verify/SKILL.md`). Pull requests have no automatic tests.
+
 Always true:
 
 - This repo and its website are public. Keep names of real people, home and network details, and open security weaknesses out of files, commits and pull requests.
