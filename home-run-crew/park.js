@@ -111,7 +111,7 @@ export function makePark({ canvas, TV, colors, hq = !TV }) {
 
   // ---------- the camera: a few places to stand, and a glide between them, never a cut ----------
   const CAMS = { title: [[0, -9.4, 3.1], [0, 3, 2.1], 36], bat: [[0.9, -6.1, 3.2], [0.1, 4.5, 1.1], 36], calm: [[0.7, -7.2, 4.1], [0.2, 4, 0.9], 36], run: [[0, -9.2, 9.4], [0, 4.7, 0], 38], catch: [[0, -1.4, 6], [0, 13, 1.35], 36], home: [[2.4, -8.4, 2.7], [0.1, 1, 1.6], 36] };
-  const TALL = { title: [[0, -13, 4.6], [0, 0, 1.6], 44], bat: [[0.5, -7.4, 3.7], [-0.1, 3, 1.1], 52], run: [[0, -13, 15], [0, 4, 0], 52], catch: [[0, -1.5, 8], [0, 12, 1.6], 52], home: [[2, -12, 4.2], [0, 0, 1.4], 44] };
+  const TALL = { title: [[0, -14, 4.4], [0, 0, 5.4], 44], bat: [[0.5, -7.4, 3.7], [-0.1, 3, 1.1], 52], run: [[0, -13, 15], [0, 4, 0], 52], catch: [[0, -1.5, 8], [0, 12, 1.6], 52], home: [[2, -12, 4.2], [0, 0, 1.4], 44] };
   function aim(s, dt) {
     const g = s.game, ph = g && g.phase; let want = 'title', slow = s.calm ? 2 : 1.1;
     if (g && !g.over) {
