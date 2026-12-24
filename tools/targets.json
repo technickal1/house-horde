@@ -1,0 +1,38 @@
+{
+  "about": "Limits that tools/check.mjs holds every game to. A limit is today's number plus a little room: lower it when a game improves, and raise it only on purpose, saying why in the pull request. Frame rates are here to read, not to check: only a real TV can measure them.",
+  "screens": {
+    "goal": {"tv": 16, "hand": 16},
+    "house-horde": {"tv": {"text": 15.4, "draws": 340}, "hand": {"text": 13, "draws": 165}},
+    "sprout-swap": {"tv": {"text": 25.9, "draws": 95}, "hand": {"text": 15.6, "draws": 95}},
+    "fence-hoppers": {"tv": {"text": 27.1, "draws": 60}, "hand": {"text": 14.7, "draws": 110}},
+    "leap-street": {"tv": {"text": 30.2, "draws": 145}, "hand": {"text": 17.9, "draws": 165}},
+    "riff-pals": {"tv": {"text": 21.2, "draws": 65}, "hand": {"text": 10.9, "draws": 80}},
+    "skewer-crew": {"tv": {"text": 20.8, "draws": 20}, "hand": {"text": 13.7, "draws": 20}},
+    "crosswalk-crew": {"tv": {"text": 27.1, "draws": 60}, "hand": {"text": 16.6, "draws": 90}},
+    "fire-truck-crew": {"tv": {"text": 26.8, "draws": 50}, "hand": {"text": 13.2, "draws": 55}},
+    "games": {"tv": {"text": 14.7, "draws": 10}, "hand": {"text": 9.8, "draws": 10}}
+  },
+  "fenceDrawsSixPlayers": 95,
+  "megabytes": {
+    "house-horde": 8.5,
+    "sprout-swap": 3,
+    "fence-hoppers": 7.5,
+    "leap-street": 1.5,
+    "riff-pals": 12.5,
+    "skewer-crew": 2,
+    "crosswalk-crew": 1.3,
+    "fire-truck-crew": 1.3,
+    "games": 0.6
+  },
+  "notes": {
+    "goal": "24 px on a 1080p TV is 16 px here, because the TV view is drawn at 1280 x 720 and scaled up. Whether every game must reach the goal is still the owner's call (docs/DESIGN.md), so falling short is shown but doesn't fail. Getting worse than a game's own limit does.",
+    "draws": "Drawing commands in one picture. About 40% above what was measured on Dec 24, 2026, because it moves with what is on screen."
+  },
+  "realTvFramesPerSecond": {
+    "about": "Measured on a real Chromecast with Google TV. Goal: 60, the most the TV shows, and never under the last reading. Newer versions than these have not been measured.",
+    "house-horde": {"version": "v3.56", "date": "Dec 22, 2026", "test": "six players, Paper look, one minute", "average": 32.5, "lowest": 12.5, "best": "36.5 average, 13.5 lowest (v3.55)", "how": "#bench, then a six-player Paper minute"},
+    "fence-hoppers": {"version": "v0.68.2", "date": "Dec 23, 2026", "test": "two people playing", "average": 52, "lowest": 48, "best": "59 average, 51 lowest (v0.60, six bots, three minutes)", "how": "#bot,fps"},
+    "leap-street": {"version": "v0.2", "date": "Dec 22, 2026", "test": "bot, 90 seconds", "average": 59.8, "lowest": 57.9, "how": "#fps"},
+    "neverMeasured": ["sprout-swap", "riff-pals", "skewer-crew", "crosswalk-crew", "fire-truck-crew"]
+  }
+}
