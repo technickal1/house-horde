@@ -1,20 +1,24 @@
 // Home Run Crew: the rules. No drawing in here, so the page and the balance test (tools/homerun-sim.mjs) play the same game.
 // Game is the One Button version: player 1 swings with one press, everybody else runs the bases with one tap a base.
-// Team is the Teamwork version: the same batting and running, but the bat goes round, and between innings the whole crew catches.
+// Team is the Teamwork version: a real pitch, and the moment of the press decides how far and which way the ball goes. The bat goes
+// round while everybody else runs, and between the batting rounds the whole crew catches. One press does everything in both.
 // The dog fetching the ball is the only timer, and nobody is ever out.
 (function (root) {
   const COLORS = ['#414bc1', '#a23304', '#fffe30', '#a1fffb', '#9689ff', '#b09928']; // the kit's player colors; tools/homerun-art paints the crew with them
-  // seconds: the ball grows, stays full, shrinks. run stretches the bases and the dog, step is how long a menu choice stays lit, fly is a ball in the air, walk is units a second
+  // seconds: the ball grows, stays full, shrinks. run stretches the bases and the dog, step is how long a menu choice stays lit.
+  // Teamwork: flight is a pitch from the machine to the plate, lob a throw to the field, and ease stretches how exact a press has to be
   const SPEEDS = [
-    { name: 'Slow', grow: 4, full: 2.5, shrink: 1.5, run: 1.5, step: 4, fly: 6, walk: 3 },
-    { name: 'Medium', grow: 3, full: 1.8, shrink: 1, run: 1, step: 3, fly: 4.6, walk: 3.6 },
-    { name: 'Quick', grow: 2, full: 1.2, shrink: 0.8, run: 0.75, step: 2, fly: 3.4, walk: 4.4 },
+    { name: 'Slow', grow: 4, full: 2.5, shrink: 1.5, run: 1.5, step: 4, flight: 2.2, lob: 4.2, ease: 1.5 },
+    { name: 'Medium', grow: 3, full: 1.8, shrink: 1, run: 1, step: 3, flight: 1.6, lob: 3.4, ease: 1 },
+    { name: 'Quick', grow: 2, full: 1.2, shrink: 0.8, run: 0.75, step: 2, flight: 1.1, lob: 2.8, ease: 0.75 },
   ];
   const T = { leg: 1.5, big: 6.6, good: 3.6, settle: 2, again: 1, by: 1.4, beat: 2.2, rest: 0.6, balls: 12, goal: 4, real: 0.7, grace: 0.2, cap: 420, small: 0.14, pips: 3, jog: 0.9, gap: 0.9, rush: 3.5,
-    innings: 3, tries: 3, waves: 3 /* 2 with a big crew */, swap: 3.2, dive: 1.6, reach: 1.15, rescue: 0.6 };
-  // the field, in the units it was modelled in: home plate is 0, 0 and y runs away from the camera
-  const BASES = [[0, 0], [3.7, 3.1], [0, 6.2], [-3.7, 3.1], [0, 0]], GRASS = { x: 3.9, y0: 1.8, y1: 8.4 };
-  const STAND = [[0, 4.6], [-3.4, 6.2], [3.4, 6.2], [-2.4, 2.8], [2.4, 2.8], [0, 7.8]]; // where each player waits for the balls
+    rounds: 3, tries: 3, waves: 3, swap: 3, dive: 1.5, wind: 0.8 /* the machine winds up */, ready: 2, retry: 1.5, lag: 0.06 /* a phone's press arrives this late */ };
+  // Teamwork batting. In seconds either side of the ball reaching the hoop: a press inside sweet, good or touch is that kind of hit.
+  const HIT = { sweet: 0.12, good: 0.3, touch: 0.5, turn: 38 /* degrees, all the way left or right */, away: 1.5 /* the dog needs this much longer when the ball goes where it isn't */, early: 0.35 /* before this part of the flight a press does nothing */ };
+  const DOG = [0, 2.2, 3.6, 6.6], FAR = [0, [7, 5], [15, 11], [20, 17]], FASTER = [1, 0.9, 0.8], STARS = [0.5, 0.8, 1.1]; // by kind of hit: seconds, and how far when exact and when only just; then each round's flight; the part of a usual game's points that earns each star
+  // the field: home plate is 0, 0 and y runs away from the camera
+  const BASES = [[0, 0], [5.9, 5], [0, 9.9], [-5.9, 5], [0, 0]];
 
   class Game {
     /** seats: six of {on, human}. A seat that is on but not human is played by a helper. say(what, runner) tells the page. */
@@ -79,12 +83,14 @@
         // a helper waits a moment, then runs only when it can get there in time
         else if (this.phase === 'run' && !this.seats[r.i].human && !r.home && (r.think -= dt) <= 0 && this.len - this.t > leg * 1.04) this.leave(r);
       }
-      if (this.phase === 'pitch') {
-        const { grow, full, shrink } = this.sp;
-        if (!this.seats[this.bat].human && this.t > this.aim()) this.swing();
-        else if (this.t >= grow + full + shrink) { this.idle++; this.miss(); }
-      } else if (this.phase === 'homer') { if (crew.every(r => r.home)) this.go('beat', T.beat); }
+      if (this.phase === 'pitch') this.pitching();
+      else if (this.phase === 'homer') { if (crew.every(r => r.home)) this.go('beat', T.beat); }
       else if (this.t >= this.len) this.next();
+    }
+    pitching() {
+      const { grow, full, shrink } = this.sp;
+      if (!this.seats[this.bat].human && this.t > this.aim()) this.swing();
+      else if (this.t >= grow + full + shrink) { this.idle++; this.miss(); }
     }
     aim() { return this.sp.grow + this.sp.full * 0.4; } // when a helper swings
     next() {
@@ -109,98 +115,103 @@
     rest(r) { const s = this.seats[r.i]; if (s.human) { r.quiet = r.moved ? 0 : r.quiet + 1; if (r.quiet >= 2) { s.human = false; r.quiet = 0; } } }
   }
 
-  /** Teamwork: three innings. Everyone bats once an inning while the others run, then everyone catches. One total for the crew. */
+  /** Teamwork: bat, catch, bat, catch, bat. One total for the crew, and three stars to reach for. */
   class Team extends Game {
     constructor(o) {
       super({ ...o, real: true });
-      Object.assign(this, { inning: 1, half: 'bat', up: 0, tries: 0, wave: 0, balls: [], caught: 0, order: this.all().map(r => r.i) });
-      this.runners.forEach((r, i) => { [r.x, r.y] = STAND[i]; r.vx = r.vy = 0; r.to = null; });
-      this.bat = this.order[0]; this.go('swap', T.swap);
+      Object.assign(this, { round: 1, half: 'bat', up: 0, tries: 0, wave: 0, balls: [], caught: 0, sweet: 0, order: this.all().map(r => r.i), hit: false, side: 0, high: false, folk: new Set(this.all().map(r => r.i).filter(i => this.seats[i].human)) });
+      this.runners.forEach(r => { r.grab = null; }); this.lineup(); this.batter(); this.go('swap', T.swap);
     }
-    /** somebody joins in the middle: they run now and bat at the end of the line */
-    join(i) { if (!this.seats[i].on) { this.seats[i].on = true; this.order.push(i); const r = this.runners[i]; r.at = r.from = 0; r.k = 1; r.home = true; } }
-    aim() { const { grow, full } = this.sp; return this.tries || this.up % 2 ? grow + full * 0.4 : grow * 0.86; } // helpers hit every other ball fully
-    press(i) { this.runners[i].moved = true; return this.half === 'bat' ? super.press(i) : (this.runners[i].quiet = this.idle = 0, this.chase(i)); }
-    swing() { if (this.tries === T.tries - 1 && this.phase === 'pitch') this.real = false; const ok = super.swing(); this.real = true; return ok; } // the last try always hits
-    miss() { this.tries++; this.go('by', T.by); }
-    after(missed) {
-      if (missed && this.tries < T.tries) return this.go('settle', T.again);
-      if (missed) this.rest(this.runners[this.bat]);
-      this.tries = 0;
-      if (++this.up >= this.order.length) return this.field();
-      this.batter(); this.go('settle', T.settle + 0.6 * this.sp.run);
+    /** somebody joins in the middle: they run now, catch from the next throw and bat from the next round */
+    join(i) { if (!this.seats[i].on) { this.seats[i].on = true; this.order.push(i); const r = this.runners[i]; r.at = r.from = 0; r.k = 1; r.home = true; r.grab = false; } }
+    crew() { return this.all().filter(r => r.i !== this.bat || this.hit); } // the batter runs too, once the ball is hit
+    people() { return this.order.filter(i => this.folk.has(i)); } // everybody who has played, also while a helper covers for them
+    /** the points for one, two and three stars: a usual crew this size catches 5 each, and nearly everybody gets home on every hit */
+    goals() { const n = this.order.length, usual = n * 5 + T.rounds * Math.max(4, n) * n * 0.9; return STARS.map(q => Math.round(usual * q / 5) * 5); }
+    stars() { return this.goals().filter(n => this.runs >= n).length; }
+    /** who bats this round: everybody, or with three people or fewer only they do, four times between them */
+    lineup() {
+      for (const r of this.runners) { if (r.swung) { this.seats[r.i].human = true; r.quiet = 0; } r.swung = false; } // someone who bats but lets the catches go still gets their turns
+      const p = this.people(), few = p.length && p.length < 4, list = few ? p : this.order;
+      this.line = Array.from({ length: few ? 4 : list.length }, (_, n) => list[(n + this.round - 1) % list.length]); this.up = 0;
     }
     /** the next player takes the bat. From a base they trot home first, and that is a run too. */
     batter() {
-      this.bat = this.order[(this.up + this.inning - 1) % this.order.length]; const r = this.runners[this.bat]; r.moved = false;
-      if (r.at) { this.last = null; this.score(r); } r.at = r.from = 0; r.k = 1; r.home = r.more = false;
+      this.bat = this.line[this.up]; this.hit = false; this.tries = 0; const r = this.runners[this.bat];
+      if (r.at) { this.last = null; this.score(r); } r.at = r.from = 0; r.k = 1; r.home = r.more = false; r.moved = false;
+      this.side = this.round === 1 ? 0 : [-1, 0, 1].filter(d => d !== this.side)[Math.floor(this.rnd() * 2)]; // where the dog waits
+    }
+    score(r) { super.score(r); if (this.round === T.rounds) this.runs++; } // the last round counts double
+    press(i, lag = 0) {
+      const r = this.runners[i]; r.quiet = 0; r.moved = true; this.idle = 0; this.folk.add(i); if (this.half === 'bat') r.swung = true;
+      return this.half === 'field' ? this.grab(i, lag) : i === this.bat && !this.hit ? this.swing(lag) : this.tap(i);
     }
 
-    // ---- the catching half
-    field() {
-      this.half = 'field'; this.wave = 0; this.balls = [];
-      for (const r of this.runners) { r.at = r.from = 0; r.k = 1; r.home = r.more = r.back = false; [r.x, r.y] = STAND[r.i]; r.vx = r.vy = 0; r.to = null; }
-      this.go('swap', T.swap);
+    // ---- the pitch and the swing
+    /** seconds from the machine to the hoop */
+    get flight() { return this.sp.flight * FASTER[this.round - 1] * (this.high ? 1.4 : 1); }
+    swing(lag = 0) {
+      const F = this.flight, k = this.sp.ease, t = this.t - lag; if (this.phase !== 'pitch' || this.time - this.swung < T.rest || t < F * HIT.early) return false;
+      const e = (t - F) / k, off = Math.abs(e), kind = off <= HIT.sweet ? 3 : off <= HIT.good ? 2 : off <= HIT.touch || this.tries === T.tries - 1 ? 1 : 0; // the last try always hits
+      this.swung = this.time; this.t0 = e; if (!kind) { this.say('swing'); this.last = null; this.miss(); return true; }
+      const turn = Math.max(-1, Math.min(1, e / HIT.good)) * HIT.turn, a = turn * Math.PI / 180, way = Math.abs(turn) < HIT.turn / 3 ? 0 : Math.sign(turn), homer = kind === 3 && this.pips + 1 >= T.pips;
+      const [near, edge] = [0, [HIT.good, HIT.touch], [HIT.sweet, HIT.good], [0, HIT.sweet]][kind], [best, least] = FAR[kind], far = best - (best - least) * Math.min(1, (off - near) / (edge - near));
+      const len = homer ? 32 : far; this.hits++; this.hit = true; this.sweet += kind === 3; if (kind === 3) this.pips = homer ? 0 : this.pips + 1;
+      this.last = { kind, turn, way, away: way !== this.side, homer, scored: [], x: Math.sin(a) * len, y: Math.cos(a) * len, air: [0, 0.9, 1.4, 1.9][kind] * (homer ? 1.4 : 1) };
+      this.crew().forEach((r, n) => { r.home = r.more = false; if (r.i !== this.bat) r.moved = false; r.think = homer ? n * 0.6 * this.sp.run : (0.5 + n * 0.4) * this.sp.run; });
+      if (homer) this.go('homer', 1); else { this.go('run', (DOG[kind] + (this.last.away ? HIT.away : 0)) * this.sp.run); this.say('hit'); this.leave(this.runners[this.bat]); } // the batter runs to first alone
+      return true;
     }
+    miss() { this.tries++; this.go('by', 1.2); }
+    pitching() {
+      const F = this.flight, k = this.sp.ease;
+      if (!this.seats[this.bat].human) { if (this.t >= F + this.plan * k) this.swing(); } // a helper hits well, never perfectly: a home run is up to the people
+      else if (this.t >= F + HIT.touch * k) { this.idle++; this.last = null; this.miss(); }
+    }
+    settle(first) { this.go('settle', first ? T.ready : T.retry); this.high = this.round === T.rounds && this.rnd() < 0.3; this.plan = (0.15 + this.rnd() * 0.12) * (this.rnd() < 0.5 ? -1 : 1); }
+    after(missed) {
+      if (missed && this.tries < T.tries) return this.settle();
+      if (missed) this.rest(this.runners[this.bat]);
+      if (++this.up < this.line.length) { this.batter(); return this.settle(true); }
+      if (this.round === T.rounds) return this.end();
+      this.half = 'field'; this.wave = 0; this.balls = []; this.hit = true; for (const r of this.runners) { r.at = r.from = 0; r.k = 1; r.home = r.more = r.back = false; r.grab = null; } this.go('swap', T.swap);
+    }
+    fetched() { super.fetched(); this.len = this.last.scored.length ? 1.6 : 1.1; }
+
+    // ---- the catching half: a ball for everybody, and at the end one big ball for two
     lob() {
-      const n = Math.max(1, Math.min(3, Math.ceil(this.all().length / 2) - (this.wave ? 0 : 1))); this.balls = []; // the first throw is an easy one
-      for (let tries = 0; this.balls.length < n && tries < 200; tries++) {
-        const b = { x: (this.rnd() * 2 - 1) * GRASS.x, y: GRASS.y0 + this.rnd() * (GRASS.y1 - GRASS.y0), by: null };
-        if (this.balls.every(q => Math.hypot(q.x - b.x, q.y - b.y) > 2.6) && this.all().every(r => Math.hypot(r.x - b.x, r.y - b.y) > 1.5)) this.balls.push(b);
-      }
-      for (const r of this.all()) { r.to = null; r.moved = false; }
-      this.wave++; this.go('lob', this.sp.fly);
+      this.wave++; const all = this.order.filter(i => this.seats[i].on), k = this.sp.ease, first = this.sp.lob * (this.round > 1 ? 0.85 : 1); this.balls = [];
+      if (this.wave < T.waves) all.forEach((_, n) => { const i = all[(n + this.wave * 2) % all.length]; this.balls.push({ who: [i], at: first + n * 0.6 * k, got: [], big: false }); });
+      else { const line = [...all].sort((a, b) => this.seats[b].human - this.seats[a].human); for (let n = 0; line.length; n++) this.balls.push({ who: line.splice(0, line.length === 3 ? 3 : 2), at: first + n * 0.9 * k, got: [], big: true }); }
+      for (const r of this.all()) { r.grab = null; r.moved = false; r.sure = this.rnd() < 0.85; r.late = this.rnd() * 0.15 * k; } this.last = { scored: [], dropped: [] };
+      this.go('lob', this.balls[this.balls.length - 1].at + HIT.good * k + 0.15);
     }
-    far(r, b) { return Math.hypot(r.x - b.x, r.y - b.y); }
-    near(r, list) { return list.reduce((a, b) => (!a || this.far(r, b) < this.far(r, a) ? b : a), null); }
-    /** one press in the field: run to the nearest ball nobody else has called. A helper always lets a person have it. */
-    chase(i) {
-      const r = this.runners[i]; if (this.phase !== 'lob' || r.to) return false;
-      const has = human => this.all().filter(q => q !== r && q.to && (!human || this.seats[q.i].human)).map(q => q.to), free = b => !has(false).includes(b), mine = b => !has(true).includes(b);
-      const b = this.near(r, this.balls.filter(free)) || this.near(r, this.balls.filter(mine)) || this.near(r, this.balls);
-      for (const q of this.all()) if (q !== r && q.to === b && !this.seats[q.i].human) q.to = null;
-      r.to = b; this.say('off', r); return true;
-    }
-    /** steering: x and y from -1 to 1 */
-    steer(i, x, y) {
-      const r = this.runners[i], l = Math.hypot(x, y); if (l < 0.15) x = y = 0; else if (l > 1) { x /= l; y /= l; }
-      r.vx = x; r.vy = y; if (x || y) { r.to = null; r.moved = true; r.quiet = 0; this.idle = 0; }
+    ballOf(i) { return this.balls.find(b => b.who.includes(i)); }
+    grab(i, lag = 0) {
+      const r = this.runners[i], b = this.ballOf(i), k = this.sp.ease; if (this.phase !== 'lob' || r.grab !== null || !b) return false;
+      const e = (this.t - lag - b.at) / k; if (e < -0.9) return false; // far too soon: it doesn't count against anybody
+      r.grab = Math.abs(e) <= HIT.good; if (!r.grab) { this.say('drop', r); return true; }
+      b.got.push(i); this.caught++; if (!b.big || b.got.length === 1) this.runs++; this.last.scored.push(i); if (b.big && b.got.length === b.who.length) { this.runs += 2; this.say('both', r); } else this.say('catch', r); return true;
     }
     step(dt) {
-      if (this.half === 'field' && this.phase === 'lob') {
-        const left = this.len - this.t, crew = this.all(), people = crew.filter(r => this.seats[r.i].human), called = b => crew.some(r => r.to === b);
-        // helpers start with the balls that are left over once every person has one; halfway they also go for a ball nobody is near
-        const spare = Math.max(0, this.balls.length - people.length), taken = crew.filter(r => r.to && !this.seats[r.i].human).length;
-        if (this.t > 0.7) for (const b of this.balls) {
-          const late = this.t > this.len * 0.45 && people.every(r => this.far(r, b) > 2.2); if (called(b) || (!late && taken >= spare)) continue;
-          const lone = this.balls.filter(q => !called(q)).sort((a, c) => Math.min(...people.map(r => this.far(r, c)), 99) - Math.min(...people.map(r => this.far(r, a)), 99))[0], go = late ? b : lone;
-          const h = crew.filter(r => !this.seats[r.i].human && !r.to).sort((a, c) => this.far(a, go) - this.far(c, go))[0]; if (h) { h.to = go; h.slow = late && !!people.length; } break;
-        }
-        for (const r of crew) {
-          let { vx, vy } = r, v = this.sp.walk;
-          if (r.to) { const d = this.far(r, r.to); if (!this.seats[r.i].human && r.slow) v *= T.rescue; v = Math.min(v, d / dt); vx = d ? (r.to.x - r.x) / d : 0; vy = d ? (r.to.y - r.y) / d : 0; } else if (!this.seats[r.i].human) vx = vy = 0;
-          r.x = Math.max(-GRASS.x - 0.6, Math.min(GRASS.x + 0.6, r.x + vx * v * dt)); r.y = Math.max(1.2, Math.min(GRASS.y1 + 0.6, r.y + vy * v * dt));
-        }
-        if (left <= dt) this.catches();
+      if (this.phase === 'lob') for (const b of this.balls) for (const i of b.who) {
+        const r = this.runners[i]; if (r.grab !== null) continue;
+        if (!this.seats[i].human) { if (this.t >= b.at + r.late && (r.sure || b.big)) this.grab(i); }
+        if (r.grab === null && this.t > b.at + (HIT.good + T.lag) * this.sp.ease) { r.grab = false; this.say('drop', r); }
       }
+      if (this.phase === 'lob') for (const b of this.balls) if (!b.down && b.who.every(i => this.runners[i].grab !== null)) { b.down = true; if (!b.got.length) this.last.dropped.push(b); }
       super.step(dt);
     }
-    /** every ball comes down: whoever is nearest catches it, one ball each */
-    catches() {
-      const free = new Set(this.all()); this.last = { scored: [], dropped: [] };
-      for (const b of this.balls) { const r = this.near(b, [...free].filter(q => this.far(q, b) <= T.reach)); if (r) { free.delete(r); b.by = r.i; this.runs++; this.caught++; this.last.scored.push(r.i); this.say('catch', r); } else this.last.dropped.push(b); }
-    }
     next() {
-      if (this.phase === 'swap') return this.half === 'field' ? this.lob() : this.go('settle', 0.4);
-      if (this.phase === 'lob') { this.idle++; this.all().forEach(r => { r.to = null; this.rest(r); }); return this.go('dive', T.dive); }
+      if (this.phase === 'swap') return this.half === 'field' ? this.lob() : this.settle(true);
+      if (this.phase === 'lob') { this.idle++; this.all().forEach(r => this.rest(r)); return this.go('dive', T.dive); }
       if (this.phase === 'dive') {
-        if (this.wave < (this.order.length > 4 ? 2 : T.waves)) return this.lob();
-        if (this.inning >= T.innings) return this.end();
-        this.inning++; this.half = 'bat'; this.up = 0; this.balls = []; this.last = null; this.batter(); return this.go('swap', T.swap);
+        if (this.wave < T.waves) return this.lob();
+        this.round++; this.half = 'bat'; this.balls = []; this.last = null; this.lineup(); this.batter(); return this.go('swap', T.swap);
       }
       super.next();
     }
   }
-  const api = { Game, Team, SPEEDS, T, COLORS, BASES, STAND, GRASS };
+  const api = { Game, Team, SPEEDS, T, HIT, COLORS, BASES };
   if (typeof module !== 'undefined') module.exports = api; else root.Rules = api;
 })(this);

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Home Run Crew</title>
-<meta name="claude:search" content="A family co-op baseball game for one screen. Teamwork: everyone takes a turn at bat, runs the bases and catches fly balls for one shared score. One Button: one player swings with a single button when the ball fills the ring while everyone else runs. Works with one switch, a keyboard, touch, a TV remote or phones.">
+<meta name="claude:search" content="A family co-op baseball game for one screen. Teamwork: a real pitch and a timed swing, everyone runs the bases and catches fly balls for one shared score. One Button: one player swings with a single button when the ball fills the ring while everyone else runs. Works with one switch, a keyboard, touch, a TV remote or phones.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="theme-color" content="#1f2a3a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -9,27 +9,31 @@
 @font-face{font-family:Grandstander;src:url(fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-/* one look, an evening game. Nothing on this page blinks, pulses or shakes: things fade or slide once, then stay */
-body{--u:clamp(.6px,min(.0926vh,.0521vw),2.4px);--ink:#1f2a3a;--card:#fffaf0;color-scheme:light;background:#4c7a57;color:var(--ink);font:800 max(16px,calc(30*var(--u)))/1.15 Grandstander,"Arial Rounded MT Bold",system-ui,sans-serif}
+/* one look, a sunny game. Nothing on this page blinks, pulses or shakes: things fade or slide once, then stay */
+body{--u:clamp(.6px,min(.0926vh,.0521vw),2.4px);--ink:#1f2a3a;--card:#fffaf0;color-scheme:light;background:#bfe0ff;color:var(--ink);font:800 max(16px,calc(30*var(--u)))/1.15 Grandstander,"Arial Rounded MT Bold",system-ui,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:calc(5*var(--u)) solid var(--ink);outline-offset:calc(4*var(--u))}
-#yard{position:fixed;left:0;top:0;transform-origin:0 0;max-width:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #ui{position:fixed;inset:max(12px,2.6vh) max(12px,2.5vw);pointer-events:none}.tv #ui{inset:5vh 5vw}
 .box{background:var(--card);border:max(2px,calc(4*var(--u))) solid var(--ink);border-radius:max(12px,calc(22*var(--u)))}
 .big{font-size:max(30px,calc(74*var(--u)));line-height:1}
 #left,#right{position:absolute;top:0;display:flex;gap:max(8px,calc(14*var(--u)));align-items:stretch}#left{left:0}#right{right:0}
 #left .box,#right div.box{display:flex;align-items:center;gap:max(6px,calc(12*var(--u)));padding:max(4px,calc(8*var(--u))) max(10px,calc(24*var(--u)))}
-#pips{display:flex;gap:calc(8*var(--u))}#pips i{width:max(18px,calc(44*var(--u)));height:max(18px,calc(44*var(--u)));border-radius:50%;border:max(2px,calc(4*var(--u))) dashed #6f7a88;display:grid;place-items:center}#pips i.on{border:0}#pips i:not(.on) span{display:none}
-.pic{display:block;background-image:url(art/crew.webp);background-repeat:no-repeat;flex:none}
+#pips{display:flex;gap:calc(8*var(--u))}#pips i{width:max(18px,calc(44*var(--u)));height:max(18px,calc(44*var(--u)));border-radius:50%;border:max(2px,calc(4*var(--u))) dashed #6f7a88;display:grid;place-items:center}#pips i.on{border:0}#pips i:not(.on) img{display:none}
+/* three stars to reach for, on a bar that fills */
+#goals{position:relative;width:max(120px,calc(330*var(--u)));margin:0 max(12px,calc(24*var(--u))) 0 max(4px,calc(8*var(--u)))}#fill{position:absolute;left:0;right:0;top:50%;height:max(8px,calc(16*var(--u)));margin-top:max(-4px,calc(-8*var(--u)));border-radius:99px;background:#d9d3c6;overflow:hidden}#bar{position:absolute;inset:0;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s}#stars svg{position:absolute;top:50%;width:max(26px,calc(58*var(--u)));height:max(26px,calc(58*var(--u)));transform:translate(-50%,-50%)}#stars path,.won path{fill:#fffaf0;stroke:var(--ink);stroke-width:.18;stroke-linejoin:round}#stars .on path,.won .on path{fill:#ffcf4a}
+.won{display:flex;justify-content:center;gap:calc(14*var(--u))}.won svg{width:max(44px,calc(110*var(--u)));height:max(44px,calc(110*var(--u)))}
+.pic{display:block;flex:none}#pips .pic{width:auto}
 #pause{pointer-events:auto;width:max(46px,calc(76*var(--u)));min-height:max(46px,calc(76*var(--u)));padding:0;display:grid;place-items:center}#pause svg{width:46%}.tv #pause{display:none}
 #news{position:absolute;left:50%;top:max(58px,calc(120*var(--u)));transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:calc(12*var(--u));padding:calc(12*var(--u)) max(14px,calc(30*var(--u)));font-size:max(20px,calc(48*var(--u)));font-weight:900;white-space:nowrap;opacity:0;transition:opacity .35s}
-#news.on{opacity:1}#news.low{top:auto;bottom:max(76px,calc(118*var(--u)))}#news svg{width:max(20px,calc(50*var(--u)));height:max(20px,calc(50*var(--u)));flex:none}
+#news.on{opacity:1}#news svg{width:max(20px,calc(50*var(--u)));height:max(20px,calc(50*var(--u)));flex:none}
 #cards{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:max(6px,calc(14*var(--u)))}
 #cards button{pointer-events:auto;flex:0 1 calc(270*var(--u));min-width:0;min-height:max(56px,calc(92*var(--u)));padding:calc(8*var(--u)) max(6px,calc(14*var(--u)));display:flex;align-items:center;justify-content:center;gap:max(5px,calc(12*var(--u)));text-align:left;transition:background .3s,color .3s}
 #cards svg{width:max(24px,calc(52*var(--u)));height:max(24px,calc(52*var(--u)));flex:none}
 #cards b{display:block;font-size:max(17px,calc(36*var(--u)));font-weight:900;line-height:1.05}#cards small{display:block;font-size:max(16px,calc(26*var(--u)));font-weight:800;white-space:nowrap}
 #cards button.go{background:var(--ink);color:var(--card)}
+/* on a TV the players are a small row in the corner: the shape is enough, and whoever a press works for is dark */
+.tv #news{top:auto;bottom:0;left:calc(50% + 280*var(--u))}.tv #cards:not(.pick){right:auto;gap:calc(10*var(--u))}.tv #cards:not(.pick) button{flex:none;width:calc(78*var(--u));min-height:calc(78*var(--u));padding:0}.tv #cards:not(.pick) span{display:none}.tv #cards:not(.pick) .bat{width:calc(98*var(--u));margin-top:calc(-20*var(--u))}
 /* choosing who plays: the six players with their pictures */
 #cards.pick button{flex-direction:column;text-align:center;gap:0;flex-basis:calc(200*var(--u));padding:calc(8*var(--u)) 2px}#cards.pick button:not(.in){background:#dfe6df;border-color:#6f7a88}
 #menu{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .35s;visibility:hidden}#menu.on{opacity:1;visibility:visible}#menu.low{bottom:max(150px,calc(250*var(--u)))}#menu.up{bottom:32%}
@@ -44,16 +48,15 @@ p{margin:0;text-align:center;font-size:max(17px,calc(34*var(--u)))}
 #join{position:absolute;right:0;top:0;background:#fff;display:flex;align-items:center;gap:calc(18*var(--u));padding:calc(14*var(--u)) calc(24*var(--u)) calc(14*var(--u)) calc(14*var(--u));text-align:center;width:max-content}#join svg{width:calc(180*var(--u));height:calc(180*var(--u))}#join b{display:block;font-size:calc(74*var(--u));line-height:1.05;letter-spacing:.05em}
 #fps{position:fixed;left:5vw;top:50%;font:700 14px monospace;background:#fff;padding:2px 6px}
 @media(min-aspect-ratio:1/1){.joining #menu{justify-items:start}.joining #menu .box{width:min(calc(760*var(--u)),60%)}}
-@media(max-aspect-ratio:1/1){body{--u:clamp(.55px,min(.165vw,.112vh),1.9px)}#news{white-space:normal;width:max-content;max-width:100%;text-align:center}#join{display:none!important}#left{flex-direction:column;align-items:flex-start}#news{top:max(112px,calc(200*var(--u)))}
- #cards button{flex:1 1 0;flex-direction:column;text-align:center;gap:2px}#cards.many{display:grid;grid-template-columns:repeat(3,1fr)}#news.low{bottom:max(150px,calc(250*var(--u)))}#menu.low{bottom:max(290px,calc(360*var(--u)))}}
-@media(max-height:480px){#next{display:none}#news{font-size:18px;padding-block:3px}#cards.many:not(.pick) button{gap:4px;padding-inline:3px}#cards.many svg{width:20px;height:20px}#news.low{bottom:66px;padding-block:3px}h1{font-size:30px}h1.mid{font-size:23px}#menu .box{padding-block:8px;gap:6px}.row{min-height:44px;font-size:19px;padding-block:2px}#menu.low{bottom:104px}#menu.up{bottom:0}#cards.pick .pic{display:none}.joining #menu .box{grid-template-columns:1fr 1fr;width:100%}.joining h1,.joining p{grid-column:1/3}#join{display:none!important}#title p{display:none}}
-@media(max-height:480px) and (min-width:920px){#news:not(.low){top:0;min-height:46px}}
-@media(max-aspect-ratio:1/1) and (min-width:700px){#cards.many{grid-template-columns:repeat(6,1fr)}#menu.low{bottom:calc(300*var(--u))}#cards.many b{font-size:calc(28*var(--u))}#news.low{bottom:calc(150*var(--u))}}
+@media(max-aspect-ratio:1/1){body{--u:clamp(.55px,min(.165vw,.112vh),1.9px)}#news{white-space:normal;width:max-content;max-width:100%;text-align:center}#join{display:none!important}#left{flex-direction:column;align-items:flex-start}
+ #cards button{flex:1 1 0;flex-direction:column;text-align:center;gap:2px}#cards.many{display:grid;grid-template-columns:repeat(3,1fr)}#news{top:max(118px,calc(210*var(--u)))}#next{display:none}#right{flex-direction:column-reverse;align-items:flex-end}#right div.box{margin-top:max(8px,calc(22*var(--u)))}#goals{width:max(96px,min(30vw,calc(330*var(--u))))}#menu.low{bottom:max(290px,calc(360*var(--u)))}}
+@media(max-height:480px){#next{display:none}#news{font-size:18px;padding-block:3px}#cards.many:not(.pick) button{gap:4px;padding-inline:3px}#cards.many svg{width:20px;height:20px}h1{font-size:30px}h1.mid{font-size:23px}#menu .box{padding-block:8px;gap:6px}.row{min-height:44px;font-size:19px;padding-block:2px}#menu.low{bottom:104px}#menu.up{bottom:0}#cards.pick .pic{display:none}.joining #menu .box{grid-template-columns:1fr 1fr;width:100%}.joining h1,.joining p{grid-column:1/3}#join{display:none!important}#m-title p{display:none}}
+@media(max-aspect-ratio:1/1) and (min-width:700px){#cards.many{grid-template-columns:repeat(6,1fr)}#menu.low{bottom:calc(300*var(--u))}#cards.many b{font-size:calc(28*var(--u))}}
 @media(max-aspect-ratio:1/1) and (max-height:620px){h1.mid{font-size:22px}#menu.low{bottom:190px}#menu.low .box{padding-block:8px;gap:5px}#menu.low .row{min-height:44px;padding-block:2px}}
 </style></head><body>
-<img id="yard" alt=""><canvas id="c" aria-label="Baseball field"></canvas>
+<canvas id="c" aria-label="Baseball field"></canvas>
 <div id="ui">
-  <div id="left"><div class="box"><span class="big" id="runs">0</span><span id="goal"></span></div><div class="box" id="meter"><span id="pips"></span><span id="next">Home run</span></div></div>
+  <div id="left"><div class="box"><span class="big" id="runs">0</span><span id="goal"></span><div id="goals"><div id="fill"><div id="bar"></div></div><div id="stars"></div></div></div><div class="box" id="meter"><span id="pips"></span><span id="next">Home run</span></div></div>
   <div id="right"><div class="box"><span id="balls"></span></div>
   <button id="pause" class="box" aria-label="Pause"><svg viewBox="0 0 24 24"><path fill="#1f2a3a" d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button></div>
   <div id="news" class="box" role="status"></div>
@@ -62,5 +65,5 @@ p{margin:0;text-align:center;font-size:max(17px,calc(34*var(--u)))}
   <div id="cards"></div>
 </div><div id="fps" hidden></div>
 <script src="qr.js"></script><script src="link.js"></script>
-<script src="rules.js"></script><script src="audio.js"></script><script src="art/sprites.js"></script><script src="game.js"></script>
+<script src="rules.js"></script><script src="audio.js"></script><script type="module" src="game.js"></script>
 </body></html>

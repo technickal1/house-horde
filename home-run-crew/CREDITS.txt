@@ -1,3 +1,4 @@
-Home Run Crew: all models, pictures and sounds are ours. The pictures are rendered in Blender from tools/homerun-art.
+Home Run Crew: all models, pictures and sounds are ours. The models are built in Blender from tools/homerun-art.
+3D engine (three.module.min.js): Three.js r160, MIT License, Copyright 2010-2023 Three.js Authors (three-LICENSE.txt).
 QR code maker (qr.js): npm "qrcode" 1.5.4, MIT License, Copyright (c) 2012 Ryan Day.
 Fonts: Grandstander and Fredoka, SIL Open Font License 1.1.

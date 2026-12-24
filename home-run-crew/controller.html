@@ -4,7 +4,7 @@
 <meta name="theme-color" content="#1f2a3a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Home Run Crew controller</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <!-- A phone as a controller: join with the QR code or the digits on the TV, then pick a player. The big button swings, runs
-     and catches; in the field a finger can also steer. The One Button batter gets that one button on every screen, and
+     and catches; a tap, a swipe or (if switched on) a swing of the phone all press it. The One Button batter gets that one button on every screen, and
      Space, Enter or a switch also presses it. Nothing on this page blinks or shakes. -->
 <style>
 @font-face{font-family:"HH Round";src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
@@ -27,20 +27,22 @@ h1{margin:0;font-size:calc(50*var(--u));font-weight:900;line-height:.95;text-ali
 @media(orientation:landscape){#menu{display:grid;grid-template-columns:1fr 1fr;align-content:center}#menu h1{grid-column:1/3}}
 #pad{flex:1;min-height:0;position:relative;background:var(--card);border:calc(4*var(--u)) solid var(--ink);border-radius:calc(30*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(12*var(--u));text-align:center;padding:calc(16*var(--u));transition:background .3s,color .3s}#pad.go{background:var(--ink);color:var(--card)}
 #pad>svg{height:min(calc(110*var(--u)),20vh);pointer-events:none}#pad b{font-size:calc(66*var(--u));font-weight:900;line-height:1;overflow-wrap:anywhere}#pad span{font-size:max(16px,calc(26*var(--u)));min-height:2.3em}
-#pad:has(#knob:not([hidden]))>:not(#knob){opacity:.25}#knob{position:absolute;width:calc(90*var(--u));height:calc(90*var(--u));margin:calc(-45*var(--u)) 0 0 calc(-45*var(--u));border-radius:50%;background:#fff;border:calc(5*var(--u)) solid var(--ink);pointer-events:none}
+#pad #home{height:min(calc(84*var(--u)),15vh)}#home path{fill:none;stroke:currentColor;stroke-width:.12;stroke-linejoin:round}#home .on{fill:currentColor}
+#move{align-self:center;font-size:max(16px,calc(19*var(--u)));min-height:44px;padding:calc(6*var(--u)) calc(16*var(--u))}#move[aria-pressed=true]{background:var(--ink);color:var(--card)}
 </style></head><body>
 <div id="connect" class="screen"><div id="side"><h1>Home Run Crew</h1><button id="saved" class="go" hidden></button><div>Type the code on the TV</div><div id="digits"><b></b><b></b><b></b><b></b></div><div id="note"></div><a href="index.html">Play on this device instead</a></div><div id="keys"></div></div>
 <div id="on" class="screen" hidden>
   <div id="top"><span id="status"></span><button id="swap" hidden>Change player</button></div>
   <div id="who" hidden><h1>Pick a player</h1><div></div></div>
   <div id="menu" hidden></div>
-  <div id="pad" role="button" tabindex="0" hidden><svg viewBox="-1.2 -1.2 2.4 2.4"></svg><b></b><span></span><i id="knob" hidden></i></div>
+  <div id="pad" role="button" tabindex="0" hidden><svg viewBox="-1.2 -1.2 2.4 2.4"></svg><b></b><span></span><svg id="home" viewBox="-1.5 -1.5 3 3" hidden aria-hidden="true"></svg></div>
+  <button id="move" aria-pressed="false" hidden></button>
 </div>
 <script src="link.js"></script>
 <script>
 'use strict';
 const $ = i => document.getElementById(i), store = (k, v) => { try { return v === undefined ? localStorage.getItem('hr-c-' + k) : localStorage.setItem('hr-c-' + k, v); } catch (e) { return null; } };
-const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 1;
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 2;
 // the One Button batter's phone never buzzes: it may be resting on someone's hand
 const buzz = p => { if (!(shown && shown.one) && navigator.vibrate && !document.hidden) try { navigator.vibrate(p); } catch (e) {} };
 const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); store('id', v); return v; })();
@@ -65,7 +67,7 @@ function dial(words, isCode) {
   };
 }
 const send = t => ws && ws.readyState === 1 && ws.send(t);
-function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.startsWith('P ')) return; if (t === 'H') return buzz(40); try { show(JSON.parse(t)); } catch (e) {} }
+function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.startsWith('P ')) return; if (/^H[1-3]$/.test(t)) return buzz([20, 40, [30, 30, 60]][t[1] - 1]); try { show(JSON.parse(t)); } catch (e) {} }
 
 // ---- the six players, in the TV's colors and shapes ----
 const COLORS = ['#414bc1', '#a23304', '#fffe30', '#a1fffb', '#9689ff', '#b09928'], NAMES = ['Blue', 'Red', 'Yellow', 'Ice', 'Lilac', 'Olive'];
@@ -75,7 +77,9 @@ const shape = i => `<path d="M${SHAPES[i].map(p => p.map(v => v.toFixed(2)).join
 $('who').lastElementChild.innerHTML = COLORS.map((_, i) => `<button data-j="${i}"><svg viewBox="-1.2 -1.2 2.4 2.4">${shape(i)}</svg><span>${NAMES[i]}</span></button>`).join('');
 
 // ---- what the TV says is on ----
-let menuKey = '', drag = null;
+let menuKey = '';
+// the four bases, home at the bottom, with the one you are on filled
+const BASES = [[0, 1], [1, 0], [0, -1], [-1, 0]], home = at => BASES.map(([x, y], i) => `<path class="${i === at ? 'on' : ''}" d="M${x} ${y - 0.4}L${x + 0.4} ${y}L${x} ${y + 0.4}L${x - 0.4} ${y}Z"/>`).join('');
 function show(o) {
   if (!o || typeof o !== 'object') return; if (![0, 1, 2, 3, 4, 5].includes(o.seat)) o.seat = null; if (!Array.isArray(o.taken)) o.taken = []; // only the six players there are
   if (o.v > LINK_V) try { if (sessionStorage.getItem('hr-c-up') !== String(o.v)) { sessionStorage.setItem('hr-c-up', o.v); location.reload(); } } catch (e) {}
@@ -84,29 +88,31 @@ function show(o) {
   const who = o.seat === null || picking, lit = o.menu && o.menu.rows[o.menu.at], pad = !who && (!o.menu || o.one);
   $('who').hidden = !who; $('swap').hidden = who; $('status').textContent = who ? 'Connected' : o.one ? 'You are the batter' : `You are ${NAMES[o.seat]}`;
   if (who) for (const b of document.querySelectorAll('[data-j]')) { const i = +b.dataset.j; b.disabled = o.taken.includes(i); b.querySelector('span').textContent = b.disabled ? 'Taken' : NAMES[i]; }
-  $('menu').hidden = who || !o.menu || !!o.one; $('pad').hidden = !pad; if ((!pad || !o.stick) && drag) stop();
+  $('menu').hidden = who || !o.menu || !!o.one; $('pad').hidden = !pad; $('move').hidden = !pad || !!o.one || !canMove; const at = [0, 1, 2, 3].includes(o.base) ? o.base : null; $('home').hidden = at === null; if (at !== null) $('home').innerHTML = home(at);
   // the batter keeps the one big button on every screen: it also takes whatever the TV's menu has lit
-  if (pad) { $('pad').classList.toggle('go', o.menu ? !o.menu.wait : o.go); $('pad').querySelector('svg').innerHTML = shape(o.seat); $('pad').querySelector('b').textContent = lit ? lit.split(':')[0] : o.word; $('pad').querySelector('span').textContent = lit ? o.menu.wait ? '' : 'Press to pick this one' : o.say; }
+  if (pad) { $('pad').classList.toggle('go', o.menu ? !o.menu.wait : o.go); $('pad').firstElementChild.innerHTML = shape(o.seat); $('pad').querySelector('b').textContent = lit ? lit.split(':')[0] : o.word; $('pad').querySelector('span').textContent = lit ? o.menu.wait ? '' : 'Press to pick this one' : o.say; }
   else if (!who) { const k = JSON.stringify(o.menu); if (k !== menuKey) { menuKey = k; $('menu').innerHTML = `<h1>${esc(o.menu.title)}</h1>` + o.menu.rows.map((r, i) => `<button data-m="${i}" class="${i === o.menu.at && !o.menu.wait ? 'on' : ''}">${esc(r)}</button>`).join(''); } }
 }
 $('who').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; store('seat', b.dataset.j); picking = false; send('J ' + b.dataset.j); if (shown) show(shown); });
 $('swap').addEventListener('click', e => { if (e.detail) { picking = true; show(shown); } });
 $('menu').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) send('M ' + b.dataset.m); });
 
-// ---- the big button. A press counts as it goes down; in the field a drag steers instead, so there a tap counts when it ends ----
+// ---- the big button. A press counts as the finger goes down, so a tap and a swipe are the same ----
 const playing = () => shown && !$('on').hidden && !$('pad').hidden, press = () => { send('G'); if (shown.go) buzz(9); };
-const lean = (x, y) => { send('A ' + x.toFixed(2)); send('Y ' + y.toFixed(2)); }, stop = () => { if (drag.far) lean(0, 0); drag = null; $('knob').hidden = true; };
-addEventListener('pointerdown', e => {
-  if (!playing() || e.target.closest('#swap')) return; if (!shown.one && !e.target.closest('#pad')) return; e.preventDefault(); if (!shown.stick) return press();
-  if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false, to: null };
+addEventListener('pointerdown', e => { if (!playing() || e.target.closest('#swap,#move')) return; if (!shown.one && !e.target.closest('#pad')) return; e.preventDefault(); press(); });
+
+// ---- swinging the phone: off until asked for. It needs a secure page, and an iPhone asks the player first. ----
+const canMove = window.isSecureContext && 'DeviceMotionEvent' in window && matchMedia('(pointer: coarse)').matches; let moving = false, seen = false, rested = 0;
+function motion(e) {
+  const r = e.rotationRate; if (!r || r.alpha === null) return; if (!seen) { seen = true; label(); }
+  const t = Date.now(); if (Math.hypot(r.alpha, r.beta, r.gamma) < 300 || t - rested < 600 || !playing() || shown.menu || !shown.go) return; rested = t; press(); // a turn faster than 300 degrees a second
+}
+const label = () => { $('move').setAttribute('aria-pressed', moving); $('move').textContent = !moving ? 'Swing the phone instead' : seen ? 'Hold on tight, small swings' : 'Swing it, or tap'; }; label();
+$('move').addEventListener('click', async () => {
+  if (moving) { moving = false; removeEventListener('devicemotion', motion); return label(); }
+  try { if (DeviceMotionEvent.requestPermission && await DeviceMotionEvent.requestPermission() !== 'granted') { $('move').textContent = 'This phone said no. Tapping works'; return; } } catch (e) { $('move').textContent = 'This phone said no. Tapping works'; return; }
+  moving = true; seen = false; addEventListener('devicemotion', motion); label();
 });
-addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.id) return; const R = 60, x = e.clientX - drag.x, y = drag.y - e.clientY, l = Math.hypot(x, y), k = 1 / Math.max(R, l); if (!drag.far && l < 14) return; drag.far = true;
-  const box = $('pad').getBoundingClientRect(); $('knob').hidden = false; $('knob').style.left = drag.x + x * k * R - box.left + 'px'; $('knob').style.top = drag.y - y * k * R - box.top + 'px';
-  drag.to = [x * k, y * k];
-});
-setInterval(() => { if (drag && drag.to) { lean(...drag.to); drag.to = null; } }, 50); // the newest place of the finger, 20 times a second
-const lift = e => { if (!drag || e.pointerId !== drag.id) return; const tap = !drag.far && e.type === 'pointerup'; stop(); if (tap) press(); }; addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 addEventListener('keydown', e => {
   awake(); if (!shown || $('on').hidden || !(e.key === ' ' || e.key === 'Enter')) return;
   // Change player opened by accident: a switch closes it again
