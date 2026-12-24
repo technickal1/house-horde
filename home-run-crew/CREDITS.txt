@@ -1,0 +1,3 @@
+Home Run Crew: all models, pictures and sounds are ours. The pictures are rendered in Blender from tools/homerun-art.
+QR code maker (qr.js): npm "qrcode" 1.5.4, MIT License, Copyright (c) 2012 Ryan Day.
+Fonts: Grandstander and Fredoka, SIL Open Font License 1.1.
