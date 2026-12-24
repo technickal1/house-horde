@@ -29,6 +29,9 @@ android {
             val games = app["games"] as List<*>
             val start = app["start"] ?: conf["games"]!![games[0]]!!["start"]
             buildConfigField("String", "START", "\"$start\"")
+            // Games that have an app of their own on the TV, as page=package: the picker opens that app when it is there.
+            val own = (app["installed"] as Map<*, *>?).orEmpty().map { (g, id) -> "${conf["games"]!![g]!!["start"]}=$id" }
+            buildConfigField("String", "INSTALLED", "\"${own.joinToString(" ")}\"")
             resValue("string", "app_name", app["name"] as String)
             resValue("color", "back", app["color"] as String)
         }

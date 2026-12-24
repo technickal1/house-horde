@@ -3,6 +3,8 @@ package app.thehenrystory;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.UiModeManager;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -173,7 +175,9 @@ public class GameActivity extends Activity implements PhoneServer.Listener {
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (request.getUrl().toString().startsWith(ORIGIN)) {
                 String to = name(request.getUrl());
-                if (known(to)) main.post(() -> open(to));
+                if (known(to)) main.post(() -> {
+                    if (!page.equals(BuildConfig.START) || !openInstalled(to)) open(to);
+                });
             }
             return true;
         }
@@ -232,6 +236,29 @@ public class GameActivity extends Activity implements PhoneServer.Listener {
 
     private static boolean wide(String html) {
         return html.contains("data-wide=\"" + WIDE + "\"");
+    }
+
+    /**
+     * Game Room only: a game that already has its own app on this TV opens there, where the family's progress is. Back
+     * out of it leads here again, as this app is right behind it. Without that app, the copy inside this one plays.
+     */
+    private boolean openInstalled(String name) {
+        if (!tv) return false;
+        for (String own : BuildConfig.INSTALLED.split(" ")) {
+            if (!own.startsWith(name + "=")) continue;
+            String id = own.substring(name.length() + 1);
+            Intent to = getPackageManager().getLeanbackLaunchIntentForPackage(id);
+            if (to == null) to = getPackageManager().getLaunchIntentForPackage(id);
+            if (to == null) return false;
+            try {
+                startActivity(to);
+                return true;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                Log.w(TAG, "Can't open " + id, e);
+                return false;
+            }
+        }
+        return false;
     }
 
     private void open(String name) {
