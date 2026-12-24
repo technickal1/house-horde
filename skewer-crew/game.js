@@ -60,6 +60,9 @@ const sound = (() => {
     no: () => { tone(240, 0.12, { type: 'triangle' }); tone(200, 0.14, { type: 'triangle', at: 0.1 }); },
     sizzle: () => hiss(0.55, 4200, 0.1),
     ding: () => tone(1175, 0.35, { vol: 0.09 }),
+    grill: look => hiss(0.6, { raw: 2600, right: 4800, smoke: 1500 }[look], 0.022), // the quiet sizzle under the cooking: higher when it is just right, low and rough when it smokes
+    burnt: () => { hiss(0.5, 420, 0.09); tone(150, 0.35, { to: 95, vol: 0.09 }); },
+    toss: () => { tone(190, 0.12, { to: 120, vol: 0.12, type: 'triangle' }); hiss(0.08, 700, 0.06); },
     dab: i => { hiss(0.09, 900, 0.09); tone(330 + i * 70, 0.08, { vol: 0.06 }); },
     perfect: () => [784, 988, 1319].forEach((f, i) => tone(f, 0.22, { at: i * 0.07, vol: 0.09 })),
     coin: () => { tone(988, 0.08, { vol: 0.07, type: 'square' }); tone(1319, 0.25, { at: 0.07, vol: 0.06, type: 'square' }); },
@@ -158,11 +161,11 @@ function drawTv() {
     live.add(it.id);
     let el = tokens.get(it.id);
     if (!el) { el = document.createElement('div'); el.className = 'tok'; $('toks').append(el); tokens.set(it.id, el); }
-    const slot = it.at === 'slot' ? n.grill.slots.find(s => s && s.item === it.id) : null, hot = slot && slot.cook >= R.TUNE.cook, o = look(it);
-    if (slot) o.marks = slot.side;
-    put(el, 'k' + it.id, (hot ? A.pic('burst', 'burst') : '') + A.icon(it.food, o));
+    const slot = it.at === 'slot' ? n.grill.slots.find(s => s && s.item === it.id) : null, how = slot && R.slotLook(slot), trouble = how === 'smoke' || how === 'burnt', o = look(it);
+    if (slot) { o.marks = slot.side + (how !== 'raw'); o.burnt = slot.burnt; }
+    put(el, 'k' + it.id, A.icon(it.food, o) + (trouble ? A.pic('smoke', 'wisp') : ''));
     const [x, y, size, st] = tokenSpot(n, it), tr = at(x, y, `scale(${size || 0.5})`);
-    setClass(el, 'gone', !size || (st === here && !it.at.startsWith('to-'))); // what is waiting is counted on the station buttons, and your own work is in the panel
+    setClass(el, 'gone', !size || (st === here && !trouble && !it.at.startsWith('to-'))); // what is waiting is counted on the station buttons, and your own work is in the panel (but smoke is seen everywhere)
     if (el.dataset.tr !== tr) { el.dataset.tr = tr; el.style.transform = tr; }
   }
   for (const [id, el] of tokens) if (!live.has(id)) { tokens.delete(id); seen.delete('k' + id); el.style.opacity = 0; el.style.transform += ' translateY(-120%)'; setTimeout(() => el.remove(), 700); }
@@ -247,6 +250,8 @@ function rest(n, st) {
   put($('rest'), 'p:rest', restFor ? `<button class="hop" data-act="hop" data-v="${restFor}">${em(STATION[restFor].icon)}Help at ${STATION[restFor].name}</button>` : '');
 }
 
+// raw, just right (with its middle marked) and smoking, as long as they last; the pointer walks along on top
+const METER = (({ cook, right, middle, smoke }) => `<div class="meter"><i class="raw" style="flex:${cook};background-color:${A.METER.raw}"></i><i class="ok" style="flex:${right};background-color:${A.METER.right}"><b class="middle" style="width:${(100 * middle / right).toFixed(1)}%"></b></i><i class="hot" style="flex:${smoke};background-color:${A.METER.smoke}"></i><u></u></div>`)(R.TUNE);
 const VIEW = {
   prep(n) {
     const b = n.prep.board, id = b ? b.item : n.prep.todo[0], it = id && R.itemOf(n, id);
@@ -254,21 +259,23 @@ const VIEW = {
     now(b ? 'Cut on the lines' : it ? 'Pick the ' + NAME[it.food].toLowerCase() + A.icon(it.food) : quiet('All chopped!'));
   },
   grill(n) {
-    const g = n.grill, next = g.queue.length ? R.itemOf(n, g.queue[0]) : null; let say = '', first = true;
+    const g = n.grill, next = g.queue.length ? R.itemOf(n, g.queue[0]) : null; let say = '', lesson = '', top = 0, first = true;
     g.slots.forEach((s, i) => {
       const el = $('slot' + i), l = R.slotLook(s), offer = !s && next && first; if (!s) first = false; // the next skewer is offered in one place only
       if (!s) put(el, 'p:slot' + i, COALS + (offer ? `<div class="do">Put it on</div>${A.food(next.food, { cls: 'ghost' })}` : ''));
       else {
         const it = R.itemOf(n, s.item);
-        put(el, 'p:slot' + i, `${COALS}${A.pic('burst', 'rays')}<div class="do">${s.side ? 'Take off' : 'Flip!'}</div>${A.food(it.food, { marks: s.side })}<div class="heat"><i></i></div>`);
-        const cook = Math.min(1, s.cook / R.TUNE.cook).toFixed(2);
-        if (el.dataset.cook !== cook) { el.dataset.cook = cook; el.style.setProperty('--cook', cook); }
-        if (l === 'glow' && !s.side) say = 'It shines! Flip it!';
-        else if (l !== 'cooking' && !say) say = s.side ? 'Done! Take it off' : 'Flip it over';
+        put(el, 'p:slot' + i, COALS + (s.burnt ? `<div class="do">Toss it</div>${A.food(it.food, { burnt: true })}${A.pic('bin', 'bin')}`
+          : `<div class="do">${s.side ? 'Take off' : 'Flip'}</div>${A.food(it.food, { marks: s.side, next: s.side + 1 })}<div class="puff"></div><div class="wisps">${A.pic('smoke', 'wisp')}${A.pic('smoke', 'wisp')}</div>${METER}`));
+        const T = R.TUNE, part = (from, len) => Math.min(1, Math.max(0, (s.cook - from) / len)).toFixed(2), at = (s.cook / (T.cook + T.right + T.smoke)).toFixed(3);
+        if (el.dataset.at !== at) { el.dataset.at = at; el.style.setProperty('--at', at); el.style.setProperty('--done', part(0, T.cook + 0.4)); el.style.setProperty('--dark', part(T.cook + T.right - 0.3, T.smoke)); }
+        const does = s.burnt ? 'Toss it' : s.side ? 'Take it off' : 'Flip it', rank = { raw: 0, burnt: 1, right: 2, smoke: 3 }[l];
+        if (rank > top) { top = rank; say = l === 'smoke' ? does + ', it smokes' : does; }
+        if (l === 'raw' && !taught.has('grill')) lesson = s.side ? 'Take off in the middle' : 'Flip in the middle';
       }
-      setClass(el, 'free', !s); setClass(el, 'offer', offer); setClass(el, 'glow', l === 'glow'); setClass(el, 'warm', l === 'warm');
+      setClass(el, 'free', !s); setClass(el, 'offer', offer); setClass(el, 'ready', l === 'right'); setClass(el, 'smoke', l === 'smoke'); setClass(el, 'burnt', l === 'burnt');
     });
-    now(say || (next && !first ? 'Put one on the grill' : g.slots.some(Boolean) ? 'Wait for the shine…' : quiet('The grill is free!')));
+    now(say || (next && !first ? 'Put one on the grill' : g.slots.some(Boolean) ? lesson || 'Let it cook…' : quiet('The grill is free!')));
   },
   sauce(n) {
     const s = n.sauce, c = s.cur, it = c && R.itemOf(n, c.item);
@@ -297,8 +304,8 @@ function guideSpot(n, st) {
     return b ? [null, dish(), A.CUT_X(b.cuts.indexOf(false)) / 240] : n.prep.todo.length ? [q(`.tool[data-v="${R.itemOf(n, n.prep.todo[0]).food}"]`)] : null;
   }
   if (st === 'grill') {
-    const i = n.grill.slots.findIndex(s => s && s.cook >= R.TUNE.cook), el = i >= 0 ? $('slot' + i) : q('.slot.offer');
-    return el ? [el, el.querySelector('.food')] : null;
+    const el = q('.slot.smoke') || q('.slot.ready') || q('.slot.burnt') || q('.slot.offer'), aim = !taught.has(st) && q('.slot .middle'); // the very first time it points at the part to aim for
+    return el ? [el, el.querySelector('.food')] : aim ? [null, aim] : null;
   }
   if (st === 'sauce') {
     const c = n.sauce.cur; if (!c) return null;
@@ -325,7 +332,7 @@ function guide(n, st) {
   if (handAt.key !== el || t - handAt.t > 200) { // look again now and then: things around it move
     handAt = { key: el, t, way: null };
     const r = el.getBoundingClientRect(), z = 15 * parseFloat($('app').style.getPropertyValue('--pu')), cx = r.left + r.width * (spot[2] ?? 0.5), cy = r.top + r.height / 2, gap = 4;
-    const walls = [...document.querySelectorAll('#app button,#dish .food,.slot .food,.slot .do,.slot .heat,.now,.stub,.bubble,.sky .moon')].filter(w => w !== el && !(w.contains(el) && w !== $('app')) && w.getBoundingClientRect().width && getComputedStyle(w).opacity > 0.05).map(w => w.getBoundingClientRect());
+    const walls = [...document.querySelectorAll('#app button,#dish .food,.slot .food,.slot .do,.slot .meter,.slot .bin,.now,.stub,.bubble,.sky .moon')].filter(w => w !== el && !(w.contains(el) && w !== $('app')) && w.getBoundingClientRect().width && getComputedStyle(w).opacity > 0.05).map(w => w.getBoundingClientRect());
     walls.push(r);
     for (const way of ['up', 'left', 'down', 'right']) {
       const [, x0, y0, x1, y1] = HAND[way], x = way === 'left' ? r.right + gap : way === 'right' ? r.left - gap : cx, y = way === 'up' ? r.bottom + gap : way === 'down' ? r.top - gap : cy, sway = spot[3] ? r.width * 0.36 : 0;
@@ -344,6 +351,14 @@ function learned(st) { if (!taught.has(st)) { taught.add(st); keep.set('taught',
 function pop(text, icon) { // a big friendly word over the station
   const p = document.createElement('div'); p.className = 'popt'; p.innerHTML = (icon ? em(icon) : '') + text; $('pops').replaceChildren(p);
   p.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-52%) scale(1.15)', opacity: 1, offset: 0.2 }, { transform: 'translate(-50%,-55%)', opacity: 1, offset: 0.7 }, { transform: 'translate(-50%,-75%)', opacity: 0 }], 950).onfinish = () => p.remove();
+}
+function tossed(slot, food) { // the burnt one drops into the bin, and both are gone
+  const s = $('slot' + slot), w = $('work'); if (!s || !w) return;
+  const a = s.getBoundingClientRect(), b = w.getBoundingClientRect(), d = document.createElement('div');
+  d.className = 'tossed'; d.style.cssText = `left:${a.left - b.left - w.clientLeft}px;top:${a.top - b.top - w.clientTop}px;width:${a.width}px;height:${a.height}px`;
+  d.innerHTML = `<span>${A.icon(food, { burnt: true, stick: true })}</span>${A.pic('bin', 'bin')}`; w.append(d);
+  d.firstChild.animate([{ top: '36%', opacity: 1 }, { top: '76%', opacity: 1, offset: 0.8 }, { top: '80%', opacity: 0 }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+  d.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], 1000).onfinish = () => d.remove();
 }
 function toolAt(cls, pic, x, y, frames, ms) { // a knife or brush that shows for a moment where it was used
   const w = $('work'); if (!w) return;
@@ -364,7 +379,8 @@ function react(ev) {
     case 'perfect': if (ev.st === st) { sound.perfect(); pop('Perfect!', 'sparkle'); } break;
     case 'pass': if (you) learned(ev.st); break;
     case 'drop': if (you) sound.sizzle(); break;
-    case 'glow': if (st === 'grill') sound.ding(); break;
+    case 'burnt': if (st === 'grill') sound.burnt(); break;
+    case 'toss': if (st === 'grill') { sound.toss(); tossed(ev.slot, ev.food); } break;
     case 'early': if (you) { sound.no(); shake(`#slot${ev.slot} .food`); pop('Not yet…'); } break;
     case 'flip': if (st === 'grill') { sound.sizzle(); const f = document.querySelector(`#slot${ev.slot} .food`); if (f) f.animate([{ transform: 'translateY(0) scaleY(1)' }, { transform: 'translateY(-60%) scaleY(-.2)' }, { transform: 'translateY(0) scaleY(1)' }], 330); if (ev.perfect) { sound.perfect(); pop('Perfect flip!', 'sparkle'); } } break;
     case 'off': if (you) sound.pick(); break;
@@ -517,7 +533,7 @@ document.addEventListener('keydown', e => {
 const LOGO = `<span role="img" aria-label="Skewer Crew">${A.pic('logo', 'wide')}</span>`;
 // the four stations, once: on the start screen they are what you pick from, on the how-to card they remind you
 const HOW = {
-  prep: [() => A.icon('corn') + em('knife'), 'Cut on the lines'], grill: [() => em('flame') + A.icon('chicken', { stick: true, marks: 2 }), 'Wait, then flip'],
+  prep: [() => A.icon('corn') + em('knife'), 'Cut on the lines'], grill: [() => em('flame') + A.icon('chicken', { stick: true, marks: 2 }), 'Flip it in time'],
   sauce: [() => em('brush') + em('sweet'), 'Brush both sides'], serve: [() => em('plate') + em('bunny-2'), 'Fill the plates'],
 };
 const ALL_GAMES = SOLO ? '' : '<a class="allg" href="../games/">‹ All games</a>'; // back to the game picker, quietly in the corner
@@ -525,7 +541,7 @@ function drawHome(help) {
   const best = Math.min(3, +keep.get('best') || 0), me = help ? mine() : choice;
   const card = k => { const on = k === me, inside = `<span class="pics">${HOW[k][0]()}</span><b>${STATION[k].name}</b><span class="t">${HOW[k][1]}</span>${YOU}`; return help ? `<div class="step ${on ? 'on' : ''}">${inside}</div>` : `<button class="step ${on ? 'on' : ''}" data-seat="${k}" aria-pressed="${on}">${inside}</button>`; };
   $('home').innerHTML = `${ALL_GAMES}<div class="home"><div class="head"><div class="logo">${LOGO}</div>${help ? '' : '<div class="tag">One night, one stall, one crew.</div>'}${best && !help ? `<div class="best">Best night ${em('star').repeat(best)}</div>` : ''}</div>
-    <div class="right"><h2>${help ? 'How to play' : 'Pick your station'}</h2><div class="steps">${ST.map(card).join('')}</div>${help ? '<div class="sub">Nothing burns and nobody leaves.<br>The moon shows the time.</div>' : ''}
+    <div class="right"><h2>${help ? 'How to play' : 'Pick your station'}</h2><div class="steps">${ST.map(card).join('')}</div>${help ? '<div class="sub">Food burns if it grills too long.<br>Nobody leaves, and tips always come.</div>' : ''}
     <button class="big" id="go">${help ? 'Keep cooking' : 'Open the stall'}</button></div></div>`;
   $('home').hidden = false;
 }
@@ -584,10 +600,13 @@ function flush() { // show what just happened without waiting for the next frame
   draw(); list.forEach(react);
 }
 function draw() { if (night && screenName !== 'home') { drawTv(); if (night.phase !== 'over') drawPanel(); } }
-let last = 0;
+let last = 0, sizzled = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-  if (night && !paused && screenName === 'play') { R.tick(night, dt); flush(); }
+  if (night && !paused && screenName === 'play') {
+    R.tick(night, dt); flush();
+    if (now - sizzled > 480 && mine() === 'grill') { sizzled = now; const looks = night.grill.slots.map(R.slotLook), l = ['smoke', 'right', 'raw'].find(k => looks.includes(k)); if (l) sound.grill(l); }
+  }
   requestAnimationFrame(frame);
 }
 let sizeTimer = 0;
