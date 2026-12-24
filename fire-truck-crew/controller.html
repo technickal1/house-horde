@@ -65,7 +65,7 @@ function dial(words, isCode) {
   me.onopen = () => { asked = false; echoAt = Date.now(); tries = 0; typed = ''; showTyped(); history.replaceState(null, '', location.pathname + location.search); $('connect').hidden = true; $('on').hidden = false; $('status').textContent = 'Connected'; };
   me.onmessage = e => got(e.data);
   me.onclose = () => {
-    ws = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Fire Truck Crew open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more." }[me.stage] || "Couldn't find that TV. Check the code.";
+    ws = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Fire Truck Crew open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more.", scan: "The TV answered, but this device needs the QR code. Scan the one on the TV." }[me.stage] || "Couldn't find that TV. Check the code.";
     if (fromCode && $('on').hidden) { typed = ''; showTyped(); return showConnect(why); }
     if (tv && tries < 8) { tries++; $('status').textContent = 'Reconnecting…'; retry = setTimeout(() => dial(tv.secret, false), Math.min(8000, 800 * tries)); } else showConnect($('on').hidden ? why : 'The TV went away. Is the game open?');
   };
@@ -106,8 +106,8 @@ addEventListener('keydown', e => {
 });
 
 setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
-const hash = (location.hash.match(/^#(\d{4})$/) || [])[1];
-if (hash) { typed = hash; showTyped(); showConnect(); dial(hash, true); } else if (tv) { showConnect(); dial(tv.secret, false); } else showConnect();
+const hash = (location.hash.match(/^#(\d{4}|[\w-]{22})$/) || [])[1];
+if (hash) { typed = hash.length === 4 ? hash : ''; showTyped(); showConnect(); dial(hash, true); } else if (tv) { showConnect(); dial(tv.secret, false); } else showConnect();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } });
 let lock = null; const awake = () => { if (navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(l => { lock = l; l.onrelease = () => { lock = null; }; }).catch(() => {}); }; addEventListener('pointerdown', awake);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

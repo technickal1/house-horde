@@ -202,7 +202,7 @@ function pollPads() { // a pad's stick or arrows hop; its buttons are the one bu
 // TV to phone:  JSON {v, mode, role, full, taken, me, menu, say, job} and 'H kind' to buzz
 const LINK_V = 2, phones = new Map(), fakes = new Set(), sent = new Map(); let host = null, fakeHook = null, tellDue = false, tellAt = -1e9;
 const SITE = HOME && /^https?:$/.test(location.protocol) && !/\.invalid$|appassets/.test(location.hostname) ? new URL('.', location.href).href : 'https://technickal1.github.io/house-horde/crosswalk-crew/';
-const roomCode = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)), secret = (() => { let s = store.get('secret', null); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, '0')).join(''); store.set('secret', s); } return s; })();
+const roomCode = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)), secret = (() => { let s = store.get('secret2', null); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, '0')).join(''); store.set('secret2', s); } return s; })();
 const guardOnPhone = () => [...phones.values()].some((p) => p.role === 'guard');
 function sendTo(n, t) { if (fakes.has(n)) { if (!sent.has(n)) sent.set(n, []); sent.get(n).push(t); if (fakeHook) fakeHook(n, t); } else if (host) host.send(n, t); }
 function buzz(k) { for (const n of phones.keys()) sendTo(n, 'H ' + k); if (TOUCH && navigator.vibrate && k === 'win') try { navigator.vibrate(30); } catch (e) {} }
@@ -231,7 +231,7 @@ const phoneLink = {
 addEventListener('online', () => showJoin()); addEventListener('offline', () => showJoin());
 function showJoin() {
   const el = $('join'); el.hidden = !(host || flags.has('join')) || mode !== 'title' || (TOUCH && Math.min(innerWidth, innerHeight) < 500) || (!navigator.onLine && !window.thsApp && !phones.size); if (el.hidden) return; $('joinCode').textContent = roomCode;
-  if (window.hhQr && !$('joinQr').dataset.code) { const q = hhQr(SITE + 'controller.html#' + roomCode), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); g.dataset.code = roomCode; }
+  if (window.hhQr && !$('joinQr').dataset.code) { const q = hhQr(SITE + 'controller.html#' + (window.hhTicket || roomCode)), g = $('joinQr'); g.setAttribute('viewBox', `0 0 ${q.s} ${q.s}`); g.firstElementChild.setAttribute('d', q.d); g.dataset.code = roomCode; }
   const hop = [...phones.values()].filter((p) => p.role === 'hop').length; $('joinWho').textContent = phones.size ? `${hop} hopping${guardOnPhone() ? ', guard ready' : ''}` : 'Scan, or type the code'; if (menu) fit();
 }
 if (HOME && window.hhHost && window.RTCPeerConnection && crypto.subtle && !STILL && !BOT && !TOUCH) hhHost({ code: roomCode, secret, name: NAME, address: () => { try { const a = window.hhApp; return a && a.address ? String(a.address()) : ''; } catch (e) { return ''; } }, ...phoneLink }).then((h) => { host = h; showJoin(); }).catch(() => {});
