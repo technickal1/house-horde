@@ -49,7 +49,7 @@ If you find a bug that your change didn't cause, report it. Don't hide it by cha
 | Pictures to look at (Skewer Crew) | At most 30 in the first minute and 34 when busy, with a little more allowed for faded ones | Yes |
 | Drawing commands in one picture | No more than each game's limit | Yes. It hints at speed and doesn't measure it |
 | Download size | No more than each game's limit | Yes |
-| Flashing (Crosswalk Crew, Fire Truck Crew, Leap Street one button) | None that spreads or repeats | Yes. It is not a medical promise |
+| Flashing (Crosswalk Crew, Fire Truck Crew, Home Run Crew, Leap Street one button) | None that spreads or repeats | Yes. It is not a medical promise |
 | Frame rate on the TV | 60, and never under the last reading in `tools/targets.json` | **No. Only the real TV can say** |
 
 Frame rate on this computer says nothing about the Chromecast. A change that looked faster here has been slower on the TV before.

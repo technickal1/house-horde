@@ -27,6 +27,7 @@ const PAGES = {
   'skewer-crew': [['skewer-crew/', ALL, '#go']],
   'crosswalk-crew': [['crosswalk-crew/index.html?tv', ['tv'], true], ['crosswalk-crew/', HAND, true], ['crosswalk-crew/controller.html', ['phone']]],
   'fire-truck-crew': [['fire-truck-crew/index.html?tv', ['tv'], true], ['fire-truck-crew/', HAND, true], ['fire-truck-crew/controller.html', ['phone']]],
+  'home-run-crew': [['home-run-crew/index.html?tv', ['tv'], true], ['home-run-crew/', HAND, true], ['home-run-crew/controller.html', ['phone']]],
   games: [['games/', ALL]],
 };
 for (const w of want) if (!PAGES[w]) { console.log(`No game called ${w}. Known: ${Object.keys(PAGES).join(', ')}`); process.exit(2); }
