@@ -2,7 +2,8 @@
 // four files in art/. art/sprites.js says where each one sits.
 //
 // The three foods have three outlines (a drumstick, a cob of corn, a mushroom), and every step leaves a mark that is more than a colour:
-// raw food is one whole piece, chopped food is pieces with a pale cut side, one grilled side shows stripes and two show a lattice, and
+// raw food is one whole piece, chopped food is pieces with a pale cut side, one grilled side shows stripes and two show a lattice, burnt food
+// is a shrunken black lump with curled edges and pale cracks, and
 // each sauce has its own shape (honey runs down in drips, chilli is a zigzag, salt is square grains).
 (function (root) {
   'use strict';
@@ -14,9 +15,11 @@
   const WOOD = '#6a3a20';  // every button nobody has picked
   const TICKET = '#1b1230'; // the ticket stubs: dark, notched, white number; nothing else has that shape
   const INK = '#2b1a14';   // the outline round every sprite, and dark words
+  // The grill's meter. Each part has a pattern too: raw is hatched, just right is plain with a raised block, smoking has jagged teeth.
+  const METER = { raw: '#8a80a3', right: '#fff0d2', smoke: '#2a2230' };
   const FOLK = ['bear', 'bunny', 'frog', 'hedgehog', 'cat', 'sheep', 'penguin', 'mouse']; // neighbours in the line look as different as possible
 
-  const api = { FOOD_COLORS, SAUCE_COLORS, YOU, WOOD, TICKET, INK, FOLK };
+  const api = { FOOD_COLORS, SAUCE_COLORS, YOU, WOOD, TICKET, INK, METER, FOLK };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; } // the model builder and the colour check only need the colours
 
   const S = root.SCSprites, pc = v => (v * 100).toFixed(3) + '%';
@@ -31,8 +34,8 @@
     const [a, x, y, w, h] = S.at[name], X = [[x, edge], [x + edge, w - 2 * edge], [x + w - edge, edge]], Y = [[y, edge], [y + edge, h - 2 * edge], [y + h - edge, edge]];
     return `<div class="nine" aria-hidden="true">${Y.flatMap(([b, q]) => X.map(([c, p]) => `<i class="a-${a}" style="${spot(a, c, b, p, q)}"></i>`)).join('')}</div>`;
   }
-  const state = (food, o) => `${food}-${o.sauce || +o.marks || 0}`; // marks: 0 raw, 1 one side grilled, 2 both sides
-  /** One food as a small picture. o: stick (chopped, on its skewer), marks, sauce. */
+  const state = (food, o) => `${food}-${o.burnt ? 'burnt' : o.sauce || +o.marks || 0}`; // marks: 0 raw, 1 one side grilled, 2 both sides
+  /** One food as a small picture. o: stick (chopped, on its skewer), marks, sauce, burnt. */
   function icon(food, o = {}) {
     return o.stick ? `<span class="ic">${pic('skewer', 'bar')}${pic(state(food, o))}</span>` : `<span class="ic">${pic(food + '-raw')}</span>`;
   }
@@ -41,7 +44,7 @@
   const PX = i => 36 + i * 44;      // left edge of piece i
   const CUT_X = i => 78 + i * 44;   // the dotted line after piece i
   const box = (x, y, w, h) => `left:${pc(x / 240)};top:${pc(y / 60)};width:${pc(w / 240)};height:${pc(h / 60)}`;
-  /** The food in the panel. o.cuts = the raw piece on the board with its three cuts; otherwise four pieces on a stick. */
+  /** The food in the panel. o.cuts = the raw piece on the board with its three cuts; otherwise four pieces on a stick. o.next = the marks that slowly appear on top (.next in the page's styles). */
   function food(kind, o = {}) {
     let out = '';
     if (o.cuts) {
@@ -49,7 +52,9 @@
       o.cuts.forEach((c, k) => { if (!c) out += `<i class="cutline" style="left:${pc(CUT_X(k) / 240)}"></i>`; });
     } else {
       out = pic('stick', 'part', box(2, 22, 236, 16));
-      for (let i = 0; i < 4; i++) out += pic(state(kind, { marks: o.marks, sauce: o.painted && o.painted[i] }), 'part', box(PX(i) - 8, 2, 56, 56));
+      const four = f => [0, 1, 2, 3].map(i => pic(f(i), 'part', box(PX(i) - 8, 2, 56, 56))).join('');
+      out += four(i => state(kind, { marks: o.marks, burnt: o.burnt, sauce: o.painted && o.painted[i] }));
+      if (o.next) out += `<div class="next">${four(() => state(kind, { marks: o.next }))}</div>`;
     }
     return `<div class="food ${o.cls || ''}" aria-hidden="true">${out}</div>`;
   }

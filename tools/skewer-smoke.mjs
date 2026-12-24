@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const args = process.argv.slice(2), NIGHTS = args.includes('nights'), base = args.find(a => a !== 'nights') || 'http://localhost:8765/';
 const PAGE = /\.html$/.test(base) ? base : base + 'skewer-crew/', SOLO = PAGE !== base + 'skewer-crew/';
-const ST = ['prep', 'grill', 'sauce', 'serve'], SIZES = [[390, 844], [768, 1024], [1024, 768], [1366, 768], [1920, 1080]];
+const ST = ['prep', 'grill', 'sauce', 'serve'], SIZES = [[390, 844], [844, 390], [768, 1024], [1024, 768], [1366, 768], [1920, 1080]];
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const open = async (hash, [width, height], opts = {}) => {
@@ -47,7 +47,7 @@ const nextMove = (p, st) => p.evaluate(st => {
     const c = n.prep.board, f = document.querySelector('#dish .food'); if (!c) return n.prep.todo.length ? sel(`.tool[data-v="${R.itemOf(n, n.prep.todo[0]).food}"]`) : null;
     const r = f.getBoundingClientRect(); return { cut: [r.left + SCArt.CUT_X(c.cuts.indexOf(false)) / 240 * r.width, r.top, r.height] };
   }
-  if (st === 'grill') { const i = n.grill.slots.findIndex(s => s && s.cook >= R.TUNE.cook); return i >= 0 ? sel('#slot' + i) : document.querySelector('.slot.offer') ? sel('.slot.offer') : null; }
+  if (st === 'grill') { const i = n.grill.slots.findIndex(s => s && (s.burnt || s.cook >= R.MIDDLE)); return i >= 0 ? sel('#slot' + i) : document.querySelector('.slot.offer') ? sel('.slot.offer') : null; }
   if (st === 'sauce') {
     const c = n.sauce.cur; if (!c) return null; const want = R.itemOf(n, c.item).sauce; if (n.sauce.brush !== want) return sel(`.tool[data-v="${want}"]`);
     const r = document.querySelector('#dish .food').getBoundingClientRect(); return { swipe: [r.left - 4, r.right + 4, r.top + r.height / 2] };
@@ -91,7 +91,7 @@ const look = (p, what) => p.evaluate(what => {
   if (document.documentElement.scrollWidth > W || document.documentElement.scrollHeight > H) bad.push('page scrolls');
   for (const e of document.querySelectorAll(over ? over + ' *' : '#panel .view *,#panel .tab *,.bubble,.bubble *,.fig,.fig .stub,#counter .zone *,.jarnum,.corner *,#hand.on *')) {
     const r = e.getBoundingClientRect(), c = getComputedStyle(e);
-    if (!r.width || c.opacity === '0' || e.closest('.mate:not(.on),.rays,.puff,.coals,.away,.steam,.idle .slot,.at-serve .bubble') || e.closest('svg') !== null && e.tagName !== 'svg' || e.matches('.food .pic,.nine *')) continue;
+    if (!r.width || c.opacity === '0' || e.closest('.mate:not(.on),.puff,.wisp,.tossed,.coals,.away,.steam,.idle .slot,.at-serve .bubble') || e.closest('svg') !== null && e.tagName !== 'svg' || e.matches('.food .pic,.nine *')) continue;
     const walker = e.closest('.cust'); if (walker && walker.getAnimations().length) continue; // still walking up
     if (r.left < -1.5 || r.top < -1.5 || r.right > W + 1.5 || r.bottom > H + 1.5) bad.push(`${e.tagName}.${e.className.baseVal ?? e.className} is off the screen ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
   }
@@ -119,7 +119,7 @@ const look = (p, what) => p.evaluate(what => {
 // the bare tools on the counter) and the two corner buttons. Pictures that have stepped back (the sauces while you chop or grill) are counted by themselves.
 const pictures = p => p.evaluate(() => {
   const seen = e => { const r = e.getBoundingClientRect(); let o = 1; for (let x = e; x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === 'hidden') return 0; o *= c.opacity; } return r.width > 4 && r.right > 0 && r.left < innerWidth ? o : 0; };
-  const all = [...document.querySelectorAll('#app .pic,#app .ic,#app .food')].filter(e => !e.parentElement.closest('.ic,.food') && !e.closest('.a-scene,#moon,#lanterns,.bulb,.mark,.t-board,.t-knife,.t-grill,.t-tray,.t-plate,.corner,.cust.away,.coin,.popt,.blade,.brushy,.burst,.rays')).map(seen).filter(o => o > 0.05);
+  const all = [...document.querySelectorAll('#app .pic,#app .ic,#app .food')].filter(e => !e.parentElement.closest('.ic,.food') && !e.closest('.a-scene,#moon,#lanterns,.bulb,.mark,.t-board,.t-knife,.t-grill,.t-tray,.t-plate,.corner,.cust.away,.coin,.popt,.blade,.brushy,.tossed')).map(seen).filter(o => o > 0.05);
   return [all.length, all.filter(o => o < 0.4).length];
 });
 if (!NIGHTS) {
@@ -151,6 +151,35 @@ if (!NIGHTS) {
     await p.context().close();
   })));
 
+  // the grill: a perfect skewer, then one left on too long: smoke first, then burnt, tossed, made again and served
+  for (const [size, touch] of [[[390, 844], true], [[844, 390], true], [[1366, 768], false]]) {
+    const p = await open('', size, { touch }), bad = []; await tap(p, '[data-seat=grill]'); await p.click('#go');
+    const slot = i => p.evaluate(i => { const n = __skewer.night, s = n.grill.slots[i]; return { now: n.t, look: __skewer.rules.slotLook(s), mid: !!s && __skewer.rules.inMiddle(s), ...s }; }, i);
+    const until = async (i, f, why) => { for (let t = 0; t < 900; t++) { const s = await slot(i); if (f(s)) return s; await sleep(40); } assert.fail('waited too long for ' + why); };
+    const putOn = async () => { await p.waitForSelector('.slot.offer', { timeout: 40000 }); const i = await p.evaluate(() => +document.querySelector('.slot.offer').id.slice(4)); await tap(p, '#slot' + i); const s = await until(i, s => s.item !== undefined, 'food on the grill'); assert.ok(!s.mate, 'the player put it on'); return [i, s.item]; };
+    const check = async what => bad.push(...await fit(p, 'grill ' + what), ...await plain(p, 'grill ' + what));
+    let [i] = await putOn(); await until(i, s => s.cook > 0.5, 'cooking'); await tap(p, '#slot' + i); assert.equal((await slot(i)).side, 0, 'too early does nothing');
+    const early = await p.evaluate(() => { const e = document.querySelector('.popt'); return e && [e.textContent, parseFloat(getComputedStyle(e).fontSize)]; }); assert.ok(early && early[0].includes('Not yet') && early[1] >= 16, 'it says so in readable words ' + early); await check('raw');
+    await until(i, s => s.mid, 'the middle'); await tap(p, '#slot' + i); await until(i, s => s.side === 1, 'the flip');
+    await until(i, s => s.mid, 'the middle again'); await tap(p, '#slot' + i); await sleep(200);
+    assert.equal(await p.evaluate(() => __skewer.night.stats.grill.perfect), 1, 'both in the middle is perfect');
+    let item; [i, item] = await putOn(); const ticket = await p.evaluate(id => __skewer.rules.itemOf(__skewer.night, id).ticket, item);
+    await until(i, s => s.look === 'right', 'just right'); await check('just right');
+    const smoke = await until(i, s => s.look === 'smoke', 'smoke'); smoke.now -= smoke.cook - await p.evaluate(() => __skewer.rules.TUNE.cook + __skewer.rules.TUNE.right); // when it began, not when we looked
+    await sleep(700); await check('smoke'); assert.ok((await p.evaluate(i => getComputedStyle(document.querySelector('#slot' + i + ' .wisps')).opacity, i)) > 0.5, 'smoke is seen');
+    const burnt = await until(i, s => s.look === 'burnt', 'burnt'); assert.ok(burnt.now - smoke.now > 1.9, 'a warning of two seconds'); await sleep(300); await check('burnt');
+    assert.ok(await p.evaluate(i => !!document.querySelector('#slot' + i + ' .bin'), i), 'the bin is there');
+    assert.equal(await p.evaluate(() => document.querySelectorAll('.burst,.rays,[class*=burst]').length), 0, 'no burst');
+    await tap(p, '#slot' + i); await sleep(150);
+    const again = await p.evaluate(id => { const n = __skewer.night, it = __skewer.rules.itemOf(n, id); return { at: it.at, again: it.again, on: n.grill.slots.some(s => s && s.item === id), burnt: n.burnt }; }, item);
+    assert.ok(again.again && !again.on && ['todo', 'board'].includes(again.at) && again.burnt === 1, 'tossed, and Chop makes it again ' + JSON.stringify(again));
+    const start = (await snap(p)).time, gone = () => p.evaluate(t => !__skewer.night.customers.some(c => c.ticket === t), ticket);
+    let back = false; for (let k = 0; !(await gone()); k++) { assert.ok((await snap(p)).time - start < 60, 'the customer is served'); const m = await nextMove(p, 'grill'); if (m) await tap(p, m.tap); back ||= await p.evaluate(id => __skewer.night.grill.slots.some(s => s && s.item === id && !s.burnt), item); await sleep(80); }
+    assert.ok(back, 'the new one was grilled'); assert.deepEqual([...new Set(bad)], []);
+    console.log(`grill by ${touch ? 'touch' : 'mouse'} at ${size.join('x')}: too early ignored, a perfect one, smoke ${(burnt.now - smoke.now).toFixed(1)} s before burnt, tossed, made again, customer served ${((await snap(p)).time - start).toFixed(0)} s later`);
+    await p.context().close();
+  }
+
   // 3. nobody touches the screen: the helper shows up at every station and the night still goes well
   await Promise.all(ST.map(async st => {
     const p = await open('#fast', [390, 844]); await tap(p, `[data-seat=${st}]`); await p.click('#go');
@@ -176,7 +205,7 @@ if (!NIGHTS) {
   console.log('keys work'); await k.context().close();
 
   // 5. bad saves are ignored, a real night comes back paused, and the way to the game room is there
-  const junk = await open('', [390, 844], { init: () => { try { localStorage.setItem('sc-best', 'x'); localStorage.setItem('sc-taught', ',,zz,'); } catch (_) {} window.claude = { hot: { data: { game: 'skewer-crew', night: { v: 2, phase: 'open', items: 'no' }, choice: 9 }, snapshot(f) { window.kept = f; }, ready(f) { f(this.data); } } }; } });
+  const junk = await open('', [390, 844], { init: () => { try { localStorage.setItem('sc-best', 'x'); localStorage.setItem('sc-taught', ',,zz,'); } catch (_) {} window.claude = { hot: { data: { game: 'skewer-crew', night: { v: 3, phase: 'open', items: 'no' }, choice: 9 }, snapshot(f) { window.kept = f; }, ready(f) { f(this.data); } } }; } });
   assert.equal((await snap(junk)).screen, 'home');
   await junk.click('#go'); await sleep(2500);
   const kept = await junk.evaluate(() => JSON.stringify(window.kept())), was = await snap(junk); await junk.context().close();

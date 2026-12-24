@@ -6,7 +6,7 @@ import { MODELS } from './models.js';
 
 const { BASES, HIT, T } = window.Rules, TAU = Math.PI * 2, HOOP = [0.25, 0.35, 1.2], MUZZLE = [0, 4.35, 1.05], MOUND = [0, 5], THROWER = [0, 4];
 const clamp = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, facing = (dx, dy) => Math.atan2(dx, -dy);
-const QUIET = ['#dccbb6', '#cdb5a0', '#aeadc6', '#d8bfb6', '#b4c2ac'], GOLD = '#ffc02a', CREAM = '#fff8ea', INK = '#1f2a3a'; // the crowd wears no player's color (tools/colorblind.mjs)
+const QUIET = ['#dccbb6', '#d2bdb6', '#aeadc6', '#d8bfb6', '#b4c2ac'], GOLD = '#ffc02a', CREAM = '#fff8ea', INK = '#1f2a3a'; // the crowd wears no player's color (tools/colorblind.mjs)
 
 function geometry(name) {
   const m = MODELS[name], bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, g = new THREE.BufferGeometry(), C = new THREE.Color();
