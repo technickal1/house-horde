@@ -9,7 +9,7 @@
     "riff-pals": {"tv": {"text": 21.2, "draws": 65}, "hand": {"text": 10.9, "draws": 80}},
     "skewer-crew": {"tv": {"text": 20.8, "draws": 20}, "hand": {"text": 13.7, "draws": 20}},
     "crosswalk-crew": {"tv": {"text": 27.1, "draws": 60}, "hand": {"text": 16.6, "draws": 90}},
-    "fire-truck-crew": {"tv": {"text": 26.8, "draws": 50}, "hand": {"text": 13.2, "draws": 55}},
+    "fire-truck-crew": {"tv": {"text": 26.8, "draws": 50}, "hand": {"text": 16, "draws": 55}},
     "home-run-crew": {"tv": {"text": 19.3, "draws": 35}, "hand": {"text": 16.1, "draws": 35}},
     "games": {"tv": {"text": 14.7, "draws": 10}, "hand": {"text": 9.8, "draws": 10}}
   },
