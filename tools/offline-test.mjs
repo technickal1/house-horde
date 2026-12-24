@@ -5,7 +5,7 @@
 import { createRequire } from 'node:module'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path'; import https from 'node:https'; import os from 'node:os'; import { execFileSync } from 'node:child_process';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const REPO = path.resolve(import.meta.dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'offline-')), site = path.join(tmp, 'house-horde'), shots = process.argv[2];
-const build = () => { fs.rmSync(site, { recursive: true, force: true }); for (const f of fs.readdirSync(REPO)) if (!/^(\.git.*|README\.md|_site|play|tools)$/.test(f)) fs.cpSync(path.join(REPO, f), path.join(site, f), { recursive: true }); execFileSync('node', [path.join(REPO, 'tools/offline.mjs'), site]); };
+const build = () => { fs.rmSync(site, { recursive: true, force: true }); for (const f of fs.readdirSync(REPO)) if (!/^(\.git.*|README\.md|CLAUDE\.md|_site|docs|play|tools)$/.test(f)) fs.cpSync(path.join(REPO, f), path.join(site, f), { recursive: true }); execFileSync('node', [path.join(REPO, 'tools/offline.mjs'), site]); };
 build();
 // a stand-in for Clunker Dash, which lives in its own repo at the same address
 fs.mkdirSync(path.join(tmp, 'clunker-dash')); fs.writeFileSync(path.join(tmp, 'clunker-dash/index.html'), 'Clunker Dash'); fs.writeFileSync(path.join(tmp, 'clunker-dash/sw.js'), "addEventListener('install',e=>e.waitUntil(caches.open('rr-files')))");

@@ -5,6 +5,7 @@ A family crowd-shooter for the living room. Plain static files, no build step on
 - `index.html` is the whole game (built from `game-source.js` and `shell-source.html`; do not edit it by hand).
 - `music.mp3` is the soundtrack; `boss3.mp3`, `boss2.mp3` and `boss.mp3` are the boss tracks for the Laundry Room, Kitchen and Toy Room (tags stripped). All must sit next to `index.html`. `fonts/baloo2.woff2` is the Baloo 2 font (Open Font License).
 - `manifest.webmanifest`, `sw.js` and `icons/` make it installable and playable offline.
+- What the games are for, how they should look and how they stay safe: `docs/PRODUCT.md`, `docs/DESIGN.md` and `docs/SECURITY.md`. `CLAUDE.md` points Claude to them. None of these four goes on the website.
 - Add `#tv` to the address for the split-screen TV view.
 - `stew.html` is Stew's Wide Load, Stew's own one-round style (spread/focus stream width, moving boss weak point), picked from Style in Settings. It saves only to `hh-stew` and does not change Advance, Runner or Clone.
 - `start.html`, `controller.html` and `link.js` (phone as a controller) come from the TV app; the installed app opens on `start.html`, and `index.html?play` goes straight to the game.
