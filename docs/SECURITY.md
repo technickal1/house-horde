@@ -19,7 +19,7 @@ Everything is in the browser's storage on the device, under a prefix for each ga
 
 - progress, scores and settings;
 - player names, faces and colors that people pick;
-- on the TV, a long random secret for pairing; on a phone, its own random ID and the secret and name of the TV it joined.
+- on the TV, a long random secret for pairing (the QR code holds a different one, new each time the game opens); on a phone, its own random ID and the secret and name of the TV it joined.
 
 All the games on the website share one address, Clunker Dash included, so each can read the others' storage. Treat them as one app: a careless script in one is a problem for all.
 
@@ -28,7 +28,7 @@ All the games on the website share one address, Clunker Dash included, so each c
 | Version | How a phone reaches the TV | What leaves the home |
 | --- | --- | --- |
 | **Website, House Horde** | The two find each other through public message relays, then talk directly over the home network. | Encrypted pairing messages, through the relays. |
-| **Website, the other games with phones** | The same. If the direct link can't be made, play goes on through the relays. | Encrypted pairing messages, and encrypted play messages when the relays carry them. |
+| **Website, the other games with phones** | The same. If the direct link can't be made, a phone that scanned the QR code, or has joined before, plays on through the relays. The four digits only work over a direct link. | Encrypted pairing messages, and encrypted play messages when the relays carry them. |
 | **Google Cast** (House Horde) | Google's Cast service starts the game on the TV and hands the pairing to the phone that cast it. | What Google's Cast needs. `start.html` and `cast/` load Google's Cast script. |
 | **Store apps** (`play/`) | The app serves the controller page itself over the home network. It isn't encrypted, so it suits a network you trust. | Nothing the games send. Android's own backup may copy saves to the player's Google account. |
 
@@ -52,7 +52,7 @@ These come from the owner's decisions, the privacy policy and how the code works
 
 1. **Joining a room gives a controller, nothing more.** A phone can play, use the menus and edit players. Never let a message read other saves, open an address, run code or reach files.
 2. **Check every message.** Limit its length, match it against a fixed pattern, and accept only choices the game offers. Put names on the page with `textContent` or `esc()`.
-3. **Use the browser's secure random numbers** for codes and secrets.
+3. **Use the browser's secure random numbers** for codes and secrets. The four digits are for people to type at home: never send a secret or play through a relay on the strength of them.
 4. **Collect nothing.** No analytics, tracking or outside scripts. Cast is the one exception, on its own pages. The lab test page in `lab/` also loads from outside and is not part of any game.
 5. **Store apps stay off the internet.** They ask for no location, camera, microphone, contacts or files, and open no outside links.
 6. **The policy comes first.** The privacy policy (`play/web/privacy.html`) and the store answers (`play/store/forms.md`) must be true of the version being shipped. If data handling changes, change them before it ships.
@@ -63,6 +63,7 @@ These come from the owner's decisions, the privacy policy and how the code works
 ## Before you ship a change to pairing, saves or the store apps
 
 - `node play/tests/phones.mjs` joins phones through the store apps' real server, wrong codes included.
+- `node tools/pair-test.mjs` pairs phones in every game here by QR code and by digits, with and without a direct link.
 - The game's own party test (`tools/*-party.mjs`, `tools/horde/party.js`) joins phones on the website version.
 - `node play/sync.mjs` stops on private names and outside addresses.
 - Try an old save, and a phone that was paired before the change.

@@ -80,7 +80,7 @@ const CHANGE = {
   'clunker-dash'(d) {
     link('clunker-dash', d);
     edit(path.join(d, 'game.js'), [[SITE, SITE_TO], // no code to scan until this device is on the network
-      ["  const url = SITE + 'controller.html#' + roomCode;\n", "  $('join').hidden = !host; if (!host) return;\n  const url = SITE + 'controller.html#' + roomCode;\n"], ['.then(h => { host = h; })', '.then(h => { host = h; showJoin(); })']]);
+      ["  const url = SITE + 'controller.html#' + (window.hhTicket || roomCode);\n", "  $('join').hidden = !host; if (!host) return;\n  const url = SITE + 'controller.html#' + roomCode;\n"], ['.then(h => { host = h; })', '.then(h => { host = h; showJoin(); })']]);
     edit(path.join(d, 'index.html'), [[/<script src="update\.js"><\/script>/, '']]);
     edit(path.join(d, 'controller.html'), [[/<script src="cast\.js"><\/script>/, ''], [/\nhhCastSender\([^\n]*/, '\n$(\'castTv\').hidden = true;']]);
     for (const f of walk(d).filter(f => /\.(js|html|txt)$/.test(f))) edit(f, [[new RegExp(`\\b${NAME}'s\\b`, 'g'), 'our', 'any'], [new RegExp(`\\b${NAME}\\b`, 'g'), 'us', 'any']]); // comments only: names stay out of what ships

@@ -976,7 +976,7 @@
     if (host) host.send(n, t);
   }
   const roomCode = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000));
-  const secret = (() => { let s = localStorage.getItem(PREFIX + 'secret'); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem(PREFIX + 'secret', s); } catch (e) {} } return s; })();
+  const secret = (() => { let s = localStorage.getItem(PREFIX + 'secret2'); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem(PREFIX + 'secret2', s); } catch (e) {} } return s; })();
   function seatFor() {
     if (seats.length >= MAX_SEATS && !homeUsed && (mode !== 'play' || playT > IDLE)) homeOut(); // full, but nobody is using the remote
     if (seats.length >= MAX_SEATS) return null;
@@ -1097,7 +1097,7 @@
     const el = $('join');
     el.hidden = !host || !land || mode !== 'map' || (TOUCH && Math.min(innerWidth, innerHeight) < 500) || (!navigator.onLine && !window.thsApp && !phones.size); // (not on a phone: it's the controller)
     if (el.hidden) return;
-    const url = SITE + 'controller.html#' + roomCode;
+    const url = SITE + 'controller.html#' + (window.hhTicket || roomCode);
     $('joinCode').innerHTML = [...roomCode].map(c => `<b>${c}</b>`).join('');
     if (window.hhQr && !$('joinQr').dataset.code) { const qq = hhQr(url), svg = $('joinQr'); svg.setAttribute('viewBox', `0 0 ${qq.s} ${qq.s}`); svg.firstElementChild.setAttribute('d', qq.d); svg.dataset.code = roomCode; }
     $('joinWho').innerHTML = phones.size ? seats.map(s => chip(s)).join('') : '';

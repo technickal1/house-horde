@@ -78,7 +78,7 @@ function dial(words, isCode) {
   me.onopen = () => { asked = false; echoAt = Date.now(); tries = 0; typed = ''; showTyped(); history.replaceState(null, '', location.pathname + location.search); $('connect').hidden = true; $('pad').hidden = false; $('status').textContent = '✓ TV'; buzz(30); };
   me.onmessage = e => got(e.data);
   me.onclose = () => {
-    ws = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Fence Hoppers open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more." }[me.stage] || "Couldn't find that TV. Check the code.";
+    ws = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Fence Hoppers open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more.", scan: "The TV answered, but this device needs the QR code. Scan the one on the TV." }[me.stage] || "Couldn't find that TV. Check the code.";
     if (fromCode && $('pad').hidden) { typed = ''; showTyped(); return showConnect(why); }
     if (tv && tries < 8) { tries++; $('status').textContent = 'Reconnecting…'; retry = setTimeout(() => dial(tv.secret, false), Math.min(8000, 800 * tries)); } else showConnect($('pad').hidden ? why : 'The TV went away. Is the game open?');
   };
@@ -132,8 +132,8 @@ const FEEL = { perfect: [[20, 30, 45], '#ffd84a'], good: [[18], ''], stumble: [[
 function feel(k) { if (k === 'ride' || k === 'back') riding(k === 'ride'); if (k === 'ready') { pad.classList.add('ready'); clearTimeout(readyT); readyT = setTimeout(() => pad.classList.remove('ready'), 1500); return; } if (k === 'perfect' || k === 'good' || k === 'stumble') pad.classList.remove('ready'); const q = FEEL[k]; if (!q) return; buzz(q[0]); if (q[1]) { pad.style.setProperty('--fx', q[1]); pad.classList.remove('fx'); void pad.offsetWidth; pad.classList.add('fx'); } if (q[2]) { pad.classList.remove('shake'); void pad.offsetWidth; pad.classList.add('shake'); } }
 
 setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
-const hash = (location.hash.match(/^#(\d{4})$/) || [])[1];
-if (hash) { typed = hash; showTyped(); showConnect(); dial(hash, true); } else if (tv) { showConnect(); dial(tv.secret, false); } else showConnect();
+const hash = (location.hash.match(/^#(\d{4}|[\w-]{22})$/) || [])[1];
+if (hash) { typed = hash.length === 4 ? hash : ''; showTyped(); showConnect(); dial(hash, true); } else if (tv) { showConnect(); dial(tv.secret, false); } else showConnect();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } });
 let lock = null; const awake = () => { if (navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(l => { lock = l; l.onrelease = () => { lock = null; }; }).catch(() => {}); }; addEventListener('pointerdown', awake);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
