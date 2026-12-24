@@ -72,5 +72,8 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   if (String(pick('fire-truck-crew/people.js', /const colors = \[([^\]]*)\]/).slice(0, fam.length)) !== String(fam)) { bad++; console.log('FAIL Fire Truck Crew and House Horde have different player colors'); }
   // Home Run Crew: the kit's six players, each with a shape on its chest.
   const crew = pick('home-run-crew/rules.js', /COLORS = \[([^\]]*)\]/); crowd('Home Run Crew players', crew); if (String(crew) !== String(fam.slice(0, 6))) { bad++; console.log('FAIL Home Run Crew and House Horde have different player colors'); }
+  // Its crowd must not be taken for a player, and the ring that says "now" turns from cream to gold.
+  const quiet = pick('home-run-crew/park.js', /QUIET = \[([^\]]*)\]/), [gold] = pick('home-run-crew/park.js', /GOLD = ([^,;]*)/), [cream] = pick('home-run-crew/park.js', /CREAM = ([^,;]*)/);
+  check('Home Run Crew, players against the crowd', [...crew, ...quiet], 11.5, (i, j) => (i < 6) === (j < 6)); check('Home Run Crew, the ring, waiting and now', [cream, gold], 20);
   console.log(bad ? bad + ' problems' : 'all good'); process.exitCode = bad ? 1 : 0;
 }

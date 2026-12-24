@@ -13,7 +13,7 @@ const CASES = {
   clunkerdash: { game: 'clunker-dash', on: '#pad:not([hidden])', seats: () => /1 phone/.test(document.getElementById('phoneCount').textContent) },
   crosswalk: { app: 'gameroom', game: 'crosswalk-crew', on: '#on:not([hidden])', seats: () => ccDebug.phones.map.size > 0 },
   firetruck: { app: 'gameroom', game: 'fire-truck-crew', on: '#on:not([hidden])', seats: () => document.getElementById('joinWho').textContent !== 'Scan, or type the code' },
-  homerun: { app: 'gameroom', game: 'home-run-crew', press: 'Enter' /* the code is on the page where players are picked */, on: '#on:not([hidden])', seats: () => document.getElementById('joinWho').textContent !== 'Scan, or type the code' },
+  homerun: { app: 'gameroom', game: 'home-run-crew', press: 'Enter' /* the code is on the page where players are picked */, ready: () => window.hrReady && hrDebug.menu.age > 0.9, on: '#on:not([hidden])', seats: () => document.getElementById('joinWho').textContent !== 'Scan, or type the code' },
   househorde: { game: 'house-horde', on: '#find[hidden]', seats: () => true },
 };
 const get = (base, path, headers = {}) => new Promise((ok, no) => { const u = new URL(base); http.get({ host: '127.0.0.1', port: u.port, path, headers: { Host: u.host, ...headers } }, r => { r.resume(); ok({ status: r.statusCode, to: r.headers.location }); }).on('error', no); });
@@ -28,7 +28,7 @@ for (const [name, c] of Object.entries(CASES)) {
   const { start, dir } = games[c.game], at = dir ? `/${dir}/` : '/';
   const tv = await device(browser, app, { tv: true }); await tv.open(start);
   await until(() => tv.base, 'the TV offers a place for phones');
-  if (c.press) { await tv.page.waitForTimeout(1500); await tv.key(c.press); }
+  if (c.press) { if (c.ready) await tv.page.waitForFunction(c.ready); await tv.page.waitForTimeout(1500); await tv.key(c.press); }
   const code = await tv.page.waitForFunction(() => { const m = [...document.querySelectorAll('body *')].filter(e => e.offsetWidth && /^\d{4}$/.test(e.textContent.replace(/\s/g, ''))).pop(); return m && m.textContent.replace(/\s/g, ''); }).then(h => h.jsonValue());
   const ws = (k, origin = tv.base) => get(tv.base, `/ws?k=${k}`, { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Key': 'AAAAAAAAAAAAAAAAAAAAAA==', 'Sec-WebSocket-Version': '13', Origin: origin });
   const shows = url => tv.page.evaluate(([url, short]) => { const g = document.querySelector('#joinQr path, #hhScan path'); return g.getAttribute('d') === hhQr(url).d && (!document.getElementById('hhScan') || document.getElementById('hhScan').innerText.includes(short)); }, [url, new URL(tv.base).host]);
