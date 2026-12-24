@@ -1,4 +1,4 @@
-// Makes Leap Street's models in the real Blockbench web app (SET=fire takes fire.js instead of street.js): node build-street.mjs outdir [names from street.js]
+// Makes Leap Street's models in the real Blockbench web app: node build-street.mjs outdir [names from street.js]
 import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
 const need = createRequire(import.meta.url), { chromium } = need('playwright'), STREET = need('./' + (process.env.SET || 'street') + '.js');
 const [out, ...names] = process.argv.slice(2), here = path.dirname(new URL(import.meta.url).pathname); fs.mkdirSync(out, { recursive: true });

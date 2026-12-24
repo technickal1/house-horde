@@ -18,7 +18,7 @@ Scripts that build a game character in Blender and in Blockbench from one shared
 
 ## Fire Truck Crew
 
-- `fire.js` holds the truck, firefighters, neighbors, house pieces and street props in the same form as `street.js`, and `build-fire.sh` (about a minute) writes `fire-truck-crew/models.js`. It runs `build-street.sh` with `SET=fire`. The Blockbench projects land in `fire/`.
+Its models are in `tools/fire-art/` now: smooth Blender shapes with baked light. See the README's Fire Truck Crew section.
 
 ## Biscuit in both tools
 
