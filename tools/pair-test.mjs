@@ -42,6 +42,13 @@ async function test(game) {
     (async () => { const v = await device(390, 780, true), p = await v.open('controller.html#' + code); await p.waitForFunction(() => /needs the QR code/.test(document.getElementById('note').textContent)); const kept = await p.evaluate(() => Object.keys(localStorage).filter(k => /tv$/.test(k)).length); await v.cx.close(); return kept; })(),
   ]);
   assert.equal(a, 'wifi', 'QR code, direct'); assert.equal(c, 'relay', 'QR code, no direct link'); assert.equal(d, 'wifi', 'digits, direct'); assert.equal(e, 0, 'digits, no direct link: nothing handed over');
+  // Tinsel Time: faces saved on a phone reach the TV over the direct link, and never go through the relay
+  if (game === 'tinsel-time') for (const blocked of [true, false]) {
+    const v = await device(390, 780, blocked), p = await v.open('controller.html'); await p.evaluate(() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 320; for (let i = 0; i < 4000; i++) { g.fillStyle = `hsl(${i * 77 % 360} 60% 50%)`; g.fillRect(i * 37 % 320, i * 91 % 320, 24, 24); } const img = c.toDataURL('image/jpeg', .8).split(',')[1]; localStorage.setItem('tt-c-faces', JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ name: 'Face ' + i, img })))); localStorage.setItem('tt-c-facetag', 'x1'); });
+    await p.goto('about:blank'); await p.goto(base + 'controller.html#' + ticket); assert.equal(await joined(p), blocked ? 'relay' : 'wifi'); await p.waitForSelector('#menu [data-m="1"]');
+    if (blocked) { for (let i = 0; i < 2; i++) await p.click('#menu [data-m="1"]'); await tv.waitForFunction(() => /Nice List/.test(document.getElementById('lobbyMenu').textContent)); await p.waitForTimeout(1500); assert.match(await p.textContent('#faces'), /need the TV/); assert.equal(await tv.evaluate(() => document.querySelectorAll('.face').length), 0, 'no faces through the relay'); }
+    else { const t = Date.now(); await p.waitForFunction(() => /12 faces are on the TV/.test(document.getElementById('faces').textContent)); await tv.waitForFunction(() => [...document.querySelectorAll('#lobbyWho .face img')].filter(i => i.naturalWidth === 320).length === 12); console.log(`   12 faces of ${await p.evaluate(() => Math.round(faces[0].img.length / 1000))} KB in ${Date.now() - t} ms`); } await v.cx.close();
+  }
   // a made-up phone that knows the digits and speaks through the relay anyway gets no answer; the same with the ticket does
   const odd = await device(390, 780, true), p = await odd.open('controller.html');
   const spoke = words => p.evaluate(async ([words, file]) => {
@@ -55,5 +62,5 @@ async function test(game) {
   const [no, yes] = [await spoke(code), await spoke(ticket)]; assert.equal(no, 0, 'digits through the relay are not answered'); assert.ok(yes > 0, 'the ticket through the relay is');
   assert.deepEqual(errors, []); await odd.cx.close(); await screen.cx.close(); console.log(`ok: ${game} (${Math.round((Date.now() - was) / 1000)} s)`);
 }
-const bad = (await Promise.allSettled(GAMES.map(test))).map((r, i) => r.status === 'rejected' && `FAIL ${GAMES[i]}: ${r.reason.message}`).filter(Boolean);
+const bad = (await Promise.allSettled(GAMES.map(test))).map((r, i) => r.status === 'rejected' && `FAIL ${GAMES[i]}: ${r.reason.stack}`).filter(Boolean);
 await b.close(); if (bad.length) { console.log(bad.join('\n')); process.exit(1); } console.log('all pairing checks pass');

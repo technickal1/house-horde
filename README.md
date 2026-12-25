@@ -89,15 +89,20 @@ A three-lane backyard runner in 3D for one to six players: run a yard, dodge, sl
 
 ## Tinsel Time (tinsel-time/)
 
-Christmas party games for a room full of phones. The first is Tinsel Trivia: ten questions with three answers, up to 12 phones plus "the couch" (the remote, a keyboard or a tap on the big screen).
+Christmas party games for a room full of phones: up to 12, plus "the couch" (the remote, a keyboard or a tap on the big screen). The join screen picks the game.
 
-- `start.html` casts it, shows it on this screen, or joins as a controller. `index.html` is the TV's page, `controller.html` the phone's. It has no card in the Game Room yet.
+- **Christmas Trivia**: ten questions with three answers.
+- **Twenty One Pilots**: one phone is the superfan, everyone else is the family. Easy questions belong to the family, hard ones to the superfan, and a side that misses can have its question stolen. The family's answer is its most picked one. With one phone it is plain trivia. Facts in our own words only: no lyrics, pictures or recordings.
+- **Nice List**: everybody votes for who is most likely to do something kind or silly, and the winner's face hangs in a wreath. Anyone can be voted for, with a phone or without.
+
+- `start.html` casts it, shows it on this screen, or joins as a controller. `index.html` is the TV's page, `controller.html` the phone's, `photos.html` where faces are picked, cropped and named on a phone. It has no card in the Game Room yet.
 - `rules.js` has the rules with no drawing, `packs.js` the questions, `game.js` the TV page and phone messages, `look.js` and `look.css` the ornaments, colors and answers that both pages share.
 - **Teamwork** (the default): the share of right answers hangs ornaments on one tree, so two people and twelve fill it equally fast. 20 light the star, at a bit over half right. **Rivals**: a point each. Nobody loses, and it always ends by itself.
+- Faces: `photos.html` saves up to 16 in that browser (`tt-c-faces`). `controller.html` sends them to the TV when it joins, only over the direct link, and `pics.js` checks and redraws each one and keeps it in memory only. A player whose name matches a saved face gets that face.
 - A question ends when every connected phone has answered, or when time runs out. A phone that drops out keeps its seat, name and points for five minutes.
-- Phone to TV: `J id look name`, `A 0-2` answer, `L n` ornament, `N name`, `M menu row`, `M back`, `X question` next. TV to phone: `H right|wrong` and the state as JSON (`stateFor`).
+- Phone to TV: `J id look name`, `A n` answer or vote, `L n` ornament, `N name`, `M menu row`, `M back`, `X question` next, `F set tag`, `F pieces name`, `f piece data`, `F end` faces. TV to phone: `H right|wrong` and the state as JSON (`stateFor`).
 - Pictures are rendered by `tools/tinsel-art/render.py` and packed by `pack.py`. The TV page's sound uses `latencyHint: 'playback'`, which a Chromecast needs, so nothing is timed by sound.
-- Tests: `node tools/tinsel-rules.mjs`, `node tools/tinsel-party.mjs` (remote alone, every question on small screens, twelve phones, casting with a pretend Cast). `#still` stops the clock for tests.
+- Tests: `node tools/tinsel-rules.mjs`, `node tools/tinsel-party.mjs` (remote alone, every question on small screens, twelve phones, votes with photos, the superfan game, the photo page, casting with a pretend Cast). `#still` stops the clock for tests.
 
 ## Crosswalk Crew (crosswalk-crew/)
 

@@ -1,5 +1,5 @@
 // Questions for Tinsel Trivia: { q, a: the right answer, no: two wrong ones, more: a line shown with the answer }.
-// The page shuffles the three answers. Keep a question under 90 letters, an answer under 26, a line under 90.
+// hard: a question for the superfan's side in the superfan game. The page shuffles the three answers. Keep a question under 90 letters, an answer under 26, a line under 90.
 export const PACKS = [{
   id: 'xmas', name: 'Christmas', list: [
     { q: 'What color is Rudolph’s nose?', a: 'Red', no: ['Blue', 'Gold'], more: 'It lights the way for the whole sleigh.' },
@@ -47,4 +47,57 @@ export const PACKS = [{
     { q: 'What does “Feliz Navidad” mean?', a: 'Merry Christmas', no: ['Happy New Year', 'Let it snow'], more: 'José Feliciano’s song came out in 1970.' },
     { q: 'What does “Noel” mean?', a: 'Christmas', no: ['Snow', 'Angel'], more: 'It comes from French.' },
   ],
+}, {
+  // Facts about the band only, in our own words: no lyrics, no pictures, no sound. Checked against Wikipedia, NME and Engadget on December 24, 2026.
+  id: 'pilots', name: 'Twenty One Pilots', list: [
+    { q: 'How many people are in Twenty One Pilots?', a: 'Two', no: ['Four', 'Twenty-one'], more: 'Tyler Joseph and Josh Dun.' },
+    { q: 'Which state does Twenty One Pilots come from?', a: 'Ohio', no: ['Texas', 'Oregon'], more: 'The band started in 2009.' },
+    { q: 'Which Ohio city did the band start in?', a: 'Columbus', no: ['Cleveland', 'Cincinnati'], more: 'Three friends started it there in 2009.' },
+    { q: 'What does Josh Dun play in the band?', a: 'Drums', no: ['Violin', 'Trumpet'], more: 'Josh joined in 2011.' },
+    { q: 'Who sings lead in Twenty One Pilots?', a: 'Tyler Joseph', no: ['Josh Dun', 'Josh Groban'], more: 'Tyler writes most of the songs, too.' },
+    { q: 'Which of these is a Twenty One Pilots song?', a: '“Stressed Out”', no: ['“Believer”', '“Mr. Brightside”'], more: 'It won them a Grammy.' },
+    { q: 'Which movie was their song “Heathens” made for?', a: 'Suicide Squad', no: ['Frozen', 'Black Panther'], more: 'It came out in the summer of 2016.' },
+    { q: 'Finish the name of their 2020 holiday song: “Christmas Saves the…”', a: 'Year', no: ['Day', 'World'], more: 'It came out on December 8, 2020.' },
+    { q: 'Which of these is a Twenty One Pilots album?', a: 'Blurryface', no: ['Smileyface', 'Sleepyface'], more: 'Blurryface came out in May 2015.' },
+    { q: 'What did they take off to go up and get their Grammy?', a: 'Their pants', no: ['Their shoes', 'Their hats'], more: 'They were keeping an old promise to each other.' },
+    { q: 'What did they win for “Stressed Out” in 2017?', a: 'A Grammy', no: ['An Oscar', 'An Emmy'], more: 'Best Pop Duo or Group Performance.' },
+    { q: 'What name did they give their 2024 album?', a: 'Clancy', no: ['Murphy', 'Nancy'], more: 'Clancy is a character in the story their albums tell.' },
+    { q: 'What color do the rebels wear in the band’s “Trench” story?', a: 'Yellow', no: ['Purple', 'Green'], more: 'In the story, the bishops can’t see yellow.' },
+    { q: 'What are the band’s biggest fans called?', a: 'The Clique', no: ['The Crew', 'The Cockpit'], more: 'The full name is the Skeleton Clique.' },
+    { q: 'Which small instrument with strings does Tyler Joseph play?', a: 'Ukulele', no: ['Banjo', 'Mandolin'], more: 'Along with piano, bass and guitar.' },
+    { q: 'Which sport was Tyler Joseph good at in school?', a: 'Basketball', no: ['Hockey', 'Tennis'], more: 'A college offered Tyler a scholarship for it.' },
+    { q: 'In 2020 they set a world record for the longest what?', a: 'Music video', no: ['Concert', 'Drum solo'], more: 'Fans kept sending in new clips for it.' },
+    { hard: 1, q: 'Which play gave the band its name?', a: 'All My Sons', no: ['The Crucible', 'Our Town'], more: 'Arthur Miller wrote it in 1947.' },
+    { hard: 1, q: 'What year did their first album come out?', a: '2009', no: ['2007', '2011'], more: 'It’s named after the band, and came out on December 29.' },
+    { hard: 1, q: 'Which of these came out first?', a: 'Regional at Best', no: ['Vessel', 'Blurryface'], more: 'They put it out themselves in July 2011.' },
+    { hard: 1, q: 'Who was the band’s drummer before Josh Dun?', a: 'Chris Salih', no: ['Nick Thomas', 'Paul Meany'], more: 'Chris left in May 2011.' },
+    { hard: 1, q: 'Where did Josh Dun meet the band’s first drummer?', a: 'Working at Guitar Center', no: ['In a school band', 'At a music festival'], more: 'They both worked there.' },
+    { hard: 1, q: 'Which band did Josh Dun play in before this one?', a: 'House of Heroes', no: ['Relient K', 'Mutemath'], more: 'That was in 2010.' },
+    { hard: 1, q: 'How many bishops run the city of Dema?', a: 'Nine', no: ['Seven', 'Twelve'], more: 'Nico is the best known of them.' },
+    { hard: 1, q: 'Which of these is not a bishop?', a: 'Clancy', no: ['Keons', 'Nills'], more: 'Clancy is the one trying to get away.' },
+    { hard: 1, q: 'Which bishop is also known as Blurryface?', a: 'Nico', no: ['Andre', 'Listo'], more: 'Nico leads the other bishops.' },
+    { hard: 1, q: 'What is the walled city in their story called?', a: 'Dema', no: ['Trench', 'Voldsoy'], more: 'Trench is the land around it.' },
+    { hard: 1, q: 'Who is the Torchbearer in their story?', a: 'Josh Dun', no: ['Tyler Joseph', 'Nico'], more: 'The Torchbearer leads the Banditos.' },
+    { hard: 1, q: 'Blurryface was the first album ever to have every song do what?', a: 'Go gold', no: ['Hit number one', 'Get its own video'], more: 'Vessel was the second.' },
+    { hard: 1, q: 'Which record label signed them in 2012?', a: 'Fueled by Ramen', no: ['Epitaph', 'Interscope'], more: 'Vessel, in 2013, was their first album there.' },
+    { hard: 1, q: 'When did “Trench” come out?', a: 'October 2018', no: ['October 2017', 'May 2019'], more: 'On October 5, 2018.' },
+    { hard: 1, q: 'Which song had the world’s longest music video?', a: '“Level of Concern”', no: ['“Chlorine”', '“Shy Away”'], more: 'It began in June 2020 and ran until December.' },
+    { hard: 1, q: 'About how long did their record music video run?', a: '178 days', no: ['24 hours', '30 days'], more: 'The old record was 24 hours, for “Happy.”' },
+    { hard: 1, q: 'What is the little creature in the “Chlorine” video called?', a: 'Ned', no: ['Fred', 'Ted'], more: 'The band calls Ned their friend.' },
+    { hard: 1, q: 'Mix up the letters of “Scaled and Icy.” What can they spell?', a: 'Clancy is dead', no: ['Nico is alive', 'Dema is falling'], more: 'Fans spotted it when the album was announced.' },
+    { hard: 1, q: 'What was their 2016 and 2017 tour called?', a: 'Emotional Roadshow', no: ['The Bandito Tour', 'The Icy Tour'], more: 'Bandito came next, in 2018.' },
+    { hard: 1, q: 'How high did “Stressed Out” get on the Billboard Hot 100?', a: 'Number 2', no: ['Number 1', 'Number 5'], more: '“Heathens” got just as high.' },
+    { hard: 1, q: 'Which was their first number one album?', a: 'Blurryface', no: ['Vessel', 'Trench'], more: 'It sold 134,000 copies in its first week.' },
+    { hard: 1, q: 'Which album came out in September 2025?', a: 'Breach', no: ['Clancy', 'Scaled and Icy'], more: 'It went to number one.' },
+    { hard: 1, q: 'Which college offered Tyler Joseph a basketball scholarship?', a: 'Otterbein', no: ['Ohio State', 'Kent State'], more: 'Tyler picked music.' },
+  ],
 }];
+/** Nice List: who is most likely to…? Kind ones only: nobody should mind winning any of them. [the vote, the prize] */
+export const LIKELY = [
+  ['sneak a cookie before dinner', 'Cookie sneaker'], ['still be in pajamas at noon', 'Pajama champion'], ['fall asleep during the movie', 'First to nap'], ['sing the loudest in the car', 'Car singer'], ['cry happy tears over a present', 'Happiest tears'],
+  ['save the wrapping paper', 'Paper saver'], ['win a snowball fight', 'Snowball champion'], ['wake everyone up on Christmas morning', 'First one up'], ['wear the silliest sweater', 'Best sweater'], ['burn the rolls', 'Roll toaster'],
+  ['talk Santa into one more present', 'Smooth talker'], ['get lost on the way to the North Pole', 'Scenic router'], ['adopt a reindeer', 'Reindeer keeper'], ['put up lights before Thanksgiving', 'Early lights'], ['have the best laugh', 'Best laugh'],
+  ['give the best hugs', 'Best hugs'], ['guess a present by shaking it', 'Box shaker'], ['do all the shopping on Christmas Eve', 'Last-minute shopper'], ['know every word of every carol', 'Carol expert'], ['eat dessert first', 'Dessert first'],
+  ['build the tallest snowman', 'Snowman builder'], ['tell a story we all know by heart', 'Family storyteller'], ['take a hundred pictures', 'Family photographer'], ['help with the dishes without being asked', 'Kitchen hero'], ['make friends with Santa’s elves', 'Honorary elf'],
+  ['bring too much food', 'Extra helpings'], ['beat everyone at a board game', 'Game night champion'], ['dance when nobody else is', 'Kitchen dancer'],
+];

@@ -1,10 +1,14 @@
 // Tinsel Time's TV page. rules.js decides, packs.js holds the questions, link.js finds the phones. Everything a phone sends is
-// matched against a fixed pattern in heard(); a phone can press buttons, and choose its own name and ornament, nothing more.
-import { Quiz, deal, SPOTS } from './rules.js';
-import { PACKS } from './packs.js';
-const $ = i => document.getElementById(i), LINK_V = 1, KEEP_MS = 5 * 60000, TIMES = [20, 30, 45], ABC = ['A', 'B', 'C'];
+// matched against a fixed pattern in heard(); a phone can press buttons, and choose its own name and ornament, nothing more. pics.js holds the faces
+// a phone sends for Nice List.
+import { Quiz, Votes, deal, dealDuel, shuffle, SPOTS } from './rules.js';
+import { PACKS, LIKELY } from './packs.js';
+import { Faces, MOST } from './pics.js';
+const $ = i => document.getElementById(i), LINK_V = 2, KEEP_MS = 5 * 60000, TIMES = [20, 30, 45], ABC = ['A', 'B', 'C'];
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem('tt-' + k) : localStorage.setItem('tt-' + k, v); } catch { return null; } };
 const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// what can be played: questions for everybody, the superfan against the family, and votes on faces
+const GAMES = [{ id: 'trivia', name: 'Christmas Trivia', note: '10 questions' }, { id: 'fan', name: 'Twenty One Pilots', note: 'superfan or family?' }, { id: 'nice', name: 'Nice List', note: 'who is most likely?' }];
 const flags = new Set(location.hash.slice(1).split(','));
 const clean = s => s.replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 10).trim();
 
@@ -22,9 +26,10 @@ const jingle = () => { let t = 0.5; for (const [n, b] of [[76, 1], [76, 1], [76,
 // ---------- who is here ----------
 // a seat belongs to a phone's own id, so a phone that drops out and comes back finds its name, ornament and points
 const seats = new Map(), phones = new Map(); let mode = 'lobby', paused = false, quiz = null, host = null, count = 0, couch = -9; // couch: the last question answered with the remote, keys or a tap here
-let team = store('team') !== '0', secs = TIMES.includes(+store('secs')) ? +store('secs') : 30, cursor = 0;
+let team = store('team') !== '0', secs = TIMES.includes(+store('secs')) ? +store('secs') : 30, cursor = 0, game = Math.max(0, GAMES.findIndex(g => g.id === store('game'))), votes = 8, fan = '', faces = [];
+const pics = Faces(clean, () => draw()), kind = () => GAMES[game].id, nice = () => quiz instanceof Votes, duel = () => !!quiz && !!quiz.fan;
 const here = () => [...seats.values()].filter(s => s.on), couchIn = () => !!quiz && quiz.at - couch < 2;
-const everyone = () => [...seats.values()].map(s => ({ id: s.id, look: s.look, name: s.name, on: s.on })).concat(couchIn() || quiz?.score.has('couch') ? [{ id: 'couch', look: -1, name: 'Couch', on: couchIn() }] : []);
+const everyone = () => [...seats.values()].map(s => ({ id: s.id, look: s.look, name: s.name, on: s.on })).concat(couchIn() || quiz?.score?.has('couch') ? [{ id: 'couch', look: -1, name: 'Couch', on: couchIn() }] : []);
 const canAnswer = () => [...here().map(s => s.id), ...(couchIn() ? ['couch'] : [])];
 function sit(n, id, look, name) {
   let s = seats.get(id); const old = s && s.on && s.n;
@@ -38,27 +43,45 @@ function sit(n, id, look, name) {
   if (!s.name) s.name = clean(name) || 'Player ' + count; else if (clean(name)) s.name = clean(name);
   chime([76, 83]); draw();
 }
+/** Everybody who can be voted for: the players, then people somebody added on a phone. A player with the same name as a saved face is that face. */
+const people = () => { const p = here().map(s => ({ id: s.id, name: s.name, look: s.look })), names = p.map(s => s.name.toLowerCase()); return [...p, ...pics.all().filter(f => !names.includes(f.name.toLowerCase())).map(f => ({ id: '', name: f.name, look: -2 }))].slice(0, MOST); };
+const badge = p => { const u = pics.of(p.name); return u ? `<i class="face"><img src="${u}" alt="" draggable="false"></i>` : p.look > -2 ? ttBall(p.look) : `<i class="face none"><b>${esc([...p.name][0] || '')}</b></i>`; };
+const superfan = () => { const p = here(); return p.find(s => s.id === fan) || p[0]; };
 const free = (i, me) => i >= 0 && i < ttLooks.length && ![...seats.values()].some(s => s !== me && s.look === i);
 
 // ---------- menus: the same rows on the TV and on every phone ----------
 const MENUS = {
-  lobby: () => [['Play', '', start], [team ? 'Teamwork' : 'Rivals', hhModes.of(team ? 'team' : 'rivals').line, () => { team = !team; store('team', team ? 1 : 0); }], [`${secs} seconds`, 'to answer', () => { secs = TIMES[(TIMES.indexOf(secs) + 1) % TIMES.length]; store('secs', secs); }], [sound ? 'Sound on' : 'Sound off', '', () => { sound = !sound; store('sound', sound ? 1 : 0); chime([76]); }]],
+  lobby: () => [['Play', '', start], [GAMES[game].name, GAMES[game].note, () => { game = (game + 1) % GAMES.length; store('game', GAMES[game].id); }], { trivia: () => [team ? 'Teamwork' : 'Rivals', hhModes.of(team ? 'team' : 'rivals').line, () => { team = !team; store('team', team ? 1 : 0); }],
+    fan: () => here().length > 1 ? [superfan().name, 'is the superfan', () => { const p = here(); fan = p[(p.indexOf(superfan()) + 1) % p.length].id; }] : ['Superfan', 'needs two phones', () => {}], nice: () => people().length > 1 ? [`${votes} votes`, `on ${people().length} people`, () => { votes = { 5: 8, 8: 12, 12: 5 }[votes]; }] : ['Add faces', 'on a phone first', () => {}] }[kind()](), [`${secs} seconds`, 'to answer', () => { secs = TIMES[(TIMES.indexOf(secs) + 1) % TIMES.length]; store('secs', secs); }]],
   end: () => [['Play again', '', start], ['Back', 'to the join screen', lobby]],
-  pause: () => [['Keep going', '', () => { paused = false; }], ['Stop', 'this game', lobby]],
+  pause: () => [['Keep going', '', () => { paused = false; }], ['Stop', 'this game', lobby], [sound ? 'Sound on' : 'Sound off', '', () => { sound = !sound; store('sound', sound ? 1 : 0); chime([76]); }]],
 };
 const menuNow = () => paused ? 'pause' : mode === 'play' ? null : mode, rows = () => { const m = menuNow(); return m ? MENUS[m]() : null; };
 function choose(i) { const r = rows(); if (!r || !r[i]) return; const was = menuNow(); r[i][2](); if (menuNow() !== was) cursor = 0; draw(); }
-function start() { const d = deal(PACKS[0].list, (() => { try { const s = JSON.parse(store('seen')); return Array.isArray(s) ? s : []; } catch { return []; } })()); store('seen', JSON.stringify(d.seen)); couch = here().length ? -9 : 0; quiz = new Quiz({ questions: d.picked, team, secs, who: canAnswer }); mode = 'play'; paused = false; cursor = 0; phase = 'ask'; pick = 0; $('hung').textContent = ''; chime([72, 76, 79]); }
+const seenOf = k => { try { const s = JSON.parse(store(k)); return Array.isArray(s) ? s : []; } catch { return []; } };
+function start() {
+  const k = kind(); couch = here().length ? -9 : 0;
+  if (k === 'nice') {
+    if (people().length < 2) return; faces = people(); const old = seenOf('voted'), fresh = shuffle(LIKELY.filter(l => !old.includes(l[1]))), list = [...fresh, ...shuffle(LIKELY.filter(l => old.includes(l[1])))].slice(0, votes);
+    store('voted', JSON.stringify([...(fresh.length < votes ? [] : old), ...list.map(l => l[1])])); quiz = new Votes({ list, faces, secs, who: canAnswer });
+  } else {
+    const two = k === 'fan' && here().length > 1, pack = PACKS[k === 'fan' ? 1 : 0], seen = 'seen' + (k === 'fan' ? '-fan' : ''), d = (two ? dealDuel : deal)(pack.list, seenOf(seen)); store(seen, JSON.stringify(d.seen));
+    quiz = new Quiz({ questions: d.picked, team: k === 'fan' || team, secs, who: canAnswer, fan: two ? superfan().id : '' });
+  }
+  mode = 'play'; paused = false; cursor = 0; phase = 'ask'; pick = 0; $('hung').textContent = ''; chime([72, 76, 79]);
+}
 function lobby() { mode = 'lobby'; paused = false; quiz = null; cursor = 0; $('hung').textContent = ''; for (const [k, s] of seats) if (!s.on) seats.delete(k); }
 
 // ---------- playing ----------
 let phase = '', pick = 0;
 function answer(id, i) { if (mode !== 'play' || paused || !quiz.answer(id, i)) return; bell(84, 0, 0.07, 0.5); draw(); }
 function next() { if (mode === 'play' && !paused && quiz.phase === 'show' && quiz.left < 7.5) { quiz.next(); changed(); } }
+/** People who came in during a vote can be voted for from the next question on. */
+function joinIn() { if (nice()) for (const p of people()) if (faces.length < MOST && !faces.some(f => p.id ? f.id === p.id : f.name.toLowerCase() === p.name.toLowerCase())) faces.push(p); }
 function changed() {
-  phase = quiz.phase; pick = 0;
-  if (phase === 'show') { chime(quiz.got.length ? [79, 84, 88] : [72, 71]); for (const [n, id] of phones) if (quiz.answers.has(id)) send(n, quiz.got.includes(id) ? 'H right' : 'H wrong'); }
-  if (phase === 'end') { mode = 'end'; cursor = 0; if (!team || quiz.full) jingle(); else chime([72, 76, 79, 84]); }
+  phase = quiz.phase; pick = 0; if (phase === 'ask') joinIn();
+  if (phase === 'show') { chime(nice() || quiz.got.length ? [79, 84, 88] : [72, 71]); for (const [n, id] of phones) if (nice() ? false : quiz.answers.has(id)) send(n, quiz.got.includes(id) ? 'H right' : 'H wrong'); }
+  if (phase === 'end') { mode = 'end'; cursor = 0; if (nice() || !quiz.team || quiz.full) jingle(); else chime([72, 76, 79, 84]); }
   draw();
 }
 let was = performance.now(), second = -1;
@@ -68,27 +91,37 @@ setInterval(() => { const now = performance.now(), dt = Math.min(1, (now - was) 
 // ---------- the picture ----------
 // where ornaments hang, in hundredths of the tree, filled in this mixed order so it never looks lopsided
 const SPOT = [[50, 30], [33, 62], [67, 60], [42, 45], [60, 74], [22, 74], [57, 43], [78, 74], [47, 17], [50, 59], [40, 75], [35, 34], [64, 32], [28, 50], [72, 47], [49, 82], [31, 80], [69, 81], [15, 81], [85, 80]];
-const put = (el, html) => { if (el.shown !== html) { el.shown = html; el.innerHTML = html; } }, who = (l, f) => l.map(f).join('');
+const put = (el, html) => { if (el.shown !== html) { el.shown = html; el.innerHTML = html; } }, who = (l, f) => l.map((x, i) => f(x, i)).join('');
 function draw() {
   tellSoon(); const p = everyone(), m = menuNow(), up = mode === 'lobby' && menuNow() === 'lobby';
   $('lobby').hidden = mode !== 'lobby'; $('play').hidden = mode !== 'play'; $('end').hidden = mode !== 'end'; $('pause').hidden = !paused;
   for (const k of ['lobby', 'end', 'pause']) if (k === m) put($(k + 'Menu'), rows().map(([t, s], i) => `<button data-m="${i}" class="${i ? '' : 'go '}${i === cursor ? 'on' : ''}">${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</button>`).join(''));
-  document.body.classList.toggle('full', mode === 'lobby' || (!!quiz && (team ? quiz.full : mode === 'end'))); // (the join screen shows the tree at its best)
-  if (up) { put($('lobbyWho'), who(p.filter(s => s.on), s => `<div>${ttBall(s.look)}<span>${esc(s.name)}</span></div>`)); $('joinSay').textContent = navigator.onLine === false ? 'Phones need the internet to join' : 'Scan with your phone to play'; }
-  if (!quiz) return;
-  const spots = team ? quiz.hung : p.filter(s => quiz.score.has(s.id)).map(s => s.id), H = $('hung'); // Rivals: one ornament for each player with a point
+  document.body.classList.toggle('wide', nice() && mode !== 'lobby'); document.body.classList.toggle('full', mode === 'lobby' || (!!quiz && (mode === 'end' && !quiz.team || quiz.full))); // (the join screen shows the tree at its best)
+  if (up) { put($('lobbyWho'), who(kind() === 'nice' ? people() : here(), s => `<div>${badge(s)}<span>${esc(s.name)}</span></div>`)); $('joinSay').textContent = navigator.onLine === false ? 'Phones need the internet to join' : 'Scan with your phone to play'; }
+  if (!quiz) return; if (nice()) return drawVotes(p);
+  const spots = quiz.team || duel() ? quiz.hung : p.filter(s => quiz.score.has(s.id)).map(s => s.id), H = $('hung'); // Rivals: one ornament for each player with a point
   for (let i = H.children.length; i < Math.min(spots.length, SPOTS); i++) { const s = p.find(x => x.id === spots[i]); H.insertAdjacentHTML('beforeend', ttBall(s ? s.look : -1)); const b = H.lastElementChild, [x, y] = SPOT[i]; b.style.left = x + '%'; b.style.top = y + '%'; b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 60 + 160 * (i % 4)); }
   if (mode === 'play') {
-    const q = quiz.q, show = quiz.phase === 'show'; $('play').classList.toggle('show', show); $('num').textContent = `Question ${quiz.at + 1} of ${quiz.list.length}`; $('q').textContent = q.q; $('clock').hidden = show; $('clock').textContent = Math.ceil(quiz.left);
+    const q = quiz.q, show = quiz.phase === 'show'; $('play').classList.toggle('show', show); $('num').textContent = duel() && show ? pointSay() : duel() ? `${quiz.at + 1} of ${quiz.list.length}, for ${quiz.q.side === 'fan' ? fanName() : 'the family'}` : `Question ${quiz.at + 1} of ${quiz.list.length}`; $('score').textContent = duel() ? `Family ${quiz.sides.fam}, ${fanName()} ${quiz.sides.fan}` : ''; $('q').textContent = q.q; $('clock').hidden = show; $('clock').textContent = Math.ceil(quiz.left);
     put($('answers'), q.a.map((a, i) => `<button class="ans a${i}${show && i === q.right ? ' yes' : ''}${!show && couchIn() && !quiz.answers.has('couch') && i === pick ? ' cur' : ''}" data-a="${i}"><b>${ABC[i]}</b>${esc(a)}${show && i === q.right ? '<em>✓</em>' : ''}</button>`).join(''));
     $('more').textContent = show ? q.more : '';
-    put($('playWho'), who(p.filter(s => s.on), s => { const got = quiz.got.includes(s.id), in_ = quiz.answers.has(s.id); return `<div class="${show ? got ? '' : 'off' : in_ ? '' : 'off'}">${ttBall(s.look)}${show ? got ? '✓' : '&nbsp;' : in_ ? 'In' : '…'}</div>`; }));
+    put($('playWho'), who(p.filter(s => s.on), s => { const got = quiz.got.includes(s.id), in_ = quiz.answers.has(s.id); return `<div class="${show ? got ? '' : 'off' : in_ ? '' : 'off'}">${badge(s)}${show ? got ? '✓' : '&nbsp;' : in_ ? 'In' : '…'}</div>`; }));
   }
   if (mode === 'end') {
-    const n = quiz.hung.length; $('endTitle').textContent = team ? quiz.full ? 'The tree is full!' : `${n} ornaments up!` : 'Nice playing!';
-    $('endSay').textContent = team ? `${quiz.right} right answers, all together.${quiz.full ? '' : ` ${SPOTS} light the star.`}` : 'Most right answers wins.';
-    put($('endWho'), team ? who(p.filter(s => quiz.score.has(s.id)), s => `<div>${ttBall(s.look)}<span>${esc(s.name)}</span></div>`) : who(quiz.places(p.map(s => s.id)), r => { const s = p.find(x => x.id === r.id); return `<div><b>${r.place === 1 && r.n ? 'Win' : r.place}</b>${ttBall(s.look)}<span>${esc(s.name)}</span><em>✓${r.n}</em></div>`; }));
+    const n = quiz.hung.length, { fan: f, fam } = quiz.sides; $('endTitle').textContent = duel() ? f === fam ? 'It’s a draw!' : f > fam ? `${fanName()} wins!` : 'The family wins!' : quiz.team ? quiz.full ? 'The tree is full!' : `${n} ornaments up!` : 'Nice playing!';
+    $('endSay').textContent = duel() ? `Family ${fam}, ${fanName()} ${f}` : quiz.team ? `${quiz.right} right answers, all together.${quiz.full ? '' : ` ${SPOTS} light the star.`}` : 'Most right answers wins.';
+    put($('endWho'), quiz.team ? who(p.filter(s => quiz.score.has(s.id)), s => `<div>${badge(s)}<span>${esc(s.name)}</span></div>`) : who(quiz.places(p.map(s => s.id)), r => { const s = p.find(x => x.id === r.id); return `<div>${duel() ? '' : `<b>${r.place === 1 && r.n ? 'Win' : r.place}</b>`}${badge(s)}<span>${esc(s.name)}</span><em>✓${r.n}</em></div>`; }));
   }
+}
+const fanName = () => seats.get(quiz.fan)?.name || 'Superfan', pointSay = () => { const w = quiz.point, n = w === 'fan' ? fanName() : 'The family'; return !w ? 'Nobody got it' : w === quiz.q.side ? `${n} got it!` : `${n} stole it!`; };
+const across = () => { const n = faces.length; return n <= 6 ? n : Math.min(8, Math.ceil(n / 2)); };
+function drawVotes(p) {
+  if (mode === 'play') {
+    const show = quiz.phase === 'show', in_ = quiz.answers.size, all = canAnswer().length; $('play').classList.toggle('show', show); $('score').textContent = ''; $('num').textContent = `Vote ${quiz.at + 1} of ${quiz.list.length}`; $('clock').hidden = show; $('clock').textContent = Math.ceil(quiz.left);
+    $('q').textContent = `Who is most likely to ${quiz.q[0]}?`; $('more').textContent = show ? !quiz.most ? 'Nobody voted, so the TV picked!' : quiz.won.length > 1 ? `A tie, with ${quiz.most} ${quiz.most > 1 ? 'votes' : 'vote'} each!` : `${quiz.most} of ${in_} ${in_ > 1 ? 'votes' : 'vote'}` : `${in_} of ${all} votes in`;
+    put($('answers'), show ? `<div class="won">${who(quiz.won, i => `<div><i class="wreath">${badge(faces[i])}<img src="art/wreath.webp" alt=""></i><span>${esc(faces[i].name)}</span></div>`)}</div>` : `<div class="vote" style="--n:${across()}">${who(faces, (f, i) => `<button data-a="${i}" class="${couchIn() && !quiz.answers.has('couch') && i === pick ? 'cur' : ''}">${badge(f)}<span>${esc(f.name)}</span></button>`)}</div>`); put($('playWho'), '');
+  }
+  if (mode === 'end') { $('endTitle').textContent = 'The Nice List'; $('endSay').textContent = 'Santa checked it twice. Everybody here is on it!'; put($('endWho'), who(quiz.prizes, z => `<div>${badge(faces[z.won[0]])}<span>${z.won.map(i => esc(faces[i].name)).join(', ')}<small>${esc(z.prize)}</small></span></div>`)); }
 }
 
 // ---------- the remote, keys and touch ----------
@@ -96,11 +129,11 @@ const KEY = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
 function key(k) {
   wake(); if (menuNow()) { if (KEY[k]) { cursor = (cursor + KEY[k] + rows().length) % rows().length; draw(); } else if (k === 'Enter') choose(cursor); return; }
   if (quiz.phase === 'show') { if (k === 'Enter') next(); return; }
-  if (quiz.answers.has('couch')) return; const fresh = !couchIn(); couch = quiz.at; if (!fresh && KEY[k]) pick = (pick + KEY[k] + 3) % 3; else if (!fresh && k === 'Enter') return answer('couch', pick); draw(); // the first press only lights an answer up
+  if (quiz.answers.has('couch')) return; const fresh = !couchIn(); couch = quiz.at; if (!fresh && KEY[k]) { const n = quiz.choices, by = nice() && /Up|Down/.test(k) ? KEY[k] * across() : KEY[k]; if (!nice()) pick = (pick + by + n) % n; else if (pick + by >= 0 && pick + by < n) pick += by; } else if (!fresh && k === 'Enter') return answer('couch', pick); draw(); // the first press only lights an answer up
 }
 window.ttBack = () => { if (mode === 'play') { paused = !paused; cursor = 0; draw(); return true; } if (mode === 'end') { lobby(); draw(); return true; } return false; };
 window.onRemoteKey = (player, k, down) => { if (down) key(k); };
-addEventListener('keydown', e => { if (e.repeat) return; if (KEY[e.key] || e.key === 'Enter') { e.preventDefault(); key(e.key); } else if (/^[abc]$/i.test(e.key) && mode === 'play' && !paused) { couch = quiz.at; answer('couch', 'abc'.indexOf(e.key.toLowerCase())); } else if (e.key === 'Escape' || e.key === 'Backspace') ttBack(); });
+addEventListener('keydown', e => { if (e.repeat) return; if (KEY[e.key] || e.key === 'Enter') { e.preventDefault(); key(e.key); } else if (/^[abc]$/i.test(e.key) && mode === 'play' && !paused && !nice()) { couch = quiz.at; answer('couch', 'abc'.indexOf(e.key.toLowerCase())); } else if (e.key === 'Escape' || e.key === 'Backspace') ttBack(); });
 document.addEventListener('click', e => { wake(); const m = e.target.closest('[data-m]'), a = e.target.closest('[data-a]'); if (m) choose(+m.dataset.m); else if (a && quiz && quiz.phase === 'ask') { couch = quiz.at; answer('couch', +a.dataset.a); } else if (mode === 'play' && !paused) next(); });
 let lock = null; const awake = () => { if (navigator.wakeLock && !lock && !document.hidden) navigator.wakeLock.request('screen').then(l => { lock = l; l.onrelease = () => { lock = null; }; }).catch(() => {}); }; addEventListener('pointerdown', awake); addEventListener('keydown', awake); document.addEventListener('visibilitychange', awake); awake(); wake();
 
@@ -108,10 +141,11 @@ let lock = null; const awake = () => { if (navigator.wakeLock && !lock && !docum
 const send = (n, t) => host && host.send(n, t);
 function stateFor(n) {
   const s = seats.get(phones.get(n)); if (!s) return { v: LINK_V, mode: 'full' };
-  const o = { v: LINK_V, mode: paused ? 'pause' : mode, me: { look: s.look, name: s.name } }, r = rows(); if (r) o.menu = r.map(([label, note]) => ({ label, note }));
-  if (mode === 'lobby') o.free = ttLooks.map((_, i) => free(i, s) ? 1 : 0);
-  if (mode === 'play') { const q = quiz.q, show = quiz.phase === 'show'; Object.assign(o, { num: quiz.at + 1, of: quiz.list.length, q: q.q, a: q.a, mine: quiz.answers.has(s.id) ? quiz.answers.get(s.id) : -1 }); if (show) { o.right = q.right; o.more = q.more; } }
-  if (mode === 'end') o.say = team ? $('endTitle').textContent : `You got ${quiz.score.get(s.id) || 0} right`;
+  const o = { v: LINK_V, mode: paused ? 'pause' : mode, me: { look: s.look, name: s.name }, pics: pics.tag(s.id) }, r = rows(); if (r) o.menu = r.map(([label, note]) => ({ label, note }));
+  if (mode === 'lobby') { o.free = ttLooks.map((_, i) => free(i, s) ? 1 : 0); o.names = people().filter(p => !p.id).map(p => p.name); }
+  if (mode === 'play' && nice()) { const show = quiz.phase === 'show'; Object.assign(o, { kind: 'nice', num: quiz.at + 1, of: quiz.list.length, q: `Most likely to ${quiz.q[0]}?`, a: faces.map(f => f.name), looks: faces.map(f => f.look), mine: quiz.answers.has(s.id) ? quiz.answers.get(s.id) : -1 }); if (show) o.won = quiz.won.map(i => faces[i].name).join(', '); }
+  else if (mode === 'play') { const q = quiz.q, show = quiz.phase === 'show'; Object.assign(o, { num: quiz.at + 1, of: quiz.list.length, q: q.q, a: q.a, mine: quiz.answers.has(s.id) ? quiz.answers.get(s.id) : -1 }); if (show) { o.right = q.right; o.more = q.more; } if (duel()) o.turn = q.side === 'fan' ? s.id === quiz.fan ? 'Your question!' : `For ${fanName()}. Ready to steal?` : s.id === quiz.fan ? 'For the family. Ready to steal?' : 'For the family!'; }
+  if (mode === 'end') o.say = nice() ? quiz.prizes.filter(z => z.won.some(i => faces[i].id === s.id)).map(z => z.prize).slice(0, 3).join(', ') || 'You’re on the Nice List!' : quiz.team || duel() ? $('endTitle').textContent : `You got ${quiz.score.get(s.id) || 0} right`;
   return o;
 }
 let due = 0; const sent = new Map();
@@ -122,7 +156,8 @@ const link = {
     let m; if (typeof t !== 'string') return;
     if ((m = /^J ([a-z0-9]{6,24}) (-1|\d{1,2})(?: (.{0,40}))?$/u.exec(t))) { sent.delete(n); if (!phones.has(n)) phones.set(n, ''); sit(n, m[1], +m[2], m[3] || ''); return tellSoon(); }
     const s = seats.get(phones.get(n)); if (!s) return;
-    if ((m = /^A ([012])$/.exec(t))) return answer(s.id, +m[1]);
+    if ((m = /^A (\d{1,2})$/.exec(t))) return answer(s.id, +m[1]);
+    if (pics.heard(s.id, t)) return;
     if ((m = /^L (\d{1,2})$/.exec(t))) { if (mode === 'lobby' && free(+m[1], s)) { s.look = +m[1]; draw(); } return; }
     if ((m = /^N (.{0,40})$/u.exec(t))) { const v = clean(m[1]); if (v) { s.name = v; draw(); } return; }
     if ((m = /^M (lobby|end|pause) (\d)$/.exec(t))) { if (menuNow() === m[1]) choose(+m[2]); return; } // (the name of the menu, so two people pressing at once don't press twice)
@@ -140,5 +175,5 @@ if (window.RTCPeerConnection && window.crypto && crypto.subtle && !flags.has('st
 window.hhRoom = () => host ? { secret, name: 'Tinsel Time' } : null;
 addEventListener('online', draw); addEventListener('offline', draw);
 draw(); if (document.fonts) document.fonts.ready.then(draw);
-if (flags.has('still')) window.ttDebug = { step, link, seats, get quiz() { return quiz; }, get mode() { return mode; }, get paused() { return paused; }, set hook(f) { host = { send: f, drop() {} }; }, stateFor };
+if (flags.has('still')) window.ttDebug = { step, link, seats, get quiz() { return quiz; }, get mode() { return mode; }, get faces() { return faces; }, pics, get paused() { return paused; }, set hook(f) { host = { send: f, drop() {} }; }, stateFor };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

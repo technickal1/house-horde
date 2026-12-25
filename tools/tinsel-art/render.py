@@ -88,6 +88,18 @@ def icon():
     s = studio(1024, 1024, 64, False, '#24357a', 1); sun(2.6, '#fff0dc', (.5, .9, -.8)); fir((0, 0, .2), 4.3, 1.95, [paint(g, .75) for g in GREENS], paint('#eef4ff', .8), 2600, size=.38)
     for i, c in enumerate(['#414bc1', '#fffe30', '#ff488f', '#a1fffb', '#a23304', '#fffe30', '#ff488f', '#a1fffb']): x, z = [(-1.1, 1.05), (0, .9), (1.1, 1.1), (-.55, 1.9), (.62, 2.0), (-.3, 2.95), (.42, 3.05), (-.05, 3.75)][i]; ball((x, -1.95*(1-(z-.2)/4.3)-.12, z), .23, paint(c, .25, coat=1), 4)
     star((0, -.3, 4.6), .62, .2, paint('#ffd75e', .3, .5, .3)); camera((0, -30, 4.4), (0, 0, 2.55), 6.2); shoot('icon')
-JOBS = {'tree-off': lambda: tree(False), 'tree-on': lambda: tree(True), 'star': lambda: (the_star(False), the_star(True)), 'shine': shine, 'night': night, 'icon': icon}
+def wreath():                                                  # goes round a face: open in the middle, a bow at the bottom
+    s = studio(900, 960, 64, power=.8); sun(2.6, '#fff0dc', (.5, .9, -.8)); sun(1.2, '#9db4ff', (-.8, .4, -.4)); rnd = random.Random(3); mats = [paint(g, .75) for g in GREENS]; tip = paint('#eef4ff', .8); gold = paint('#ffd75e', .25, coat=1); red = paint('#c42b34', .4, coat=.4)
+    import mathutils; shapes = []
+    for m in mats+[tip]: bpy.ops.mesh.primitive_cone_add(vertices=7, radius1=.3, radius2=.02, depth=1); o = bpy.context.object; o.data.transform(mathutils.Matrix.Translation((0, 0, .5))); wear(o, m); shapes.append(o.data); bpy.data.objects.remove(o)
+    bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=.13, rotation=(math.pi/2, 0, 0)); wear(bpy.context.object, mats[0])
+    for i in range(1500):
+        a = rnd.random()*math.tau; b = rnd.uniform(-2.0, 2.0); c = Vector((math.cos(a), 0, math.sin(a))); d = c*math.sin(b)*.8+Vector((0, -math.cos(b)*.7, 0))+Vector((-math.sin(a), 0, math.cos(a)))*.9
+        o = bpy.data.objects.new('s', shapes[-1] if rnd.random() < .07 else rnd.choice(shapes[:-1])); bpy.context.collection.objects.link(o); o.location = c*(1+.1*math.sin(b))+Vector((0, -.1*math.cos(b), 0)); o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); o.scale = (.1, .1, rnd.uniform(.16, .25))
+    for i in range(11): a = -math.pi/2+(i+1)*math.tau/12; ball((math.cos(a)*1.02, -.3, math.sin(a)*1.02), .085, gold if i % 2 else red, 4)
+    for k in (-1, 1):
+        o = ball((k*.26, -.36, -1.04), (.26, .1, .17), red, 4); o.rotation_euler = (0, -k*.25, 0); o = box((k*.15, -.32, -1.29), (.13, .05, .42), red, 0, .02); o.rotation_euler = (0, -k*.35, 0)
+    ball((0, -.42, -1.05), (.1, .09, .1), red, 4); camera((0, -20, 0), (0, 0, -.08), 2.86); shoot('wreath')
+JOBS = {'tree-off': lambda: tree(False), 'tree-on': lambda: tree(True), 'star': lambda: (the_star(False), the_star(True)), 'shine': shine, 'night': night, 'wreath': wreath, 'icon': icon}
 for k, f in JOBS.items():
     if not WANT or k in WANT: f()

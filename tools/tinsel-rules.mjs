@@ -1,5 +1,5 @@
 // Tinsel Trivia rules check, no browser:  node tools/tinsel-rules.mjs
-import assert from 'node:assert/strict'; import { Quiz, deal, QUESTIONS, SPOTS } from '../tinsel-time/rules.js'; import { PACKS } from '../tinsel-time/packs.js';
+import assert from 'node:assert/strict'; import { Quiz, Votes, deal, dealDuel, QUESTIONS, SPOTS } from '../tinsel-time/rules.js'; import { PACKS, LIKELY } from '../tinsel-time/packs.js';
 let n = 1; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647;
 for (const p of PACKS) { // the questions themselves
   assert.ok(p.list.length >= QUESTIONS * 3, p.name); assert.equal(new Set(p.list.map(q => q.q)).size, p.list.length, 'no question twice');
@@ -13,4 +13,13 @@ for (const people of [1, 2, 5, 12]) console.log(`${people} playing: ` + [0.33, 0
 const who = ['a', 'b'], z = new Quiz({ questions: PACKS[0].list.slice(0, 10), who: () => who, rnd }); assert.ok(z.answer('a', 0)); assert.ok(!z.answer('a', 1)); assert.ok(!z.answer('b', 3)); z.step(1); assert.equal(z.phase, 'ask'); who.pop(); z.step(1); assert.equal(z.phase, 'show'); assert.ok(!z.answer('b', 0), 'too late');
 const none = new Quiz({ questions: PACKS[0].list.slice(0, 10), who: () => [], rnd }); for (let i = 0; i < 900; i++) none.step(1); assert.equal(none.phase, 'end'); assert.equal(none.hung.length, 0);
 const r = play(3, 0.6, false).z; r.score = new Map([['p0', 4], ['p1', 7], ['p2', 7]]); assert.deepEqual(r.places(['p0', 'p1', 'p2', 'p3']).map(p => [p.id, p.place]), [['p1', 1], ['p2', 1], ['p0', 3], ['p3', 4]]);
+// the superfan against the family: a side's own question, and a steal when it misses
+{ const pack = PACKS[1].list; let seen = []; const all = new Set(); for (let g = 0; g < 3; g++) { const d = dealDuel(pack, seen, QUESTIONS, rnd); seen = d.seen; assert.deepEqual(d.picked.map(q => !!q.hard), [0, 1, 0, 1, 0, 1, 0, 1, 0, 1].map(Boolean)); d.picked.forEach(q => all.add(q.q)); } assert.equal(all.size, 30, 'three superfan games before a question comes back');
+  const ids = ['fan', 'a', 'b', 'c'], q = new Quiz({ questions: dealDuel(pack, [], QUESTIONS, rnd).picked, who: () => ids, fan: 'fan', rnd }), turn = (fan, ...fam) => { [fan, ...fam].forEach((ok, i) => { if (ok !== null) q.answer(ids[i], ok ? q.q.right : (q.q.right + 1 + i % 2) % 3); }); q.step(1); if (q.phase === 'ask') q.step(60); const p = q.point; q.step(60); return p; };
+  assert.deepEqual([turn(1, 1, 1, 0), turn(1, 1, 1, 1), turn(1, 0, 0, 0), turn(0, 1, 1, 0), turn(0, 0, 0, 0), turn(null, null, null, null)], ['fam', 'fan', 'fan', 'fam', '', '']); assert.deepEqual(q.sides, { fan: 2, fam: 2 }); assert.equal(q.hung.length, 8);
+  // about as often right as we guess: a superfan 8 in 10, a family 1 in 2 on easy ones and 1 in 3 on hard ones
+  let fan = 0, fam = 0; for (let g = 0; g < 400; g++) { const z = new Quiz({ questions: dealDuel(pack, [], QUESTIONS, rnd).picked, who: () => ['fan', 'a', 'b', 'c', 'd', 'e', 'f'], fan: 'fan', rnd }); while (z.phase !== 'end') { for (const id of z.who()) z.answer(id, rnd() < (id === 'fan' ? 0.8 : z.q.side === 'fam' ? 0.6 : 0.38) ? z.q.right : (z.q.right + 1 + Math.floor(rnd() * 2)) % 3); z.step(1); z.step(60); } fan += z.sides.fan > z.sides.fam; fam += z.sides.fam > z.sides.fan; } console.log(`superfan wins ${fan / 4}%, the family ${fam / 4}%`); }
+// Nice List
+{ assert.ok(LIKELY.length >= 24); assert.equal(new Set(LIKELY.map(l => l[1])).size, LIKELY.length); for (const [q, prize] of LIKELY) assert.ok(q.length <= 45 && prize.length <= 22, q);
+  const faces = ['a', 'b', 'c', 'd', 'e'], v = new Votes({ list: LIKELY.slice(0, 3), faces, who: () => ['x', 'y', 'z'], rnd }); assert.ok(!v.answer('x', 5)); v.answer('x', 4); v.answer('y', 4); v.answer('z', 0); v.step(1); assert.deepEqual([v.phase, v.won, v.most], ['show', [4], 2]); v.step(10); v.answer('x', 1); v.answer('y', 2); v.answer('z', 3); v.step(1); assert.equal(v.won.length, 3); v.step(10); v.step(60); assert.equal(v.won.length, 1, 'no votes: one is picked'); v.step(10); assert.equal(v.phase, 'end'); assert.equal(v.prizes.length, 3); }
 console.log('all Tinsel Trivia rules pass');
