@@ -15,7 +15,7 @@ There are no accounts, payments, ads, analytics, chat or server of ours, so ther
 
 ## What is stored, and where
 
-Everything is in the browser's storage on the device, under a prefix for each game (`hh-`, `ss-`, `ls-`, `rp-`, `fh-`, `cc-`, `sc-`, `ft-`, and `gr-` for the title screen):
+Everything is in the browser's storage on the device, under a prefix for each game (`hh-`, `ss-`, `ls-`, `rp-`, `fh-`, `cc-`, `sc-`, `ft-`, `tt-`, and `gr-` for the title screen):
 
 - progress, scores and settings;
 - player names, faces and colors that people pick;
@@ -29,7 +29,7 @@ All the games on the website share one address, Clunker Dash included, so each c
 | --- | --- | --- |
 | **Website, House Horde** | The two find each other through public message relays, then talk directly over the home network. | Encrypted pairing messages, through the relays. |
 | **Website, the other games with phones** | The same. If the direct link can't be made, a phone that scanned the QR code, or has joined before, plays on through the relays. The four digits only work over a direct link. | Encrypted pairing messages, and encrypted play messages when the relays carry them. |
-| **Google Cast** (House Horde) | Google's Cast service starts the game on the TV and hands the pairing to the phone that cast it. | What Google's Cast needs. `start.html` and `cast/` load Google's Cast script. |
+| **Google Cast** (House Horde, Tinsel Time) | Google's Cast service starts the game on the TV and hands the pairing to the phone that cast it. The phone can name only a game from the list in `cast/index.html`. | What Google's Cast needs. Both games' `start.html` and `cast/` load Google's Cast script. |
 | **Store apps** (`play/`) | The app serves the controller page itself over the home network. It isn't encrypted, so it suits a network you trust. | Nothing the games send. Android's own backup may copy saves to the player's Google account. |
 
 Play messages hold button presses, the name and look a player picks, and the kind of device. The relays are run by other companies, which can see that a device connected and its internet address.

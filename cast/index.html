@@ -34,23 +34,40 @@ async function play(name) {
     .replace('</body>', '<script>' + extra.js.replace(/<\/script/gi, '<\\/script') + '<\/script></body>');
 }
 frame.addEventListener('load', () => {
+  if (now) return; // another game's page looks after itself
   let href = '';
   try { href = frame.contentWindow.location.href; } catch {}
   if (href && href !== 'about:srcdoc' && href.startsWith(SITE)) play(new URL(href).pathname.split('/').pop() || 'index.html');
 });
-play('index.html');
 
 const phones = hhCastPhones(() => frame.contentWindow, code, SITE + 'controller.html');
 window.hhCastApp = { hit: (lane, amount) => phones.hit(lane, amount), newGame: () => phones.newGame() };
-let host = null;
+let host = null, room = 0;
 const links = new Map();
 const phone = n => { let p = links.get(n); if (!p) links.set(n, p = { n, id: '', version: '', send: t => host && host.send(n, t), close: () => host && host.drop(n) }); return p; };
-hhHost({
-  code, secret, name: 'House Horde TV', address: () => '',
-  open: n => {}, heard: (n, t) => phones.heard(phone(n), t), gone: n => { const p = links.get(n); links.delete(n); if (p) phones.gone(p); },
-}).then(h => { host = h; }).catch(e => console.log('phones off: ' + e.message));
-
-// The phone that cast this TV learns the secret, and connects as the first controller.
-hhCastReceiver(() => host ? { secret, name: 'House Horde TV' } : null);
+// The other games this Cast app can open, each by its own page. Only these: a phone sends a name from this list, never an address.
+const GAMES = { 'tinsel-time': 'tinsel-time/index.html' };
+let now = null; // the game on screen: '' is House Horde, null nothing yet
+function open(game) {
+  if (now === game) return;
+  now = game; room++;
+  if (host) { host.close(); host = null; }
+  if (game) { frame.removeAttribute('srcdoc'); frame.src = SITE + GAMES[game]; return; }
+  frame.removeAttribute('src'); play('index.html'); const mine = room;
+  hhHost({
+    code, secret, name: 'House Horde TV', address: () => '',
+    open: n => {}, heard: (n, t) => phones.heard(phone(n), t), gone: n => { const p = links.get(n); links.delete(n); if (p) phones.gone(p); },
+  }).then(h => { if (mine === room) host = h; else h.close(); }).catch(e => console.log('phones off: ' + e.message));
+}
+// What a phone needs to find the game that is on.
+const info = () => {
+  if (!now) return host ? { secret, name: 'House Horde TV' } : null;
+  let r = null; try { r = frame.contentWindow.hhRoom(); } catch {}
+  return r && { secret: r.secret, name: r.name, game: now };
+};
+// The phone that cast this TV says which game it wants, learns the secret, and connects as the first controller. It asks right
+// away, so House Horde waits for that instead of starting under another game; older phone pages name no game and mean it.
+const casting = hhCastReceiver(info, (game, soft) => { if (game && !Object.hasOwn(GAMES, game)) return; if (now === null || !soft) open(game); });
+if (casting) setTimeout(() => { if (now === null) open(''); }, 4000); else open('');
 </script>
 </body></html>

@@ -11,7 +11,7 @@ import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:f
 const REPO = path.resolve(import.meta.dirname, '..'), OUT = process.env.OUT || '/tmp/check', PORT = 8765, LANES = 3;
 const LIMITS = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/targets.json'), 'utf8')), args = process.argv.slice(2), flag = f => args.includes('--' + f);
 const GAMES = ['house-horde', ...fs.readdirSync(REPO).filter(d => fs.existsSync(path.join(REPO, d, 'manifest.webmanifest')))];
-const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew']; // these pair with phones over the internet
+const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'tinsel-time']; // these pair with phones over the internet
 const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' });
 
 // ---- which games ----
@@ -20,9 +20,10 @@ function touches(f) {
   const top = f.split('/')[0]; if (GAMES.includes(top)) return [top];
   if (/^(docs|\.claude|\.github|privacy|lab)$/.test(top) || /\.(md|txt)$/.test(f)) return [];
   if (/^(offline\.js|fonts\/)/.test(f) || /^tools\/(check|offline|colorblind|targets)/.test(f)) return GAMES; if (/^tools\/(pair-test|phone-)/.test(f)) return ['house-horde', ...PHONES];
-  if (/^cast\.js$/.test(f)) return ['house-horde', 'sprout-swap', 'fence-hoppers'];
+  if (/^cast\.js$/.test(f)) return ['house-horde', 'sprout-swap', 'fence-hoppers', 'tinsel-time'];
+  if (/^cast\//.test(f)) return ['house-horde', 'tinsel-time'];
   if (/^play\//.test(f)) return ['play'];
-  const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', homerun: 'home-run-crew', riff: 'riff-pals', skewer: 'skewer-crew', sprout: 'sprout-swap', calm: 'leap-street', horde: 'house-horde' }[tool];
+  const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', homerun: 'home-run-crew', riff: 'riff-pals', skewer: 'skewer-crew', sprout: 'sprout-swap', tinsel: 'tinsel-time', calm: 'leap-street', horde: 'house-horde' }[tool];
   return tool ? (own ? [own] : []) : ['house-horde'];
 }
 let want = args.filter(a => !a.startsWith('--')); for (const a of args) if (/^--/.test(a) && !/^--(changed|quick|list)$/.test(a)) stop(`Unknown option ${a}`);
@@ -45,6 +46,7 @@ const TESTS = [
   ['files and sizes', ALWAYS, sizes],
   ['screens', any, node('tools/check-screens.mjs', ...want.filter(w => w !== 'play'))],
   ['sprout rules', ['sprout-swap'], node('tools/sprout-rules.mjs')],
+  ['tinsel rules', ['tinsel-time'], node('tools/tinsel-rules.mjs')],
   ['riff rules', ['riff-pals'], node('tools/riff-rules.mjs')],
   ['fire truck teamwork rules', ['fire-truck-crew'], node('tools/fire-sim.mjs')],
   ['crosswalk rules', ['crosswalk-crew'], node('tools/crosswalk-sim.mjs')],
@@ -75,6 +77,7 @@ const TESTS = [
   ['words from the TV on phones', ['house-horde', ...PHONES], node('tools/phone-text-test.mjs'), null, 1],
   ['home run phones', ['home-run-crew'], node('tools/homerun-party.mjs'), null, 1],
   ['home run flashing', ['home-run-crew'], node('tools/homerun-flash.mjs'), null, 1],
+  ['tinsel phones and casting', ['tinsel-time', 'house-horde'], node('tools/tinsel-party.mjs'), null, 1],
   ['crosswalk phones', ['crosswalk-crew'], node('tools/crosswalk-party.mjs'), null, 1],
   ['leap street one button', ['leap-street'], node('tools/calm/play.cjs'), null, 1],
   ['leap street flashing', ['leap-street'], node('tools/calm/check.cjs', 'still'), null, 1],

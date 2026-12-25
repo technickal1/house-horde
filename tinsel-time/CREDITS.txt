@@ -1,0 +1,6 @@
+Tinsel Time
+
+Pictures: our own, modelled and rendered in Blender (tools/tinsel-art).
+Sounds: made by the page itself. The full-tree tune is the chorus of "Jingle Bells" (James Lord Pierpont, 1857, public domain).
+Fonts: Grandstander and Fredoka, SIL Open Font License.
+QR code drawing: qr.js, shared with the other games here.

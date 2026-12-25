@@ -1,0 +1,14 @@
+/* Shared by Tinsel Time's three pages. The font files are the site's own. */
+@font-face{font-family:"TT Round";src:url(../fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+@font-face{font-family:"TT Round";src:url(../fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039,U+0025,U+002B,U+002C,U+002F,U+00D7,U+00F7,U+2212}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+:root{--ink:#18224f;--paper:#fffdf6;--gold:#ffd75e;--go:#e8683a;--a:#2e74e8;--b:#ffcc34;--c:#e84238}
+body{background:var(--ink) url(art/night.webp) center bottom/cover;color:var(--paper);font-family:"TT Round","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:800;line-height:1.15}
+button{font:inherit;color:inherit;cursor:pointer;margin:0}h1{margin:0;font-weight:900;line-height:1}
+/* an ornament: a colored, patterned disc under a clear layer of shine with its gold cap */
+.ball{position:relative;display:inline-block;width:1em;height:1.1875em;flex:none;vertical-align:middle}.ball>i{position:absolute;left:2%;right:2%;bottom:.8%;aspect-ratio:1;border-radius:50%}.ball>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* the three answers: a color, a letter and its own kind of line each */
+.ans{position:relative;border-style:solid;border-color:var(--paper);color:#fff;text-align:left}.ans b{display:grid;place-items:center;border-radius:50%;background:var(--paper);color:var(--ink);font-weight:900;flex:none}
+.ans.a0{background:var(--a) repeating-linear-gradient(0deg,#0000 0 1.1em,#ffffff30 1.1em 1.35em)}.ans.a1{background:var(--b) repeating-linear-gradient(45deg,#0000 0 1.1em,#18224f22 1.1em 1.35em);color:var(--ink)}
+.ans.a2{background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M0 18 10 6 20 18 30 6 40 18' fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='5'/%3E%3C/svg%3E") 0 0/2em 1.2em}

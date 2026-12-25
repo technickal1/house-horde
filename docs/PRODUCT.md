@@ -6,7 +6,7 @@ These are decisions the owner has already made. Add a rule here when the owner d
 
 ## Who it is for
 
-One family room: people of different ages and skills, one TV, and whatever phones and tablets are around. The games are The Henry Story, a set of small games with one title screen (`games/`): House Horde, Sprout Swap, Leap Street, Riff Pals, Fence Hoppers, Crosswalk Crew, Skewer Crew, Fire Truck Crew and Home Run Crew, plus Clunker Dash from its own repo.
+One family room: people of different ages and skills, one TV, and whatever phones and tablets are around. The games are The Henry Story, a set of small games with one title screen (`games/`): House Horde, Sprout Swap, Leap Street, Riff Pals, Fence Hoppers, Crosswalk Crew, Skewer Crew, Fire Truck Crew, Home Run Crew and Tinsel Time (Christmas party games), plus Clunker Dash from its own repo.
 
 ## Principles
 
