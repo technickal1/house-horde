@@ -7,8 +7,12 @@
 (() => {
   const NS = 'urn:x-cast:party.link';
 
-  /** TV side. info() gives { secret, name } once the game's room is open, or null until then. */
-  window.hhCastReceiver = info => {
+  /**
+   * TV side. info() gives { secret, name } once the game's room is open, or null until then.
+   * One Cast app can hold several games: asked(game, soft) hears which one a phone wants, before it is answered. soft means
+   * the phone only came back to its page, so nothing should change for it. An answer says which game it is for.
+   */
+  window.hhCastReceiver = (info, asked = () => {}) => {
     if (!window.cast || !cast.framework) return false;
     const ctx = cast.framework.CastReceiverContext.getInstance();
     const tell = (to, tries = 0) => {
@@ -16,7 +20,11 @@
       if (i) ctx.sendCustomMessage(NS, to, i);
       else if (tries < 60) setTimeout(() => tell(to, tries + 1), 500);
     };
-    ctx.addCustomMessageListener(NS, e => tell(e.senderId));
+    ctx.addCustomMessageListener(NS, e => {
+      let d = e.data; if (typeof d === 'string') try { d = JSON.parse(d); } catch { d = null; }
+      // (a page saved before games had names says none, and never changes a game that is on)
+      const named = !!d && typeof d.game === 'string'; asked(named ? d.game : '', !named || !!d.soft); tell(e.senderId);
+    });
     const o = new cast.framework.CastReceiverOptions();
     o.disableIdleTimeout = true; // a game has no video playing, and must not be closed for it
     o.skipPlayersLoad = true;
@@ -28,15 +36,17 @@
   /**
    * Phone side. Shows button once this browser can cast; a tap picks a TV and starts the game there.
    * joined({ secret, name }) runs when the TV answers, also when this phone comes back to a game it cast earlier.
+   * game: which game to open, where the Cast app holds more than one.
    */
-  window.hhCastSender = (appId, button, joined) => {
+  window.hhCastSender = (appId, button, joined, game = '') => {
     button.hidden = true;
     let asked = null;
-    const ask = s => {
-      if (!s || asked === s) return;
+    const ask = (s, soft) => {
+      if (!s || asked === s && soft) return;
+      if (asked === s) return s.sendMessage(NS, { want: 'join', game }).catch(() => {});
       asked = s;
-      s.addMessageListener(NS, (ns, text) => { try { const o = JSON.parse(text); if (o && typeof o.secret === 'string') joined(o); } catch {} });
-      s.sendMessage(NS, { want: 'join' }).catch(() => {});
+      s.addMessageListener(NS, (ns, text) => { try { const o = JSON.parse(text); if (o && typeof o.secret === 'string' && (o.game || '') === game) joined(o); } catch {} });
+      s.sendMessage(NS, { want: 'join', game, soft: !!soft }).catch(() => {});
     };
     window.__onGCastApiAvailable = ok => {
       if (!ok) return;
@@ -45,10 +55,11 @@
       // Shown as soon as this browser can cast: Android often reports the TVs only once its picker is open.
       button.hidden = false;
       c.addEventListener(F.CastContextEventType.SESSION_STATE_CHANGED, e => {
-        if (e.sessionState === F.SessionState.SESSION_STARTED || e.sessionState === F.SessionState.SESSION_RESUMED) ask(c.getCurrentSession());
+        if (e.sessionState === F.SessionState.SESSION_STARTED) ask(c.getCurrentSession());
+        if (e.sessionState === F.SessionState.SESSION_RESUMED) ask(c.getCurrentSession(), true);
       });
-      button.addEventListener('click', () => { const s = c.getCurrentSession(); if (s) { asked = null; ask(s); } else c.requestSession().catch(() => {}); });
-      ask(c.getCurrentSession());
+      button.addEventListener('click', () => { const s = c.getCurrentSession(); if (s) ask(s); else c.requestSession().catch(() => {}); });
+      ask(c.getCurrentSession(), true);
     };
     const s = document.createElement('script');
     s.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';

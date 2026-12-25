@@ -82,5 +82,13 @@
     {"v":2,"seat":0,"taken":[1],"one":true,"menu":null,"word":"Swing","go":false,"base":null,"say":"You bat"},
     {"v":2,"seat":0,"taken":[1],"one":false,"menu":{"title":"66 points","rows":["Play again","Leave"],"at":0,"wait":true},"word":"Ready","go":false,"base":null,"say":"Get ready"},
     {"v":2,"seat":0,"taken":[1],"one":true,"menu":{"title":"Time out","rows":["Keep playing","Leave"],"at":0,"wait":true},"word":"Swing","go":false,"base":null,"say":"You bat"}
+  ],
+"tinsel-time": [
+{"v":1,"mode":"lobby","me":{"look":2,"name":"Ava"},"menu":[{"label":"Play","note":""},{"label":"Teamwork","note":"Fill one tree together!"}],"free":[1,0,1,1,1,1,1,1,1,1,1,1]},
+{"v":1,"mode":"play","me":{"look":2,"name":"Ava"},"num":1,"of":10,"q":"What color?","a":["Red","Blue","Gold"],"mine":-1},
+{"v":1,"mode":"play","me":{"look":2,"name":"Ava"},"num":1,"of":10,"q":"What color?","a":["Red","Blue","Gold"],"mine":1,"right":0,"more":"It shines."},
+{"v":1,"mode":"end","me":{"look":2,"name":"Ava"},"menu":[{"label":"Play again","note":""}],"say":"The tree is full!"},
+{"v":1,"mode":"pause","me":{"look":2,"name":"Ava"},"menu":[{"label":"Keep going","note":""}]},
+{"v":1,"mode":"full"}
   ]
 }

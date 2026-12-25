@@ -11,6 +11,7 @@
     "crosswalk-crew": {"tv": {"text": 27.1, "draws": 60}, "hand": {"text": 16.6, "draws": 90}},
     "fire-truck-crew": {"tv": {"text": 26.8, "draws": 50}, "hand": {"text": 16, "draws": 55}},
     "home-run-crew": {"tv": {"text": 19.3, "draws": 35}, "hand": {"text": 16.1, "draws": 35}},
+    "tinsel-time": {"tv": {"text": 19, "draws": 10}, "hand": {"text": 16, "draws": 10}},
     "games": {"tv": {"text": 16, "draws": 10}, "hand": {"text": 16, "draws": 10}}
   },
   "fenceDrawsSixPlayers": 95,
@@ -24,6 +25,7 @@
     "crosswalk-crew": 1.3,
     "fire-truck-crew": 6.4,
     "home-run-crew": 2.2,
+    "tinsel-time": 1,
     "games": 0.6
   },
   "notes": {
@@ -35,6 +37,6 @@
     "house-horde": {"version": "v3.56", "date": "Dec 22, 2026", "test": "six players, Paper look, one minute", "average": 32.5, "lowest": 12.5, "best": "36.5 average, 13.5 lowest (v3.55)", "how": "#bench, then a six-player Paper minute"},
     "fence-hoppers": {"version": "v0.68.2", "date": "Dec 23, 2026", "test": "two people playing", "average": 52, "lowest": 48, "best": "59 average, 51 lowest (v0.60, six bots, three minutes)", "how": "#bot,fps"},
     "leap-street": {"version": "v0.2", "date": "Dec 22, 2026", "test": "bot, 90 seconds", "average": 59.8, "lowest": 57.9, "how": "#fps"},
-    "neverMeasured": ["sprout-swap", "riff-pals", "skewer-crew", "crosswalk-crew", "fire-truck-crew", "home-run-crew"]
+    "neverMeasured": ["sprout-swap", "riff-pals", "skewer-crew", "crosswalk-crew", "fire-truck-crew", "home-run-crew", "tinsel-time"]
   }
 }

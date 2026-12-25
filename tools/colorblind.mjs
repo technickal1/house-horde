@@ -75,5 +75,8 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   // Its crowd must not be taken for a player, and the ring that says "now" turns from cream to gold.
   const quiet = pick('home-run-crew/park.js', /QUIET = \[([^\]]*)\]/), [gold] = pick('home-run-crew/park.js', /GOLD = ([^,;]*)/), [cream] = pick('home-run-crew/park.js', /CREAM = ([^,;]*)/);
   check('Home Run Crew, players against the crowd', [...crew, ...quiet], 11.5, (i, j) => (i < 6) === (j < 6)); check('Home Run Crew, the ring, waiting and now', [cream, gold], 20);
+  // Tinsel Time: the kit's nine players, its two extra and coal, a pattern each; three answers, which also have a letter and a line pattern.
+  const tinsel = pick('tinsel-time/look.js', /LOOKS = \[(.*?)\]\.map/), three = [...read('tinsel-time/look.css').matchAll(/--[abc]:(#\w{6})/g)].map(m => m[1]); crowd('Tinsel Time players', tinsel); check('Tinsel Time, the three answers', three, 20);
+  if (String(tinsel.slice(0, fam.length)) !== String(fam)) { bad++; console.log('FAIL Tinsel Time and House Horde have different player colors'); }
   console.log(bad ? bad + ' problems' : 'all good'); process.exitCode = bad ? 1 : 0;
 }

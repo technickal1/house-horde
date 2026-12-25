@@ -31,7 +31,8 @@ the publish step adds them to the list of files saved for offline play.
 
 - `cast/index.html` is the Cast receiver (Cast console app `FB7299FC`, Custom Receiver, URL `https://technickal1.github.io/house-horde/cast/`). Keep this path: the console points at it.
 - It plays `index.html` the way the TV app does (1280-wide page with `cast/tv.css` and `cast/tv.js`, copies of the TV app's), and seats phones with `cast/phones.js`, a JavaScript copy of the TV app's `Phones.java`. Keep the copies in step.
-- `cast.js` (shared with Clunker Dash) has both sides: the receiver tells the phone that cast it how to reach the room, and `start.html`'s "Cast to a TV" button stores that like a saved TV and opens `controller.html`.
+- One Cast app opens more than one game. The phone's message names the game (`hhCastSender`'s last argument), and `GAMES` in `cast/index.html` lists the ones it may open. A new game needs a line there, a `hhRoom()` on its page that returns `{ secret, name }`, and a Cast button on its start page. The Cast console needs no change. House Horde starts when a phone asks for it, or after 4 seconds.
+- `cast.js` (first shared with Clunker Dash, whose copy opens one game) has both sides: the receiver tells the phone that cast it how to reach the room, and `start.html`'s "Cast to a TV" button stores that like a saved TV and opens `controller.html`.
 - Casting works from Chrome on Android or a computer. iPhones and iPads join with the code on the TV.
 - The TV app's `site/start.html` must get the same Cast button, or `site.sh` will copy the old page back over it.
 
@@ -85,6 +86,18 @@ A three-lane backyard runner in 3D for one to six players: run a yard, dodge, sl
 - Phones: `start.html` (play here or be a controller), `controller.html` (swipe pad, runner picker, a copy of the menus), `link.js` (the party kit's link with this game's own room salt). Messages are listed above `phoneLink` in `game.js`. The remote (seat 0) and every phone each have a runner of their own; the player number the TV app sends is not a seat. A remote nobody uses steps out after 10 seconds of a run with phones, or from the title's Remote row, and its next arrow press brings it back. On one keyboard, W on the title screen adds a second player (WASD); each gamepad adds a player too.
 - Saves are under `fh-` keys. TVs start in "lo" quality (no real shadows); other devices start in "hi" and drop to "lo" under 47 fps. `#hi` or `#lo` forces one, `#fps` shows stats, `#bot` plays by itself.
 - Tests: `node tools/fence-sim.mjs [runs]` (bot runs for balance, no browser), `node tools/fence-party.mjs` (a TV page with real phone pages on a pretend link; serve the repo on port 8765 first). `node tools/fence-icons.mjs` draws the icons.
+
+## Tinsel Time (tinsel-time/)
+
+Christmas party games for a room full of phones. The first is Tinsel Trivia: ten questions with three answers, up to 12 phones plus "the couch" (the remote, a keyboard or a tap on the big screen).
+
+- `start.html` casts it, shows it on this screen, or joins as a controller. `index.html` is the TV's page, `controller.html` the phone's. It has no card in the Game Room yet.
+- `rules.js` has the rules with no drawing, `packs.js` the questions, `game.js` the TV page and phone messages, `look.js` and `look.css` the ornaments, colors and answers that both pages share.
+- **Teamwork** (the default): the share of right answers hangs ornaments on one tree, so two people and twelve fill it equally fast. 20 light the star, at a bit over half right. **Rivals**: a point each. Nobody loses, and it always ends by itself.
+- A question ends when every connected phone has answered, or when time runs out. A phone that drops out keeps its seat, name and points for five minutes.
+- Phone to TV: `J id look name`, `A 0-2` answer, `L n` ornament, `N name`, `M menu row`, `M back`, `X question` next. TV to phone: `H right|wrong` and the state as JSON (`stateFor`).
+- Pictures are rendered by `tools/tinsel-art/render.py` and packed by `pack.py`. The TV page's sound uses `latencyHint: 'playback'`, which a Chromecast needs, so nothing is timed by sound.
+- Tests: `node tools/tinsel-rules.mjs`, `node tools/tinsel-party.mjs` (remote alone, every question on small screens, twelve phones, casting with a pretend Cast). `#still` stops the clock for tests.
 
 ## Crosswalk Crew (crosswalk-crew/)
 
