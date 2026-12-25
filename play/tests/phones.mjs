@@ -14,6 +14,7 @@ const CASES = {
   crosswalk: { app: 'gameroom', game: 'crosswalk-crew', on: '#on:not([hidden])', seats: () => ccDebug.phones.map.size > 0 },
   firetruck: { app: 'gameroom', game: 'fire-truck-crew', on: '#on:not([hidden])', seats: () => document.getElementById('joinWho').textContent !== 'Scan, or type the code' },
   homerun: { app: 'gameroom', game: 'home-run-crew', press: 'Enter' /* the code is on the page where players are picked */, ready: () => window.hrReady && hrDebug.menu.age > 0.9, on: '#on:not([hidden])', seats: () => document.getElementById('joinWho').textContent !== 'Scan, or type the code' },
+  tinseltime: { app: 'gameroom', game: 'tinsel-time', on: '#on:not([hidden])', seats: () => document.querySelectorAll('#lobbyWho>div').length > 0 },
   househorde: { game: 'house-horde', on: '#find[hidden]', seats: () => true },
 };
 const get = (base, path, headers = {}) => new Promise((ok, no) => { const u = new URL(base); http.get({ host: '127.0.0.1', port: u.port, path, headers: { Host: u.host, ...headers } }, r => { r.resume(); ok({ status: r.statusCode, to: r.headers.location }); }).on('error', no); });
