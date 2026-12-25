@@ -298,7 +298,8 @@ let actx = null, master = null, roadGain = null;
 const bufs = {};
 function initAudio() {
   if (actx) return;
-  try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  // The TV drops sound without the roomier 'playback'; 'quicksound' in the address leaves it out, to compare.
+  try { actx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: TV && !/quicksound/.test(location.href) ? 'playback' : 'interactive' }); } catch (e) { return; }
   master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
   for (const n of ['train', 'whistle', 'horn1', 'horn2', 'horn3', 'road']) {
     fetch('sfx/' + n + '.mp3').then((r) => r.arrayBuffer())

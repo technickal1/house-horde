@@ -39,6 +39,7 @@ export async function device(browser, app, o = {}) {
     window.__base = '';
     window.thsApp = { tv: () => tv, ratio: () => ratio, base: () => window.__base, host: (...a) => __tell('host', ...a), send: (n, t) => __tell('send', n, t), drop: n => __tell('drop', n), closePhones: () => { window.__base = ''; __tell('end'); }, leave: () => __leave() };
   }, [!!o.tv, (o.w || 1280) / 1280]);
+  await cx.addInitScript(() => { const A = window.AudioContext; window.__hints = []; window.AudioContext = class extends A { constructor(o) { super(o); __hints.push(o?.latencyHint); } }; }); // what each game asks of the sound
   await cx.route(u => /^(https?|wss?):/.test(u.protocol), r => {
     const u = r.request().url();
     if (!u.startsWith(origin)) { d.outside.push(u); return r.abort(); }

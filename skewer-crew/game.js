@@ -682,6 +682,7 @@ window.__skewer = Object.freeze({
   get snapshot() { return night ? { time: night.t, length: night.len, tips: night.tips, served: night.served, stars: R.starsOf(night), phase: night.phase, station: mine(), paused, screen: screenName } : { time: 0, length: NIGHT_LENGTH, tips: 0, served: 0, stars: 0, phase: 'home', station: null, paused, screen: screenName }; },
   sound: Object.freeze({ state: sound.state }),
   get night() { return night ? JSON.parse(JSON.stringify(night)) : null; }, rules: R,
+  get next() { const st = night && mine(), spot = st && guideSpot(night, st); return spot && spot[0] || null; }, // what to press now, for the TV's ring (play/web/ths-remote.js)
 });
 
 /* ---------- Boot. In the single-file copy a night in progress survives a new version of the page ---------- */

@@ -9,6 +9,11 @@
     for (const k of ['FH_TV', 'SS_TV', 'LS_TV', 'RP_TV', 'CC_TV', 'rrTV']) window[k] = true;
     // Pages laid out 1280 wide draw at the screen's own resolution, not the TV's doubled one.
     if (document.currentScript.dataset.wide) Object.defineProperty(window, 'devicePixelRatio', { value: app.ratio() });
+    // The TV drops 5 to 6% of a game's sound unless the browser is asked for the roomier 'playback' (the word: a number
+    // doesn't help). It comes about a quarter second later. A game that asks for its own timing keeps it: Riff Pals must.
+    // 'quicksound' anywhere in the address leaves it out, to compare.
+    const Plain = window.AudioContext;
+    if (Plain) window.AudioContext = class extends Plain { constructor(o) { super(/quicksound/.test(location.href) ? o : { latencyHint: 'playback', ...o }); } };
   }
   // The website's links between "play here" and "be a controller" lead nowhere in the app: phones scan the TV's code.
   const hide = document.createElement('style');
