@@ -19,7 +19,10 @@ async function remote() { // the arrows and OK play a whole game with no phone a
   }
   assert.deepEqual(await on(() => [ttDebug.mode, ttDebug.quiz.right, ttDebug.quiz.full]), ['end', 10, true]); await p.waitForTimeout(2200); await fits(p, 'the end'); await shot(p, '2-end-couch');
   await press('Enter'); await press('Escape'); assert.equal(await on(() => ttDebug.paused), true); await fits(p, 'pause'); await press('ArrowRight'); await press('Enter'); assert.equal(await on(() => ttDebug.mode), 'lobby', 'Back, then Stop');
-  await press('Enter'); await on(() => { for (let i = 0; i < 1000 && ttDebug.mode === 'play'; i++) ttDebug.step(1); }); assert.equal(await on(() => ttDebug.mode), 'end', 'nobody there: it still ends by itself'); await p.close();
+  await press('Enter'); await on(() => { for (let i = 0; i < 1000 && ttDebug.mode === 'play'; i++) ttDebug.step(1); }); assert.equal(await on(() => ttDebug.mode), 'end', 'nobody there: it still ends by itself');
+  // two remotes are two players (the TV app numbers them)
+  const r = (n, k) => on(([n, k]) => { onRemoteKey(n, k, true); onRemoteKey(n, k, false); }, [n, k]); await r(1, 'ArrowRight'); await r(1, 'Enter'); assert.equal(await on(() => ttDebug.mode), 'lobby'); await r(1, 'Enter'); await r(1, 'ArrowRight'); await r(2, 'ArrowRight'); await r(2, 'ArrowLeft'); await ready(p); await fits(p, 'two remotes'); await shot(p, '2-two-remotes');
+  await r(1, 'Enter'); await on(() => { ttDebug.step(0.4); ttDebug.step(0.4); }); assert.equal(await on(() => ttDebug.quiz.phase), 'ask', 'the second remote is waited for'); await r(2, 'Enter'); assert.deepEqual(await on(() => [...ttDebug.quiz.answers]), [['remote1', 1], ['remote2', 2]]); await on(() => { ttDebug.step(0.4); ttDebug.step(0.4); }); assert.equal(await on(() => ttDebug.quiz.phase), 'show'); await p.close();
 }
 async function words() { // every question fits, on the TV and on small and sideways phones
   const { PACKS } = await import('../tinsel-time/packs.js'), cx = await b.newContext(), tv = await open(cx, 'index.html#still', 1280, 720), ph = await open(cx, 'controller.html', 320, 568); await tv.waitForFunction(() => window.ttDebug); await tv.keyboard.press('Enter'); await ready(tv); await ready(ph);

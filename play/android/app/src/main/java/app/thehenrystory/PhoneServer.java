@@ -273,7 +273,7 @@ final class PhoneServer {
                 name = page;
             }
             // The controller page and its own files. The rest of the app is not handed out.
-            boolean mine = name.startsWith(r.dir) && name.substring(r.dir.length()).matches("(fonts/|icons/)?[A-Za-z0-9_-]+\\.(html|js|css|woff2|ttf|png|webp|jpg)");
+            boolean mine = name.startsWith(r.dir) && name.substring(r.dir.length()).matches("(fonts/|icons/|art/)?[A-Za-z0-9_-]+\\.(html|js|css|woff2|ttf|png|webp|jpg)");
             byte[] body = mine && !name.endsWith("index.html") ? read(name) : null;
             if (body == null) reply(socket, "404 Not Found", "text/plain", new byte[0], "");
             else reply(socket, "200 OK", Files.type(name), body, "");

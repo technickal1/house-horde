@@ -10,11 +10,12 @@
     "skewer-crew":   { "dir": "skewer-crew",   "start": "skewer-crew/index.html" },
     "crosswalk-crew":  { "dir": "crosswalk-crew",  "start": "crosswalk-crew/index.html" },
     "fire-truck-crew": { "dir": "fire-truck-crew", "start": "fire-truck-crew/index.html" },
-    "home-run-crew": { "dir": "home-run-crew", "start": "home-run-crew/index.html" }
+    "home-run-crew": { "dir": "home-run-crew", "start": "home-run-crew/index.html" },
+    "tinsel-time":   { "dir": "tinsel-time",   "start": "tinsel-time/index.html" }
   },
   "apps": {
     "gameroom":     { "id": "app.thehenrystory.gameroom", "name": "Game Room", "family": true, "start": "games/index.html", "color": "#2a1b45", "icon": "games/icons/icon-512.png",
-                      "games": ["house-horde", "clunker-dash", "sprout-swap", "fence-hoppers", "leap-street", "riff-pals", "skewer-crew", "crosswalk-crew", "fire-truck-crew", "home-run-crew"],
+                      "games": ["house-horde", "clunker-dash", "sprout-swap", "fence-hoppers", "leap-street", "riff-pals", "skewer-crew", "crosswalk-crew", "fire-truck-crew", "home-run-crew", "tinsel-time"],
                       "installed": { "house-horde": "app.househorde.tv", "clunker-dash": "app.rusttorocket.tv", "sprout-swap": "app.sproutswap.tv", "fence-hoppers": "app.thehenrystory.fencehoppers", "leap-street": "app.leapstreet.tv" } },
     "henrystory":   { "id": "app.thehenrystory.games",        "name": "The Henry Story", "start": "games/index.html", "color": "#2a1b45", "icon": "games/icons/icon-512.png",
                       "games": ["sprout-swap", "fence-hoppers", "leap-street", "riff-pals"] },

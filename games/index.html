@@ -29,6 +29,8 @@ p.hint{margin:0;color:var(--pp);font-size:max(16px,calc(26*var(--u)));text-align
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(26*var(--u));width:min(100%,calc(1140*var(--u)))}
 /* nine or ten cards: five across, then the rest under them, four set in the middle (each card is two half-columns wide) */
 @media(min-aspect-ratio:5/4){nav:has(a:nth-child(9)){grid-template-columns:repeat(10,1fr);width:min(100%,calc(1880*var(--u)))}nav:has(a:nth-child(9)) a{grid-column:span 2}nav:has(a:nth-child(9):last-child) a:nth-child(6){grid-column:2/span 2}
+/* eleven: six over five */
+nav:has(a:nth-child(11)){grid-template-columns:repeat(12,1fr);gap:calc(26*var(--u)) calc(20*var(--u));width:min(100%,calc(2100*var(--u)))}nav:has(a:nth-child(11)) a:nth-child(7){grid-column:2/span 2}nav:has(a:nth-child(11)) a{padding-inline:calc(8*var(--u))}
 /* smaller pictures leave room for words a couch can read */
 nav:has(a:nth-child(9)) a img{width:calc(150*var(--u))}nav:has(a:nth-child(9)) a b{font-size:calc(43*var(--u))}nav:has(a:nth-child(9)) a span{font-size:max(16px,calc(28*var(--u)))}}
 a{--c:#fff;--e:var(--ik);display:grid;grid-template-rows:auto auto 1fr;justify-items:center;gap:calc(10*var(--u));text-align:center;color:var(--ik);text-decoration:none;
@@ -51,6 +53,8 @@ a i{position:absolute;inset:calc(-5*var(--u)) calc(-5*var(--u)) auto;height:calc
 .ft{--c:#e9eef5;--e:#46566e;--p:linear-gradient(135deg,#46566e 25%,transparent 0 50%,#46566e 0 75%,transparent 0) 0 0/calc(24*var(--u)) calc(24*var(--u))}
 /* stitches, like a baseball's */
 .hr{--c:#ffa8d0;--e:#96306a;--p:linear-gradient(60deg,transparent 42%,#96306a 0 58%,transparent 0) 0 0/calc(16*var(--u)) 100%,linear-gradient(#96306a,#96306a) 0 50%/100% calc(2*var(--u)) no-repeat}
+/* baubles on a string */
+.tt{--c:#2f7a58;--e:#123f2c;--p:radial-gradient(circle,#ffd75e calc(3.5*var(--u)),transparent calc(4*var(--u))) 0 50%/calc(22*var(--u)) 100%}.tt b,.tt span{color:#fff}
 /* the picked card: lifted, with a thick cream ring a TV can show from the couch */
 a:focus-visible,a.on{transform:translateY(calc(-10*var(--u))) scale(1.04);box-shadow:0 calc(16*var(--u)) 0 var(--e);outline:calc(8*var(--u)) solid var(--pp);outline-offset:calc(7*var(--u))}
 a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 var(--e)}
@@ -60,6 +64,8 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 /* nine or ten on a tall screen: three across, a tenth in the middle */
 @media(max-aspect-ratio:5/4){nav:has(a:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,calc(900*var(--u)));gap:calc(20*var(--u))}nav:has(a:nth-child(9)) a:nth-child(odd):last-child{grid-column:auto;width:auto}nav a:nth-child(10):last-child{grid-column:2}nav:has(a:nth-child(10)) a img{width:72%}}
 @media(hover:none){p.hint{display:none}}
+/* eleven on a TV page 960 wide: smaller pictures, so the words can stay readable */
+@media(min-aspect-ratio:5/4) and (max-width:1100px){nav:has(a:nth-child(11)) a{padding-block:calc(12*var(--u)) calc(10*var(--u));gap:calc(5*var(--u))}nav:has(a:nth-child(11)) a img{width:calc(108*var(--u))}nav:has(a:nth-child(11)) a b{font-size:max(16px,calc(40*var(--u)))}}
 /* small phones: shorter blurbs so the cards stay big enough to tap */
 @media(max-width:500px),(max-height:500px){a span{display:none}}
 @media(max-width:500px){nav:has(a:nth-child(9)) a b{font-size:max(16px,calc(27*var(--u)))}nav:has(a:nth-child(9)) a{grid-template-columns:minmax(0,1fr);padding-inline:calc(8*var(--u))}h1 span{font-size:calc(54*var(--u))}}
@@ -76,6 +82,7 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 <a class="cc" href="../crosswalk-crew/" data-k="cc"><i></i><img src="../crosswalk-crew/icons/icon-192.png" alt=""><b>Crosswalk Crew</b><span>Stop the cars and get everyone across</span></a>
 <a class="ft" href="../fire-truck-crew/" data-k="ft"><i></i><img src="../fire-truck-crew/icons/icon-192.png" alt=""><b>Fire Truck Crew</b><span>Drive, aim the hose and put out the fires</span></a>
 <a class="hr" href="../home-run-crew/" data-k="hr"><i></i><img src="../home-run-crew/icons/icon-192.png" alt=""><b>Home Run Crew</b><span>Bat, run and catch as one crew</span></a>
+<a class="tt" href="../tinsel-time/start.html" data-k="tt"><i></i><img src="../tinsel-time/icons/icon-192.png" alt=""><b>Tinsel Time</b><span>Christmas party games for a room full of phones</span></a>
 </nav>
 <p class="hint">Arrows to pick, OK to play</p>
 <button id="saved" tabindex="-1" hidden></button>

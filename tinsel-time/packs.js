@@ -70,7 +70,7 @@ export const PACKS = [{
     { hard: 1, q: 'Which play gave the band its name?', a: 'All My Sons', no: ['The Crucible', 'Our Town'], more: 'Arthur Miller wrote it in 1947.' },
     { hard: 1, q: 'What year did their first album come out?', a: '2009', no: ['2007', '2011'], more: 'It’s named after the band, and came out on December 29.' },
     { hard: 1, q: 'Which of these came out first?', a: 'Regional at Best', no: ['Vessel', 'Blurryface'], more: 'They put it out themselves in July 2011.' },
-    { hard: 1, q: 'Who was the band’s drummer before Josh Dun?', a: 'Chris Salih', no: ['Nick Thomas', 'Paul Meany'], more: 'Chris left in May 2011.' },
+    { hard: 1, q: 'Who was the band’s drummer before Josh Dun?', a: 'Chris Salih', no: ['Travis Barker', 'Paul Meany'], more: 'Chris left in May 2011.' },
     { hard: 1, q: 'Where did Josh Dun meet the band’s first drummer?', a: 'Working at Guitar Center', no: ['In a school band', 'At a music festival'], more: 'They both worked there.' },
     { hard: 1, q: 'Which band did Josh Dun play in before this one?', a: 'House of Heroes', no: ['Relient K', 'Mutemath'], more: 'That was in 2010.' },
     { hard: 1, q: 'How many bishops run the city of Dema?', a: 'Nine', no: ['Seven', 'Twelve'], more: 'Nico is the best known of them.' },
