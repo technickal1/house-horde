@@ -35,11 +35,14 @@ for (const [app, a] of Object.entries(apps)) {
     await tv.open(games[g].start); await tv.page.waitForTimeout(2500);
     for (let n = 0; n < 3; n++) { await tv.key('Enter'); await tv.page.waitForTimeout(900); }
     await tv.page.waitForTimeout(1500); if (!a.start) await shot(tv, app + '-tv-play');
+    const hints = await tv.page.evaluate(() => __hints); assert.ok(hints.every(h => h === (g === 'riff-pals' ? 'interactive' : 'playback')), `${g} asks for the TV's roomier sound, Riff Pals for the quick one: ${hints}`);
     const n = await backHome(tv, g); if (g !== 'leap-street') assert.ok(n > 0, g + ': Back pauses first'); // (a Leap Street run is over in seconds and has no pause)
      console.log(app, g, 'Back presses to get out of a round:', n + 1);
   }
   if (a.family && (!only.length || only.includes('skewer-crew'))) { // Skewer Crew is made for touch: the ring reaches the food, the knife, and another station
     await tv.open(a.start); await tv.open(games['skewer-crew'].start); await tv.page.waitForTimeout(1500); await tv.key('Enter'); await tv.page.waitForTimeout(1500);
+    const ringOn = () => tv.page.evaluate(() => { const r = [...document.body.children].at(-1).getBoundingClientRect(), t = __skewer.next.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - t.x - t.width / 2, r.y + r.height / 2 - t.y - t.height / 2) < 4; });
+    assert.ok(await ringOn(), 'the ring starts on the food the game asks for'); await shot(tv, 'skewer-remote-start');
     for (let n = 0; n < 3; n++) { await tv.key('Enter'); await tv.page.waitForTimeout(300); if (await tv.page.evaluate(() => !!__skewer.night.prep.board)) break; await tv.key('ArrowRight'); } // the food the order asks for
     await tv.key('ArrowUp'); const cut = await tv.page.evaluate(() => { const cuts = () => (__skewer.night.prep.board?.cuts || []).filter(Boolean).length, was = cuts(); thsKey(1, 'Enter', true); return cuts() - was; });
     assert.equal(cut, 1, 'OK cuts the food once'); await shot(tv, 'skewer-remote');

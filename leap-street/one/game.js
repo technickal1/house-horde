@@ -45,7 +45,8 @@ function nudge(d) { const p = point; if (p && p.n > 1) { p.i = (p.i + d + p.n) %
 // ---------- sound: soft notes only, nothing starts suddenly ----------
 let ac = null;
 function wake() {
-  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch (e) { ac = null; }
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: (/[?&#,]tv\b/.test(location.search + location.hash) || window.LS_TV) && !/quicksound/.test(location.href) ? 'playback' : 'interactive' }); // the TV drops sound otherwise
+    if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch (e) { ac = null; }
 }
 function note(f, long = 0.5, vol = 1, rise = 0.07, late = 0) {
   const v = { Off: 0, Quiet: 0.1, Normal: 0.28 }[set.sound] * vol; if (!v || !ac || ac.state !== 'running') return;

@@ -244,7 +244,7 @@ function wake(){try{
   if(!music){music=new Audio('music.mp3');music.loop=true;music.preload='auto'}
   if(!boss){boss=new Audio('boss.mp3');boss.loop=true;boss.preload='auto';boss.volume=.5;volOK=boss.volume===.5;boss.volume=0}
   if(music.paused&&vol.m>0&&(volOK||boss.paused)){const p=music.play();if(p)p.catch(()=>{})}
-  const AC=window.AudioContext||window.webkitAudioContext;if(!actx&&AC){actx=new AC();fxOut=actx.createGain();fxOut.connect(actx.destination)}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!actx&&AC){/* the TV drops sound without the roomier 'playback'; ?quicksound leaves it out, to compare */actx=new AC({latencyHint:location.hash==='#tv'&&!/quicksound/.test(location.search)?'playback':'interactive'});fxOut=actx.createGain();fxOut.connect(actx.destination)}
   if(actx&&actx.state==='suspended')actx.resume().catch(()=>{});setVol()}catch(e){}}
 const FX={pop:['sine',520,240,.06,.5,45],gate:['triangle',700,1300,.09,.5,60],thud:['square',150,90,.06,.25,90],hit:['triangle',260,110,.05,.4,45],fort:['sawtooth',120,60,.1,.4,90],
   minus:['square',300,150,.08,.3,80],bark:['square',520,280,.09,.45,200],coin:['sine',1200,1900,.12,.5,100],wave:['sawtooth',90,140,.25,.25,400]};

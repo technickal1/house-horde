@@ -19,14 +19,17 @@
   function settle() {
     const all = things(); if (!all.length) { on = null; return all; }
     if (!all.includes(on)) {
-      const main = all.find(e => e.matches('.big')), far = e => { const b = box(e); return Math.hypot(b.x - x, b.y - y); };
+      const main = all.find(e => e.matches('.big')) || all.find(e => e === window.__skewer?.next), far = e => { const b = box(e); return Math.hypot(b.x - x, b.y - y); };
       pick(main || all.reduce((a, b) => far(b) < far(a) ? b : a));
     }
     return all;
   }
   function show() {
     ring.hidden = !on; if (!on) return;
-    const { r } = box(on); ring.style.transform = `translate(${r.x - 6}px,${r.y - 6}px)`; ring.style.width = r.width + 12 + 'px'; ring.style.height = r.height + 12 + 'px';
+    const { r } = box(on), tag = [...on.querySelectorAll('.you-tag')].find(t => +getComputedStyle(t).opacity > 0.1)?.getBoundingClientRect();
+    // the YOU label sticks out over the edge: leave a gap in the ring there
+    if (tag) { const x0 = tag.left - r.x + 4, x1 = tag.right - r.x + 8, y0 = tag.top - r.y + 4, y1 = tag.bottom - r.y + 8; ring.style.clipPath = `path(evenodd, "M-9,-9H${r.width + 21}V${r.height + 21}H-9ZM${x0},${y0}H${x1}V${y1}H${x0}Z")`; } else ring.style.clipPath = 'none';
+    ring.style.transform = `translate(${r.x - 6}px,${r.y - 6}px)`; ring.style.width = r.width + 12 + 'px'; ring.style.height = r.height + 12 + 'px';
   }
   setInterval(() => { settle(); show(); }, 150);
   const WAY = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
