@@ -21,7 +21,7 @@ One Android project that makes eight apps out of the web games: Game Room, the f
 - It holds every game with a card in `games/`, with each game's own music and House Horde's Clone style, which the store apps leave out.
 - Phones join over the home Wi-Fi, as in the store apps. Nothing needs the internet. The games are inside the app, so a changed game reaches the TV with the next `gameroom.sh`, or with its own app's install.
 - **Progress stays where it is.** House Horde, Clunker Dash, Sprout Swap, Fence Hoppers and Leap Street have older TV apps of their own, with the family's saves in them. When one is on the TV, its card opens that app, and Back out of it leads to the list again (`installed` in `apps.json`). So keep them installed and keep updating them. Without it, the copy inside Game Room plays, with a save of its own.
-- Skewer Crew is made for touch, so there the remote moves a ring from button to button (`web/ths-remote.js`). If the game gets a `window.onRemoteKey`, that takes over.
+- Skewer Crew is made for touch, so there the remote moves a ring from button to button (`web/ths-remote.js`). `noring` after the # hides the ring, to compare speed. If the game gets a `window.onRemoteKey`, that takes over.
 - **Build it on the same computer every time.** It is signed with that computer's own debug key, and Android refuses an update signed with another one. Removing the app to get around that deletes its saves.
 - A new game: add its card in `games/`, its folder to `games` in `apps.json` and to Game Room's list, its files to `PARTS`, its link to `CHANGE`, and its card's class to `cards` in `sync.mjs`.
 
