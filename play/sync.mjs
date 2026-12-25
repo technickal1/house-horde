@@ -50,6 +50,7 @@ const BACK = {
   'fence-hoppers': ["if (mode === 'pause') { resume(); return true; }", "if (mode === 'pause') { quit(); return true; }"],
   'riff-pals': ["if (!card.hidden && paused) return resume();", "if (!card.hidden && paused) return title();"],
   'crosswalk-crew': ["if (mode === 'pause') { resume(); return true; }", "if (mode === 'pause') { title(); return true; }"],
+  'tinsel-time': ["if (mode === 'play') { paused = !paused;", "if (mode === 'play') { if (paused) lobby(); else paused = true;"],
   'clunker-dash': ["function back() {\n  if (S.mode === 'pause') choose('resume');", "function back() {\n  if (S.mode === 'pause') choose('title');"],
 };
 const CHANGE = {
