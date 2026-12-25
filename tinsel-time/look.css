@@ -8,6 +8,8 @@ body{background:var(--ink) url(art/night.webp) center bottom/cover;color:var(--p
 button{font:inherit;color:inherit;cursor:pointer;margin:0}h1{margin:0;font-weight:900;line-height:1}
 /* an ornament: a colored, patterned disc under a clear layer of shine with its gold cap */
 .ball{position:relative;display:inline-block;width:1em;height:1.1875em;flex:none;vertical-align:middle}.ball>i{position:absolute;left:2%;right:2%;bottom:.8%;aspect-ratio:1;border-radius:50%}.ball>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* a face, or the first letter of a name with no photo */
+.face{display:inline-block;width:1em;height:1em;flex:none;border-radius:50%;overflow:hidden;background:var(--paper);box-shadow:0 0 0 .045em var(--paper);vertical-align:middle}.face img{display:block;width:100%;height:100%;object-fit:cover}.face.none{color:var(--ink);background:#dfe6ff;font-style:normal;display:inline-grid;place-items:center}.face.none b{font-size:.6em;line-height:1;font-weight:900}
 /* the three answers: a color, a letter and its own kind of line each */
 .ans{position:relative;border-style:solid;border-color:var(--paper);color:#fff;text-align:left}.ans b{display:grid;place-items:center;border-radius:50%;background:var(--paper);color:var(--ink);font-weight:900;flex:none}
 .ans.a0{background:var(--a) repeating-linear-gradient(0deg,#0000 0 1.1em,#ffffff30 1.1em 1.35em)}.ans.a1{background:var(--b) repeating-linear-gradient(45deg,#0000 0 1.1em,#18224f22 1.1em 1.35em);color:var(--ink)}

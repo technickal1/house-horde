@@ -5,7 +5,7 @@
 <title>Tinsel Time controller</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="look.css">
 <!-- A phone as a controller: join with the QR code or the four digits, choose a name and an ornament, then answer. It always
-     shows what the TV shows, and sends only button presses, a name and the number of an ornament. -->
+     shows what the TV shows, and sends only button presses, a name, the number of an ornament, and the faces saved in photos.html. -->
 <style>
 body{background:linear-gradient(#18224f,#3a478c);--u:min(calc(100vw / 390),calc(100dvh / 700),2px);height:100dvh;touch-action:none;font-size:calc(22*var(--u));padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 @media(orientation:landscape){body{--u:min(calc(100vw / 760),calc(100dvh / 390),2px)}}
@@ -17,28 +17,32 @@ body{background:linear-gradient(#18224f,#3a478c);--u:min(calc(100vw / 390),calc(
 #top{display:flex;align-items:center;gap:calc(10*var(--u));min-height:44px}#status{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#top .ball{font-size:calc(40*var(--u))}#stop{min-height:44px;padding:0 calc(14*var(--u));font-size:calc(19*var(--u))}
 #me{display:flex;flex-direction:column;gap:calc(12*var(--u));align-items:center}#me>div:first-child{display:flex;gap:calc(14*var(--u));align-items:center;width:100%}#big .ball{font-size:calc(104*var(--u))}#name{flex:1;min-width:0;font:inherit;font-size:calc(30*var(--u));color:var(--ink);background:var(--paper);border:0;border-radius:calc(16*var(--u));padding:calc(12*var(--u));width:100%;user-select:text;-webkit-user-select:text;touch-action:auto}label{flex:1;min-width:0;display:grid;gap:calc(4*var(--u))}
 #looks{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6*var(--u));width:100%}#looks button{background:none;border:calc(3*var(--u)) solid #0000;border-radius:calc(14*var(--u));padding:calc(4*var(--u)) 0;min-height:48px;display:grid;place-items:center}#looks .ball{font-size:calc(42*var(--u))}#looks .on{border-color:var(--gold);background:#33418f}#looks :disabled{opacity:.2}
-#menu{display:grid;gap:calc(12*var(--u));margin-top:auto}#menu .go{min-height:calc(84*var(--u))}
-@media(orientation:landscape){#lobbyish.lob{display:grid;grid-template-columns:1fr 1fr;align-items:center}#menu{margin:0;gap:calc(9*var(--u))}#menu .go{min-height:calc(64*var(--u))}#big .ball{font-size:calc(80*var(--u))}}
+#faces{color:inherit;text-decoration:none;width:100%;text-align:center;display:grid;place-items:center;min-height:44px;padding:0;font-size:calc(19*var(--u))}
+#menu{display:flex;flex-wrap:wrap;gap:calc(10*var(--u));margin-top:auto}#menu .btn{padding:calc(6*var(--u)) calc(4*var(--u));font-size:calc(20*var(--u));line-height:1.1;flex:1 1 0;min-width:0}#menu .btn.go{flex:0 0 100%;font-size:calc(32*var(--u));min-height:calc(76*var(--u))}
+@media(orientation:landscape){#lobbyish.lob{display:grid;grid-template-columns:1fr 1fr;align-items:center}#menu{margin:0;gap:calc(9*var(--u))}#menu .btn.go{min-height:calc(64*var(--u))}#big .ball{font-size:calc(80*var(--u))}}
 #lobbyish{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(14*var(--u))}#say{text-align:center;font-size:calc(38*var(--u));margin:auto 0}
 #ask{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(12*var(--u))}#q{font-size:calc(25*var(--u));min-height:calc(88*var(--u));display:flex;align-items:center;text-wrap:balance}#as{flex:1;min-height:0;display:grid;gap:calc(12*var(--u));grid-auto-rows:1fr}#as .ans{display:flex;align-items:center;gap:calc(14*var(--u));border-width:calc(5*var(--u));border-radius:calc(24*var(--u));padding:0 calc(14*var(--u));font-size:calc(29*var(--u));min-height:0}#as b{width:calc(58*var(--u));height:calc(58*var(--u));font-size:calc(34*var(--u))}#as em{margin-left:auto;font-style:normal;font-size:calc(40*var(--u))}
-#as .dim{opacity:.35}#as .mine{outline:calc(6*var(--u)) solid var(--gold);outline-offset:calc(1*var(--u))}#foot{min-height:calc(72*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(12*var(--u));text-align:center}#foot button{flex:none}
-@media(orientation:landscape){#as{grid-template-columns:1fr 1fr 1fr}#as .ans{flex-direction:column;justify-content:center;text-align:center;font-size:calc(24*var(--u))}#as em{margin:0;position:absolute;right:calc(12*var(--u));top:calc(4*var(--u))}#q{min-height:calc(60*var(--u))}#foot{min-height:calc(54*var(--u))}}
+#as.faces{grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(7*var(--u))}#as.faces button{display:flex;align-items:center;gap:calc(9*var(--u));min-width:0;min-height:0;background:#33418f;border:calc(3*var(--u)) solid var(--paper);border-radius:calc(16*var(--u));padding:0 calc(8*var(--u));font-size:calc(23*var(--u));text-align:left}#as.faces .ball{font-size:calc(34*var(--u))}#as.faces .face{font-size:calc(36*var(--u))}#as.faces span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+#as .face b{width:auto;height:auto;font-size:.6em}#as .dim{opacity:.35}#as .mine{outline:calc(6*var(--u)) solid var(--gold);outline-offset:calc(1*var(--u))}#foot{min-height:calc(72*var(--u));display:flex;align-items:center;justify-content:center;gap:calc(12*var(--u));text-align:center}#foot button{flex:none}
+@media(orientation:landscape){#as.faces{grid-template-columns:repeat(4,minmax(0,1fr))!important}#as{grid-template-columns:1fr 1fr 1fr}#as .ans{flex-direction:column;justify-content:center;text-align:center;font-size:calc(24*var(--u))}#as em{margin:0;position:absolute;right:calc(12*var(--u));top:calc(4*var(--u))}#q{min-height:calc(60*var(--u))}#foot{min-height:calc(54*var(--u))}}
 </style></head><body>
 <div id="connect" class="screen"><div id="side"><h1>Tinsel Time</h1><button id="saved" class="btn go" hidden></button><div>Type the code on the TV</div><div id="digits"><b></b><b></b><b></b><b></b></div><div id="note"></div></div><div id="keys"></div></div>
 <div id="on" class="screen" hidden>
   <div id="top"><span id="ball"></span><span id="status"></span><button id="stop" class="btn" hidden>Pause</button></div>
-  <div id="lobbyish"><div id="me"><div><span id="big"></span><label>Your name<input id="name" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label></div><div id="looks"></div></div><div id="say"></div><div id="menu"></div></div>
+  <div id="lobbyish"><div id="me"><div><span id="big"></span><label>Your name<input id="name" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" list="names"></label><datalist id="names"></datalist></div><div id="looks"></div><a id="faces" class="btn" href="photos.html">Add faces for Nice List</a></div><div id="say"></div><div id="menu"></div></div>
   <div id="ask" hidden><div id="q"></div><div id="as"></div><div id="foot"><span id="say2"></span><button id="next" class="btn" hidden>Next</button></div></div>
 </div>
 <script src="link.js"></script><script src="look.js"></script>
 <script>
 'use strict';
 const $ = i => document.getElementById(i), store = (k, v) => { try { return v === undefined ? localStorage.getItem('tt-c-' + k) : localStorage.setItem('tt-c-' + k, v); } catch (e) { return null; } };
-const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 1;
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 2;
 const buzz = p => { if (navigator.vibrate && !document.hidden) try { navigator.vibrate(p); } catch (e) {} };
 const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); store('id', v); return v; })();
 let tv = null; try { tv = JSON.parse(store('tv')); } catch (e) {} if (!tv || typeof tv.secret !== 'string') tv = null;
-let ws = null, typed = '', tries = 0, fromCode = false, retry = 0, echoAt = 0, shown = null;
+let ws = null, typed = '', tries = 0, fromCode = false, retry = 0, echoAt = 0, shown = null, sentFaces = false;
+// faces saved on this phone (photos.html)
+let faces = []; try { faces = JSON.parse(store('faces')) || []; } catch (e) {} if (!Array.isArray(faces)) faces = []; const faceTag = faces.length ? store('facetag') || 'a' : '';
 
 // ---- the code ----
 for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = k; if (!k) b.style.visibility = 'hidden'; $('keys').append(b); }
@@ -52,31 +56,43 @@ function dial(words, isCode) {
   me.onopen = () => { echoAt = Date.now(); tries = 0; typed = ''; showTyped(); history.replaceState(null, '', location.pathname + location.search); $('connect').hidden = true; $('on').hidden = false; $('status').textContent = 'Connected'; const L = store('look'); send(`J ${id} ${/^\d{1,2}$/.test(L) ? L : -1} ${store('name') || ''}`.trim()); };
   me.onmessage = e => got(e.data);
   me.onclose = () => {
-    ws = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Tinsel Time open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more.", scan: 'The TV answered, but this phone needs the QR code. Scan the one on the TV.' }[me.stage] || "Couldn't find that TV. Check the code.";
+    ws = null; sentFaces = false; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Tinsel Time open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more.", scan: 'The TV answered, but this phone needs the QR code. Scan the one on the TV.' }[me.stage] || "Couldn't find that TV. Check the code.";
     if (fromCode && $('on').hidden) { typed = ''; showTyped(); return showConnect(why); }
     if (tv && tries < 8) { tries++; $('status').textContent = 'Reconnecting…'; retry = setTimeout(() => dial(tv.secret, false), Math.min(8000, 800 * tries)); } else showConnect($('on').hidden ? why : 'The TV went away. Is the game open?');
   };
 }
 const send = t => ws && ws.readyState === 1 && ws.send(t);
+/** The saved faces go to the TV once it says it doesn't have them, in small pieces, and only over the direct link: never through the relay. */
+function sendFaces(have) {
+  if (sentFaces || !faces.length || have === faceTag || !ws || ws.via === 'relay') return; sentFaces = true; const line = ws, all = ['F set ' + faceTag];
+  for (const f of faces.slice(0, 16)) { if (!f || typeof f.name !== 'string') continue; const p = String(f.img || '').match(/.{1,480}/g) || []; all.push(`F ${p.length} ${f.name}`, ...p.map((d, i) => `f ${i} ${d}`)); } all.push('F end');
+  const more = () => { if (ws !== line || line.readyState !== 1) return; for (const t of all.splice(0, 40)) line.send(t); if (all.length) setTimeout(more, 40); }; more();
+}
 function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.startsWith('P ')) return; if (t.startsWith('H ')) return buzz(t === 'H right' ? [30, 60, 30] : 25); let o; try { o = JSON.parse(t); } catch (e) { return; } if (o && typeof o === 'object') show(o); }
 
 // ---- what the TV says is on ----
 const put = (el, html) => { if (el.shown !== html) { el.shown = html; el.innerHTML = html; } }, num = (v, most) => Number.isInteger(v) && v >= 0 && v <= most ? v : -1, list = (v, most) => Array.isArray(v) ? v.slice(0, most) : [];
 function show(o) {
   if (o.v > LINK_V) try { if (sessionStorage.getItem('tt-c-up') !== String(o.v)) { sessionStorage.setItem('tt-c-up', o.v); location.reload(); } } catch (e) {}
-  shown = o; const me = o.me || {}, look = num(me.look, 11), lobby = o.mode === 'lobby', play = o.mode === 'play', menu = list(o.menu, 6);
+  shown = o; if (o.me && o.v >= 2) sendFaces(o.pics); const me = o.me || {}, look = num(me.look, 11), lobby = o.mode === 'lobby', play = o.mode === 'play', menu = list(o.menu, 6);
   $('ask').hidden = !play; $('lobbyish').hidden = play; $('lobbyish').className = lobby ? 'lob' : ''; $('stop').hidden = !play; $('me').hidden = !lobby; $('say').hidden = lobby;
   put($('ball'), o.me && !lobby ? ttBall(look) : ''); $('status').textContent = lobby ? 'You’re in!' : String(me.name || '');
   if (o.mode === 'full') $('say').textContent = 'All twelve places are taken. Share a phone!'; else if (o.mode === 'pause') $('say').textContent = 'Taking a break'; else if (o.mode === 'end') $('say').textContent = String(o.say || '');
   if (lobby) {
+    put($('names'), list(o.names, 16).map(n => `<option value="${esc(n)}">`).join('')); $('faces').textContent = !faces.length ? 'Add faces for Nice List' : ws && ws.via === 'relay' ? 'Faces need the TV’s own Wi-Fi' : o.pics === faceTag ? `Your ${faces.length} ${faces.length > 1 ? 'faces are' : 'face is'} on the TV` : 'Sending your faces…';
     put($('big'), ttBall(look)); if (document.activeElement !== $('name')) $('name').value = String(me.name || '');
     const free = list(o.free, 12); put($('looks'), free.map((f, i) => `<button data-l="${i}" class="${i === look ? 'on' : ''}" aria-label="${ttLooks[i].name}"${f || i === look ? '' : ' disabled'}>${ttBall(i)}</button>`).join(''));
   }
   put($('menu'), menu.map((r, i) => `<button class="btn${i ? '' : ' go'}" data-m="${i}">${esc(r && r.label)}${r && r.note ? `<small>${esc(r.note)}</small>` : ''}</button>`).join(''));
-  if (play) {
+  if (play && o.kind === 'nice') {
+    const mine = num(o.mine, 15), over = typeof o.won === 'string', looks = list(o.looks, 16); $('q').textContent = String(o.q || ''); $('as').className = 'faces';
+    put($('as'), list(o.a, 16).map((a, i) => `<button class="${mine === i ? 'mine' : over || mine >= 0 ? 'dim' : ''}" data-a="${i}"${over || mine >= 0 ? ' disabled' : ''}>${num(looks[i], 11) >= 0 ? ttBall(looks[i]) : `<i class="face none"><b>${esc([...String(a)][0] || '')}</b></i>`}<span>${esc(a)}</span></button>`).join(''));
+    $('say2').textContent = over ? `It’s ${o.won}!` : mine >= 0 ? 'You’re in! Waiting for the others' : `Vote ${num(o.num, 99)} of ${num(o.of, 99)}. Your vote stays secret`; $('next').hidden = !over;
+  } else if (play) {
+    $('as').className = '';
     const mine = num(o.mine, 2), right = num(o.right, 2), over = right >= 0; $('q').textContent = String(o.q || '');
     put($('as'), list(o.a, 3).map((a, i) => `<button class="ans a${i}${over ? i === right ? '' : ' dim' : mine >= 0 && mine !== i ? ' dim' : ''}${mine === i ? ' mine' : ''}" data-a="${i}"${over || mine >= 0 ? ' disabled' : ''}><b>${'ABC'[i]}</b>${esc(a)}${over && i === right ? '<em>✓</em>' : ''}</button>`).join(''));
-    $('say2').textContent = over ? mine === right ? 'You got it!' : mine < 0 ? 'Look up at the TV' : 'Good try!' : mine >= 0 ? 'You’re in! Waiting for the others' : `Question ${num(o.num, 99)} of ${num(o.of, 99)}`; $('next').hidden = !over;
+    $('say2').textContent = over ? mine === right ? 'You got it!' : mine < 0 ? 'Look up at the TV' : 'Good try!' : mine >= 0 ? 'You’re in! Waiting for the others' : `Question ${num(o.num, 99)} of ${num(o.of, 99)}${o.turn ? '. ' + String(o.turn) : ''}`; $('next').hidden = !over;
   }
 }
 $('looks').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { store('look', b.dataset.l); send('L ' + b.dataset.l); buzz(9); } });

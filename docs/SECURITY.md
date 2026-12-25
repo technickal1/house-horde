@@ -32,6 +32,8 @@ All the games on the website share one address, Clunker Dash included, so each c
 | **Google Cast** (House Horde, Tinsel Time) | Google's Cast service starts the game on the TV and hands the pairing to the phone that cast it. The phone can name only a game from the list in `cast/index.html`. | What Google's Cast needs. Both games' `start.html` and `cast/` load Google's Cast script. |
 | **Store apps** (`play/`) | The app serves the controller page itself over the home network. It isn't encrypted, so it suits a network you trust. | Nothing the games send. Android's own backup may copy saves to the player's Google account. |
 
+**Photos of faces** (Tinsel Time's Nice List) are picked by the player, saved only in that phone's browser, and sent only to the TV it joined, over the direct home link. They never go through the relays, the website or this repo. The TV checks each one (a JPEG, a small size, read before it is opened), draws it again, and keeps it in memory until the page closes. No other phone receives them.
+
 Play messages hold button presses, the name and look a player picks, and the kind of device. The relays are run by other companies, which can see that a device connected and its internet address.
 
 The family's Game Room app (`play/gameroom.sh`) works like the store apps. The older TV apps for single games are built outside this repo and follow the same rules.

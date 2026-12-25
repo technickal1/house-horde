@@ -29,7 +29,7 @@ const PAGES = {
   'crosswalk-crew': [['crosswalk-crew/index.html?tv', ['tv'], true], ['crosswalk-crew/', HAND, true], ['crosswalk-crew/controller.html', ['phone']]],
   'fire-truck-crew': [['fire-truck-crew/index.html?tv', ['tv'], true], ['fire-truck-crew/', HAND, true], ['fire-truck-crew/controller.html', ['phone']]],
   'home-run-crew': [['home-run-crew/index.html?tv', ['tv'], true], ['home-run-crew/', HAND, true], ['home-run-crew/controller.html', ['phone']]],
-  'tinsel-time': [['tinsel-time/start.html', ALL], ['tinsel-time/index.html', ['tv'], true], ['tinsel-time/controller.html', ['phone', 'sideways']]],
+  'tinsel-time': [['tinsel-time/start.html', ALL], ['tinsel-time/photos.html', HAND], ['tinsel-time/index.html', ['tv'], true], ['tinsel-time/controller.html', ['phone', 'sideways']]],
   games: [['games/', ALL]],
 };
 for (const w of want) if (!PAGES[w]) { console.log(`No game called ${w}. Known: ${Object.keys(PAGES).join(', ')}`); process.exit(2); }
