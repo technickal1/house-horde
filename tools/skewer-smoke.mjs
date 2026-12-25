@@ -92,7 +92,7 @@ const look = (p, what) => p.evaluate(what => {
   if (document.documentElement.scrollWidth > W || document.documentElement.scrollHeight > H) bad.push('page scrolls');
   for (const e of document.querySelectorAll(over ? over + ' *' : '#panel .view *,#panel .tab *,.bubble,.bubble *,.fig,.fig .stub,#counter .zone *,.jarnum,.corner *,#hand.on *')) {
     const r = e.getBoundingClientRect(), c = getComputedStyle(e);
-    if (!r.width || c.opacity === '0' || e.closest('.mate:not(.on),.puff,.wisp,.tossed,.coals,.away,.steam,.idle .slot,.at-serve .bubble') || e.closest('svg') !== null && e.tagName !== 'svg' || e.matches('.food .pic,.nine *')) continue;
+    if (!r.width || c.opacity === '0' || e.closest('.mate:not(.on),.puff,.wisp,.tossed,.coals,.away,.steam,.idle .slot,.at-serve .bubble') || e.closest('svg') !== null && e.tagName !== 'svg' || e.matches('.food .pic,.nine *,.meter u')) continue; // .meter u only carries the pointer, which is the b in it
     const walker = e.closest('.cust'); if (walker && walker.getAnimations().length) continue; // still walking up
     if (r.left < -1.5 || r.top < -1.5 || r.right > W + 1.5 || r.bottom > H + 1.5) bad.push(`${e.tagName}.${e.className.baseVal ?? e.className} is off the screen ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
   }
@@ -255,7 +255,16 @@ if (!NIGHTS) {
   if (bare) assert.ok(bare.missing.length === bare.all && bare.audio === 'running' && !bare.music.on, 'a night without the recordings');
   console.log(`sound works: ${first.all} recordings, loudest moment ${loud.loudest.toFixed(2)} of 1${bare ? ', and a night without them' : ''}`);
   // 7. the bots alone finish a night
-  const bots = await open('#bots', [1366, 768]); await sleep(1500); const s = await snap(bots); assert.equal(s.station, null); assert.ok(s.time > 0.5); await bots.context().close();
+  const bots = await open('#bots', [1366, 768]); await sleep(1500); const s = await snap(bots); assert.equal(s.station, null); assert.ok(s.time > 0.5);
+  assert.equal(await bots.evaluate(() => __skewer.late()), null, 'nothing is noted without #late'); await bots.context().close();
+  // 8. #late notes a slow picture, here one held up on purpose, and says so when the night ends
+  const slow = await open('#bots,fast,late', [1366, 768]), said = []; slow.on('console', m => said.push(m.text())); await sleep(3000);
+  await slow.evaluate(() => new Promise(r => requestAnimationFrame(() => { const t = performance.now(); while (performance.now() - t < 180); requestAnimationFrame(() => requestAnimationFrame(r)); })));
+  const notes = await slow.evaluate(() => __skewer.late()), held = notes.frames.find(x => x.ms >= 150);
+  assert.ok(held && held.did.length && held.phase === 'open' && notes.late >= 1 && notes.pictures > 60, 'the slow picture was noted'); assert.equal(await slow.evaluate(() => __skewer.snapshot.length), 40);
+  await slow.waitForFunction(() => __skewer.snapshot.screen === 'card', null, { timeout: 70000 }); await sleep(300);
+  const lines = said.filter(x => /^SCLATE/.test(x)); for (const x of lines) JSON.parse(x.replace(/^SCLATE(-DONE)? /, ''));
+  assert.ok(lines.filter(x => x.startsWith('SCLATE {')).length >= 2 && lines.some(x => x.startsWith('SCLATE-DONE {')), 'SCLATE lines'); assert.ok(lines.every(x => x.length < 4000), 'short enough for logcat'); console.log('#late works'); await slow.context().close();
 } else {
   // one full night at each station, at the speed of a person who has got the hang of it
   await Promise.all(ST.map(async st => {

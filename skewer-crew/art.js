@@ -26,8 +26,10 @@
   // One rectangle of a packed picture as a background. Percentages, so it follows whatever size the element has.
   const spot = (a, x, y, w, h) => { const [W, H] = S.size[a]; return `background-size:${pc(W / w)} ${pc(H / h)};background-position:${pc(x / Math.max(1, W - w))} ${pc(y / Math.max(1, H - h))}`; };
   /** A sprite, 1em high. cls: "wide" = as wide as its parent, "fill" = stretched over its parent. */
+  const places = {}; // worked out once for each sprite
   function pic(name, cls = '', style = '') {
-    const [a, x, y, w, h] = S.at[name]; return `<i class="pic a-${a} ${cls}" style="--r:${(w / h).toFixed(4)};${spot(a, x, y, w, h)};${style}"></i>`;
+    const p = places[name] || (() => { const [a, x, y, w, h] = S.at[name]; return places[name] = [a, `--r:${(w / h).toFixed(4)};${spot(a, x, y, w, h)}`]; })();
+    return `<i class="pic a-${p[0]} ${cls}" style="${p[1]};${style}"></i>`;
   }
   /** A surface of any size: the corners keep their shape (edge = how many pixels of the sprite they take), the middle stretches. */
   function nine(name, edge) {
@@ -49,7 +51,7 @@
     let out = '';
     if (o.cuts) {
       out = pic(`${kind}-cut${o.cuts.reduce((n, c, k) => n + (c ? 1 << k : 0), 0)}`, 'part', box(-16, -16, 272, 92));
-      o.cuts.forEach((c, k) => { if (!c) out += `<i class="cutline" style="left:${pc(CUT_X(k) / 240)}"></i>`; });
+      o.cuts.forEach((c, k) => { if (!c) out += `<i class="cutline" style="left:${pc(CUT_X(k) / 240)}"><b></b></i>`; });
     } else {
       out = pic('stick', 'part', box(2, 22, 236, 16));
       const four = f => [0, 1, 2, 3].map(i => pic(f(i), 'part', box(PX(i) - 8, 2, 56, 56))).join('');

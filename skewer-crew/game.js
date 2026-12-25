@@ -1,7 +1,7 @@
 // Skewer Crew: the page. It draws the night from rules.js and turns touches, mouse and keys into the rules' small actions.
 // The rules never call into this file; it reads the night and the events the rules left behind.
 //
-// #fast plays a 40 second night, #bots lets the bots run every station (both for testing). Saves are under sc- keys.
+// #fast plays a 40 second night, #bots lets the bots run every station, #late writes down slow pictures (for testing; #bots,late does both). Saves are under sc- keys.
 (function () {
 'use strict';
 const R = window.SCRules, A = window.SCArt, $ = id => document.getElementById(id);
@@ -15,7 +15,7 @@ const ST = R.STATIONS, YOU = '<span class="you-tag">YOU</span>';
 const em = (name, cls = '') => A.pic(name, 'em ' + cls);
 const who = c => A.FOLK[c.hat % A.FOLK.length];
 
-const flags = { fast: location.hash === '#fast', bots: location.hash === '#bots' };
+const hash = location.hash.slice(1).split(','), flags = { fast: hash.includes('fast'), bots: hash.includes('bots'), late: hash.includes('late') };
 const NIGHT_LENGTH = flags.fast ? 40 : R.TUNE.night;
 let night = null, paused = false, choice = 'prep', screenName = 'home'; // screenName: home | play | card
 
@@ -135,16 +135,59 @@ const sound = (() => {
   };
 })();
 
+/* ---------- #late: writes down every picture that took over 50 ms, and what the game did just before it. Null (and free) without the flag ---------- */
+const log = flags.late ? (() => {
+  const KEEP = 300, frames = [], tasks = []; let did = [], prev = 0, js = 0, all, part;
+  const fresh = () => ({ pictures: 0, late: 0, worst: 0, runs: {}, blame: {} });
+  // what was going on when pictures were late, the likeliest first: "serve 3/4" = done 4 times, and 3 of those pictures were late
+  const causes = (c, most) => Object.entries(c.blame).sort(([a, x], [b, y]) => y * y / c.runs[b] - x * x / c.runs[a]).slice(0, most).map(([k, v]) => `${k} ${v}/${c.runs[k]}`);
+  const sum = (c, most) => ({ t: +night.t.toFixed(1), pictures: c.pictures, late: c.late, worst: c.worst, causes: causes(c, most) });
+  const say = (tag, o) => console.log(tag + ' ' + JSON.stringify(o));
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (night) { tasks.push({ t: +night.t.toFixed(2), ms: Math.round(e.duration) }); if (tasks.length > KEEP) tasks.shift(); } }).observe({ entryTypes: ['longtask'] }); } catch (_) { /* not in every browser */ }
+  document.addEventListener('visibilitychange', () => { prev = 0; });
+  return {
+    did(name) { did.push(name); },
+    open() { all = fresh(); part = { ...fresh(), from: 0 }; frames.length = tasks.length = 0; did = []; prev = 0; },
+    frame(now) { // now = when this picture began; everything in did belongs to the one before it
+      if (!playing()) { prev = 0; did = []; return; }
+      const ms = prev ? now - prev : 0, names = [...new Set(did)]; did = []; prev = now;
+      if (!names.length) names.push('nothing');
+      if (ms) for (const c of [all, part]) {
+        c.pictures++; for (const k of names) c.runs[k] = (c.runs[k] || 0) + 1;
+        if (ms > 50) { c.late++; c.worst = Math.max(c.worst, Math.round(ms)); for (const k of names) c.blame[k] = (c.blame[k] || 0) + 1; }
+      }
+      if (ms > 50) {
+        frames.push({ t: +night.t.toFixed(2), ms: Math.round(ms), js, st: mine(), tips: night.tips, phase: night.phase + (night.rush ? ' rush' : ''), customers: night.customers.length, skewers: night.items.filter(i => i.at !== 'todo' && i.at !== 'plate').length, slots: night.grill.slots.filter(Boolean).length, did: names });
+        if (frames.length > KEEP) frames.shift();
+      }
+      if (now - (part.from ||= now) > 1e4) { say('SCLATE', sum(part, 3)); part = { ...fresh(), from: now }; }
+    },
+    worked(now) { js = Math.round(performance.now() - now); }, // how much of the picture was the game's own script
+    done() { // in pieces, because Android's log cuts long lines
+      say('SCLATE-DONE', sum(all, 12));
+      for (let i = 0; i < frames.length; i += 12) say('SCLATE-DONE', { from: i, of: frames.length, frames: frames.slice(i, i + 12) });
+      if (tasks.length) say('SCLATE-DONE', { tasks: tasks.length, longest: [...tasks].sort((a, b) => b.ms - a.ms).slice(0, 20) });
+    },
+    read: () => ({ ...sum(all, 12), frames: [...frames], tasks: [...tasks] }),
+  };
+})() : null;
+
 /* ---------- The parts of the stall that never change ---------- */
 const moonAt = p => [6 + p * 88, 80 - Math.sin(p * Math.PI) * 46]; // percent of the sky box
 const COALS = A.pic('coals', 'coals') + A.pic('coals', 'coals flip'); // the second one, mirrored, fills a wide slot
 function buildScene() {
   const h = (i, k) => { const v = Math.sin(i * k + 1.7) * 9301.7; return v - Math.floor(v); };
-  $('skyStars').innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${(h(i, 12.9898) * 100).toFixed(1)}%;top:${(h(i, 78.233) * 100).toFixed(1)}%;--d:${1.5 + (i % 4) * 0.7}px;animation-delay:-${((i * 0.37) % 4).toFixed(2)}s"></i>`).join('');
+  // Each star twinkles out of step with the ones beside it: a corner of the sky holds two groups.
+  const sky = Array.from({ length: 12 }, () => []);
+  Array.from({ length: 46 }, (_, i) => ({ i, x: h(i, 12.9898) * 100, y: h(i, 78.233) * 100, late: (i * 0.37) % 4 })).forEach(s => sky[(s.x / 33.4 | 0) * 4 + (s.y / 50 | 0) * 2 + (s.late > 2)].push(s));
+  $('skyStars').innerHTML = sky.filter(g => g.length).map(g => { // each group is only as big as its own stars
+    const [x, y] = ['x', 'y'].map(k => Math.min(...g.map(s => s[k]))), [w, t] = [['x', x], ['y', y]].map(([k, from]) => Math.max(1, ...g.map(s => s[k] - from)));
+    return `<b style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;width:${w.toFixed(2)}%;height:${t.toFixed(2)}%;animation-delay:-${(g.reduce((t, s) => t + s.late, 0) / g.length).toFixed(2)}s">${g.map(s => `<i style="left:${((s.x - x) / w * 100).toFixed(1)}%;top:${((s.y - y) / t * 100).toFixed(1)}%;--d:${1.5 + (s.i % 4) * 0.7}px"></i>`).join('')}</b>`;
+  }).join('');
   $('street').innerHTML = A.pic('street', 'fill'); $('beam').innerHTML = A.pic('roof', 'fill'); $('counterPic').innerHTML = A.pic('counter', 'fill');
   for (const p of document.querySelectorAll('.post')) p.innerHTML = A.pic('post', 'fill');
   // the string of lights hangs in soft loops under the beam
-  $('lights').innerHTML = Array.from({ length: 17 }, (_, i) => { const p = i / 16, loop = (p * 4) % 1; return A.pic('bulb', 'bulb', `left:${2 + p * 95}cqw;top:calc(${(Math.sin(loop * Math.PI) * 3).toFixed(2)}*var(--v));animation-delay:-${((i * 0.7) % 3).toFixed(1)}s`); }).join('');
+  $('lights').innerHTML = [0, 1, 2, 3].map(k => `<b style="animation-delay:-${(k * 0.7 + 2.7) % 3}s">${Array.from({ length: 17 }, (_, i) => { const p = i / 16, loop = (p * 4) % 1; return i % 4 === k ? A.pic('bulb', 'bulb', `left:${2 + p * 95}cqw;top:calc(${(Math.sin(loop * Math.PI) * 3).toFixed(2)}*var(--v))`) : ''; }).join('')}</b>`).join('');
   $('lanterns').innerHTML = [25.8, 50, 74.2].map((x, i) => `<div class="lantern" style="left:${x}cqw;animation-delay:-${i * 1.3}s"><div class="halo"></div>${A.pic('lantern', 'wide')}</div>`).join('');
   // the dotted path of the moon, with a lantern where the rush begins
   const [mx, my] = moonAt(1 - R.TUNE.rushPart);
@@ -165,8 +208,8 @@ function measure() {
     const r = el.getBoundingClientRect(), z = el.querySelector('.zone').getBoundingClientRect();
     c[el.dataset.st] = { x: r.left - tv.left, w: r.width, zx: z.left - tv.left, zy: z.top - tv.top, zw: z.width, zh: z.height };
   }
-  const j = $('jar').getBoundingClientRect(), p = $('panel').getBoundingClientRect();
-  spotAt = { w: tv.width, h: tv.height, st: c, jar: [j.left - tv.left + j.width / 2, j.top - tv.top + j.height * 0.55] };
+  const sky = $('sky'), j = $('jar').getBoundingClientRect(), p = $('panel').getBoundingClientRect();
+  spotAt = { sky: [sky.clientWidth, sky.clientHeight], w: tv.width, h: tv.height, st: c, jar: [j.left - tv.left + j.width / 2, j.top - tv.top + j.height * 0.55] };
   $('app').style.setProperty('--pu', Math.min(p.width / 100, p.height * 0.0095).toFixed(2) + 'px'); // the panel's unit, for the hand and what a finger carries
   seen.clear();
 }
@@ -174,9 +217,18 @@ const custX = spot => 1.6 + spot * 24.2 + 12.1; // centre, percent of the view's
 
 /* ---------- Redraw helpers: only touch the page when something changed ---------- */
 const seen = new Map();
-function put(el, key, html) { if (seen.get(key) === html) return false; seen.set(key, html); el.innerHTML = html; return true; }
-function setClass(el, name, on) { if (el.classList.contains(name) !== !!on) el.classList.toggle(name, !!on); }
-function replay(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+let stirred = 0, writes = 0; // when something on the page last changed its place or its content, and how often it has
+function put(el, key, html) { if (seen.get(key) === html) return false; seen.set(key, html); if (log) log.did('put ' + ({ b: 'order bubble', f: 'customer', k: 'stall skewer' }[key.replace(/\d+$/, '')] || key.replace(/^p:/, '').replace(/^c(?=[a-z]+$)/, 'sticks '))); el.innerHTML = html; stirred = performance.now(); writes++; return true; }
+function setClass(el, name, on) { if (el.classList.contains(name) !== !!on) { el.classList.toggle(name, !!on); stirred = performance.now(); } }
+// Plays a short animation again. The class goes when the animation is over, so the page only has to be measured when it is still running.
+const PLAYS = { in: 'slide', go: 'chopit', hop: 'hop', no: 'no' }, over = new WeakSet();
+function replay(el, cls) {
+  if (!el) return; if (log) log.did('replay ' + cls);
+  if (el.classList.contains(cls)) { el.classList.remove(cls); void el.offsetWidth; }
+  el.classList.add(cls);
+  if (over.has(el)) return; over.add(el);
+  el.addEventListener('animationend', e => { for (const c in PLAYS) if (PLAYS[c] === e.animationName && (e.target === el || c === 'hop')) el.classList.remove(c); });
+}
 const at = (x, y, extra = '') => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${extra}`;
 // how far along a skewer is, as options for the drawing
 const look = it => ({ stick: !['todo', 'board', 'help'].includes(it.at), marks: ['to-sauce', 'sauce', 'to-serve', 'pass', 'plate'].includes(it.at) ? 2 : 0, sauce: ['to-serve', 'pass', 'plate'].includes(it.at) ? it.sauce : null });
@@ -192,8 +244,8 @@ let jarShown = 0;
 function drawTv() {
   if (!spotAt) measure();
   if (!spotAt) return;
-  const n = night, S = spotAt, sky = $('sky'), [mx, my] = moonAt(Math.min(1, n.t / n.len));
-  $('moon').style.transform = at(mx / 100 * sky.clientWidth, my / 100 * sky.clientHeight);
+  const n = night, S = spotAt, [mx, my] = moonAt(Math.min(1, n.t / n.len)), moon = at(mx / 100 * S.sky[0], my / 100 * S.sky[1]);
+  if (seen.get('moon') !== moon) { seen.set('moon', moon); $('moon').style.transform = moon; }
   setClass($('tv'), 'rush', n.rush && n.phase !== 'over');
   // Each thing is shown once: Serve has the orders on its plates, so the bubbles go; Chop and Grill have no use for the sauces, so those step back.
   const here = mine(), holdsPlate = !!(n.serve.hand && n.serve.hand.plate) && here === 'serve';
@@ -201,9 +253,13 @@ function drawTv() {
   for (const c of n.customers) {
     let el = people.get(c.ticket);
     if (!el) {
+      if (log) log.did('customer in');
       el = document.createElement('div'); el.className = 'cust'; el.style.transform = `translateX(${S.w * 1.02}px)`;
       el.innerHTML = `<div class="bubble"></div><button class="fig" data-act="person" data-v="${c.ticket}" aria-label="Customer ${c.ticket}"></button>`;
-      el.dataset.who = who(c); $('folkTv').append(el); people.set(c.ticket, el); void el.offsetWidth;
+      el.dataset.who = who(c); $('folkTv').append(el); people.set(c.ticket, el);
+      put(el.lastChild, 'f' + c.ticket, A.pic(figure(c), 'body') + A.ticket(c.ticket));
+      if (!looping) void el.offsetWidth; // drawn from a press, so no picture comes before the next step: without this the customer would pop up instead of walking
+      continue; // still out of sight: the order and the walk come with the next picture
     }
     const x = `translateX(${(c.spot * 0.242 * S.w).toFixed(1)}px)`;
     if (el.style.transform !== x) el.style.transform = x;
@@ -212,6 +268,7 @@ function drawTv() {
     put(el.lastChild, 'f' + c.ticket, A.pic(figure(c), 'body') + A.ticket(c.ticket));
   }
   for (const [t, el] of people) if (!R.customerOf(n, t)) { // served: walk away happy
+    if (log) log.did('customer out');
     people.delete(t); seen.delete('b' + t); seen.delete('f' + t);
     el.classList.add('away'); el.firstChild.style.visibility = 'hidden'; el.lastChild.disabled = true; el.lastChild.removeAttribute('data-act');
     el.lastChild.innerHTML = A.pic(el.dataset.who + '-wave', 'body');
@@ -246,7 +303,9 @@ function tokenSpot(n, it) { // [x, y, size (0 = not drawn), station]
   if (it.at.startsWith('to-')) return on(it.at.slice(3), 0.5, 0.5, 0.9);
   return on({ grill: 'grill', sauce: 'sauce', pass: 'serve', plate: 'serve', help: n.help.prep && n.help.prep.item === it.id ? 'prep' : 'sauce' }[it.at], 0.5, 0.5, 0);
 }
+const BUMP = [{ transform: 'none', easing: 'ease' }, { transform: 'translateY(-14%)', offset: 0.4, easing: 'ease' }, { transform: 'none' }];
 function flyCoins(spot, tip) {
+  if (log) log.did('flyCoins');
   if (!spotAt) { jarShown = night.tips; return; }
   const from = [custX(spot) / 100 * spotAt.w, spotAt.h * 0.6], to = spotAt.jar, tv = $('tv'), C = 'translate(-50%,-50%) ';
   const p = document.createElement('div'); p.className = 'plus'; p.textContent = '+' + tip; tv.append(p);
@@ -257,12 +316,13 @@ function flyCoins(spot, tip) {
     const mx = (from[0] + to[0]) / 2, my = Math.min(from[1], to[1]) - spotAt.h * (0.12 + 0.03 * (i % 3));
     c.animate([{ transform: at(from[0], from[1], C + 'scale(.5)'), opacity: 1 }, { transform: at(mx, my, C + 'rotate(200deg)'), opacity: 1 }, { transform: at(to[0], to[1], C + 'scale(.6) rotate(380deg)'), opacity: 1 }], { duration: 750, delay: i * 80, easing: 'ease-in-out' }).onfinish = () => {
       c.remove(); if (night === mine && jarShown < end) jarShown = Math.max(jarShown, Math.round(start + (end - start) * (i + 1) / many));
-      replay($('jar'), 'bump'); if (i === 0) sound.coin();
+      if (log) log.did('coin lands');
+      $('jarPic').animate(BUMP, 300); // coins land faster than the jar settles, and starting it again this way needs no measuring if (i === 0) sound.coin();
     };
   }
 }
 let bannerTimer = 0;
-function banner(html) { const b = $('banner'); b.innerHTML = html; b.classList.add('on'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('on'), 2600); }
+function banner(html) { if (log) log.did('banner'); const b = $('banner'); b.innerHTML = html; b.classList.add('on'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('on'), 2600); }
 
 /* ---------- Your station ---------- */
 let shown = null; // the station whose view is on the page
@@ -284,15 +344,19 @@ function drawPanel() {
   if (shown !== (st || 'none')) {
     shown = st || 'none';
     for (const k of [...seen.keys()]) if (k.startsWith('p:')) seen.delete(k);
+    if (log) log.did('new view');
     $('view').innerHTML = st ? SHELL[st]() : `<div class="watch">${em('helper')}<div>The bots run every station.<br>Tap one to take over!</div></div>`;
     replay($('view'), 'in'); dropDrag();
   }
   if (st) {
     VIEW[st](n);
-    setClass($('mate'), 'on', n.helping[st] > 0); put($('mate'), 'p:mate', em('helper'));
+    setClass($('mate'), 'on', n.helping[st] > 0); setClass($('mate').parentNode, 'helped', n.helping[st] > 0); put($('mate'), 'p:mate', em('helper'));
     rest(n, st);
     guide(n, st);
   } else guide(n, null);
+}
+function drawTabs() { // which station is yours, and what is waiting at each
+  const n = night, st = mine();
   for (const t of $('tabs').children) {
     const k = t.dataset.tab; setClass(t, 'on', k === st);
     put(t.querySelector('.pips'), 'c' + k, '<i></i>'.repeat(Math.min(5, R.load(n, k))));
@@ -314,7 +378,15 @@ function rest(n, st) {
 }
 
 // raw, just right (with its middle marked) and smoking, as long as they last; the pointer walks along on top
-const METER = (({ cook, right, middle, smoke }) => `<div class="meter"><i class="raw" style="flex:${cook};background-color:${A.METER.raw}"></i><i class="ok" style="flex:${right};background-color:${A.METER.right}"><b class="middle" style="width:${(100 * middle / right).toFixed(1)}%"></b></i><i class="hot" style="flex:${smoke};background-color:${A.METER.smoke}"></i><u></u></div>`)(R.TUNE);
+const METER = (({ cook, right, middle, smoke }) => `<div class="meter"><i class="raw" style="flex:${cook};background-color:${A.METER.raw}"></i><i class="ok" style="flex:${right};background-color:${A.METER.right}"><b class="middle" style="width:${(100 * middle / right).toFixed(1)}%"></b></i><i class="hot" style="flex:${smoke};background-color:${A.METER.smoke}"></i><u><b></b></u></div>`)(R.TUNE);
+// How the food on the grill looks after so many seconds: the pointer, the grill marks coming up and the darkening. Only see-through-ness, place and
+// brightness change, which the TV does without painting anything again.
+function cooked(slot, cook, fresh) {
+  const T = R.TUNE, part = (from, len) => Math.min(1, Math.max(0, (cook - from) / len)), done = part(0, T.cook + 0.4), dark = part(T.cook + T.right - 0.3, T.smoke);
+  if (fresh || !slot.parts) { slot.parts = [['.meter u', 'transform'], ['.next', 'opacity'], ['.food', 'filter']].map(([q, k]) => ({ el: slot.querySelector(q), k })); slot.parts[2].el.style.willChange = 'filter'; }
+  [`translateX(${(100 * cook / (T.cook + T.right + T.smoke)).toFixed(1)}%)`, done.toFixed(2), `brightness(${(1.04 - 0.1 * done - 0.5 * dark).toFixed(2)})`]
+    .forEach((v, i) => { const p = slot.parts[i]; if (p.was !== v) p.el.style[p.k] = p.was = v; });
+}
 const VIEW = {
   prep(n) {
     const b = n.prep.board, id = b ? b.item : n.prep.todo[0], it = id && R.itemOf(n, id);
@@ -328,10 +400,9 @@ const VIEW = {
       if (!s) put(el, 'p:slot' + i, COALS + (offer ? `<div class="do">Put it on</div>${A.food(next.food, { cls: 'ghost' })}` : ''));
       else {
         const it = R.itemOf(n, s.item);
-        put(el, 'p:slot' + i, COALS + (s.burnt ? `<div class="do">Toss it</div>${A.food(it.food, { burnt: true })}${A.pic('bin', 'bin')}`
+        const fresh = put(el, 'p:slot' + i, COALS + (s.burnt ? `<div class="do">Toss it</div>${A.food(it.food, { burnt: true })}${A.pic('bin', 'bin')}`
           : `<div class="do">${s.side ? 'Take off' : 'Flip'}</div>${A.food(it.food, { marks: s.side, next: s.side + 1 })}<div class="puff"></div><div class="wisps">${A.pic('smoke', 'wisp')}${A.pic('smoke', 'wisp')}</div>${METER}`));
-        const T = R.TUNE, part = (from, len) => Math.min(1, Math.max(0, (s.cook - from) / len)).toFixed(2), at = (s.cook / (T.cook + T.right + T.smoke)).toFixed(3);
-        if (el.dataset.at !== at) { el.dataset.at = at; el.style.setProperty('--at', at); el.style.setProperty('--done', part(0, T.cook + 0.4)); el.style.setProperty('--dark', part(T.cook + T.right - 0.3, T.smoke)); }
+        if (!s.burnt) cooked(el, s.cook, fresh);
         const does = s.burnt ? 'Toss it' : s.side ? 'Take it off' : 'Flip it', rank = { raw: 0, burnt: 1, right: 2, smoke: 3 }[l];
         if (rank > top) { top = rank; say = l === 'smoke' ? does + ', it smokes' : does; }
         if (l === 'raw' && !taught.has('grill')) lesson = s.side ? 'Take off in the middle' : 'Flip in the middle';
@@ -392,22 +463,24 @@ function guide(n, st) {
   const el = spot && (spot[1] || ring);
   if (!el) { setClass(hand, 'on', false); handAt.key = null; return; }
   const t = performance.now();
-  if (handAt.key !== el || t - handAt.t > 200) { // look again now and then: things around it move
+  if (handAt.key !== el || t - handAt.t > (t - stirred < 1500 ? 200 : 2000)) { // look again while things around it move
+    if (log) log.did('guide looks');
     handAt = { key: el, t, way: null };
     const r = el.getBoundingClientRect(), z = 15 * parseFloat($('app').style.getPropertyValue('--pu')), cx = r.left + r.width * (spot[2] ?? 0.5), cy = r.top + r.height / 2, gap = 4;
-    const walls = [...document.querySelectorAll('#app button,#dish .food,.slot .food,.slot .do,.slot .meter,.slot .bin,.now,.stub,.bubble,.sky .moon')].filter(w => w !== el && !(w.contains(el) && w !== $('app')) && w.getBoundingClientRect().width && getComputedStyle(w).opacity > 0.05).map(w => w.getBoundingClientRect());
-    walls.push(r);
+    const walls = [...document.querySelectorAll('#app button,#dish .food,.slot .food,.slot .do,.slot .meter,.slot .bin,.now,.stub,.bubble,.sky .moon')].filter(w => w !== el && !(w.contains(el) && w !== $('app'))).map(w => ({ w, r: w.getBoundingClientRect() })).filter(o => o.r.width);
+    walls.push({ r });
     for (const way of ['up', 'left', 'down', 'right']) {
       const [, x0, y0, x1, y1] = HAND[way], x = way === 'left' ? r.right + gap : way === 'right' ? r.left - gap : cx, y = way === 'up' ? r.bottom + gap : way === 'down' ? r.top - gap : cy, sway = spot[3] ? r.width * 0.36 : 0;
       const b = [x + x0 * z - sway, y + y0 * z, x + x1 * z + sway, y + y1 * z];
       if (spot[3] && (way === 'left' || way === 'right')) continue;
-      if (b[0] < 2 || b[1] < 2 || b[2] > innerWidth - 2 || b[3] > innerHeight - 2 || walls.some(w => w.left < b[2] - 1 && w.right > b[0] + 1 && w.top < b[3] - 1 && w.bottom > b[1] + 1)) continue;
+      if (b[0] < 2 || b[1] < 2 || b[2] > innerWidth - 2 || b[3] > innerHeight - 2 || walls.some(({ w, r }) => r.left < b[2] - 1 && r.right > b[0] + 1 && r.top < b[3] - 1 && r.bottom > b[1] + 1 && (!w || getComputedStyle(w).opacity > 0.05))) continue;
       handAt.way = way; handAt.x = x; handAt.y = y; handAt.sway = sway; break;
     }
   }
   setClass(hand, 'on', !!handAt.way);
   if (!handAt.way) return;
-  hand.style.transform = at(handAt.x - handAt.sway * Math.cos(t / 1000 * 2.4), handAt.y, `rotate(${HAND[handAt.way][0]}deg)`);
+  const tr = at(handAt.x - handAt.sway * Math.cos(t / 1000 * 2.4), handAt.y, `rotate(${HAND[handAt.way][0]}deg)`);
+  if (handAt.tr !== tr) hand.style.transform = handAt.tr = tr;
 }
 function learned(st) { if (!taught.has(st)) { taught.add(st); keep.set('taught', [...taught].join()); } }
 
@@ -433,7 +506,7 @@ function toolAt(cls, pic, x, y, frames, ms) { // a knife or brush that shows for
 function pose(ticket, p) { poses.set(ticket, { pose: p, till: performance.now() + 1300 }); replay(people.get(ticket) && people.get(ticket).lastChild, 'hop'); }
 const shake = sel => replay(document.querySelector(sel), 'no');
 function react(ev) {
-  const you = ev.who === 'you', st = mine();
+  const you = ev.who === 'you', st = mine(); if (log) log.did('event ' + ev.e);
   switch (ev.e) {
     case 'arrive': sound.hello(); break;
     case 'pick': if (you) sound.pick(); break;
@@ -458,7 +531,7 @@ function react(ev) {
     case 'notFull': if (st === 'serve') { sound.no(); shake(`.plate[data-v="${ev.ticket}"]`); pop(night.serve.tray.length ? 'Take a skewer first' : 'Not full yet…'); } break;
     case 'shrug': pose(ev.ticket, 'shrug'); if (you) { sound.no(); shake(`.fig[data-v="${ev.ticket}"]`); pop('Not mine!'); } break;
     case 'wave': pose(ev.ticket, 'wave'); sound.hello(); break;
-    case 'serve': flyCoins(ev.spot, ev.tip); if (you) learned('serve'); break;
+    case 'serve': { const n = night; requestAnimationFrame(() => { if (night === n) flyCoins(ev.spot, ev.tip); }); } if (you) learned('serve'); break; // the coins start one picture after the customer turns to go
     case 'rush': sound.rush(); banner('Lantern rush! Double tips'); break;
     case 'closing': banner('Last orders!'); break;
     case 'over': showCard(); break;
@@ -625,7 +698,7 @@ $('help').addEventListener('click', () => { sound.wake(); openHelp(); });
 let countTimer = 0;
 function showCard() {
   const n = night, stars = R.starsOf(n), goals = R.starGoals(n), full = n.len >= R.TUNE.night, played = ST.some(k => n.stats[k].you);
-  screenName = 'card';
+  screenName = 'card'; if (log) log.done();
   if (full && played && stars > (+keep.get('best') || 0)) keep.set('best', stars); // a short test night never counts as the best
   const title = ['', 'A cosy night at the stall!', 'What a tasty night!', 'The best stall in the market!'][stars];
   $('card').innerHTML = `<div class="cardbox" role="dialog" aria-label="Night over"><h2>${title}</h2><div class="stars">${[1, 2, 3].map(i => `<div class="${i > stars ? 'off' : ''}">${em(i > stars ? 'star-off' : 'star')}<small>${i === 1 ? 'open!' : goals[i - 1] + ' tips'}</small></div>`).join('')}</div>
@@ -653,25 +726,34 @@ function openNight(station, saved) {
   people.clear(); tokens.clear(); poses.clear(); seen.clear(); shown = null; restFor = null; restSince = 0; dropDrag();
   document.querySelectorAll('.cust,.tok,.coin,.plus').forEach(e => e.remove());
   night = saved || R.newNight({ len: NIGHT_LENGTH, station, seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
-  jarShown = night.tips; paused = false; screenName = 'play';
+  jarShown = night.tips; paused = false; screenName = 'play'; if (log) log.open();
   $('home').hidden = true; $('card').hidden = true; $('banner').classList.remove('on');
   measure(); draw();
 }
 function flush() { // show what just happened without waiting for the next frame: first the new picture, then the reactions on top
   if (!night) return;
   const list = night.events.splice(0);
-  draw(); list.forEach(react);
+  if (night.phase === 'over') draw();
+  else {
+    const before = writes; drawPanel();
+    if (writes === before || late) { drawTv(); drawTabs(); late = false; } else late = true;
+  }
+  list.forEach(react);
 }
-function draw() { if (night && screenName !== 'home') { drawTv(); if (night.phase !== 'over') drawPanel(); } }
-let last = 0;
+// One thing done often changes the panel, the stall and the buttons at once, and all of it in one picture is a long moment for a TV. So the panel,
+// where your eyes and fingers are, comes first, and the stall and the buttons follow with the next picture: a sixtieth of a second later.
+let late = false; // the stall is one picture behind
+function draw() { if (night && screenName !== 'home') { drawTv(); if (night.phase !== 'over') { drawPanel(); drawTabs(); } } }
+let last = 0, looping = false;
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
+  const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; if (log) log.frame(now);
   if (night && !paused && screenName === 'play') {
-    R.tick(night, dt); flush();
+    R.tick(night, dt); looping = true; flush(); looping = false;
   }
   const cooking = playing(), looks = cooking && mine() === 'grill' ? night.grill.slots.map(R.slotLook) : [];
   sound.grill(['smoke', 'right', 'raw'].find(k => looks.includes(k)) || null);
   sound.music(cooking ? 1 : screenName === 'card' ? 0.5 : 0); // softer on the result card, still while the game is paused
+  if (log) log.worked(now);
   requestAnimationFrame(frame);
 }
 let sizeTimer = 0;
@@ -681,6 +763,7 @@ window.addEventListener('resize', () => { clearTimeout(sizeTimer); sizeTimer = s
 window.__skewer = Object.freeze({
   get snapshot() { return night ? { time: night.t, length: night.len, tips: night.tips, served: night.served, stars: R.starsOf(night), phase: night.phase, station: mine(), paused, screen: screenName } : { time: 0, length: NIGHT_LENGTH, tips: 0, served: 0, stars: 0, phase: 'home', station: null, paused, screen: screenName }; },
   sound: Object.freeze({ state: sound.state }),
+  late: () => log && night ? log.read() : null, // #late
   get night() { return night ? JSON.parse(JSON.stringify(night)) : null; }, rules: R,
   get next() { const st = night && mine(), spot = st && guideSpot(night, st); return spot && spot[0] || null; }, // what to press now, for the TV's ring (play/web/ths-remote.js)
 });

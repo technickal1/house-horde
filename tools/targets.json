@@ -37,6 +37,7 @@
     "house-horde": {"version": "v3.62", "date": "Dec 24, 2026", "test": "six players, Paper look, level 4 on Hard, one minute", "average": 25.5, "lowest": 16.5, "best": "36.5 average, 13.5 lowest (v3.55)", "how": "#bench, then a six-player Paper minute"},
     "fence-hoppers": {"version": "v0.68.2", "date": "Dec 23, 2026", "test": "two people playing", "average": 52, "lowest": 48, "best": "59 average, 51 lowest (v0.60, six bots, three minutes)", "how": "#bot,fps"},
     "leap-street": {"version": "v0.2", "date": "Dec 22, 2026", "test": "bot, 90 seconds", "average": 59.8, "lowest": 57.9, "how": "#fps"},
-    "neverMeasured": ["sprout-swap", "riff-pals", "skewer-crew", "crosswalk-crew", "fire-truck-crew", "home-run-crew", "tinsel-time"]
+    "skewer-crew": {"version": "before its drawing was made cheaper (#181)", "date": "Dec 24, 2026", "test": "bots only, 40 seconds", "average": 50.4, "lowest": 27, "how": "nobody pressing; 41 pictures took over 50 ms"},
+    "neverMeasured": ["sprout-swap", "riff-pals", "crosswalk-crew", "fire-truck-crew", "home-run-crew", "tinsel-time"]
   }
 }
