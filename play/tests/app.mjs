@@ -48,6 +48,9 @@ for (const [app, a] of Object.entries(apps)) {
     assert.equal(cut, 1, 'OK cuts the food once'); await shot(tv, 'skewer-remote');
     for (const k of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'Enter']) { await tv.key(k); await tv.page.waitForTimeout(200); }
     assert.notEqual(await tv.page.evaluate(() => __skewer.snapshot.station), 'prep', 'the remote changes station');
+    const ringAt = s => tv.page.evaluate(s => { const r = [...document.body.children].at(-1).getBoundingClientRect(), t = document.querySelector(s).getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - t.x - t.width / 2, r.y + r.height / 2 - t.y - t.height / 2); }, s);
+    assert.ok(await tv.back(), 'Back opens the card'); await tv.page.waitForTimeout(1500); assert.ok(await ringAt('#go') < 4, 'the ring goes to the button on a card'); await tv.key('Enter'); await tv.page.waitForTimeout(500); assert.ok(await tv.page.evaluate(() => home.hidden), 'OK closes the card');
+    await tv.page.evaluate(() => { location.hash = 'tv,noring'; }); await tv.page.waitForTimeout(400); assert.ok(await tv.page.evaluate(() => [...document.body.children].at(-1).hidden), 'noring hides the ring');
     // House Horde's Clone style is its own page, with the same remote and phones
     await tv.open('clone.html'); await tv.page.waitForTimeout(2500); await tv.key('Enter'); await tv.page.waitForTimeout(2500); await shot(tv, 'clone-tv'); assert.ok(tv.base, 'Clone takes phones'); console.log(app, 'clone', await backHome(tv, 'clone') + 1);
   }
