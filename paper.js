@@ -353,7 +353,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
       if (u.ph == null) u.ph = Math.random() * TAU;
       place(pets[k], n[k]++, u.x, u.z, PAPER[k].size, 0, u.ph); blob(u.x, u.z, 30);
     }
-    for (const k in pets) { const m = pets[k]; m.count = n[k]; m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aPhase.needsUpdate = true; m.userData.U.uT.value = performance.now() / 1000 * TAU * m.userData.P.rate; m.userData.U.uMode.value = p.calm ? 0 : 1; }
+    for (const k in pets) { const m = pets[k]; m.count = n[k]; send(m.instanceMatrix, n[k]); send(m.geometry.attributes.aPhase, n[k]); m.userData.U.uT.value = performance.now() / 1000 * TAU * m.userData.P.rate; m.userData.U.uMode.value = p.calm ? 0 : 1; }
   }
 
   // ---------- the game's camera: at z = -D, h high, looking down the hall, horizon at yH ----------
@@ -377,6 +377,8 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
   function place(mesh, i, x, z, size, roll, ph) {
     const s = size / mesh.userData.P.w; put(mesh.instanceMatrix.array, i, x, 0, z, s, s, s, roll || 0); mesh.geometry.attributes.aPhase.array[i] = ph;
   }
+  // Send the GPU only the cards in use: the buffers have room for far more than one picture needs, and sending all of it cost 170 KB each time.
+  const send = (at, n) => { at.clearUpdateRanges(); if (n > 0) { at.addUpdateRange(0, n * at.itemSize); at.needsUpdate = true; } };
   let nb = 0; const blob = (x, z, r, d) => { if (nb >= CAP + 80) return; const a = blobs.instanceMatrix.array, o = nb++ * 16; a.fill(0, o, o + 16); a[o] = r; a[o + 5] = 1; a[o + 10] = d || r; a[o + 12] = -x; a[o + 13] = .6; a[o + 14] = z; a[o + 15] = 1; };
   function lane(S, p, t) {
     const n = { bunny: 0, sock: 0 }; nb = 0;
@@ -387,7 +389,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
       place(m, n[kind]++, e.x + hs * size * .14 * f + Math.sin(e.w) * 2, e.z, size, -hs * .32 * f, e.ph);
       blob(e.x, e.z, size * .8);
     }
-    for (const k in crowd) { crowd[k].count = n[k]; crowd[k].instanceMatrix.needsUpdate = true; crowd[k].geometry.attributes.aPhase.needsUpdate = true; crowd[k].userData.U.uT.value = t * TAU * crowd[k].userData.P.rate; crowd[k].userData.U.uMode.value = p.calm ? 0 : 1; }
+    for (const k in crowd) { crowd[k].count = n[k]; send(crowd[k].instanceMatrix, n[k]); send(crowd[k].geometry.attributes.aPhase, n[k]); crowd[k].userData.U.uT.value = t * TAU * crowd[k].userData.P.rate; crowd[k].userData.U.uMode.value = p.calm ? 0 : 1; }
     const b = S.boss, bk = BOSS[p.wi];
     for (const k of BOSS) bosses[k].count = 0;
     if (b && b.boss && b.z < p.ZF) {
@@ -417,7 +419,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
       aUv.setXYZW(n, r[0] / W, 1 - (r[1] + r[3]) / H, r[2] / W * half, r[3] / H);
       put(balls.instanceMatrix.array, n++, u.x, -z * .14, u.z, z * half, z, 1, 0);
     }
-    balls.count = n; balls.instanceMatrix.needsUpdate = true; aUv.needsUpdate = true;
+    balls.count = n; send(balls.instanceMatrix, n); send(aUv, n);
   }
   // ---------- gates and soap bubbles: the game's own pictures on standing cards ----------
   const gTx = new Map(), gPool = [], gGroup = new T.Group();
@@ -447,7 +449,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
     }
     for (const m of sPool) if (m.userData.f !== sFrame) m.visible = false;
   }
-  function finish(bx) { blobs.count = bx.nbl ? 0 : nb; blobs.instanceMatrix.needsUpdate = true; if (bx.ne) { for (const k in crowd) crowd[k].count = 0; for (const k in bosses) bosses[k].count = 0; } }
+  function finish(bx) { blobs.count = bx.nbl ? 0 : nb; send(blobs.instanceMatrix, nb); if (bx.ne) { for (const k in crowd) crowd[k].count = 0; for (const k in bosses) bosses[k].count = 0; } }
   // gate pictures: meshes handed out in order each frame (the v3.55 way, still the default). stand() below keeps one mesh per picture; bench switch 'kept gate meshes' (sg) tries it
   const sP0 = [];
   function stand0(S, p) {
@@ -456,13 +458,30 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
       let b = sBy.get(q.c);
       if (!b || b.count >= SB) {
         let m = sP0[n]; if (!m) { m = sP0[n] = new T.InstancedMesh(sGeo, new T.MeshBasicMaterial({ transparent: true, alphaTest: .08, side: T.DoubleSide, toneMapped: false }), SB); m.frustumCulled = false; gGroup.add(m); }
-        const t = gTex(q.c, m.material.map); if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
+        const t = gTex(q.c, m.material.map); if (m.material.map !== t) { const was = m.material.map; m.material.map = t; if (!was) m.material.needsUpdate = true; } // only a first picture needs the material checked again
         m.count = 0; m.visible = true; b = m; sBy.set(q.c, m); n++;
       }
       put(b.instanceMatrix.array, b.count++, q.x, q.y, q.z, q.w, q.h, 1, 0); b.instanceMatrix.needsUpdate = true;
       blob(q.x, q.z, q.sh, 14);
     }
     for (let i = n; i < sP0.length; i++) sP0[i].visible = false;
+  }
+  // ---------- sparks: little paper scraps with an ink edge, all in one draw call, over everything else ----------
+  const PCAP = 160, pGeo = new T.PlaneGeometry(1, 1), pCol = new T.InstancedBufferAttribute(new Float32Array(PCAP * 4), 4), pRgb = new Map(); pGeo.setAttribute('aCol', pCol);
+  const pMat = new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide, toneMapped: false,
+    vertexShader: 'attribute vec4 aCol;varying vec4 vC;varying vec2 vP;void main(){vC=aCol;vP=position.xy*2.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec4 vC;varying vec2 vP;void main(){gl_FragColor=vec4(max(abs(vP.x),abs(vP.y))>.69?vec3(.106,.071,.188):vC.rgb,vC.a);}' });
+  const hexOf = h => { const d = h.length === 4 ? [1, 2, 3].map(i => h[i] + h[i]) : [1, 3, 5].map(i => h.slice(i, i + 2)); return d.map(v => parseInt(v, 16) / 255); };
+  const sparks = new T.InstancedMesh(pGeo, pMat, PCAP); sparks.frustumCulled = false; sparks.count = 0; sparks.renderOrder = 50;
+  function scraps(S) {
+    let n = 0; const a = pCol.array;
+    for (const q of S.parts) {
+      if (n >= PCAP) break; const al = Math.min(1, q.life * 2.5); if (al <= 0) continue;
+      let c = pRgb.get(q.c); if (!c) pRgb.set(q.c, c = hexOf(q.c));
+      const z = 6.4 * (1 + Math.min(1.2, q.z / 600)) * (q.s || 1); a[n * 4] = c[0]; a[n * 4 + 1] = c[1]; a[n * 4 + 2] = c[2]; a[n * 4 + 3] = al;
+      put(sparks.instanceMatrix.array, n++, q.x, q.y, q.z, z, z, 1, 0);
+    }
+    sparks.count = n; send(sparks.instanceMatrix, n); send(pCol, n);
   }
   // Kitchen mats lie on the 3D floor (so the enemies walk over them); the game paints each one from above
   const mats = new T.Group(), matTx = new Map(), matPool = [];
@@ -487,12 +506,12 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
       R.setScissorTest(false); R.setClearColor('#170d29', 1); R.clear();
       const rm = room(p.wi, p.RW, p.ZF, p.night);
       if (curRoom !== rm) { if (curRoom) scene.remove(curRoom); scene.add(rm); curRoom = rm; scene.background = rm.userData.bg; }
-      if (actors.parent !== scene) scene.add(actors, mats, balls, gGroup, cars);
+      if (actors.parent !== scene) scene.add(actors, mats, balls, gGroup, cars, sparks);
       R.setScissorTest(true);
       p.G.forEach((S, i) => {
         const v = p.views[i]; if (!v) return;
         const y = p.FH - v.y - p.VH; R.setViewport(v.x, y, p.VW, p.VH); R.setScissor(v.x, y, p.VW, p.VH);
-        camSet(p, v.rot); lane(S, p, t); if (bx.ng) { for (const m of matPool) m.visible = false; for (const m of sPool) m.visible = false; for (const m of sP0) m.visible = false; } else { lay(S, p); if (!bx.sg) { for (const m of sPool) m.visible = false; stand0(S, p); } else { for (const m of sP0) m.visible = false; stand(S, p); } } if (bx.nb) balls.count = 0; else shoot(S, p); drive(S, p); finish(bx); R.clear(); R.render(scene, cam);
+        camSet(p, v.rot); lane(S, p, t); if (bx.ng) { for (const m of matPool) m.visible = false; for (const m of sPool) m.visible = false; for (const m of sP0) m.visible = false; } else { lay(S, p); if (!bx.sg) { for (const m of sPool) m.visible = false; stand0(S, p); } else { for (const m of sP0) m.visible = false; stand(S, p); } } if (bx.nb) balls.count = 0; else shoot(S, p); drive(S, p); if (bx.os) sparks.count = 0; else scraps(S); finish(bx); R.clear(); R.render(scene, cam);
       });
       R.setScissorTest(false);
     },

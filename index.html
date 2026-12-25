@@ -382,6 +382,9 @@ let RW=100,teamOn=false,team=false;try{team=localStorage.getItem('hh-team')==='1
 // Teamwork: one shared field. Every player keeps their own lane object (cannon, balls, coins, upgrades),
 // but the world in it (boss, enemies, gates, house) is the first lane's, so the game rules stay the same.
 const SHARED=['boss','en','gates','parts','pops','home','out','won','shift','roll','stop','sec','nSec','shake','rt','spN','bossOn','warn','flash','ring','len','dur','enc'];
+// The enemies inside the drawn field. A level's whole crowd (over a thousand with six players) waits farther off, and every player's turn
+// used to walk all of it several times. The list is remade once per step, by the field's owner, and hangs on the array it was made from.
+const near=S=>S.en.act||S.en;
 function share(S){const W=G[0];for(const k of SHARED)Object.defineProperty(S,k,{get(){return W[k]},set(v){W[k]=v},configurable:true,enumerable:true})}
 const TN=()=>teamOn?G.length||players:1;
 const D=380,ZF=1500,CAP=230,BINS=Array.from({length:28},()=>[]),EBN=Array.from({length:28},()=>[]);
@@ -397,7 +400,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.62';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.63';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -511,7 +514,7 @@ function fit(){
     else views.push({x:sx+(i%cols)*(VW+gap),y:sy+Math.floor(i/cols)*(VH+gap)})}
   document.body.classList.toggle('face',face);document.body.classList.toggle('land',touch&&FH<520&&FW>FH*1.3); // a sideways phone: cards use two columns
   K=Math.min(VW*.44/RW,VH*.62/100);const top=tv&&!touch?20*UI():0;yH=VH*.05+top;dY=VH*(tv?.74:.78)-top;
-  const d=DPR();for(const k in sp)if(/^(bg|gate)/.test(k))delete sp[k];cv.style.width=FW+'px';cv.style.height=FH+'px';cv.width=Math.round(FW*d);cv.height=Math.round(FH*d);
+  const d=DPR();for(const k in sp)if(/^(bg|gate|okB)/.test(k))delete sp[k];cv.style.width=FW+'px';cv.style.height=FH+'px';cv.width=Math.round(FW*d);cv.height=Math.round(FH*d);
   for(const S of G)if(S.pick)drawPick(S);document.querySelector('.tvbar').style.inset=tv?`${sy+4}px ${sx+4}px auto auto`:'';$('over').style.padding=tv?`${sy}px ${sx}px`:'';
 }
 const ro=new ResizeObserver(()=>{fit();if(!$('over').hidden)cardZoom()});ro.observe(field);
@@ -693,13 +696,13 @@ function champ(S){if(!S||over||S.out||S.charge<100||(!demo&&!$('over').hidden))r
 // the autopilot weighs each gate by what it adds to the stream: a multiplier is worth more the bigger the crowd behind it
 const worth=(S,g)=>g.rs>0?0:g.t==='b'?(g.bn&&!(g.gone>0)?2.4*Math.max(10,Math.min(40,S.units.length/4)):-1):g.t==='-'?-g.n*3:g.t==='/'?-30:(g.t==='x'?(g.n-1)*(g.w<60?.5:1):g.n)*Math.max(10,Math.min(40,S.units.length/4));
 function aim(S){let best=null,zmin=1e9,th=null;for(const g of S.gates)if(g.z>40&&g.z<zmin)zmin=g.z;
-  for(const f of S.en)if(f.z<(f.rush?480:150)&&(!th||f.z<th.z))th=f;
+  for(const f of near(S))if(f.z<(f.rush?480:150)&&(!th||f.z<th.z))th=f;
   if(th)best=th.x;else if(zmin<650){let sc=-1e9;for(const g of S.gates)if(g.z<zmin+120&&g.z>40){const v=worth(S,g);if(v>sc){sc=v;best=g.x+(g.vx||0)*.25}}}
   if(mode==='S'&&!th&&S.boss&&S.boss.boss&&S.boss.z<900)best=wkX(S.boss);
-  if(best==null){let e=null;for(const f of S.en)if(f.z<700&&(!e||f.z<e.z))e=f;best=e?e.x:S.boss?S.boss.x:0}
+  if(best==null){let e=null;for(const f of near(S))if(f.z<700&&(!e||f.z<e.z))e=f;best=e?e.x:S.boss?S.boss.x:0}
   return clamp(best+(S.off||0)+Math.sin(S.t*2.3+S.ph)*(S.bot?5:16),-RW+14,RW-14)}
 // Claude holds the pet until it matters: a crowd close to the house, a giant, or the boss in range
-function botGo(S){S.fullT=(S.fullT||0)+1;if(S.fullT>90)return true;let near=0;for(const e of S.en){if(e.giant&&e.z<850||e.rush&&e.z<600)return true;if(e.z<500)near++}return near>=4||S.boss&&S.boss.z<760}
+function botGo(S){S.fullT=(S.fullT||0)+1;if(S.fullT>90)return true;let n=0;for(const e of near(S)){if(e.giant&&e.z<850||e.rush&&e.z<600)return true;if(e.z<500)n++}return n>=4||S.boss&&S.boss.z<760}
 // ---- Stew: Spread is the normal wide stream; held Focus squeezes it into a fast needle that heats the blaster.
 // At 100 heat it locks into Spread until it cools to 35. The boss is shielded except for a gold star that sweeps across it.
 const HEATUP=27,HEATDN=19,WKR=27,WKM=3.7,SHD=.7,wkX=b=>b.x+Math.sin(b.ph||0)*WKR;
@@ -759,7 +762,8 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
     // now and then a fast pack runs down one side: swing over and stop it mid-lane, or it reaches the house
     if((S.rt-=dt)<=0){S.rt=RUSH[diff]-Math.min(level,6)*.5+Math.random()*3;const sx=(Math.random()<.5?-1:1)*(38+Math.random()*36)*RW/100,c=Math.round((3+Math.min(level,8))*DIFF[diff].en*(teamOn?1+.4*(players-1):1));
       for(let i=0;i<c;i++){foe(S,sx+(i%2?4:-4),Math.min(ZF-10,b.z-30+i*8),0);const e=S.en[S.en.length-1];e.rush=1;e.v=e.v*1.5+10}pop(S,sx,b.z-120,'Rush!','#ff9aa0');sfx('minus')}}
-  for(const q of EBN)q.length=0;for(const e of S.en)if(e.z<ZF)EBN[clamp(e.z>>6,0,27)].push(e);
+  if(host){const a=[];for(const e of S.en)if(e.z<=ZF)a.push(e);S.en.act=a}
+  for(const q of EBN)q.length=0;for(const e of near(S))if(e.z<ZF)EBN[clamp(e.z>>6,0,27)].push(e);
   for(const u of S.units){
     u.pz=u.z;u.z+=(u.champ?130:270)*dt;if(u.born>0)u.born-=dt;else if(!u.champ)seek(S,u,dt);u.x+=u.vx*dt;u.vx*=.95;
     if(u.x<-RW+6||u.x>RW-6){u.vx*=-1;u.x=clamp(u.x,-RW+6,RW-6)}
@@ -782,17 +786,18 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
   }
   if(S.gates.some(g=>g.dead||g.z<14))S.gates=S.gates.filter(g=>!g.dead&&g.z>=14);
   for(const q of BINS)q.length=0;for(const u of S.units)if(!u.dead)BINS[clamp(u.z>>6,0,27)].push(u);
-  for(const e of S.en){if(e.z>ZF)continue;
+  let died=false;
+  for(const e of near(S)){if(e.z>ZF)continue;
     if(host){let tx=S.lx;if(teamOn){let d=1e9;for(const T of G){const q=Math.abs(T.lx-e.x);if(q<d){d=q;tx=T.lx}}}
       e.z-=e.v*dt;e.w+=dt*6;if(e.fl>0)e.fl-=dt;if(!e.rush)e.x=clamp(e.x+Math.sin(e.w)*10*dt+Math.sign(tx-e.x)*Math.min(7,Math.abs(tx-e.x))*dt,-RW+8,RW-8)}
     const bi=clamp(e.z>>6,0,27);
-    near:for(let q=Math.max(0,bi-1);q<=Math.min(27,bi+1);q++)for(const u of BINS[q]){if(u.dead)continue;const dz=u.z-e.z;if(dz>42||dz<-42)continue;const dx=u.x-e.x;
-      if(dx*dx+dz*dz<(u.r+e.r)*(u.r+e.r)){
+    near:for(let q=bi>0?bi-1:0,q1=bi<27?bi+1:27;q<=q1;q++)for(let B=BINS[q],i=0,n=B.length;i<n;i++){const u=B[i],dz=u.z-e.z;if(dz>42||dz<-42||u.dead)continue;const dx=u.x-e.x,rr=u.r+e.r;
+      if(dx*dx+dz*dz<rr*rr){
         if(u.champ){e.hp=0;if((u.hp-=e.giant?5:1)<=0)u.dead=1}else{const d=Math.min(u.s,e.hp);e.hp-=d;if((u.s-=d)<.05)u.dead=1;e.fl=.12;e.hs=dx>2?-1:dx<-2?1:Math.random()<.5?-1:1;if(e.hp>0){e.z+=5;if(e.giant)puff(S,e.x,e.z,'#fff',1)}}
-        if(e.hp<=0){sfx('hit');ko[u.m]++;earn(S,e.giant?3:e.sock?.35:.18);S.charge=Math.min(100,S.charge+.7);puff(S,e.x+(e.hs||0)*6,e.z,e.sock?'#e9e3f5':'#b9b4c7',e.giant?14:5);if(e.giant)pop(S,e.x,e.z,'Giant down!','#ffe9a8');break near}}}
-    if(e.z<8&&e.hp>0){e.hp=0;const am=e.giant?20:e.sock?5:e.rush?2:3;S.home-=am;for(const T of teamOn?G:[S]){T.hb=.6;emit('house-hit',T,{amount:am,home:Math.max(0,S.home)})}S.shake=.25;puff(S,e.x,10,'#ff5a5f',6)}
+        if(e.hp<=0){died=true;sfx('hit');ko[u.m]++;earn(S,e.giant?3:e.sock?.35:.18);S.charge=Math.min(100,S.charge+.7);puff(S,e.x+(e.hs||0)*6,e.z,e.sock?'#e9e3f5':'#b9b4c7',e.giant?14:5);if(e.giant)pop(S,e.x,e.z,'Giant down!','#ffe9a8');break near}}}
+    if(e.z<8&&e.hp>0){e.hp=0;died=true;const am=e.giant?20:e.sock?5:e.rush?2:3;S.home-=am;for(const T of teamOn?G:[S]){T.hb=.6;emit('house-hit',T,{amount:am,home:Math.max(0,S.home)})}S.shake=.25;puff(S,e.x,10,'#ff5a5f',6)}
   }
-  b=S.boss;S.units=S.units.filter(u=>!u.dead&&u.z<(b?Math.min(ZF,b.z+90):ZF));S.en=S.en.filter(e=>e.hp>0);
+  b=S.boss;S.units=S.units.filter(u=>!u.dead&&u.z<(b?Math.min(ZF,b.z+90):ZF));if(died){const a=near(S).filter(e=>e.hp>0);S.en=S.en.filter(e=>e.hp>0);S.en.act=a}
   if(demo){if(S.home<40)S.home=100}
   else if(S.home<=0)laneOut(S)
 }
@@ -971,16 +976,16 @@ function drawMat(o){const zb=matZ(o.z),a=sc(o.z-MD),b=sc(o.z+MD),w=Math.round(o.
 // the number is tipped up a little and drawn over the runners on the mat, so it can still be read from the couch
 function drawMatText(o){const s=sc(o.z),k=K*s,ya=Y(sc(o.z-MD)),yb=Y(sc(o.z+MD)),lb=gLab(o),f=Math.min(38,o.w*.8/(Math.max(1,lb.length)*.56))*k*BNC(o),sq=clamp((ya-yb)*.8/(f*.86),.56,.85),y=(ya+yb)/2;
   ctx.globalAlpha=Math.min(1,o.z/60);onFloor(o,()=>{ctx.translate(0,y);ctx.scale(1,sq);if(o.t==='/')(o.cut?cutSign:mergeSign)(0,0,Math.min(46,o.w*.5)*k,GDK(gK(o)));else stext(lb,0,0,f,PAPER,GDK(gK(o)),0,1)});ctx.globalAlpha=1}
-// Outlined text is slow to draw, so each string is painted once and stamped. Numbers are stamped digit by digit.
+// Outlined text is slow to draw, so each string is painted once and stamped. Numbers are stamped digit by digit, except short gate labels such as ×5, which stay the same and are one picture each.
 const TS=36,tctx=document.createElement('canvas').getContext('2d');
 function tsp(t,col,stroke){const key='T'+col+stroke+t;let c=sp[key];if(!c){tctx.font=`800 ${TS}px "HH Round",sans-serif`;const aw=tctx.measureText(t).width;c=sp[key]=document.createElement('canvas');c.width=Math.ceil(aw+20);c.height=54;c.aw=aw;
   const x=c.getContext('2d');x.font=tctx.font;if(stroke){x.lineWidth=TS/5;x.strokeStyle=stroke;x.lineJoin='round';x.strokeText(t,10,39)}x.fillStyle=col;x.fillText(t,10,39)}return c}
 const fitT=(t,size)=>{tctx.font=`800 ${TS}px "HH Round",sans-serif`;return Math.min(size,VW*.9*TS/(tctx.measureText(t).width+8))};
 const NUMT=/^[0-9+\u2212\u00d7\-/%]+$/;
 // the game font loads after the first frames: re-bake text sprites once it arrives
-if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load('800 36px "HH Round"','Aa'),document.fonts.load('800 36px "HH Round"','0123456789+\u00d7')]).then(()=>{for(const k in sp)if(k[0]==='T')delete sp[k]}).catch(()=>{});
+if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load('800 36px "HH Round"','Aa'),document.fonts.load('800 36px "HH Round"','0123456789+\u00d7')]).then(()=>{for(const k in sp)if(/^(T|okB)/.test(k))delete sp[k];PLATE.clear()}).catch(()=>{});
 function stext(t,x,y,size,col,stroke,left,mid){t=String(t);const k=size/TS;if(mid)y+=size*.37;
-  if(t.length<9&&NUMT.test(t)){let w=0;for(let i=0;i<t.length;i++)w+=tsp(t[i],col,stroke).aw;let px=left?x:x-w*k/2;for(let i=0;i<t.length;i++){const c=tsp(t[i],col,stroke);ctx.drawImage(c,px-10*k,y-39*k,c.width*k,54*k);px+=c.aw*k}return w*k}
+  if(t.length<9&&NUMT.test(t)&&!(t.length<4&&/^[+\u00d7]/.test(t))){let w=0;for(let i=0;i<t.length;i++)w+=tsp(t[i],col,stroke).aw;let px=left?x:x-w*k/2;for(let i=0;i<t.length;i++){const c=tsp(t[i],col,stroke);ctx.drawImage(c,px-10*k,y-39*k,c.width*k,54*k);px+=c.aw*k}return w*k}
   const c=tsp(t,col,stroke);ctx.drawImage(c,(left?x:x-c.aw*k/2)-10*k,y-39*k,c.width*k,54*k);return c.aw*k}
 const numW=(t,size)=>{let w=0;for(const ch of t)w+=tsp(ch,'#ffc83d','').aw;return w*size/TS};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{for(const k in sp)if(/^(T|gate)/.test(k))delete sp[k]});
@@ -1036,7 +1041,8 @@ function drawLane(S){
         if(hs){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x-hs*zw*.42,y-zh*.5,(2+zw*.09)*f,0,7);ctx.fill()}}else aDraw(o.sock?'sock':'bunny',x-zw/2+Math.sin(o.w)*2*k,y-zh*.86,zw,zh);if(o.giant&&(o.z<820||o.fl>0))stext(Math.ceil(o.hp),x,y-z*.3,Math.max(12,19*k*fz),'#fff','#b3202c')}
     else if(!P3D){const z=16*k*(o.born>0?1+o.born*3.5:1)*(o.h>1?.8:1)*(1+.16*(o.tr|0));if(o.h)aDraw(UK[o.k|0][o.m],x-z/4,y-z*.86,z/2,z,1);else aDraw(UK[o.k|0][o.m],x-z/2,y-z*.86,z,z)}}
   // sparks: little paper scraps with an ink edge in Paper. Batched into one path per colour and fade step, so a burst costs a handful of draw calls
-  if(!BX.ns){for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1),px=X(p.x,s),py=Y(s)-p.y*K*s;if(P3D){const o=Math.max(1,r*.45);ctx.fillStyle=GINK;ctx.fillRect(px-r-o,py-r-o,r*2+o*2,r*2+o*2)}ctx.fillStyle=p.c;ctx.fillRect(px-r,py-r,r*2,r*2)}ctx.globalAlpha=1} // two rects each. Bench switch 'batched sparks' (ns) tries one path per colour; on the TV it wasn't faster
+  // With Paper they are cards in the 3D picture (paper.js, one draw call), and only Classic draws them here. Bench switch 'sparks in 2D' (os) brings them back.
+  if(P3D&&!BX.os);else if(!BX.ns){for(const p of S.parts){const s=sc(p.z);ctx.globalAlpha=Math.max(0,Math.min(1,p.life*2.5));const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1),px=X(p.x,s),py=Y(s)-p.y*K*s;if(P3D){const o=Math.max(1,r*.45);ctx.fillStyle=GINK;ctx.fillRect(px-r-o,py-r-o,r*2+o*2,r*2+o*2)}ctx.fillStyle=p.c;ctx.fillRect(px-r,py-r,r*2,r*2)}ctx.globalAlpha=1} // two rects each. Bench switch 'batched sparks' (ns) tries one path per colour; on the TV it wasn't faster
   else if(S.parts.length){SPB.clear();for(const p of S.parts){const s=sc(p.z),a=Math.max(0,Math.min(1,p.life*2.5)),q=Math.round(a*4);if(!q)continue;const r=2.2*K*s*(1+Math.min(1.2,p.z/600))*(p.s||1),px=X(p.x,s),py=Y(s)-p.y*K*s;
       if(P3D){const o=Math.max(1,r*.45),k='\u0000'+q;let L=SPB.get(k);if(!L)SPB.set(k,L=[]);L.push(px-r-o,py-r-o,r*2+o*2)}const k=p.c+'\u0001'+q;let L=SPB.get(k);if(!L)SPB.set(k,L=[]);L.push(px-r,py-r,r*2)}
     for(const pass of [0,1])for(const [k,L] of SPB){const ink=k[0]==='\u0000';if(ink!==(pass===0))continue;const i=k.lastIndexOf(ink?'\u0000':'\u0001');ctx.globalAlpha=+k.slice(i+1)/4;ctx.fillStyle=ink?GINK:k.slice(0,i);ctx.beginPath();for(let j=0;j<L.length;j+=3)ctx.rect(L[j],L[j+1],L[j+2],L[j+2]);ctx.fill()}ctx.globalAlpha=1}ctx.globalAlpha=1;
@@ -1091,17 +1097,23 @@ const flashSp=()=>mk('mflash',64,x=>{const g=x.createRadialGradient(32,32,2,32,3
 // bounce of the health badge after a hit: drops and springs back a few times
 const hbo=S=>S.hb>0?Math.abs(Math.sin((.6-S.hb)*16))*5*(S.hb/.6):0;
 const secDots=(S,u,dy)=>{for(let i=0;i<S.nSec;i++){ctx.fillStyle=i<S.sec?'#1fc7a9':i===S.sec?'#fff':'#ffffff44';ctx.beginPath();ctx.arc(VW-14*u-(S.nSec-1-i)*16*u,dy,(i===S.nSec-1?6:4.5)*u,0,7);ctx.fill()}};
+// the burst with the button to press on it, one picture per button name (it used to be five drawing steps for each player, every frame)
+const okBadge=t=>layer('okB'+t,74,74,DPR()*UI()*1.1,()=>{ctx.drawImage(emo('💥'),0,0,74,74);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(37,37,21,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(37,37,18,0,7);ctx.stroke();stext(t,37,37,t==='TAP'?14:t.length>2?11:19,'#b3202c','',0,1)});
 let hudU=0;
 const PLATE=new Map();
 function drawHud(S){const m=F(S.m);
   if(tv){ // per-lane heads-up display, inside the lane so it stays in the TV safe area
     const ready=S.charge>=100,u=hudU||UI(),bw=VW/3;
     const cy=6+14*u,ax=6+14*u,nx=6+31*u,cs=String(S.coins),nw=tsp(m.n,'#fff','').aw*16*u/TS,cx0=nx+nw+10*u,hs=S.home<100&&!demo&&!teamOn?String(Math.max(0,Math.round(S.hd??S.home))):'',hx=cx0+21*u+numW(cs,14*u)+9*u,W=(hs?hx+21*u+numW(hs,14*u):hx-9*u)-6+12*u;
-    // the name plate is drawn once into its own little canvas and stamped each frame (six plates in Teamwork add up on the TV)
+    // the name plate has its own little canvas and is stamped each frame (six plates in Teamwork add up on the TV).
+    // The count changes many times a second, so the plate is painted again at most four times a second, always on the same canvas
     const plate=()=>{ctx.fillStyle='#170d29cc';rr(6,6,W,28*u,14*u);ctx.fill();{const az=25*u;ctx.drawImage(avSp(m),ax-az/2,cy-az/2,az,az)}
       stext(m.n,nx,cy,16*u,'#fff','',1,1);ctx.drawImage(btnSp(),cx0,cy-10*u,19*u,19*u);stext(cs,cx0+21*u,cy,14*u,'#ffc83d','',1,1)};
-    if(hs)plate();else{const d=DPR(),key=m.n+m.e+m.p+m.c+cs+MON+'|'+u.toFixed(3)+'|'+d;let c=PLATE.get(key);
-      if(!c){if(PLATE.size>40)PLATE.clear();c=document.createElement('canvas');c.width=Math.ceil((W+8)*d);c.height=Math.ceil((28*u+8)*d);const c0=ctx;ctx=c.getContext('2d');ctx.scale(d,d);ctx.translate(-2,-2);try{plate()}finally{ctx=c0}PLATE.set(key,c)}
+    if(hs)plate();else{const d=DPR(),key=m.n+m.e+m.p+m.c+MON+'|'+u.toFixed(3)+'|'+d,now=performance.now();let c=PLATE.get(S.i);
+      if(!c)PLATE.set(S.i,c=document.createElement('canvas'));
+      if(c.key!==key||c.cs!==cs&&now-c.at>250){c.key=key;c.cs=cs;c.at=now;const w=Math.ceil((W+8)*d),h=Math.ceil((28*u+8)*d),c0=ctx;ctx=c.getContext('2d');
+        if(c.width<w||c.height!==h||c.width>w*1.6){c.width=w+Math.ceil(20*u*d);c.height=h}else{ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height)}
+        ctx.setTransform(d,0,0,d,-2*d,-2*d);try{plate()}finally{ctx=c0}}
       ctx.drawImage(c,2,2,c.width/d,c.height/d)}
     if(hs){const bo=hbo(S)*u;ctx.drawImage(grpSp(),hx-2*u,cy-12*u+bo,23*u,23*u);stext(hs,hx+21*u,cy+bo*.5,14*u,S.home>35&&!(S.hb>0)?'#fff':'#ff9aa0','',1,1)}
     const menu=!touch&&!demo&&!S.bot&&!S.auto&&!teamOn;if(menu&&(G.length<2||S.t<12)){const t=(kbd?'Esc':G.length>1?'Hold ▲':'▲')+' Menu',mw=tsp(t,'#fff','').aw*10*u/TS+14*u;ctx.globalAlpha=.75;ctx.fillStyle='#170d2999';rr(VW-6-mw,8,mw,20*u,10*u);ctx.fill();stext(t,VW-6-mw/2,8+10*u,10*u,'#fff','',0,1);ctx.globalAlpha=1}
@@ -1113,7 +1125,7 @@ function drawHud(S){const m=F(S.m);
     else{const ox=teamOn?VW/2-(33*u+bw/2):0;ctx.save();ctx.translate(ox,0);ctx.fillStyle='#170d29cc';rr(30*u,VH-18*u,bw+20*u,14*u,7*u);ctx.fill();ctx.fillStyle=ready?'#fff':'#8fd3ff';rr(44*u,VH-15*u,bw*S.charge/100,8*u,4*u);ctx.fill();
       const pz=(ready?30+Math.sin(S.t*8)*4:26)*u;ctx.drawImage(hSp(HL(S).k),30*u-pz/2,VH-12*u-pz/2,pz,pz);
       if(ready&&!demo&&!S.auto){const q=1+Math.sin(S.t*9)*.1,lab0='Send '+hn(S)+'!',lwOf=t=>tsp(t,'#fff','#b3202c').aw*19*u/TS,lab=!teamOn||lwOf(lab0)+62*u<VW?lab0:lwOf(hn(S)+'!')+62*u<VW?hn(S)+'!':'',lw=lab?lwOf(lab):-13*u,gx=teamOn?33*u+bw/2-(lw+34*u)/2+21*u:40*u, // six players: a shorter label, so neighbours never overlap
-        by=VH-50*u,bz=74*u*q,r=21*u*q;ctx.drawImage(emo('💥'),gx-bz/2,by-bz/2,bz,bz);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(gx,by,r,0,7);ctx.fill();ctx.strokeStyle='#b3202c';ctx.lineWidth=3*u;ctx.beginPath();ctx.arc(gx,by,r-3*u,0,7);ctx.stroke();const kh=KH(S.i),kl=kh?kh[1]:viaPhone[S.i]?'TAP':'OK';stext(kl,gx,by,(kl==='TAP'?14:kl.length>2?11:19)*u*q,'#b3202c','',0,1);if(lab)stext(lab,gx+34*u,by,19*u,'#fff','#b3202c',1,1)}
+        by=VH-50*u,bz=74*u*q;const kh=KH(S.i),kl=kh?kh[1]:viaPhone[S.i]?'TAP':'OK';ctx.drawImage(okBadge(kl),gx-bz/2,by-bz/2,bz,bz);if(lab)stext(lab,gx+34*u,by,19*u,'#fff','#b3202c',1,1)}
       else if(!demo&&!S.out&&!S.bot&&(S.auto||S.t<8)){const kh=KH(S.i);stext(S.auto?(kh?'Press '+kh[0]+' to join':'Press a button to join'):kh?kh[0]+' move · '+kh[1]+': '+hn(S):viaPhone[S.i]?'Drag on your phone':'Left and right to aim',10-ox,6+48*u,13*u,'#fff','#170d29',1)}ctx.restore()}
   }
 }
@@ -1129,7 +1141,7 @@ function draw(){
   {const q=performance.now()-p0;pms=pms*.9+q*.1;pSum+=q}
   if(P3D)ctx.clearRect(0,0,FW,FH);else{ctx.fillStyle='#170d29';ctx.fillRect(0,0,FW,FH)}
   if(BX.n2)return;
-  G.forEach((S,i)=>{const v=views[i];if(!v)return;ctx.save();ctx.beginPath();ctx.rect(v.x,v.y,VW,VH);ctx.clip();ctx.translate(v.x,v.y);if(v.rot){ctx.translate(VW,VH);ctx.rotate(Math.PI)}drawLane(S);ctx.restore()});
+  G.forEach((S,i)=>{const v=views[i];if(!v)return;ctx.save();if(views.length>1){ctx.beginPath();ctx.rect(v.x,v.y,VW,VH);ctx.clip()}ctx.translate(v.x,v.y);if(v.rot){ctx.translate(VW,VH);ctx.rotate(Math.PI)}drawLane(S);ctx.restore()});
 }
 
 // ---- interface
@@ -1151,10 +1163,12 @@ let pSum=0;const pmsSum=()=>pSum;let tms=0,pms=0,bF=0,bD=0,bT=0,bDr=0;
 let fAcc=0,fN=0,good=0,raised=0,slow=false,odd=0,dms=0,lowN=0,lock=0,lockLen=20000,tried=-1e9; // slow: draw every other frame while the game logic keeps full speed
 // Shrink the picture first (1, .88, .76, .64). Half-rate drawing is the last resort, and it is dropped again as soon as drawing is quick enough.
 function pace(raw,t){if(raw>.25||raw<=0)return;fAcc+=raw;fN++;if(fAcc<2)return;const fps=fN/fAcc;fAcc=fN=0;if(fpsS.length<300)fpsS.push(fps);hhTelemetry.fps=Math.round(fps);hhTelemetry.scale=rs;hhTelemetry.half=slow;hhTelemetry.draw=+dms.toFixed(1);hhTelemetry.ms={tick:+tms.toFixed(1),p3d:+pms.toFixed(1),d2:+(dms-pms).toFixed(1)};if(BENCH)return;
+  // With Paper most of the time goes to the game itself, so skipping pictures only helps when it is far behind (below 24 the game would run slow).
+  const lag=P3D?24:34;
   if(slow){if(t>lock&&(dms<9||P3D)){slow=false;tried=t;lowN=0}return}
-  if(fps>=34)lowN=0;
+  if(fps>=lag)lowN=0;
   if(fps<(rs>.8?45:40)&&rs>.65){rs-=.12;if(t-raised<8000)rsMax=rs;good=0;fit()}
-  else if(fps<34&&rs<=.65){if(++lowN>=2){slow=true;lowN=0;if(t-tried<20000)lockLen*=2;lock=t+lockLen}}
+  else if(fps<lag&&rs<=.65){if(++lowN>=2){slow=true;lowN=0;if(t-tried<20000)lockLen*=2;lock=t+lockLen}}
   else if(fps>57&&rs<rsMax&&++good>=5){rs=Math.min(rsMax,rs+.12);raised=t;good=0;fit()}}
 // The next frame is always scheduled first, and each part is guarded, so one bad frame can never stop the game.
 let dRe=0,errN=0;const oops=e=>{if(errN++<5)console.error(e);window.hhTelemetry&&(hhTelemetry.err=(hhTelemetry.err|0)+1)};
@@ -1437,11 +1451,11 @@ function setTv(v){tv=v;$('app').classList.toggle('tv',tv);document.body.classLis
 $('mTv').onclick=()=>setTv(true);$('mPhone').onclick=()=>setTv(false);
 chips();setTv(location.hash==='#tv'||touch&&players>1);wake();requestAnimationFrame(loop);
 // The bench: Teamwork Runner, six bot players, level 8, Cannon 6, then each switch for 13 seconds (3 to settle, 10 measured):
-// paper (v3.57: v3.55 sparks and gate meshes, short enemy list) against each v3.56 change and the full v3.55 way, no 2D layer, no 3D gates, Classic with and without batched sparks.
+// paper against sparks on the 2D layer, one mesh per gate picture, a smaller or no 2D layer, no 3D gates, and Classic with and without batched sparks.
 // Prints one HHBENCH line per run and HHBENCH-DONE at the end, and shows the table on screen.
 if(BENCH)setTimeout(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),out=[],had=P3D,c3=document.getElementById('cv3');
   setTv(true);team=true;players=6;mode='B';
-  const runs=[['warm-up',{}],['paper',{}],['batched sparks',{ns:1}],['full enemy list',{oe:1}],['kept gate meshes',{sg:1}],['all three v3.56',{ns:1,sg:1}],['v3.55 way',{oe:1}],['paper 2',{}],['2D layer at 1x',{d1:1}],['no 2D layer',{n2:1}],['no 3D gates',{ng:1}],['classic',{cl:1}],['classic batched',{cl:1,ns:1}],['paper again',{}]];
+  const runs=[['warm-up',{}],['paper',{}],['sparks in 2D',{os:1}],['kept gate meshes',{sg:1}],['paper 2',{}],['2D layer at 1x',{d1:1}],['no 2D layer',{n2:1}],['no 3D gates',{ng:1}],['classic',{cl:1}],['classic batched',{cl:1,ns:1}],['paper again',{}]];
   for(const[name,bx]of runs){if(bx.cl&&!had)continue;BX=bx;P3D=had&&!bx.cl;if(c3)c3.style.display=P3D?'':'none';rs=1;start(8);fit();
     for(const S of G){S.auto=true;S.up={c:6,b:6,m:6}}await W(3000);bF=bD=0;bT=bDr=0;const p1=pmsSum();const t0=performance.now();await W(10000);const s=(performance.now()-t0)/1000;
     const r={run:name,fps:+(bF/s).toFixed(1),drawn:+(bD/s).toFixed(1),tick:+(bT/Math.max(1,bF)).toFixed(1),draw:+(bDr/Math.max(1,bD)).toFixed(1),p3d:+((pmsSum()-p1)/Math.max(1,bD)).toFixed(1),units:G.reduce((a,S)=>a+S.units.length,0),en:G.reduce((a,S)=>a+S.en.length,0),size:cv.width+'x'+cv.height};
