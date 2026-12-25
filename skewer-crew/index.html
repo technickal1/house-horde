@@ -45,13 +45,15 @@ svg{display:block;overflow:visible}
 .back{position:absolute;inset:0;width:100%;height:100%}
 @keyframes twinkle{50%{opacity:.3}}
 .stars-bg{position:absolute;inset:0 0 40%}
-.stars-bg i{position:absolute;width:var(--d);height:var(--d);border-radius:50%;background:#fff;animation:twinkle 4s ease-in-out infinite}
+.stars-bg i{position:absolute;width:var(--d);height:var(--d);border-radius:50%;background:#fff}
+/* stars and bulbs twinkle in groups: every twinkling thing is a layer of its own for the TV to put together */
+.stars-bg b{position:absolute;animation:twinkle 4s ease-in-out infinite}.lights b{position:absolute;left:0;right:0;top:0;animation:twinkle 3s ease-in-out infinite}
 .street{position:absolute;left:50%;bottom:18cqh;height:58cqh;width:max(102cqw,140cqh);transform:translateX(-50%)}
 .sky{position:absolute;left:3cqw;right:136px;top:0;height:17cqh}
 .sky .dot{position:absolute;width:4px;height:4px;margin:-2px;border-radius:50%;background:#cfd6ff;opacity:.38}
 .sky .mark{position:absolute;font-size:calc(5*var(--v));transform:translate(-50%,-50%)}
 .moon{position:absolute;left:0;top:0;width:calc(9.4*var(--v));height:calc(9.4*var(--v));margin:calc(-4.7*var(--v));border-radius:50%;
-  box-shadow:0 0 calc(5*var(--v)) calc(1.2*var(--v)) #fffbe655}
+  box-shadow:0 0 calc(5*var(--v)) calc(1.2*var(--v)) #fffbe655;will-change:transform}
 .corner{position:absolute;right:4px;top:4px;display:flex;gap:0;z-index:6}
 /* a 56 px place to tap, but only a small quiet picture to look at */
 .round{width:56px;height:56px;border-radius:50%;font-size:28px;display:grid;place-items:center;opacity:.6}
@@ -61,7 +63,7 @@ svg{display:block;overflow:visible}
 .beam{position:absolute;left:-1cqw;right:-1cqw;top:15.6cqh;height:max(5.4cqh,3.4cqw);z-index:2}
 .post{position:absolute;top:17cqh;bottom:20cqh;width:3cqw}
 .lights{position:absolute;left:0;right:0;top:20.6cqh;height:0;z-index:1}
-.bulb{position:absolute;height:calc(2.7*var(--v));margin-top:calc(-.4*var(--v));filter:drop-shadow(0 0 3px #ffe9ae);animation:twinkle 3s ease-in-out infinite}
+.bulb{position:absolute;height:calc(2.7*var(--v));margin-top:calc(-.4*var(--v));filter:drop-shadow(0 0 3px #ffe9ae)}
 /* every lantern is the same plain paper: they light the scene and mean nothing one by one */
 .lantern{position:absolute;top:19.6cqh;width:calc(10*var(--v));margin-left:calc(-5*var(--v));transform-origin:50% 0;animation:sway 5s ease-in-out infinite;z-index:1}
 .lantern .halo{position:absolute;left:50%;top:60%;width:calc(26*var(--v));height:calc(26*var(--v));margin:calc(-13*var(--v));border-radius:50%;background:radial-gradient(circle,#ffe2ae66,#ffcf8f22 45%,transparent 68%);opacity:.55;transition:opacity 1.5s,transform 1.5s}
@@ -105,7 +107,6 @@ svg{display:block;overflow:visible}
 .t-tray,.t-plate{position:absolute;left:50%;top:50%;width:min(100%,calc(18.5*var(--v)));transform:translate(-50%,-50%)}.t-plate{width:min(100%,calc(15*var(--v)))}
 .jar{position:absolute;left:0;right:0;top:12%;bottom:27%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
 .jar-pic{width:min(96%,calc(17*var(--v)),11.6cqh)}
-.jar.bump .jar-pic{animation:hop .3s}
 .jarnum{position:absolute;left:0;right:0;bottom:1%;height:29%;display:grid;place-items:center;font-size:calc(6.2*var(--v));-webkit-text-stroke:calc(.7*var(--v)) #2b1a14;paint-order:stroke fill;color:var(--gold)}
 /* tips doubled: said on the jar */
 .x2{position:absolute;left:50%;top:44%;font-size:calc(5.4*var(--v));opacity:0;transform:translate(-50%,0) scale(0);transition:.5s;background:#1b1230;color:var(--gold);border:2px solid var(--gold);border-radius:.5em;padding:0 .3em}
@@ -150,15 +151,14 @@ svg{display:block;overflow:visible}
 /* the helper: a small robot at the end of the slip */
 .mate{position:absolute;right:calc(1.4*var(--u));top:0;bottom:0;display:flex;align-items:center;font-size:calc(11*var(--u));opacity:0;transform:scale(.6);transition:.35s;pointer-events:none}
 .mate.on{opacity:1;transform:none}
-.mate.on~*,.now:has(.mate.on) #now{padding-right:calc(9*var(--u))}
+.now.helped #now{padding-right:calc(9*var(--u))}
 .work{position:relative;flex:1;min-height:0;border-radius:calc(4*var(--u));display:grid;place-items:center;touch-action:none}
 /* nothing to do here: one button to where help is wanted */
 .rest{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}
 .hop{pointer-events:auto;min-height:max(60px,calc(17*var(--u)));padding:0 calc(6*var(--u));border-radius:99px;background:var(--wood);border:3px solid #fff;border-bottom-width:7px;color:#fff;font-size:max(18px,calc(6*var(--u)));display:flex;align-items:center;gap:.3em;white-space:nowrap}
 .hop .em{font-size:1.6em}
 .idle .tools{opacity:.35}.idle .slot{visibility:hidden}
-.ring{outline:calc(1*var(--pu)) solid #fff!important;outline-offset:calc(.3*var(--pu));animation:ringing 1.2s ease-in-out infinite}
-@keyframes ringing{50%{outline-color:#ffffff66}}
+.ring{outline:calc(1*var(--pu)) solid #fff!important;outline-offset:calc(.3*var(--pu))}
 /* the tray at Serve: the first skewer is the one to take */
 .tray{position:relative;flex:none;height:max(64px,calc(20*var(--u)))}
 .strip{height:100%;display:flex;gap:calc(2*var(--u));align-items:center}
@@ -181,20 +181,21 @@ svg{display:block;overflow:visible}
 /* chop */
 .board,.tray-top{cursor:pointer}
 .board .nine{--e:calc(5*var(--u))}.sauce .nine{--e:calc(5.6*var(--u))}
-.cutline{position:absolute;top:-16%;bottom:-16%;width:0;margin-left:-2px;border-left:4px dashed #1b1230;filter:drop-shadow(0 0 1px #fff)}
-.cutline::before{content:"";position:absolute;left:-2px;top:calc(-3.6*var(--u));transform:translateX(-50%);border:calc(3*var(--u)) solid transparent;border-top:calc(4.4*var(--u)) solid #1b1230;border-bottom:0;animation:bob .9s ease-in-out infinite}
-@keyframes bob{50%{margin-top:calc(-1*var(--u))}}
+.cutline{position:absolute;top:-16%;bottom:-16%;width:0;margin-left:-2px}
+.cutline::before{content:"";position:absolute;inset:0 auto 0 0;border-left:4px dashed #1b1230;filter:drop-shadow(0 0 1px #fff)}
+.cutline b{position:absolute;left:2px;top:calc(-3.6*var(--u));animation:bob .9s ease-in-out infinite}
+.cutline b::before{content:"";position:absolute;left:0;top:0;transform:translateX(-50%);filter:drop-shadow(0 0 1px #fff);border:calc(3*var(--u)) solid transparent;border-top:calc(4.4*var(--u)) solid #1b1230;border-bottom:0}
+@keyframes bob{50%{transform:translateY(calc(-1*var(--u)))}}
 .ghost{opacity:.5}
 .blade{position:absolute;left:0;top:0;font-size:calc(24*var(--u));pointer-events:none;z-index:3}
 /* grill */
 .grill{grid-template-columns:1fr 1fr;gap:calc(2*var(--u));background:#1c1922;padding:calc(1.6*var(--u));border:calc(1.2*var(--u)) solid #4d4757}
 .slot{position:relative;width:100%;height:100%;border-radius:calc(3*var(--u));overflow:hidden;display:grid;place-items:center;background:#241f2a}
 .slot .coals{position:absolute;left:50%;top:50%;width:170%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);opacity:.6}.slot .coals.flip{display:none}
-/* what is cooking: the grill marks come up slowly (--done), and it darkens as it starts to smoke (--dark) */
+/* what is cooking: the grill marks come up slowly, and it darkens as it starts to smoke (cooked() in game.js) */
 .slot .bin{position:absolute;left:50%;transform:translateX(-50%)}
-.slot .food{position:absolute;left:0;right:0;top:36%;margin:calc(-5.2*var(--u)) auto 0;width:calc(42*var(--u));z-index:1;filter:brightness(calc(1.04 - .1*var(--done,0) - .5*var(--dark,0)))}
-.slot.burnt .food,.slot.free .food{filter:none}
-.food .next{position:absolute;inset:0;opacity:var(--done,0)}
+.slot .food{position:absolute;left:0;right:0;top:36%;margin:calc(-5.2*var(--u)) auto 0;width:calc(42*var(--u));z-index:1}
+.food .next{position:absolute;inset:0;opacity:0;will-change:opacity}
 .slot .do{position:absolute;z-index:2;top:4%;left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);border-radius:99px;font-size:max(18px,calc(5.8*var(--u)));line-height:1.3;padding:.05em .7em;white-space:nowrap;opacity:0;transition:opacity .25s}
 .slot.ready .do,.slot.smoke .do,.slot.burnt .do,.slot.offer .do{opacity:1}
 .slot .puff{position:absolute;left:44%;top:22%;width:calc(8*var(--u));height:calc(8*var(--u));border-radius:50%;background:radial-gradient(circle,#ffffff70,#ffffff00 70%);opacity:0}
@@ -210,9 +211,10 @@ svg{display:block;overflow:visible}
 .meter .ok{margin:-2px 0;border:solid var(--ink);border-width:2px 3px}
 .meter .middle{position:absolute;box-sizing:border-box;top:calc(-1.9*var(--u));bottom:calc(-1.9*var(--u));left:50%;transform:translateX(-50%);border:3px solid var(--ink);border-radius:calc(1.2*var(--u));background:inherit}
 .meter .hot{border-radius:0 calc(1*var(--u)) calc(1*var(--u)) 0;--t:calc(3*var(--u));background-image:linear-gradient(45deg,#cfc5d4 26%,transparent 27%),linear-gradient(-45deg,#cfc5d4 26%,transparent 27%);background-size:var(--t) var(--t);background-position:0 100%;background-repeat:repeat-x}
-.meter u{position:absolute;left:calc(100%*var(--at,0));top:calc(-3.4*var(--u));bottom:calc(-2.6*var(--u));width:4px;margin-left:-2px;border-radius:9px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
-.meter u::before,.meter u::after{content:"";position:absolute;left:50%;top:calc(-1.6*var(--u));transform:translateX(-50%);border:solid transparent;border-top-color:var(--ink);border-width:calc(3.4*var(--u)) calc(2.5*var(--u)) 0}
-.meter u::after{top:calc(-1.6*var(--u) + 2px);border-top-color:#fff;border-width:calc(3.4*var(--u) - 5px) calc(2.5*var(--u) - 4px) 0}
+.meter u{position:absolute;left:0;right:0;top:calc(-3.4*var(--u));bottom:calc(-2.6*var(--u));will-change:transform}
+.meter u b{position:absolute;left:0;top:0;bottom:0;width:4px;margin-left:-2px;border-radius:9px;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+.meter u b::before,.meter u b::after{content:"";position:absolute;left:50%;top:calc(-1.6*var(--u));transform:translateX(-50%);border:solid transparent;border-top-color:var(--ink);border-width:calc(3.4*var(--u)) calc(2.5*var(--u)) 0}
+.meter u b::after{top:calc(-1.6*var(--u) + 2px);border-top-color:#fff;border-width:calc(3.4*var(--u) - 5px) calc(2.5*var(--u) - 4px) 0}
 /* burnt: the coals go grey, and the bin stands ready */
 .slot.burnt{background:#b8b0be}.slot.burnt .coals{opacity:.22}
 .slot .bin,.tossed .bin{bottom:5%;font-size:calc(17*var(--u))}
@@ -246,9 +248,9 @@ svg{display:block;overflow:visible}
 .popt{position:absolute;left:50%;top:60%;font-size:max(20px,calc(8.4*var(--u)));color:#fff;-webkit-text-stroke:calc(1.3*var(--u)) #1b1230;paint-order:stroke fill;white-space:nowrap;display:flex;align-items:center;gap:.1em}
 .popt .em{font-size:1.6em}
 /* the guiding hand: 0,0 is its fingertip */
-#hand{position:absolute;left:0;top:0;pointer-events:none;z-index:7;font-size:calc(15*var(--pu));opacity:0;width:0;height:0}
+#hand{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;z-index:7;font-size:calc(15*var(--pu));opacity:0;width:0;height:0}
 #hand.on{opacity:1;transition:opacity .3s}
-#hand span{position:absolute;left:-.38em;top:-.04em;animation:press 1.1s ease-in-out infinite;filter:drop-shadow(0 2px 2px #0009)}
+#hand span{position:absolute;left:-.38em;top:-.04em;animation:press 1.1s ease-in-out infinite}#hand .em{filter:drop-shadow(0 2px 2px #0009)}
 @keyframes press{50%{transform:translateY(7%)}}
 .watch{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3*var(--u));font-size:calc(5.6*var(--u));text-align:center}
 .watch .em{font-size:calc(34*var(--u))}
@@ -302,7 +304,7 @@ svg{display:block;overflow:visible}
   .over>.cardbox{--s:.76cqh;width:min(94cqw,700px);display:grid;grid-template-columns:4fr 5fr;gap:8px 20px;justify-items:center;align-items:center}
   .cardbox>*{grid-column:1}.cardbox>.rows{grid-column:2;grid-row:1/span 3;gap:6px}.cardbox>.big{grid-column:2;grid-row:4/span 2}
 }
-@media (prefers-reduced-motion:reduce){.lantern,.bulb,.star,.steam,.slot.ready .puff,.wisps .wisp,.nudge,.plate.ready,.give .fig .body,.ring,#hand span{animation:none}}
+@media (prefers-reduced-motion:reduce){.lantern,.stars-bg b,.lights b,.star,.steam,.slot.ready .puff,.wisps .wisp,.nudge,.plate.ready,.give .fig .body,#hand span{animation:none}}
 </style></head>
 <body>
 <div id="app">
