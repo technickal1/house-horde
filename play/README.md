@@ -27,7 +27,7 @@ One Android project that makes eight apps out of the web games: Game Room, the f
 
 ## Build
 
-Needs Node 22, Java 21, the Android SDK (`ANDROID_HOME`) and the clunker-dash repo next to this one.
+Needs Node 22, Java 21, the Android SDK (`ANDROID_HOME`) and the clunker-dash-tv repo next to this one.
 
 ```
 node play/sync.mjs

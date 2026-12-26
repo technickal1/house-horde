@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.dirname(HERE);
-const arg = process.argv.indexOf('--clunker'), CLUNKER = path.resolve(arg > 0 ? process.argv[arg + 1] : path.join(ROOT, '../clunker-dash'));
+const arg = process.argv.indexOf('--clunker'), CLUNKER = path.resolve(arg > 0 ? process.argv[arg + 1] : path.join(ROOT, '../clunker-dash-tv'));
 const { apps } = JSON.parse(fs.readFileSync(path.join(HERE, 'apps.json'), 'utf8'));
 const find = f => f.startsWith('clunker-dash/') ? path.join(CLUNKER, f.slice(13)) : path.join(ROOT, f);
 const url = (f, type) => `data:${type};base64,${fs.readFileSync(f).toString('base64')}`;

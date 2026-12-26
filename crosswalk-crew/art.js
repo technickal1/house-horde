@@ -5,7 +5,7 @@ import * as THREE from './three.module.min.js';
 import { HALF, LINE, WORLD, WALK, GUARD_X } from './rules.js';
 import { MODELS } from './models.js';
 
-// Six hoppers, in the first six player colours of the party kit (kit/README.md in clunker-dash; tools/colorblind.mjs
+// Six hoppers, in the first six player colours of the party kit (kit/README.md in clunker-dash-tv; tools/colorblind.mjs
 // checks them). Each also has a shape and a hat, and dark trim so the pale ones stand out from the ground.
 export const LOOKS = [
   { name: 'Blue', shape: 'circle', color: '#414bc1', dark: '#1d2b4a', hat: 'cap' },

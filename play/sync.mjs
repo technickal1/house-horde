@@ -1,12 +1,12 @@
 // Gathers the web files each app plays, into play/build/<app>/, and changes only what an app needs changed.
-//   node play/sync.mjs [app ...] [--clunker ../clunker-dash]
+//   node play/sync.mjs [app ...] [--clunker ../clunker-dash-tv]
 // The games themselves are not edited. Each change below must find what it expects, or this stops, so a game that
 // moved on can't slip through half changed. An app marked "family" in apps.json is for the TV at home, not the store: it
 // keeps every game's own music, names and the Clone style. At the end the result is searched for anything that must not ship.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.dirname(HERE);
 const conf = JSON.parse(fs.readFileSync(path.join(HERE, 'apps.json'))), args = process.argv.slice(2);
-const ci = args.indexOf('--clunker'), CLUNKER = path.resolve(ci < 0 ? path.join(REPO, '../clunker-dash') : args.splice(ci, 2)[1]);
+const ci = args.indexOf('--clunker'), CLUNKER = path.resolve(ci < 0 ? path.join(REPO, '../clunker-dash-tv') : args.splice(ci, 2)[1]);
 const want = args.length ? args : Object.keys(conf.apps);
 
 /** What each game is made of. from = its folder; files and folders are copied, and nothing else is. */
@@ -130,7 +130,7 @@ for (const name of want) {
     fs.cpSync(path.join(REPO, 'fonts'), path.join(out, 'fonts'), { recursive: true });
     const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd', 'skewer-crew': 'sc', 'crosswalk-crew': 'cc', 'fire-truck-crew': 'ft', 'home-run-crew': 'hr', 'tinsel-time': 'tt' };
     edit(f, Object.entries(cards).filter(([g]) => !app.games.includes(g)).map(([, c]) => [new RegExp(`<a class="${c}"[^\\n]*</a>\\n`), '']));
-    edit(f, [['href="../start.html"', 'href="../index.html"', app.games.includes('house-horde') ? 1 : 0], ['href="../tinsel-time/start.html"', 'href="../tinsel-time/index.html"', app.games.includes('tinsel-time') ? 1 : 0], ['href="../../clunker-dash/"', 'href="../clunker-dash/"', app.games.includes('clunker-dash') ? 1 : 0]]);
+    edit(f, [['href="../start.html"', 'href="../index.html"', app.games.includes('house-horde') ? 1 : 0], ['href="../tinsel-time/start.html"', 'href="../tinsel-time/index.html"', app.games.includes('tinsel-time') ? 1 : 0], ['href="../../clunker-dash-tv/"', 'href="../clunker-dash/"', app.games.includes('clunker-dash') ? 1 : 0]]);
     if (!app.games.includes('clunker-dash')) fs.rmSync(path.join(out, 'games/icons/clunker-dash.png'));
     if (app.name !== 'The Henry Story') edit(f, [['>The Henry Story<', `>${app.name}<`, 2]]);
     page(f, 1, false);

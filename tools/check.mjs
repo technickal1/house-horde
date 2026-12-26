@@ -40,7 +40,7 @@ const clean = /^w\d steps \d+ errs \[\]$/;
 /** These two print what they find but always exit 0. */
 const fuzzOk = out => { const l = out.trim().split('\n'), bad = l.filter(x => !clean.test(x)); return bad.length ? bad[0].slice(0, 200) : l.length === 4 ? '' : 'not all four setups finished'; };
 const campOk = out => /^ERR/m.test(out) ? /^ERR.*/m.exec(out)[0].slice(0, 200) : /STALL/.test(out) ? 'a level never ended' : (out.match(/\d+W\d+s/g) || []).length < 4 ? 'the bots hardly won a level' : '';
-const STORE = path.join(REPO, '../clunker-dash/index.html');
+const STORE = path.join(REPO, '../clunker-dash-tv/index.html');
 const TESTS = [
   ['colors', any, node('tools/colorblind.mjs')],
   ['files and sizes', ALWAYS, sizes],
@@ -119,7 +119,7 @@ async function run([name, , cmd, judge], again = '') {
   return { name, why: why.slice(0, 900), secs: Math.round((Date.now() - t) / 1000), file, out };
 }
 const results = [], queue = jobs.slice(), skipped = [], began = Date.now();
-if (!fs.existsSync(STORE)) { const i = queue.findIndex(j => j[0] === 'store apps'); if (i >= 0) { queue.splice(i, 1); skipped.push('store apps: they include Clunker Dash, so its repo has to be next to this one (../clunker-dash)'); } }
+if (!fs.existsSync(STORE)) { const i = queue.findIndex(j => j[0] === 'store apps'); if (i >= 0) { queue.splice(i, 1); skipped.push('store apps: they include Clunker Dash, so its repo has to be next to this one (../clunker-dash-tv)'); } }
 const show = r => console.log(`${r.why ? 'FAIL    ' : r.second ? '2nd try ' : 'ok      '} ${r.name} (${r.secs} s)${r.why ? `\n         ${r.why}\n         all of it: ${r.file}` : ''}`);
 console.log(`Checking ${want.join(', ')}: ${queue.length} tests\n`);
 const failed = []; await Promise.all(Array.from({ length: LANES }, async () => { while (queue.length) { const j = queue.shift(), r = await run(j); if (r.why && typeof j[2] !== 'function') failed.push([j, r]); else { results.push(r); show(r); } } }));

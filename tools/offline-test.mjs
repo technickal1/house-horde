@@ -8,7 +8,7 @@ const REPO = path.resolve(import.meta.dirname, '..'), tmp = fs.mkdtempSync(path.
 const build = () => { fs.rmSync(site, { recursive: true, force: true }); for (const f of fs.readdirSync(REPO)) if (!/^(\.git.*|README\.md|CLAUDE\.md|_site|docs|play|tools)$/.test(f)) fs.cpSync(path.join(REPO, f), path.join(site, f), { recursive: true }); execFileSync('node', [path.join(REPO, 'tools/offline.mjs'), site]); };
 build();
 // a stand-in for Clunker Dash, which lives in its own repo at the same address
-fs.mkdirSync(path.join(tmp, 'clunker-dash')); fs.writeFileSync(path.join(tmp, 'clunker-dash/index.html'), 'Clunker Dash'); fs.writeFileSync(path.join(tmp, 'clunker-dash/sw.js'), "addEventListener('install',e=>e.waitUntil(caches.open('rr-files')))");
+fs.mkdirSync(path.join(tmp, 'clunker-dash-tv')); fs.writeFileSync(path.join(tmp, 'clunker-dash-tv/index.html'), 'Clunker Dash'); fs.writeFileSync(path.join(tmp, 'clunker-dash-tv/sw.js'), "addEventListener('install',e=>e.waitUntil(caches.open('rr-files')))");
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=technickal1.github.io', '-keyout', path.join(tmp, 'k'), '-out', path.join(tmp, 'c')], { stdio: 'ignore' });
 const TYPE = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 let mode = 'up', asked = [], failOn = null;
