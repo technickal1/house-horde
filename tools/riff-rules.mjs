@@ -17,6 +17,7 @@ for (const diff of Object.keys(C.DIFF)) {
   }
 }
 // easy songs start with only two shapes
+{ const s = C.makeSong({ bpm: 90, diff: 'easy', lines: 13, seed: 11, twice: true }); assert.equal(s.lines.length, 13); assert.ok(s.lines.every((l, i) => l === s.lines[i - i % 2]), 'practice: every line comes twice'); assert.notDeepEqual(s.lines[0], s.lines[2]); }
 { const s = C.makeSong({ bpm: 90, diff: 'easy', lines: 12, seed: 11 }); assert.ok(new Set(s.lines[0].map(n => n.s)).size <= 2); }
 
 // grades

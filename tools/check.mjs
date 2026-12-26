@@ -54,6 +54,7 @@ const TESTS = [
   ['home run balance', ['home-run-crew'], node('tools/homerun-sim.mjs')],
   ['skewer balance', ['skewer-crew'], node('tools/skewer-sim.mjs')],
   ['fence always a way through', ['fence-hoppers'], node('tools/fence-fair.mjs')],
+  ['fence riders and put-down phones', ['fence-hoppers'], node('tools/fence-sim.mjs', '2', 'easy')],
   // from here on: played in a browser, so not part of --quick
   ['skewer play-through', ['skewer-crew'], node('tools/skewer-smoke.mjs'), null, 1],
   ['every game offline', ALWAYS, node('tools/offline-test.mjs'), null, 1],

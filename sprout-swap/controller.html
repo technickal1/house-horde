@@ -247,7 +247,7 @@ function fit() {
 addEventListener('resize', () => { fit(); });
 function board(o) {
   if (!dims || typeof o.c !== 'string' || o.c.length !== dims.rows * dims.cols * 2) return;
-  last = o; cells = o.c;
+  last = o; cells = o.c; const most = cells.length / 2, tip = Array.isArray(o.h) && o.h.length === 2 && o.h.every(i => Number.isInteger(i) && i >= 0 && i < most) ? o.h : null, was = hint; hint = tip; if (hint && !was) wiggle();
   $('hMv').textContent = o.m; $('hMoves').classList.toggle('low', o.m <= 3);
   $('hScore').textContent = Number(o.s).toLocaleString();
   const gk = JSON.stringify(o.g); if ($('hGoals').dataset.k !== gk) { $('hGoals').dataset.k = gk; goalsInto($('hGoals'), o.g); }
@@ -256,6 +256,9 @@ function board(o) {
   if (done) ov.innerHTML = (o.st === 'win' ? '★'.repeat(o.n || 1) : o.st === 'left' ? '👋' : '0 ⇄') + `<small>${Number(o.s).toLocaleString()}</small>`;
   draw();
 }
+// a hint from the TV, after a while without a move: the two pieces rock from side to side
+let hint = null;
+function wiggle() { if (!hint || !dims) return; draw(); setTimeout(() => requestAnimationFrame(wiggle), 40); }
 function draw() {
   if (!dims) return;
   const s = CELL * DPR, W = dims.cols;
@@ -267,7 +270,9 @@ function draw() {
     const under = Math.floor(code / 6), sp = code % 6;
     const tile = under === 1 ? TILE.weed1 : under === 2 ? TILE.weed2 : under === 3 ? TILE.rock1 : under === 4 ? TILE.mud : -1;
     if (tile >= 0) spr(tile, x + s / 2, y + s / 2, 1.04);
+    const rock = hint && !drag && hint.includes(i); if (rock) { ctx.save(); ctx.translate(x + s / 2, y + s / 2); ctx.rotate(Math.sin(performance.now() / 100) * 0.14); ctx.translate(-x - s / 2, -y - s / 2); }
     if (p !== '.') spr(p === 'z' ? 30 : p === 'g' ? 31 : 'abcdef'.indexOf(p) * 5 + sp, x + s / 2, y + s / 2, i === sel ? 1.12 : 1);
+    if (rock) ctx.restore();
     if (under === 5) spr(TILE.vine, x + s / 2, y + s / 2, 1.02);
   }
   if (sel >= 0) {

@@ -48,7 +48,7 @@
 
   // A whole song: lines come in pairs, the second line keeps the first one's rhythm with new shapes (like a verse).
   function makeSong(opts) {
-    const { bpm, diff = 'normal', lines: n = 12, seed = 1, level: fixed } = opts;
+    const { bpm, diff = 'normal', lines: n = 12, seed = 1, level: fixed, twice = false } = opts; // twice: every line comes two times, to practice it
     const rand = rng(seed * 7919 + (diff === 'easy' ? 1 : diff === 'hard' ? 3 : 2));
     const lines = [];
     for (let i = 0; i < n; i++) {
@@ -59,7 +59,8 @@
         lines.push(prev.map((nt, k) => ({ b: nt.b, s: k === prev.length - 1 ? fresh[fresh.length - 1].s : order[nt.s] })));
       } else lines.push(makeLine(rand, diff, level));
     }
-    return { bpm, diff, lines, introBars: INTRO_BARS, outroBars: OUTRO_BARS, bars: INTRO_BARS + n * 2 + OUTRO_BARS };
+    if (twice) lines.splice(0, n, ...lines.map((_, i) => lines[i >> 1]));
+    return { bpm, diff, twice, lines, introBars: INTRO_BARS, outroBars: OUTRO_BARS, bars: INTRO_BARS + n * 2 + OUTRO_BARS };
   }
 
   const spb = song => 60 / song.bpm; // seconds per beat

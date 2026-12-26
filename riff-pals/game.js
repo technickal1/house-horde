@@ -255,7 +255,7 @@
       for (const e of run.round.tick(t)) {
         if (e.kind === 'miss') { const [px, py] = gradeAt(e.note); pop('Miss', px, py, '#c9c2d6', 0.75); pupState.worryUntil = t + 0.5; }
         else if (e.kind === 'line') {
-          const words = e.q >= 0.85 ? 'Super!' : e.q >= 0.6 ? 'Nice!' : e.q >= 0.35 ? 'Keep going!' : 'Try again!';
+          const words = e.q >= 0.85 ? 'Super!' : e.q >= 0.6 ? 'Nice!' : run.song.twice && e.i % 2 === 0 ? 'Once more!' : 'Keep going!'; // (only promise another go when one is coming)
           pop(words, ...midAt(), SAY, 1.5);
           if (e.glow) setTimeout(() => pop('Freestyle on!', W / 2, L.info.y + L.info.h * 2, SAY, 1.1), 300);
           if (e.q < 0.35) teach.worryUntil = t + 2 * run.spb;
@@ -604,7 +604,7 @@
       const offset = fileSong ? fileSong.offset : P.back === 'mine' ? mine.offset : 0;
       let lines = 60;
       if (buf) lines = Math.max(2, Math.floor(((buf.duration - offset) / (240 / bpm) - 3) / 2));
-      const song = C.makeSong({ bpm, diff: P.diff, lines, seed: (Math.random() * 1e9) | 0, level: 0.5 });
+      const song = C.makeSong({ bpm, diff: P.diff, lines, seed: (Math.random() * 1e9) | 0, level: 0.5, twice: P.diff !== 'hard' });
       const start = A.now() + 0.4;
       run = { kind: 'practice', song, round: new C.Round(song, P.diff), buf, spb: C.spb(song), bar: 0, t0: start + offset, back: P.back, click: P.click || P.back === 'click', style: KITCHEN };
       if (buf) run.handle = A.playBuf(buf, start, 0, false);

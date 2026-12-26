@@ -199,8 +199,9 @@ if (!NIGHTS) {
   assert.equal(await k.evaluate(() => __skewer.night.stats.prep.you), 1, 'chopped with keys');
   await key('3'); assert.equal((await snap(k)).station, 'sauce');
   await k.waitForFunction(() => __skewer.night.sauce.cur, null, { timeout: 20000 });
-  await key(await k.evaluate(() => 'qwe'[__skewer.rules.SAUCES.indexOf(__skewer.rules.itemOf(__skewer.night, __skewer.night.sauce.cur.item).sauce)])); await key('space', 8);
-  assert.equal(await k.evaluate(() => __skewer.night.stats.sauce.you), 1, 'brushed with keys');
+  await key(await k.evaluate(() => 'qwe'[__skewer.rules.SAUCES.indexOf(__skewer.rules.itemOf(__skewer.night, __skewer.night.sauce.cur.item).sauce)])); await key('space', 4);
+  assert.equal(await k.evaluate(() => __skewer.night.stats.sauce.you), 1, 'four presses brush a skewer');
+  assert.equal(await k.evaluate(() => __skewer.night.stats.sauce.perfect + __skewer.night.stats.prep.perfect), 2, 'a remote can earn a perfect too');
   await key('Escape'); assert.equal((await snap(k)).paused, true); await key('Escape'); assert.equal((await snap(k)).paused, false);
   if (!SOLO) { await key('m'); await k.reload(); await k.waitForFunction(() => window.__skewer); assert.equal(await k.getAttribute('#mute', 'aria-pressed'), 'true', 'sound choice is kept'); }
   console.log('keys work'); await k.context().close();

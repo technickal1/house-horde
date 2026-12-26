@@ -15,7 +15,8 @@ function play({ team = false, real = false, speed = 0, people = 1, crew = 4, ful
       if (was === 'pitch') { const r = Math.random(); plan = team ? (r < skip ? 99 : g.flight + wobble(aim)) : r < full ? sp.grow + sp.full * Math.random() : r < full + off ? sp.grow * (0.76 + 0.17 * Math.random()) : r < full + off + 0.08 ? sp.grow * 0.4 : 99; }
       if (was === 'lob') grabs = seats.map((_, i) => { const b = g.ballOf(i); return b && Math.random() > skip ? b.at + wobble(aim) : 99; });
     }
-    if (hands !== 'gone') for (let i = 0; i < people; i++) {
+    if (hands === 'eager' && (g.phase === 'run' || g.phase === 'homer')) { for (let i = 0; i < people; i++) if ((wait[i] -= dt) <= 0) { g.press(i); wait[i] = 0.5; } }
+    else if (hands !== 'gone') for (let i = 0; i < people; i++) {
       const did = ok => { if (ok) { idle = Math.max(idle, tot - last[i]); gaps.push(tot - last[i]); last[i] = tot; } };
       if (g.phase === 'pitch') { if (i === g.bat && g.t >= plan) { did(g.press(i)); turns[i]++; plan = 99; } continue; }
       if (g.phase === 'lob') { if (g.t >= grabs[i]) { did(g.press(i)); grabs[i] = 99; } continue; }
@@ -45,4 +46,6 @@ if (!(best.runs > mid.runs * 1.1 && mid.runs > low.runs * 1.1)) bad.push('playin
 // the moment of the press decides where the ball goes and how far
 const hit = e => { const g = new Team({ speed: 1, seats: Array.from({ length: 6 }, (_, i) => ({ on: i < 4, human: i < 4 })) }); while (g.phase !== 'pitch') g.step(1 / 60); g.t = g.flight + e; g.press(g.bat); return g.last && { ...g.last, far: Math.hypot(g.last.x, g.last.y) }; }, [l, c, r, w, miss] = [-0.25, 0, 0.25, 0.45, 0.6].map(hit);
 if (!(l.x < -3 && Math.abs(c.x) < 0.1 && r.x > 3 && c.far > r.far && r.far > w.far && !miss)) bad.push('timing and direction');
+// somebody who presses all the time must not keep a game from ending (a step off a base in the very moment the dog was back once did, in 6 games of 100)
+let stuck = 0; for (let n = 0; n < 600; n++) stuck += play({ team: true, speed: 1, people: 4, aim: 0.2, hands: 'eager' }).stuck; if (stuck) bad.push(`${stuck} of 600 games with eager players never end`);
 console.log(bad.length ? 'FAILED: ' + bad.join('; ') : 'ok: balance test passed'); process.exit(bad.length ? 1 : 0);

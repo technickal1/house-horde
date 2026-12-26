@@ -1,6 +1,7 @@
 // Fence Hoppers: the rules of a run. No drawing and no sound in here, so tests and the balance bot use it too.
 // Distances are world units along the run ("d"), times are seconds. Lanes are -1, 0, 1.
 export const LANE = 2.4;             // width of a lane
+const AWAY = 20;                     // seconds without a press: that player has put the remote or phone down, and the team stops waiting for them
 export const HOP_AT = 0.30;          // the ideal press: this long before the fence
 export const FENCE_H = 2.0;
 export const PLAT_H = 1.5;           // height of things you can run on
@@ -60,7 +61,7 @@ export class Run {
   }
   newPlayer(id, i, n) {
     return { id, i, off: n > 1 ? SEAT_D[i] || 0 : 0, lane: n > 1 ? [0, -1, 1, 0, -1, 1][i] : 0, x: 0, y: 0, vy: 0, act: 'run', t: 0, arc: null, safe: 0, dizzy: 0, buf: null, bufT: 0,
-      hop: null, streak: 0, closeN: 0, lat: 0, bubble: false, spring: 0, kite: 0, glide: false, on: null, lean: 0, leanT: 0, floor: 0,
+      hop: null, last: this.time || 0, rideHop: null, streak: 0, closeN: 0, lat: 0, bubble: false, spring: 0, kite: 0, glide: false, on: null, lean: 0, leanT: 0, floor: 0,
       stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0, bounce: 0, big: 0, risky: 0, smash: 0, slick: 0 } };
   }
   addPlayer(id) { // someone joins in the middle: they ride until the next fence
@@ -73,6 +74,7 @@ export class Run {
     for (const p of this.players) if (p.act === 'ride' && p.on === gone) { const c = this.active()[0]; if (c) p.on = c; else { p.act = 'run'; p.on = null; p.y = 0; p.safe = 2; } }
   }
   active() { return this.players.filter(p => p.act !== 'ride'); }
+  here(p) { return this.time - p.last < AWAY; } // somebody is holding that remote or phone
   emit(k, o) { this.events.push(Object.assign({ k }, o)); }
   level() { return this.fences * 0.72; } // how far along, for speed and difficulty
   baseSpeed() { const S = this.S; return S.v1 - (S.v1 - S.v0) * Math.exp(-this.level() / 14); }
@@ -199,9 +201,13 @@ export class Run {
 
   // ---------- what a player does: 'l' 'r' 'u' 'd' ----------
   input(id, a) {
-    const p = this.players.find(q => q.id === id); if (!p || this.over) return;
-    if (p.act === 'ride') { // a rider leans out to grab caps from the next lane
+    const p = this.players.find(q => q.id === id); if (!p || this.over) return; p.last = this.time;
+    if (p.act === 'ride') { // a rider leans out to grab caps from the next lane, and hops at the fence with everyone else
       if (a === 'l' || a === 'r') { p.lean = a === 'l' ? -1 : 1; p.leanT = 0.9; this.emit('lean', { p }); }
+      else if (a === 'u' && !this.big) {
+        const s = this.yardNow(), tau = this.toFence(p.on);
+        if (tau >= 0 && tau < JUMP_T + 0.02 && !(p.rideHop && p.rideHop.s === s)) { const ok = Math.abs(tau - HOP_AT - p.lat) <= this.S.good; p.rideHop = { s, ok }; this.emit('ridehop', { p, ok }); }
+      }
       return;
     }
     if (a === 'l' || a === 'r') {
@@ -399,17 +405,18 @@ export class Run {
     // which yard: the lane most runners are in; a tie goes to the best hopper's lane
     const votes = [0, 0, 0]; for (const p of act) votes[p.lane + 1] += 1 + (p.hop && p.hop.how === 'perfect' ? 0.1 : p.hop && p.hop.how === 'good' ? 0.05 : 0) - Math.abs(p.off) * 0.001;
     const lane = votes.indexOf(Math.max(...votes)) - 1, yard = s.choices[lane + 1];
-    const at = act.map(p => p.hop ? p.hop.at - p.off / Math.max(1, this.v) * 0 : 0), spread = Math.max(...at) - Math.min(...at);
-    const bigOk = s.golden && good.length === act.length && (act.length > 1 ? spread < 0.42 : perf.length === 1);
+    const on = act.filter(p => this.here(p)), at = on.map(p => p.hop ? p.hop.at : 0), spread = Math.max(...at) - Math.min(...at);
+    const bigOk = s.golden && on.every(p => good.includes(p)) && good.length > 0 && (on.length > 1 ? spread < 0.42 : perf.length === 1);
     if (s.golden) this.stars = 0;
     if (!bigOk && perf.length) { this.stars = Math.min(3, this.stars + (act.length > 1 && perf.length === act.length ? 2 : 1)); this.emit('star', { n: this.stars }); }
-    // everyone over cleanly, nobody carried: the pack hopped together, and it's worth more every time in a row
+    // everyone who is playing hopped cleanly, riders too: the pack hopped together, and it's worth more every time in a row
     if (this.players.length > 1 && !this.rivals) {
-      if (good.length === this.players.length) { this.tog++; this.togN++; const n = 2 * act.length * Math.min(5, this.tog) * this.pay(); this.caps += n; this.gap = Math.min(100, this.gap + 6); if (!bigOk) this.emit('together', { n, row: this.tog, all: perf.length === act.length }); }
+      const crew = this.players.filter(p => this.here(p));
+      if (crew.length > 1 && crew.every(p => good.includes(p) || (p.act === 'ride' && p.rideHop && p.rideHop.s === s && p.rideHop.ok))) { this.tog++; this.togN++; const n = 2 * crew.length * Math.min(5, this.tog) * this.pay(); this.caps += n; this.gap = Math.min(100, this.gap + 6); if (!bigOk) this.emit('together', { n, row: this.tog, all: crew.every(p => perf.includes(p)) }); }
       else this.tog = 0;
     }
-    // the riders are back on their feet
-    for (const p of this.players) if (p.act === 'ride') { const c = p.on; p.act = 'hop'; p.on = null; p.hop = { how: 'good', tau: 0, at: this.time }; p.arc = { tu: 0.3, td: 0.5, h: 3.4, y0: c.y }; p.t = 0; p.crossed = true; p.lane = [0, -1, 1].map(q => c.lane + q).find(q => q >= -1 && q <= 1 && q !== c.lane) ?? c.lane; p.safe = 1.5; this.emit('back', { p }); }
+    // the riders are back on their feet (somebody who has put the phone down stays up there, safe, until they press something)
+    for (const p of this.players) if (p.act === 'ride' && this.here(p)) { const c = p.on; p.act = 'hop'; p.on = null; p.hop = { how: 'good', tau: 0, at: this.time }; p.arc = { tu: 0.3, td: 0.5, h: 3.4, y0: c.y }; p.t = 0; p.crossed = true; p.lane = [0, -1, 1].map(q => c.lane + q).find(q => q >= -1 && q <= 1 && q !== c.lane) ?? c.lane; p.safe = 1.5; this.emit('back', { p }); }
     this.emit('fence', { s, lane, yard, golden: s.golden, big: bigOk });
     const v = this.baseSpeed();
     if (bigOk) {
@@ -471,9 +478,11 @@ export class Run {
 
 // ---------- a bot: looks ahead like a person would. slip is how often it gets a row wrong, wob its timing error ----------
 export class Bot {
-  constructor(id, { slip = 0.02, wob = 0.05, seed = 7, react = 0.55 } = {}) { this.id = id; this.slip = slip; this.wob = wob; this.r = rng(seed * 977 + id * 31 + 5); this.react = react; this.seen = new Map(); this.at = 0; this.fence = null; }
+  constructor(id, { slip = 0.02, wob = 0.05, seed = 7, react = 0.55 } = {}) { this.id = id; this.slip = slip; this.wob = wob; this.r = rng(seed * 977 + id * 31 + 5); this.react = react; this.seen = new Map(); this.at = 0; this.fence = null; this.up = null; }
   think(run) {
-    const p = run.players.find(q => q.id === this.id); if (!p || run.over || p.act === 'ride') { if (p && p.act === 'ride' && run.time > this.at) { this.at = run.time + 0.8; run.input(this.id, this.r() < 0.5 ? 'l' : 'r'); } return; }
+    const p = run.players.find(q => q.id === this.id); if (!p || run.over || p.act === 'ride') {
+      const s = p && p.act === 'ride' && !run.over && !run.big && run.yardNow(); if (s && s.choices && !s.passed) { if (this.up !== s) { this.up = s; this.aim = HOP_AT + (this.r() + this.r() + this.r() - 1.5) * 1.33 * this.wob * 1.4; } if (run.toFence(p.on) <= this.aim) run.input(this.id, 'u'); }
+      if (p && p.act === 'ride' && run.time > this.at) { this.at = run.time + 0.8; run.input(this.id, this.r() < 0.5 ? 'l' : 'r'); } return; }
     if (run.time < this.at) return;
     const pd = run.dist + p.off, v = Math.max(1, run.v), s = run.yardNow();
     if (run.big) { const c = run.coins.find(q => !q.got && q.d > run.dist + 3); if (c && c.lane !== p.lane) { run.input(this.id, c.lane < p.lane ? 'l' : 'r'); this.at = run.time + 0.2; } return; }

@@ -16,7 +16,8 @@
     rounds: 3, tries: 3, waves: 3, swap: 3, dive: 1.5, wind: 0.8 /* the machine winds up */, ready: 2, retry: 1.5, lag: 0.06 /* a phone's press arrives this late */ };
   // Teamwork batting. In seconds either side of the ball reaching the hoop: a press inside sweet, good or touch is that kind of hit.
   const HIT = { sweet: 0.12, good: 0.3, touch: 0.5, turn: 38 /* degrees, all the way left or right */, away: 1.5 /* the dog needs this much longer when the ball goes where it isn't */, early: 0.35 /* before this part of the flight a press does nothing */ };
-  const DOG = [0, 2.2, 3.6, 6.6], FAR = [0, [7, 5], [15, 11], [20, 17]], FASTER = [1, 0.9, 0.8], STARS = [0.5, 0.8, 1.1]; // by kind of hit: seconds, and how far when exact and when only just; then each round's flight; the part of a usual game's points that earns each star
+  const JOG = 0.6, FILE = 0.3; // Teamwork's home run: how long a base takes next to a normal one, and seconds between two runners
+  const DOG = [0, 3.2, 3.6, 6.6], FAR = [0, [7, 5], [15, 11], [20, 17]], FASTER = [1, 0.9, 0.8], STARS = [0.5, 0.8, 1.1]; // by kind of hit: seconds, and how far when exact and when only just; then each round's flight; the part of a usual game's points that earns each star
   // the field: home plate is 0, 0 and y runs away from the camera
   const BASES = [[0, 0], [5.9, 5], [0, 9.9], [-5.9, 5], [0, 0]];
 
@@ -26,6 +27,7 @@
       Object.assign(this, { real, sp: SPEEDS[speed], seats, say, rnd, runs: 0, left: T.balls, time: 0, hits: 0, pips: 0, idle: 0, bat: 0, swung: -9, phase: 'settle', t: 0, len: T.settle, last: null, over: false });
       this.runners = seats.map((_, i) => ({ i, at: 0, from: 0, k: 1, more: false, home: false, back: false, think: 0, tapped: -9, quiet: 0, moved: false }));
     }
+    get jog() { return T.jog; }
     all() { return this.runners.filter(r => this.seats[r.i].on); }
     crew() { return this.runners.filter(r => r.i !== this.bat && this.seats[r.i].on); }
     goal() { return Math.round(T.goal * this.crew().length); }
@@ -78,7 +80,7 @@
       const leg = T.leg * this.sp.run, crew = this.crew();
       if (this.phase === 'run' && crew.every(r => r.k >= 1 && !this.open(r))) this.t += dt * T.rush;
       for (const r of crew) {
-        if (r.k < 1) { r.k += dt / leg / (r.back ? 0.8 : this.phase === 'homer' ? T.jog : 1); if (r.k >= 1) this.land(r); }
+        if (r.k < 1) { r.k += dt / leg / (r.back ? 0.8 : this.phase === 'homer' ? this.jog : 1); if (r.k >= 1) this.land(r); }
         else if (this.phase === 'homer') { if (!r.home && (r.think -= dt) <= 0) this.leave(r); }
         // a helper waits a moment, then runs only when it can get there in time
         else if (this.phase === 'run' && !this.seats[r.i].human && !r.home && (r.think -= dt) <= 0 && this.len - this.t > leg * 1.04) this.leave(r);
@@ -107,7 +109,8 @@
       this.go('beat', T.beat);
       for (const r of this.crew()) {
         r.more = false;
-        if (r.k < 1 && this.real) { const a = r.at; r.at = r.from; r.from = a; r.k = 1 - r.k; r.back = true; }
+        if (r.k <= 0) { r.at = r.from; r.k = 1; } // only just stepping off: they stay. (Turned round here they would never arrive, and run on past home for ever.)
+        else if (r.k < 1 && this.real) { const a = r.at; r.at = r.from; r.from = a; r.k = 1 - r.k; r.back = true; }
         this.rest(r);
       }
     }
@@ -147,6 +150,15 @@
       return this.half === 'field' ? this.grab(i, lag) : i === this.bat && !this.hit ? this.swing(lag) : this.tap(i);
     }
 
+    // ---- the home run: a press sets a runner off, and nobody has to press
+    get jog() { return JOG; }
+    tap(i) {
+      const r = this.runners[i]; if (this.phase !== 'homer') return super.tap(i);
+      if (r.home || r.k < 1 || this.time - (this.off ?? -9) < FILE * this.sp.run) return false;
+      this.leave(r); return true;
+    }
+    leave(r) { if (!r.gone) { r.gone = true; this.off = this.time; } super.leave(r); }
+
     // ---- the pitch and the swing
     /** seconds from the machine to the hoop */
     get flight() { return this.sp.flight * FASTER[this.round - 1] * (this.high ? 1.4 : 1); }
@@ -158,7 +170,7 @@
       const [near, edge] = [0, [HIT.good, HIT.touch], [HIT.sweet, HIT.good], [0, HIT.sweet]][kind], [best, least] = FAR[kind], far = best - (best - least) * Math.min(1, (off - near) / (edge - near));
       const len = homer ? 32 : far; this.hits++; this.hit = true; this.sweet += kind === 3; if (kind === 3) this.pips = homer ? 0 : this.pips + 1;
       this.last = { kind, turn, way, away: way !== this.side, homer, scored: [], x: Math.sin(a) * len, y: Math.cos(a) * len, air: [0, 0.9, 1.4, 1.9][kind] * (homer ? 1.4 : 1) };
-      this.crew().forEach((r, n) => { r.home = r.more = false; if (r.i !== this.bat) r.moved = false; r.think = homer ? n * 0.6 * this.sp.run : (0.5 + n * 0.4) * this.sp.run; });
+      this.crew().forEach((r, n) => { r.home = r.more = false; if (r.i !== this.bat) r.moved = false; r.gone = false; r.think = homer ? (0.6 + n * FILE) * this.sp.run : (0.5 + n * 0.4) * this.sp.run; });
       if (homer) this.go('homer', 1); else { this.go('run', (DOG[kind] + (this.last.away ? HIT.away : 0)) * this.sp.run); this.say('hit'); this.leave(this.runners[this.bat]); } // the batter runs to first alone
       return true;
     }
