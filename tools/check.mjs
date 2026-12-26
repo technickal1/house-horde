@@ -62,6 +62,7 @@ const TESTS = [
   ['riff play-through', ['riff-pals'], node('tools/riff-smoke.mjs'), null, 1],
   ['house horde random input', ['house-horde'], node('tools/horde/fuzz.js'), fuzzOk, 1],
   ['house horde bots', ['house-horde'], node('tools/horde/camp.js', '[["B",1,0,1,"kid"],["A",2,1,1,"adult"],["S",1,0,1,"adult"]]', '6'), campOk, 1],
+  ['house horde rush for a crew', ['house-horde'], node('tools/horde/rush.js'), null, 1],
   ['house horde phones, team', ['house-horde'], node('tools/horde/party.js', '1'), null, 1],
   ['house horde phones, split', ['house-horde'], node('tools/horde/party.js', '0'), null, 1],
   ['fire truck flashing', ['fire-truck-crew'], node('tools/fire-flash.mjs'), null, 1],
