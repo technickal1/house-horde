@@ -400,7 +400,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.66';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.67';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -447,7 +447,7 @@ const RUSH=[20,14,10];
 // In Teamwork it comes down both sides at once (a little smaller in all), so the crew has to split up and cover both.
 function rush(S,z,fast=0){const sx=(Math.random()<.5?-1:1)*(38+Math.random()*36)*RW/100,c=Math.round((3+Math.min(level,8))*DIFF[diff].en*(teamOn?.5+.4*(players-1):1));
       for(let i=0;i<c;i++){foe(S,(teamOn&&i%2?-sx:sx)+(i%4<2?4:-4),Math.min(ZF-10,z+i*8),0);const e=S.en[S.en.length-1];e.rush=1;e.v=e.v*1.5+10+fast}
-  if(teamOn)S.rush={hit:0};pop(S,teamOn?0:sx,fast?450:z-90,teamOn?'Rush! Both sides!':'Rush!','#ff9aa0');sfx('minus')}
+  if(teamOn){S.rush={hit:0};S.say={t:2.4,txt:'◀ Rush! Both sides! ▶',c:'#fff'}}else pop(S,sx,z-90,'Rush!','#ff9aa0');sfx('minus')}
 // difficulty (v3.33, tuned with bot campaigns): boss health, the boss's stream and its pace grow with LV, which slows down at night;
 // upgrades cost x1.5 per step, and every cannon step also makes each shot 5% stronger so upgrades still help once the crowd is full.
 const LV=()=>level<=10?level:10+(level-10)*.5,TE=()=>teamOn?1+.55*(players-1):1;
@@ -736,7 +736,7 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
   if(S.ax!=null&&!S.auto){const d=S.ax-S.lx,m=8*(RW-14)*dt;S.lx+=clamp(d,-m,m);if(Math.abs(d)<=m)S.ax=null}S.t+=dt;if((S.cpT+=dt)>=10){S.cpT=0;if(S.cp.length<30)S.cp.push(S.units.length)}
   if(host){for(const p of S.parts){p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;if(p.g&&(p.vy-=p.g*dt,p.y<0)){p.y=0;p.vy*=-.4}p.life-=dt}S.parts=S.parts.filter(p=>p.life>0);
   for(const p of S.pops){p.y+=26*dt;p.life-=dt}S.pops=S.pops.filter(p=>p.life>0);
-  if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt}if(S.boss){S.boss.fl-=dt;if(mode==='S')S.boss.ph=(S.boss.ph||0)+dt*(.9+.03*Math.min(level,15));if(S.boss.lv)S.boss.lv*=Math.pow(.03,dt)}
+  if(S.shake>0)S.shake-=dt;if(S.warn>0)S.warn-=dt;else if(S.say&&(S.say.t-=dt)<=0)S.say=null;if(S.flash>0)S.flash-=dt;if(S.ring)S.ring.t+=dt}if(S.boss){S.boss.fl-=dt;if(mode==='S')S.boss.ph=(S.boss.ph||0)+dt*(.9+.03*Math.min(level,15));if(S.boss.lv)S.boss.lv*=Math.pow(.03,dt)}
   if(S.out&&!S.won&&!over&&!demo&&G.length>1){const k=S.pick;
     if(k){if((k.t-=dt)<=0){if(!k.bought)spend(S);return relane(S)}if(k.phone&&!k.used&&k.t<PICK_T-7){k.phone=false;drawPick(S)}if(Math.ceil(k.t)!==k.sec){k.sec=Math.ceil(k.t);const e=pickEl[S.i]&&pickEl[S.i].querySelector('.lpt');if(e)e.textContent=k.sec}}
     else if((S.outT-=dt)<=0)return relane(S)}
@@ -767,7 +767,7 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
     if((S.rt-=dt)<=0){S.rt=RUSH[diff]-Math.min(level,6)*.5+Math.random()*3;rush(S,b.z-30)}}
   // Runner and Shooter crews take most bosses down as they arrive, so there the pack comes along the way instead
   else if(host&&b&&teamOn&&mode!=='A'&&!demo&&!over&&b.z>ZF-300&&(S.rt-=dt)<=0){S.rt=RUSH[diff]+8+Math.random()*3;rush(S,ZF-90,45)}
-  if(host&&S.rush&&!S.en.some(e=>e.rush&&e.hp>0)){if(!S.rush.hit&&!demo){for(const T of G)earn(T,3);pop(S,0,150,'Both sides safe!','#ffe9a8');sfx('coin')}S.rush=null}
+  if(host&&S.rush&&!S.en.some(e=>e.rush&&e.hp>0)){if(!S.rush.hit&&!demo){for(const T of G)earn(T,3);S.say={t:1.5,txt:'Both sides safe!',c:'#ffe9a8'};sfx('coin')}S.rush=null}
   if(host){const a=[];for(const e of S.en)if(e.z<=ZF)a.push(e);S.en.act=a}
   for(const q of EBN)q.length=0;for(const e of near(S))if(e.z<ZF)EBN[clamp(e.z>>6,0,27)].push(e);
   for(const u of S.units){
@@ -1055,8 +1055,10 @@ function drawLane(S){
   if(!SK.text){const top=tv?10+34*UI():10;for(const p of S.pops){const s=sc(p.z),fs=Math.max(14,22*K*s*(1+Math.min(.9,p.z/800))),hw=p.txt.length*fs*.3;ctx.globalAlpha=Math.min(1,p.life*2);stext(p.txt,clamp(X(p.x,s),hw+4,VW-hw-4),Math.max(top+fs,Y(s)-p.y*K*s),fs,p.c,'#170d29');ctx.globalAlpha=1}}
   if(S.ring&&S.ring.t<.7){const q=S.ring,s=sc(q.z),r=(30+q.t*520)*K*s;ctx.globalAlpha=1-q.t/.7;ctx.strokeStyle='#fff';ctx.lineWidth=(10-q.t*10)*K*s+1;ctx.beginPath();ctx.ellipse(X(q.x,s),Y(s)-40*K*s,r,r*.6,0,0,7);ctx.stroke();if(q.t<.45){const z=(160+q.t*900)*K*s;ctx.globalAlpha=1-q.t/.45;ctx.drawImage(emo('💥'),X(q.x,s)-z/2,Y(s)-60*K*s-z/2,z,z)}ctx.globalAlpha=1}
   if(S.warn>0&&!S.out){const q=1+Math.sin(S.t*14)*.07,u=UI(),z=34*u*q;ctx.globalAlpha=Math.min(1,S.warn*2);ctx.fillStyle='#b3202cb0';ctx.fillRect(-20,VH*.36-24*u,VW+40,48*u);ctx.drawImage(emo(WD().be),VW/2-z/2,VH*.36-50*u,z,z);const bt=WD().boss+'!';stext(bt,VW/2,VH*.36+9*u,fitT(bt,26*u*q),'#fff','#170d29');ctx.globalAlpha=1}
+  // news for the whole crew, on a band across the lane: the little pop-ups are gone in under a second, sooner when it's busy
+  if(S.say&&!(S.warn>0)&&!S.out){const u=UI(),m=S.say;ctx.globalAlpha=Math.min(1,m.t*3);ctx.fillStyle='#170d29b8';ctx.fillRect(-20,VH*.36-18*u,VW+40,36*u);stext(m.txt,VW/2,VH*.36+8*u,fitT(m.txt,24*u),m.c,'#170d29');ctx.globalAlpha=1}
   // a level opens with the room's name
-  if(S.wt>0&&!S.out&&!S.warn){const u=UI(),W=WD(),a=Math.min(1,S.wt*1.5,(2.6-S.wt)*4),t=W.n+(NIGHT()?' at night':''),z=30*u,yy=VH*.3;ctx.globalAlpha=a;ctx.fillStyle='#170d29a8';ctx.fillRect(-20,yy-26*u,VW+40,62*u);
+  if(S.wt>0&&!S.out&&!S.warn&&!S.say){const u=UI(),W=WD(),a=Math.min(1,S.wt*1.5,(2.6-S.wt)*4),t=W.n+(NIGHT()?' at night':''),z=30*u,yy=VH*.3;ctx.globalAlpha=a;ctx.fillStyle='#170d29a8';ctx.fillRect(-20,yy-26*u,VW+40,62*u);
     ctx.drawImage(emo(W.e),VW/2-z/2,yy-46*u,z,z);stext(t,VW/2,yy+8*u,fitT(t,24*u),'#fff','#170d29');stext('Level '+level,VW/2,yy+28*u,15*u,'#ffd75e','#170d29');ctx.globalAlpha=1}
   if(teamOn){const n=G.length,full=VW,U0=UI(),t=tv&&!demo&&!touch?(kbd?'Esc':'Hold ▲')+' Menu':'',hs=String(Math.max(0,Math.round(S.hd??S.home))),
       cwOf=u=>tv&&!demo?30*u+numW(hs,14*u)+12*u+(t?tsp(t,'#fff','').aw*10*u/TS+20*u:0)+10:0;let u=Math.min(U0,(VW-cwOf(U0))/n/135);const cw=cwOf(u),w=(VW-cw)/n;
