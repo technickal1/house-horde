@@ -10,7 +10,7 @@
     // Pages laid out 1280 wide draw at the screen's own resolution, not the TV's doubled one.
     if (document.currentScript.dataset.wide) Object.defineProperty(window, 'devicePixelRatio', { value: app.ratio() });
     // The TV drops 5 to 6% of a game's sound unless the browser is asked for the roomier 'playback' (the word: a number
-    // doesn't help). It comes about a quarter second later. A game that asks for its own timing keeps it: Riff Pals must.
+    // doesn't help). The first sound in the app decides for every game after it, so no game may ask for the quick way here.
     // 'quicksound' anywhere in the address leaves it out, to compare.
     const Plain = window.AudioContext;
     if (Plain) window.AudioContext = class extends Plain { constructor(o) { super(/quicksound/.test(location.href) ? o : { latencyHint: 'playback', ...o }); } };

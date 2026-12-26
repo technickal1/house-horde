@@ -12,6 +12,7 @@
   const TV = q.has('tv') || /(^|[#&])tv\b/.test(location.hash) || window.RP_TV === true;
   const TOUCH = !TV && (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window);
   document.documentElement.classList.toggle('tv', TV);
+  A.steady = TV && !/quicksound/.test(location.href); // 'quicksound' in the address: the quick way on a TV too, to compare
   document.documentElement.classList.toggle('touch', TOUCH);
 
   // How the notes reach the player. Fall: shapes drop down three lanes onto a line. Slide: shapes slide along the top

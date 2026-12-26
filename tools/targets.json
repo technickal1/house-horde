@@ -34,14 +34,14 @@
   },
   "realTvFramesPerSecond": {
     "about": "Measured on a real Chromecast with Google TV. Goal: 60, the most the TV shows, and never under the last reading. Newer versions than these have not been measured.",
-    "house-horde": {"version": "v3.65", "date": "Dec 26, 2026", "test": "six players, Teamwork Runner, Paper look, Hard, levels 4 and 5, one minute each; the first 25 to 30 seconds are the slow part", "average": 43, "lowest": 24, "before": "25.5 average, 16.5 lowest (v3.62)", "how": "#bench, then a six-player Paper minute"},
+    "house-horde": {"version": "v3.66", "date": "Dec 26, 2026", "test": "six players, Teamwork Runner, Paper look, Hard, levels 4 and 5, one minute each; the first 25 to 30 seconds are the slow part", "average": 41.4, "lowest": 24, "before": "43 on v3.65, within the usual spread; 25.5 average, 16.5 lowest (v3.62)", "how": "#bench, then a six-player Paper minute"},
     "fence-hoppers": {"version": "main a14b0c7", "date": "Dec 26, 2026", "test": "six bots, Paper look, 65 seconds (Blocks look 58.7)", "average": 59.5, "lowest": 56, "before": "52 average, 48 lowest with two people playing (v0.68.2)", "how": "#bot,fps"},
     "leap-street": {"version": "0.3.1", "date": "Dec 26, 2026", "test": "bot", "average": 59.9, "how": "#fps"},
     "skewer-crew": {"version": "main a14b0c7", "date": "Dec 26, 2026", "test": "one night, nobody pressing", "average": 59.5, "lowest": 50, "before": "50.4 average, 27 lowest (#181)", "how": "#tv,late; 6 pictures took over 50 ms"},
     "home-run-crew": {"version": "main a14b0c7", "date": "Dec 26, 2026", "test": "Teamwork, Medium, four on the field, two minutes", "average": 54.7, "lowest": 51.4, "how": "#tv,fps; the same run once averaged 50.1, so under 5 is noise"},
     "fire-truck-crew": {"version": "main 603d0fa", "date": "Dec 24, 2026", "test": "playing in Game Room", "average": 60, "how": "#fps"},
     "tinsel-time": {"version": "main 376649f", "date": "Dec 26, 2026", "test": "three pretend phones", "average": 59.9, "how": "#fps"},
-    "riff-pals": {"version": "main a14b0c7", "date": "Dec 26, 2026", "test": "Falling, a bot playing", "average": 40, "how": "Sliding was 58 to 59 and Copy me 58. Falling's still board is painted once since then, not measured again yet"},
+    "riff-pals": {"version": "main e7364dd", "date": "Dec 26, 2026", "test": "Falling, a bot playing, two songs", "average": 59.5, "before": "40, when the still board was painted every time", "how": "rpDebug.sharp stayed at 1; Sliding was 58 to 59 and Copy me 58 on a14b0c7"},
     "crosswalk-crew": {"version": "main a14b0c7", "date": "Dec 26, 2026", "test": "one player; Teamwork without phones was 59.8", "average": 59.7, "how": "#fps"},
     "sprout-swap": {"version": "main a14b0c7", "date": "Dec 26, 2026", "test": "one board", "average": 59.7, "how": "#fps"},
     "neverMeasured": []
