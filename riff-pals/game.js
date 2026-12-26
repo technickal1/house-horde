@@ -46,11 +46,11 @@
   const fileUrl = f => (window.RP_FILES && window.RP_FILES[f]) || f;
 
   // ---------- screen and layout ----------
-  const cv = $('cv'), cx = cv.getContext('2d', { alpha: false });
-  let W = 0, H = 0, DPR = 1, L = {}, bg = null;
+  const cv = $('cv'); let cx = cv.getContext('2d', { alpha: false });
+  let W = 0, H = 0, DPR = 1, L = {}, bg = null, board = null, sharp = 1;
   function layout() {
     W = innerWidth; H = innerHeight;
-    DPR = Math.min(window.devicePixelRatio || 1, 2, 1920 / Math.max(W, H) * 1.0001);
+    DPR = Math.min(window.devicePixelRatio || 1, 2, 1920 / Math.max(W, H) * 1.0001) * sharp;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
     const land = W >= H * 1.05;
     const strip = land ? { x: W * 0.05, y: H * 0.05, w: W * 0.9, h: H * 0.21 } : { x: W * 0.03, y: H * 0.035 + 8, w: W * 0.94, h: Math.min(H * 0.17, W * 0.34) };
@@ -78,9 +78,43 @@
     }
     if (!L.info.w) { L.info.x = strip.x; L.info.w = strip.w; }
     bg = ART.kitchen(Math.round(W * DPR), Math.round(H * DPR), Math.round(L.floorY * DPR));
+    board = null; if (save.style === 'fall') paintBoard();
+  }
+  // Falling's board is half the screen and most of it never moves, so it is painted once, onto its own copy of the
+  // kitchen. Painting it afresh for every picture held the Chromecast to 40 pictures a second.
+  function paintBoard() {
+    const F = L.fall, u = L.u, screen = cx, c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+    cx = c.getContext('2d', { alpha: false }); // the drawing helpers below all draw on cx
+    cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.drawImage(bg, 0, 0, W, H);
+    cx.fillStyle = 'rgba(27,18,48,.3)'; cx.beginPath(); cx.roundRect(F.x + u * 0.6, F.y + u * 0.9, F.w, F.h, u * 3); cx.fill();
+    rr(F.x, F.y, F.w, F.h, u * 3, '#fff4e0', u * 0.8);
+    ['rgba(255,200,61,.16)', 'rgba(255,111,145,.14)', 'rgba(79,163,255,.14)'].forEach((tint, i) => {
+      const x = F.x + i * F.lane;
+      cx.fillStyle = tint; cx.fillRect(x + u * 0.6, F.y + u * 0.6, F.lane - u * 1.2, F.h - u * 1.2);
+      if (i) { cx.fillStyle = 'rgba(27,18,48,.18)'; cx.fillRect(x - u * 0.15, F.y + u, u * 0.3, F.h - u * 2); }
+    });
+    [0, 1, 2].forEach(drawTarget);
+    if (!TOUCH) { const keys = TV ? ['◀', '▲ OK', '▶'] : ['← A', '↑ W', '→ D']; keys.forEach((k, i) => text(k, L.btnX[i], F.hitY + F.shape * 0.95, Math.round(F.shape * 0.32))); }
+    cx = screen; board = c;
+  }
+  // one lane's piece of the line to hit, with a ghost of its shape as the target
+  function drawTarget(i) {
+    const F = L.fall, u = L.u, x0 = i ? F.x + i * F.lane : F.x + u, x1 = i < 2 ? F.x + (i + 1) * F.lane : F.x + F.w - u, w = F.shape * 1.32;
+    cx.fillStyle = ART.INK; cx.fillRect(x0, F.hitY - u * 0.4, x1 - x0, u * 0.8);
+    cx.globalAlpha = 0.75; cx.drawImage(ART.shape(i, F.shape * DPR, 'ghost'), L.btnX[i] - w / 2, F.hitY - w / 2, w, w); cx.globalAlpha = 1;
+  }
+  // If the TV still can't keep up, it draws two thirds as sharp, once, and stays there. Timing never depends on it.
+  const pace = { last: 0, sum: 0, n: 0 };
+  function keepUp(now) {
+    if (!TV || sharp < 1 || mode !== 'play' || paused || document.hidden) { pace.last = 0; return; }
+    const gap = now - pace.last; pace.last = now; if (gap > 250) return; // the first picture, or a hiccup
+    pace.sum += gap; if (++pace.n < 150) return;
+    if (pace.sum / pace.n > 20) { sharp = 2 / 3; layout(); }
+    pace.sum = pace.n = 0;
   }
   addEventListener('resize', () => { layout(); });
   layout();
+  document.fonts.load('700 20px "HH Round"').then(layout, () => {}); // the words on the board are painted once, so again in the right letters
   const beatX = b => L.x0 + (b + 0.25) / 4 * L.tw;
 
   // ---------- sound on/off and starting the audio (browsers need a tap first; the TV app doesn't) ----------
@@ -247,8 +281,8 @@
   function pop(text, x, y, color, size = 1) { pops.push({ text, x, y, color, size, t: performance.now() }); if (pops.length > 24) pops.shift(); }
 
   // ---------- each frame ----------
-  function frame() {
-    requestAnimationFrame(frame);
+  function frame(now) {
+    requestAnimationFrame(frame); keepUp(now);
     tickLoop(); schedule();
     const t = songTime();
     if (run && !paused) {
@@ -279,7 +313,7 @@
 
   function draw(t) {
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    cx.drawImage(bg, 0, 0, W, H);
+    cx.drawImage(board && run && (mode === 'play' || mode === 'practice' || mode === 'end') ? board : bg, 0, 0, W, H);
     const spb = run ? run.spb : (loop ? loop.spb : 0.666);
     const beat = run ? t / spb : loop ? (A.now() - loop.t0) / spb : performance.now() / 1000 / spb;
     // pan + pancake on the counter: a flip on every downbeat
@@ -379,25 +413,21 @@
     const F = L.fall, u = L.u, now = performance.now();
     if (!run) return;
     const barT = 4 * run.spb, sp = (F.hitY - F.y) / barT; // pixels per second
-    cx.fillStyle = 'rgba(27,18,48,.3)'; cx.beginPath(); cx.roundRect(F.x + u * 0.6, F.y + u * 0.9, F.w, F.h, u * 3); cx.fill();
-    rr(F.x, F.y, F.w, F.h, u * 3, '#fff4e0', u * 0.8);
-    const tint = ['rgba(255,200,61,.16)', 'rgba(255,111,145,.14)', 'rgba(79,163,255,.14)'];
+    // (the board itself is already in the background: paintBoard)
     for (let i = 0; i < 3; i++) {
-      const x = F.x + i * F.lane, f = Math.max(0, 1 - (now - btnFlash[i]) / 200);
-      cx.fillStyle = tint[i]; cx.fillRect(x + u * 0.6, F.y + u * 0.6, F.lane - u * 1.2, F.h - u * 1.2);
-      if (f) { cx.fillStyle = `rgba(255,255,255,${0.55 * f})`; cx.fillRect(x + u * 0.6, F.hitY - F.shape, F.lane - u * 1.2, F.shape * 2); }
-      if (i) { cx.fillStyle = 'rgba(27,18,48,.18)'; cx.fillRect(x - u * 0.15, F.y + u, u * 0.3, F.h - u * 2); }
+      const f = Math.max(0, 1 - (now - btnFlash[i]) / 200); if (!f) continue;
+      cx.fillStyle = `rgba(255,255,255,${0.55 * f})`; cx.fillRect(F.x + i * F.lane + u * 0.6, F.hitY - F.shape, F.lane - u * 1.2, Math.min(F.shape * 2, F.y + F.h - u * 0.6 - F.hitY + F.shape)); drawTarget(i);
     }
-    // beat lines moving down with the notes, a thicker one at each bar
-    cx.save(); cx.beginPath(); cx.roundRect(F.x, F.y, F.w, F.h, u * 3); cx.clip();
+    // beat lines moving down with the notes, a thicker one at each bar. A plain box cut out on whole pixels costs far
+    // less than one with round corners, so the lines get shorter by themselves in the board's top corners.
+    const px = v => Math.round(v * DPR) / DPR, top = px(F.y + u * 0.4), side = u * 0.4, r = u * 2.6;
+    cx.save(); cx.beginPath(); cx.rect(px(F.x), top, px(F.w), px(F.y + F.h) - top); cx.clip();
     const b0 = Math.ceil(t / run.spb);
     for (let b = b0; (b * run.spb - t) * sp < F.hitY - F.y; b++) {
       const y = F.hitY - (b * run.spb - t) * sp;
-      cx.fillStyle = b % 4 === 0 ? 'rgba(27,18,48,.28)' : 'rgba(27,18,48,.1)'; cx.fillRect(F.x, y - (b % 4 === 0 ? u * 0.3 : u * 0.15), F.w, b % 4 === 0 ? u * 0.6 : u * 0.3);
+      const d = Math.max(0, r - (y - F.y - side)), x = side + r - Math.sqrt(Math.max(0, r * r - d * d));
+      cx.fillStyle = b % 4 === 0 ? 'rgba(27,18,48,.28)' : 'rgba(27,18,48,.1)'; cx.fillRect(F.x + x, y - (b % 4 === 0 ? u * 0.3 : u * 0.15), F.w - x * 2, b % 4 === 0 ? u * 0.6 : u * 0.3);
     }
-    // the hit line, with a ghost of each shape as the target
-    cx.fillStyle = ART.INK; cx.fillRect(F.x + u, F.hitY - u * 0.4, F.w - u * 2, u * 0.8);
-    for (let i = 0; i < 3; i++) { const im = ART.shape(i, F.shape * DPR, 'ghost'), w = F.shape * 1.32; cx.globalAlpha = 0.75; cx.drawImage(im, L.btnX[i] - w / 2, F.hitY - w / 2, w, w); cx.globalAlpha = 1; }
     // the notes
     for (const n of run.round.notes) {
       const dt = n.t - t, y = F.hitY - dt * sp;
@@ -409,7 +439,6 @@
     drawBursts((s) => [L.btnX[s], F.hitY], F.shape);
     cx.restore();
     drawCount(t, F.x + F.w / 2, F.y + F.h * 0.3, F.lane * 0.5);
-    if (!TOUCH) { const keys = TV ? ['◀', '▲ OK', '▶'] : ['← A', '↑ W', '→ D']; keys.forEach((k, i) => text(k, L.btnX[i], F.hitY + F.shape * 0.95, Math.round(F.shape * 0.32))); }
   }
   // Slide: one track across the top; shapes slide in from the right into the ring at the left
   function drawSlide(t) {
@@ -477,7 +506,7 @@
     // groove meter: four stickers, the current one big and bright
     const names = C.GROOVE, cols = ['#b9b3c4', '#ff9f7a', '#7fd6b5', '#ffc83d'];
     const gw = Math.min(I.w * 0.6, I.h * 9), cw = gw / 4, gx = I.x + I.w - gw;
-    if (!L.land || cw < 90) { const nm = names[r.groove], w = Math.max(100, Math.min(I.w * 0.45, I.h * 4.2)); // four stickers don't fit on a phone with words big enough to read
+    if (!L.land || cw < Math.max(90, W * 0.06)) { const nm = names[r.groove], w = Math.max(100, Math.min(I.w * 0.45, I.h * 4.2)); // four stickers don't fit on a phone, or beside Falling's board on a TV, with words big enough to read
       rr(I.x + I.w - w, I.y, w, I.h, I.h / 2.5, cols[r.groove], u * 0.6); text(nm, I.x + I.w - w / 2, I.y + I.h / 2, Math.max(16, Math.round(I.h * 0.45)), '#fff'); return; }
     names.forEach((nm, i) => {
       const on = i === r.groove, h = on ? I.h : I.h * 0.72, y = I.y + (I.h - h) / 2;
@@ -688,7 +717,7 @@
   window.rpBack = () => { soundStart(); if (mode === 'title') return false; key('Back'); return true; };
 
   // ---------- test hooks ----------
-  window.rpDebug = { startSong, setStyle: st => { save.style = st; layout(); }, KITCHEN, get mode() { return mode; }, get run() { return run; }, get save() { return save; }, press, key, SONGS, songTime, get L() { return L; } };
+  window.rpDebug = { startSong, setStyle: st => { save.style = st; layout(); }, KITCHEN, get mode() { return mode; }, get run() { return run; }, get save() { return save; }, press, key, SONGS, songTime, get L() { return L; }, get sharp() { return sharp; } };
 
   if ('serviceWorker' in navigator && !window.RP_SOLO && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js').catch(() => {});
   title();

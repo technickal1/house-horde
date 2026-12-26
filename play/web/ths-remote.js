@@ -6,7 +6,8 @@
   const ring = document.createElement('div');
   ring.style.cssText = 'position:fixed;left:0;top:0;z-index:9998;pointer-events:none;border:4px solid #1b1230;outline:5px solid #ffc83d;border-radius:16px;box-sizing:border-box';
   document.body.append(ring);
-  let tool = null; // the food or sauce picked last
+  let tool = null, busy = false; // the food or sauce picked last; is there work under the ring on the board
+  const zone = () => document.querySelector('[data-zone]');
   let on = null, ticks = 0, card = null, shown = null, shownAt = '', shownAs = '', x = innerWidth / 2, y = innerHeight / 2;
   const box = e => { const r = e.getBoundingClientRect(); return { r, x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
   /** Can this be pressed right now: on the screen, and not covered by a card. */
@@ -43,16 +44,23 @@
   setInterval(() => {
     if (off()) { ring.hidden = true; return; }
     const now = [...document.querySelectorAll('#home, #card')].map(e => e.hidden).join();
+    if (now === card && on && on === zone()) { const pot = !!window.__skewer?.next?.matches('.tool'); if (pot && busy) turn(); busy = !pot; } else busy = false; // (only when it changes, so the arrows can still cross the board)
     if (!on || !on.isConnected || on.disabled || now !== card) { card = now; ticks = 0; settle(); show(); return; }
     if (++ticks > 7 && ticks % 7 && on.className === shownAs) return;
     if (!box(on).r.width) settle();
     show();
   }, 150);
-  /** Picked the right food or sauce: on to the board, where the work is. Done there: back to the pots, to choose again. */
+  /** Picked the right food or sauce: on to the board, where the work is. Done there: back to the pots. */
   function work() {
-    const zone = document.querySelector('[data-zone]'), next = window.__skewer?.next; if (!zone || !window.__skewer) return;
-    if (on.matches('.tool')) { tool = on.dataset.v; if (!next && open(zone)) pick(zone); }
-    else if (on === zone && next?.matches('.tool')) { const back = [...document.querySelectorAll('.tool')].find(e => e.dataset.v === tool) || next; if (open(back)) pick(back); }
+    const z = zone(); if (!z || !window.__skewer) return;
+    if (on.matches('.tool')) { tool = on.dataset.v; if (!window.__skewer.next && open(z)) pick(z); } else turn();
+  }
+  /** On the board, but a pot has to be picked first. At Chop: the last food, to choose from there. At Sauce the next
+   *  skewer slides in by itself, and brushing it with the old sauce would spoil it, so the ring goes to the right pot. */
+  function turn() {
+    const z = zone(), next = on && on === z && window.__skewer?.next; if (!next || !next.matches('.tool')) return false;
+    const back = z.dataset.zone === 'board' && [...document.querySelectorAll('.tool')].find(e => e.dataset.v === tool) || next;
+    if (open(back)) pick(back); return true;
   }
   const WAY = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   window.thsKey = (player, key, down) => {
@@ -67,6 +75,7 @@
       }
       if (best) pick(best);
     } else if (key === 'Enter') {
+      if (turn()) return; // a press meant for the last skewer never lands on the next one
       if (on.dataset.zone) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
       else on.click();
       work();

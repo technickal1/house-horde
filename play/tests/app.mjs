@@ -49,6 +49,23 @@ for (const [app, a] of Object.entries(apps)) {
     assert.equal(cut, 1, 'OK cuts the food once'); await shot(tv, 'skewer-remote');
     for (const k of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'Enter']) { await tv.key(k); await tv.page.waitForTimeout(200); }
     assert.notEqual(await tv.page.evaluate(() => __skewer.snapshot.station), 'prep', 'the remote changes station');
+    // Sauce: the arrows pick the first pot, then OK alone does the rest. When the next skewer needs another sauce the ring goes to that pot
+    // by itself, and nothing is brushed with the old one.
+    await tv.key('3'); await tv.page.waitForTimeout(400);
+    const look = () => tv.page.evaluate(() => {
+      const r = [...document.body.children].at(-1).getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button, [data-zone]');
+      const n = __skewer.night, c = n.sauce.cur, sauce = c && n.items.find(i => i.id === c.item).sauce;
+      return { at: e?.dataset.zone ? 'board' : e?.matches('.tool') ? e.dataset.v : 'other', c, sauce, brush: n.sauce.brush };
+    });
+    let turns = 0, wrong = 0, lost = 0, was = null, s = await look();
+    for (const end = Date.now() + 120000; turns < 3 && Date.now() < end; s = await look()) {
+      if (!s.c) { await tv.page.waitForTimeout(80); continue; }
+      if (!s.brush && s.at !== s.sauce) { await tv.key(s.at === 'other' ? 'ArrowUp' : s.at === 'board' ? 'ArrowDown' : 'ArrowRight'); await tv.page.waitForTimeout(60); continue; }
+      if (s.brush && s.brush !== s.sauce && was !== s.c.item) { was = s.c.item; turns++; await tv.page.waitForTimeout(400); if ((await look()).at !== s.sauce) lost++; } // time for the ring to move
+      await tv.key('Enter'); await tv.page.waitForTimeout(60);
+      const { c } = await look(); if (c && c.item === s.c.item && (c.missed || c.painted.some(p => p && p !== s.sauce))) wrong++;
+    }
+    assert.equal(turns, 3, 'three times the next skewer needed another sauce'); assert.deepEqual([lost, wrong], [0, 0], 'the ring was on the right pot each time, and nothing got the wrong sauce'); await shot(tv, 'skewer-remote-sauce');
     const ringAt = s => tv.page.evaluate(s => { const r = [...document.body.children].at(-1).getBoundingClientRect(), t = document.querySelector(s).getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - t.x - t.width / 2, r.y + r.height / 2 - t.y - t.height / 2); }, s);
     assert.ok(await tv.back(), 'Back opens the card'); await tv.page.waitForTimeout(1500); assert.ok(await ringAt('#go') < 4, 'the ring goes to the button on a card'); await tv.key('Enter'); await tv.page.waitForTimeout(500); assert.ok(await tv.page.evaluate(() => home.hidden), 'OK closes the card');
     await tv.page.evaluate(() => { location.hash = 'tv,noring'; }); await tv.page.waitForTimeout(400); assert.ok(await tv.page.evaluate(() => [...document.body.children].at(-1).hidden), 'noring hides the ring');

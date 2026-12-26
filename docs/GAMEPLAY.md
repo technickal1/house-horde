@@ -38,7 +38,7 @@ Soft spot: practice has no end card, and there are no phones.
 
 ## The runners and the shooter (you can lose)
 
-**House Horde.** Slide, shoot, pick the better gate, send the helper when it is ready. A level is 20 to 90 seconds, then an upgrade. In Teamwork the boss's rush comes down both sides at once, so the crew has to split up and cover both.
+**House Horde.** Slide, shoot, pick the better gate, send the helper when it is ready. A level is 20 to 90 seconds, then an upgrade. In Teamwork a rush comes down both sides at once, once or twice a level, so the crew has to split up and cover both. (In Runner and Shooter it comes along the way: a crew usually beats the boss as it arrives.)
 Soft spot: on Normal, two people first get stuck around Runner level 11 or 12.
 
 **Fence Hoppers.** Dodge for 11 seconds, then hop the fence on the beat. A run is 4 to 7 minutes. Hopping together pays more each time in a row, and three stars earn the Big Hop. A rider hops too; a phone that was put down stays out of the way.

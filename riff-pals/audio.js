@@ -12,7 +12,11 @@
     if (ctx) return ctx;
     const AC = root.AudioContext || root.webkitAudioContext;
     if (!AC) return null;
-    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+    // The quick way, because the player's own notes must sound at the press. 'sound-balanced' or 'sound-playback' in the
+    // address tries a slower, steadier one: on the TV the quick way drops about 5% of the sound. The game's timing follows
+    // whatever delay the browser reports.
+    const hint = (/sound-(balanced|playback)/.exec(root.location ? root.location.href : '') || [])[1] || 'interactive';
+    try { ctx = new AC({ latencyHint: hint }); } catch (e) { ctx = new AC(); }
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4; comp.connect(ctx.destination);
     master = ctx.createGain(); master.connect(comp);
     music = ctx.createGain(); music.gain.value = vol.music; music.connect(master);
