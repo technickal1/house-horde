@@ -21,7 +21,7 @@ node tools/check.mjs --changed
 | `node tools/check.mjs --quick` | Rules, colors, sizes and screens, with no playing through. Add game names to make it shorter | about 3 minutes |
 | `node tools/check.mjs` | Every game, after a change to something they share | about 10 minutes |
 
-Run the long ones in the background. The tests need port 8765, so stop your own server there first. The store app test needs the `clunker-dash` repo next to this one, on its latest `main` (an old copy fails with "expected 1 of ... found 0"); without it that test is listed as SKIPPED.
+Run the long ones in the background. The tests need port 8765, so stop your own server there first. The store app test needs the `clunker-dash-tv` repo next to this one, on its latest `main` (an old copy fails with "expected 1 of ... found 0"); without it that test is listed as SKIPPED.
 
 ## 2. Look at the pictures
 

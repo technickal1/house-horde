@@ -40,7 +40,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const check = (name, list, need, skip) => { for (const c of closest(list, skip)) { const ok = c.d >= need; if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}, ${c.m}: closest ${c.d.toFixed(1)} (needs ${need}) ${list[c.i]} ${list[c.j]}`); } };
   // Players also have a pattern and a face, pieces a shape, gates a sign and a pattern, arrows a direction. Color still has to hold up by itself.
   const fam = pick('index.html', /const PAL0=\[([^\]]*)\]/), run = [...read('fence-hoppers/cast.js').matchAll(/kind: '.*?color: '(#\w{6})'.*? p: (\d)/g)];
-// The limits are the party kit's (kit/README.md in clunker-dash): 25 for the first four players, 20 for six, 15 for everyone.
+// The limits are the party kit's (kit/README.md in clunker-dash-tv): 25 for the first four players, 20 for six, 15 for everyone.
   const crowd = (name, l) => { check(name + ', the first four', l.slice(0, 4), 25); check(name + ', the first six', l.slice(0, 6), 20); check(name + ', all', l, 15); };
   crowd('House Horde players', fam);
   if (String(pick('sprout-swap/game.js', /const PAL = \[([^\]]*)\]/)) !== String(fam)) { bad++; console.log('FAIL Sprout Swap and House Horde have different player colors'); }

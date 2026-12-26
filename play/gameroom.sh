@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the family's Game Room app and puts it on the TV without opening it. Saves stay.
-#   play/gameroom.sh [--clunker ../clunker-dash] [--build]      --build: only build, don't install
+#   play/gameroom.sh [--clunker ../clunker-dash-tv] [--build]      --build: only build, don't install
 # Needs what play/README.md lists. To install, connect adb to the TV and name it in ANDROID_SERIAL, so nothing else gets the app.
 # Always run it on the same computer: Android takes an update only when it is signed with the same key.
 set -euo pipefail

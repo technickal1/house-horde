@@ -16,7 +16,7 @@ About 1 in 12 boys can't tell red from green the way others do, so color-blind s
 
 - **Never color alone.** A shape, pattern, sign, picture or word says the same thing. The screen must still work in gray.
 - **No false links.** Two things share a color only if they belong together. Yellow dots to count must not sit beside a yellow answer.
-- **A player is the same color in every game.** The nine colors, their order and the limits are in the party kit (`kit/README.md` in the clunker-dash repo). Change them there first, then here.
+- **A player is the same color in every game.** The nine colors, their order and the limits are in the party kit (`kit/README.md` in the clunker-dash-tv repo). Change them there first, then here.
 - **Check it.** Run `node tools/colorblind.mjs` after any color change, and add new games to it.
 
 ## Motion and sound
