@@ -111,7 +111,7 @@
   // touches it for IDLE seconds of a level (Rivals would wait for its board for ever). A press on a board brings it back.
   // A seat: n, m (family index or -1), phone (link number or null), hold (cell held on a phone, or -1), hover, stats.
   const MAX_SEATS = 4;
-  const newSeat = n => ({ n, m: -1, phone: null, hold: -1, holdAt: 0, hover: -1, hoverAt: 0, stats: null });
+  const newSeat = n => ({ n, m: -1, phone: null, hold: -1, holdAt: 0, hover: -1, hoverAt: 0, stats: null, still: 0 /* seconds since this player last did something */, hint: null /* a swap for just them */ });
   const seats = [newSeat(0)];
   const IDLE = 25, home = () => seats.find(s => s.n === 0);
   let homeUsed = false, playT = 0; // has seat 0 done anything on a board this level, and how long the level has been played
@@ -474,7 +474,7 @@
     if (!(a >= 0 && b >= 0 && a < n && b < n)) return false;
     const ra = Math.floor(a / v.COLS), rb = Math.floor(b / v.COLS);
     if (Math.abs(ra - rb) + Math.abs(a % v.COLS - b % v.COLS) !== 1) return false;
-    v.idle = 0; v.hintMove = null;
+    v.idle = 0; v.hintMove = null; if (who) { who.still = 0; who.hint = null; }
     if (heldByOther(v, a, b, who)) { refuse(v, a, b, who); return false; }
     if (v.anim) {
       const shown = v.shown || [], ids = [shown[a] && shown[a].id, shown[b] && shown[b].id];
@@ -715,7 +715,7 @@
     }
     const v = viewOf(who);
     if (mode !== 'play' || !v || v.state !== 'play') return;
-    cursorShown = true; v.idle = 0; v.hintMove = null;
+    cursorShown = true; v.idle = who.still = 0; v.hintMove = who.hint = null;
     const COLS = v.COLS, ROWS = v.ROWS, g = v.game;
     if (k === 'Enter') {
       const i = v.cur.r * COLS + v.cur.c;
@@ -811,8 +811,8 @@
     }
     // pieces (clipped to the board so new ones slide in from above it)
     ctx.save(); ctx.beginPath(); ctx.rect(BX - s * 0.2, BY, s * (COLS + 0.4), s * (ROWS + 0.4)); ctx.clip();
-    const hintIds = v.hintMove ? v.hintMove.map(i => game.grid[i] && game.grid[i].id) : [];
-    const me = home(), remote = !!me && (!rivals() || v.seat === me);
+    const me = home(), remote = !!me && (!rivals() || v.seat === me), tip = v.hintMove || (remote && viewOf(me) === v && !v.anim && me.hint); // (with others playing, the remote's own hint shows here; phones show theirs)
+    const hintIds = tip ? tip.map(i => game.grid[i] && game.grid[i].id) : [];
     for (const [id, d] of v.disp) {
       let x = BX + (d.c + 0.5) * s, y = BY + (d.r + 0.5) * s, sc = 1, al = null;
       if (d.pop > 0) { sc = Math.max(0.01, d.pop / 0.16) * 1.1; al = Math.min(1, d.pop / 0.1); }
@@ -949,11 +949,20 @@
       for (const f of v.fx) f.age += dt;
       v.fx = v.fx.filter(f => f.age < 0.45);
       runAnim(v, dt);
+      if (mode === 'play' && v.state === 'play' && $('card').hidden) for (const s of seats) if (viewOf(s) === v) {
+        s.still += dt; if (s.still > 7 && !v.anim && !works(v, s.hint)) { s.hint = tipFor(v, s); v.dirty = true; } // the board moved on, or it's time for one
+      }
       if (mode === 'play' && !v.anim && v.state === 'play' && $('card').hidden) {
         v.idle += dt;
         if (v.idle > 7 && !v.hintMove) v.hintMove = v.game.findMove();
       }
     }
+  }
+  // A hint for one player, on their own screen: a quick partner's swaps must not keep it from a slow one. Nobody gets the same as somebody else.
+  const works = (v, m) => !!m && v.game.canSwap(m[0], m[1]) && v.game.swapWorks(m[0], m[1]);
+  function tipFor(v, s) {
+    const all = v.game.allMoves(), used = new Set(seats.filter(o => o !== s && o.hint && viewOf(o) === v).flatMap(o => o.hint)), free = all.filter(m => !m.some(i => used.has(i)));
+    return (free.length ? free : all)[Math.floor(Math.random() * (free.length || all.length))] || null;
   }
   function onGrid(v, d) { const p = v.game.grid[d.tr * v.COLS + d.tc]; return p && v.disp.get(p.id) === d; }
 
@@ -1023,7 +1032,7 @@
   const goalsOf = v => v.game.goals.map(g => [g.k === 't' ? 't' + g.t : g.k, Math.max(0, g.n - g.got)]);
   // The board, two characters a cell: the piece (a-f by type, g acorn, z bloom, . none, # hole) and, in base 36,
   // its special (0-4) plus 6 times what's under it (1-2 weed, 3 rock, 4 mud, 5 vine).
-  function boardMsg(v) {
+  function boardMsg(v, s) {
     const g = v.game, t = v.tiles, sh = v.shown || [], n = v.ROWS * v.COLS;
     let out = '';
     for (let i = 0; i < n; i++) {
@@ -1031,7 +1040,7 @@
       const p = sh[i], under = t.weed[i] ? (t.weed[i] > 1 ? 2 : 1) : t.rock[i] ? 3 : t.mud[i] ? 4 : t.vine[i] ? 5 : 0;
       out += (!p ? '.' : p.sp === 5 ? 'z' : p.t === 6 ? 'g' : 'abcdef'[p.t] || '.') + ((p && p.sp < 5 ? p.sp : 0) + 6 * under).toString(36);
     }
-    return 'B ' + JSON.stringify({ c: out, m: g.movesLeft(), s: g.score, g: goalsOf(v), st: v.state, n: v.stars });
+    return 'B ' + JSON.stringify({ c: out, m: g.movesLeft(), s: g.score, g: goalsOf(v), st: v.state, n: v.stars, h: s.hint && !v.anim && works(v, s.hint) ? s.hint : undefined });
   }
   // Phones hear the latest state at most 20 times a second, and the boards at most 10 (the last change always gets there).
   let tellDue = true, tellAt = 0, boardAt = 0;
@@ -1048,8 +1057,7 @@
       for (const v of views) {
         if (!v.dirty) continue;
         v.dirty = false;
-        const msg = boardMsg(v);
-        for (const [n, s] of phones) if (s && viewOf(s) === v) sendTo(n, msg);
+        for (const [n, s] of phones) if (s && viewOf(s) === v) sendTo(n, boardMsg(v, s));
       }
     }
   }
@@ -1063,7 +1071,7 @@
   function heard(s, t) {
     if (t.startsWith('W ')) { const [a, b] = t.slice(2).split(' ').map(Number); s.hold = -1; attempt(viewOf(s), a, b, s); return; }
     if (t.startsWith('C ')) {
-      const i = parseInt(t.slice(2), 10), v = viewOf(s);
+      const i = parseInt(t.slice(2), 10), v = viewOf(s); s.still = 0; if (s.hint && v) { s.hint = null; v.dirty = true; }
       if (v && i >= 0 && i < v.ROWS * v.COLS) { s.hover = s.hold = i; s.hoverAt = s.holdAt = performance.now(); }
       else { s.hold = -1; s.hoverAt = performance.now(); }
       return;

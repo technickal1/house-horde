@@ -1,0 +1,54 @@
+# Gameplay guide
+
+What each game is as a game: what a player does every few seconds, what the group is trying to finish, and what brings them back for another round. Then where it still sags, so the next improvement starts there. Rules and hooks are in the [README](../README.md); who the games are for is in [PRODUCT.md](PRODUCT.md).
+
+Numbers come from bots and pretend players on a computer (Dec 26, 2026), not from watching people. Update a game's part when you change how it plays, and say what you measured.
+
+## What makes a change worth it
+
+- **Shorter waits.** In the crew games, the longest time somebody stands there with nothing to press is the number to bring down.
+- **Nobody is a spare part.** Every press by every player should move the shared goal, from the best player to the smallest child.
+- **Nobody can stop the group.** A phone on the sofa must never freeze a round, block a bonus or cost the others anything.
+- **A reason for one more.** End a round on what the group did and what is just out of reach.
+
+## The crew games (nobody loses)
+
+**Crosswalk Crew, Teamwork.** Hold a sign so the cars stop for the others, cross, bring the lost things back. Finish the street together. About 2 minutes with a keen crew. The sign you hold helps everybody but you, which is the heart of it.
+Soft spot: players who only hop forward still take nearly twice as long.
+
+**Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast.
+Soft spot: with six people the fires can be out before the last one arrives.
+
+**Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. After a home run everybody can press to jog in.
+Soft spot: the longest wait between presses is still about 25 seconds with six.
+
+**Skewer Crew.** One station is yours: chop, grill, sauce or serve. Keep the food moving for one 3-minute night. A quick player beats the bots and then waits for them.
+Soft spot: a quick player has nothing to do for a third to a half of the night. No phones yet.
+
+**Tinsel Time.** Everybody answers at once and one tree fills up. 3 to 4 minutes.
+Soft spot: 44 Christmas questions, so repeats come after a few games.
+
+## The puzzle and music games
+
+**Sprout Swap.** Find a swap that makes a match, meet the goals before the moves run out (26 to 36 a level). In Teamwork the moves are shared, so a quick player uses most of them. A quiet player gets a hint of their own after 7 seconds.
+Soft spot: a swap sent just as the board moves is spent on a piece that has gone.
+
+**Riff Pals.** Hear a line, play it back. A song is 72 seconds. Practice plays every line twice (not on Hard), so there is a second go at what just went wrong.
+Soft spot: practice has no end card, and there are no phones.
+
+## The runners and the shooter (you can lose)
+
+**House Horde.** Slide, shoot, pick the better gate, send the helper when it is ready. A level is 20 to 90 seconds, then an upgrade. In Teamwork the boss's rush comes down both sides at once, so the crew has to split up and cover both.
+Soft spot: on Normal, two people first get stuck around Runner level 11 or 12.
+
+**Fence Hoppers.** Dodge for 11 seconds, then hop the fence on the beat. A run is 4 to 7 minutes. Hopping together pays more each time in a row, and three stars earn the Big Hop. A rider hops too; a phone that was put down stays out of the way.
+Soft spot: a small child is carried for about a fifth of the run.
+
+**Leap Street.** One hop at a time, and look before the next. Half of all runs are over in under 10 seconds. The checkered line shows the score to beat.
+Soft spot: one player at a time, and "Too slow!" comes without a warning.
+
+**Clunker Dash** is in its own repo, with its own `docs/PRODUCT.md`.
+
+## Tried and dropped
+
+- House Horde, Dec 26: letting a car nobody drives steer itself in the middle of a Teamwork level. Bots showed no gain (levels took as long, and two people did slightly worse), so a quiet car just keeps shooting straight ahead.

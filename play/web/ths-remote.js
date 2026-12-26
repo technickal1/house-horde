@@ -6,6 +6,7 @@
   const ring = document.createElement('div');
   ring.style.cssText = 'position:fixed;left:0;top:0;z-index:9998;pointer-events:none;border:4px solid #1b1230;outline:5px solid #ffc83d;border-radius:16px;box-sizing:border-box';
   document.body.append(ring);
+  let tool = null; // the food or sauce picked last
   let on = null, ticks = 0, card = null, shown = null, shownAt = '', shownAs = '', x = innerWidth / 2, y = innerHeight / 2;
   const box = e => { const r = e.getBoundingClientRect(); return { r, x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
   /** Can this be pressed right now: on the screen, and not covered by a card. */
@@ -47,6 +48,12 @@
     if (!box(on).r.width) settle();
     show();
   }, 150);
+  /** Picked the right food or sauce: on to the board, where the work is. Done there: back to the pots, to choose again. */
+  function work() {
+    const zone = document.querySelector('[data-zone]'), next = window.__skewer?.next; if (!zone || !window.__skewer) return;
+    if (on.matches('.tool')) { tool = on.dataset.v; if (!next && open(zone)) pick(zone); }
+    else if (on === zone && next?.matches('.tool')) { const back = [...document.querySelectorAll('.tool')].find(e => e.dataset.v === tool) || next; if (open(back)) pick(back); }
+  }
   const WAY = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   window.thsKey = (player, key, down) => {
     if (!down) return;
@@ -62,6 +69,7 @@
     } else if (key === 'Enter') {
       if (on.dataset.zone) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
       else on.click();
+      work();
     }
   };
   /** Back: from the night to its how-to card, and from any card out to the games. */

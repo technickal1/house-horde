@@ -387,11 +387,12 @@ function cooked(slot, cook, fresh) {
   [`translateX(${(100 * cook / (T.cook + T.right + T.smoke)).toFixed(1)}%)`, done.toFixed(2), `brightness(${(1.04 - 0.1 * done - 0.5 * dark).toFixed(2)})`]
     .forEach((v, i) => { const p = slot.parts[i]; if (p.was !== v) p.el.style[p.k] = p.was = v; });
 }
+const REMOTE = !!(window.thsApp && window.thsApp.tv && window.thsApp.tv()); // on a TV with only a remote nobody can tap or swipe, so the words say OK
 const VIEW = {
   prep(n) {
     const b = n.prep.board, id = b ? b.item : n.prep.todo[0], it = id && R.itemOf(n, id);
     put($('dish'), 'p:dish', b ? A.food(it.food, { cuts: b.cuts }) : '');
-    now(b ? 'Cut on the lines' : it ? 'Pick the ' + NAME[it.food].toLowerCase() + A.icon(it.food) : quiet('All chopped!'));
+    now(b ? (REMOTE ? 'Press OK to cut' : 'Cut on the lines') : it ? 'Pick the ' + NAME[it.food].toLowerCase() + A.icon(it.food) : quiet('All chopped!'));
   },
   grill(n) {
     const g = n.grill, next = g.queue.length ? R.itemOf(n, g.queue[0]) : null; let say = '', lesson = '', top = 0, first = true;
@@ -415,7 +416,7 @@ const VIEW = {
     const s = n.sauce, c = s.cur, it = c && R.itemOf(n, c.item);
     put($('dish'), 'p:dish', it ? A.food(it.food, { painted: c.painted, marks: 2 }) : '');
     for (const b of document.querySelectorAll('.tool')) setClass(b, 'sel', b.dataset.v === s.brush);
-    now(!it ? quiet('All brushed!') : s.brush !== it.sauce ? 'Pick the ' + NAME[it.sauce].toLowerCase() + em(it.sauce) : c.side ? 'Now the other side!' : 'Swipe across!');
+    now(!it ? quiet('All brushed!') : s.brush !== it.sauce ? 'Pick the ' + NAME[it.sauce].toLowerCase() + em(it.sauce) : c.side ? 'Now the other side!' : REMOTE ? 'Press OK to brush' : 'Swipe across!');
   },
   serve(n) {
     const h = n.serve.hand, holdsItem = h && h.item, holdsPlate = h && h.plate, tray = n.serve.tray.map(id => R.itemOf(n, id));
@@ -425,7 +426,7 @@ const VIEW = {
       return `<button class="plate ${full ? 'ready' : ''} ${holdsPlate === c.ticket ? 'held' : ''}" data-act="plate" data-v="${c.ticket}" aria-label="Plate ${c.ticket}">${A.nine('dish', 40)}${A.ticket(c.ticket)}<div class="bits">${R.ticketItems(n, c.ticket).map(i => `<div class="bit ${i.at === 'plate' ? 'got' : 'miss'}" role="img" aria-label="${NAME[i.food]} with ${NAME[i.sauce]}">${finished(i)}</div>`).join('')}</div>${steamy ? '<i class="puff"></i><i class="puff"></i>' : ''}</button>`;
     }).join(''));
     put($('strip'), 'p:strip', tray.slice(0, 3).map((i, k) => `<button class="card ${!k && !h ? 'next' : ''} ${holdsItem === i.id ? 'held' : ''}" data-act="take" data-v="${i.id}" aria-label="${NAME[i.food]} with ${NAME[i.sauce]}">${finished(i)}</button>`).join(''));
-    now(holdsPlate ? 'Give it to ' + A.ticket(holdsPlate) : holdsItem ? 'Find its plate' : n.customers.some(c => c.ready !== null) ? 'Tap the full plate' : tray.length ? 'Tap the skewer' : n.customers.some(R.canWave) ? 'Wave hello!' + em('hand') : quiet(n.customers.length ? 'More is on the way…' : 'Nobody waiting yet…'));
+    now(holdsPlate ? 'Give it to ' + A.ticket(holdsPlate) : holdsItem ? 'Find its plate' : n.customers.some(c => c.ready !== null) ? (REMOTE ? 'Pick' : 'Tap') + ' the full plate' : tray.length ? (REMOTE ? 'Pick' : 'Tap') + ' the skewer' : n.customers.some(R.canWave) ? 'Wave hello!' + em('hand') : quiet(n.customers.length ? 'More is on the way…' : 'Nobody waiting yet…'));
   },
 };
 
@@ -658,8 +659,9 @@ document.addEventListener('keydown', e => {
   }
   if (k === ' ' && (document.activeElement === document.body || !document.activeElement)) { // space = the station's main move
     e.preventDefault();
-    if (st === 'prep' && n.prep.board) R.chop(n, n.prep.board.cuts.indexOf(false), false);
-    if (st === 'sauce' && n.sauce.cur) R.dab(n, n.sauce.cur.painted.findIndex(x => x !== n.sauce.brush), strokeNo++);
+    // One button can't aim a knife or keep a brush down, so it is always neat: what earns a Perfect here is picking right the first time.
+    if (st === 'prep' && n.prep.board) R.chop(n, n.prep.board.cuts.indexOf(false), true);
+    if (st === 'sauce' && n.sauce.cur) for (let k = 0, c = n.sauce.cur, side = c.side; k < 2 && n.sauce.cur === c && c.side === side; k++) if (!R.dab(n, c.painted.findIndex(x => x !== n.sauce.brush), -1)) break; // two pieces a press, four presses a skewer
     if (st === 'serve' && !n.serve.hand && n.serve.tray.length) press('take', n.serve.tray[0]);
   }
   flush();

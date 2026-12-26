@@ -22,7 +22,7 @@ const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; }, 
 /** what the big button of player i does now, for the cards and the phones: [word, would a press do something] */
 function job(i) {
   const G = game, r = G.runners[i]; if (G.half === 'field') return ['Catch', G.phase === 'lob' && r.grab === null];
-  if (i === G.bat && !G.hit) return ['Swing', G.phase === 'pitch']; return ['Run', G.phase === 'run' && !r.home && !r.more && !(r.k < 1 && r.at === 4)];
+  if (i === G.bat && !G.hit) return ['Swing', G.phase === 'pitch']; if (G.phase === 'homer') return ['Run', !!G.half && !r.home && r.k >= 1]; return ['Run', G.phase === 'run' && !r.home && !r.more && !(r.k < 1 && r.at === 4)];
 }
 let cardKey = '', pipKey = -1, starKey = ''; const STAR = 'M' + SHAPES[4].map(p => p.map(v => v.toFixed(2)).join(' ')).join('L') + 'Z';
 const owner = i => [...phones.values()].some(p => p.seat === i), keyOf = i => owner(i) ? 'Phone' : i === me ? (TV ? 'Remote' : TOUCH ? 'You' : 'Space') : TOUCH ? 'Tap here' : `Key ${i + 1}`;
@@ -139,7 +139,7 @@ const batting = i => mode === 'one' && i === 0, buzz = (i, much) => { for (const
 function sayFor(i) {
   const G = game; if (!G || G.over || !seats[i].on) return 'Get ready'; const r = G.runners[i], [word, go] = job(i);
   if (G.half === 'field') return go ? G.wave === T.waves ? 'Catch it together, as the ring closes' : 'Press as the ring closes on you' : G.phase === 'dive' ? r.grab ? 'Got it!' : 'Next one!' : 'Get ready to catch';
-  if (word === 'Swing') return go ? 'Press when the ball fills the ring' : 'You bat'; return G.phase === 'homer' ? 'Home run!' : r.home && G.phase !== 'settle' ? 'Home!' : go ? 'Press to run' : r.k < 1 ? 'Running' : 'Get ready to run';
+  if (word === 'Swing') return go ? 'Press when the ball fills the ring' : 'You bat'; return G.phase === 'homer' ? (go ? 'Home run! Press to run' : 'Home run!') : r.home && G.phase !== 'settle' ? 'Home!' : go ? 'Press to run' : r.k < 1 ? 'Running' : 'Get ready to run';
 }
 function tellPhones() {
   if (!phones.size || now - toldAt < 0.1) return; toldAt = now; const rows = menu && { title: menu.name, rows: menu.rows.map(r => r[1] ? `${r[0]}: ${r[1]}` : r[0]), at: menu.at, wait: menu.age < 0.8 };

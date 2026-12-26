@@ -24,7 +24,7 @@ let HQ = (FORCED || store.get('quality') || 'hi') === 'hi';
 
 document.title = GAME_NAME;
 document.getElementById('gname').textContent = GAME_NAME;
-if (TV) document.getElementById('how').textContent = 'OK hops forward. Left and right sidestep, down hops back.', document.getElementById('mHop').textContent = 'OK to hop';
+if (TV) document.getElementById('how').textContent = 'OK hops forward. Left and right sidestep, down hops back.', document.getElementById('mHop').textContent = 'OK to hop', document.getElementById('again').textContent = 'OK to play again';
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -258,7 +258,7 @@ function makeRow(i) {
     row.water = new THREE.Mesh(waterGeo, waterMats[row.dir]);
     row.water.position.y = -0.47; row.water.receiveShadow = true;
     row.group.add(row.water);
-    const len = pick([2, 3, 3, 4]) - (d > 0.6 && Math.random() < 0.4 ? 1 : 0);
+    const len = Math.max(2, pick([2, 3, 3, 4]) - (d > 0.6 && Math.random() < 0.4 ? 1 : 0)); // (the shortest log there is a model for)
     const count = Math.max(3, Math.round((2 * WORLD * (0.5 - d * 0.12)) / len));
     let x = -WORLD;
     for (let k = 0; k < count; k++) {
@@ -286,6 +286,12 @@ function makeRow(i) {
   rows.set(i, row);
   return row;
 }
+// The line to beat: a checkered tape with a flag at each end, lying just past the furthest row anyone has reached.
+// Checks, because rails and curbs are plain bars; laid once a run, so it never moves or blinks.
+const TAPE = (() => { const b = [], n = 2 * EDGE / 0.25; for (let k = 0; k < n; k++) for (let j = 0; j < 2; j++) b.push([0.25, 0.03, 0.12, -EDGE + 0.125 + k * 0.25, 0.05, j * 0.12 - 0.06, (k + j) % 2 ? 0xfffdf3 : 0x2b2b38]);
+  for (const s of [-1, 1]) { b.push([0.1, 1.5, 0.1, s * (HALF + 1), 0.75, 0, 0x2b2b38]); for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) b.push([0.24, 0.22, 0.06, s * (HALF + 1) + 0.17 + k * 0.24, 1.38 - j * 0.22, 0, (k + j) % 2 ? 0xfffdf3 : 0x2b2b38]); }
+  const m = mesh(join(b), false); m.visible = false; scene.add(m); return m; })();
+const LINE_FROM = 5; // a best score smaller than this has no line: it would lie on the start
 function dropRow(row) {
   scene.remove(row.group);
   row.ground.geometry.dispose();
@@ -340,6 +346,7 @@ const sfx = {
   splash: () => { noise(0.45, 0.35, 900); beep(600, 150, 0.3, 'sine', 0.1); },
   squash: () => { noise(0.2, 0.4, 500); beep(160, 50, 0.25, 'sawtooth', 0.12); },
   slow: () => beep(500, 90, 0.6, 'triangle', 0.12),
+  best: () => { beep(523, 530, 0.12, 'triangle', 0.14); setTimeout(() => beep(784, 794, 0.22, 'triangle', 0.14), 110); },
 };
 function wakeAudio() {
   initAudio();
@@ -353,6 +360,7 @@ const $ = (id) => document.getElementById(id);
 const ui = { score: $('score'), best: $('best'), title: $('title'), over: $('over'), why: $('why'), final: $('final'), newbest: $('newbest'), fps: $('fps') };
 let best = +(store.get('best') || 0);
 let state = 'title';      // title | play | dead
+let line = 0;             // the best score when this run began
 let P, scrollRow, deadAt, score, camZ, hornWait = 0, playTime = 0;
 if (SHOW_FPS) ui.fps.classList.remove('hide');
 
@@ -361,6 +369,7 @@ function reset() {
   plan = []; lastType = 'grass';
   P = { x: 0, r: 0, hop: null, queued: null, ride: null, squash: 0, dead: null, face: 0, bump: 0 };
   scrollRow = -3; score = 0; camZ = 0; playTime = 0;
+  line = best; TAPE.visible = line >= LINE_FROM; TAPE.position.z = -line - 0.5;
   for (let i = -BEHIND; i <= AHEAD; i++) makeRow(i);
   player.position.set(0, 0, 0); player.scale.set(1, 1, 1); player.rotation.set(0, 0, 0);
   ui.score.textContent = '0';
@@ -397,6 +406,14 @@ function hop(dx, dz) {
   if (dz === 0) sfx.side(); else sfx.hop();
 }
 
+// Past the old best: kept at once, so leaving in the middle of a run never loses it.
+function record() {
+  best = score; store.set('best', best);
+  ui.best.textContent = line >= LINE_FROM ? 'New best!' : 'Best ' + best;
+  if (score !== line + 1 || line < LINE_FROM) return;
+  sfx.best(); burst(P.x, 0.3, -P.r, [0xffd23f, 0xfffdf3, 0x414bc1], 24, 2.6, 4);
+}
+
 function die(why) {
   if (P.dead) return;
   P.dead = why; P.hop = null; P.ride = null;
@@ -407,8 +424,7 @@ function die(why) {
   else if (why === 'slow') sfx.slow();
   else { sfx.squash(); if (why === 'car') horn(0.8); burst(x, 0.3, z, [0xf07a2a, 0xffd23f, 0x2b2b38], 16, 3, 3); }
   const text = { car: 'Squashed by traffic!', train: 'Flattened by a train!', water: 'Splash! Ride the logs.', edge: 'Swept off the edge!', slow: 'Too slow! Keep hopping.' }[why];
-  const newBest = score > best;
-  if (newBest) { best = score; store.set('best', best); }
+  const newBest = score > line;
   setTimeout(() => {
     ui.why.textContent = text;
     ui.final.textContent = score;
@@ -450,7 +466,7 @@ addEventListener('keydown', (e) => {
 });
 // The TV app turns remote presses into onRemoteKey calls instead of DOM key events.
 window.onRemoteKey = (player, k, down) => { if (down && KEYS[k]) act(KEYS[k][0], KEYS[k][1]); };
-window.lsBack = () => false; // nothing to back out of in a run, so the app may close
+window.lsBack = () => false; // nothing to back out of in a run (a new best is already kept), so the app may close
 const padWas = {};
 function pollPads() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -588,7 +604,7 @@ function update(dt) {
       player.position.z = -(h.fr + (h.tr - h.fr) * k);
       if (k >= 1) {
         P.hop = null; P.r = h.tr; P.x = h.tx; player.position.y = 0;
-        if (P.r > score) { score = P.r; ui.score.textContent = score; }
+        if (P.r > score) { score = P.r; ui.score.textContent = score; if (score > line) record(); }
         const row = rows.get(P.r);
         if (row.type === 'river') {
           const log = moverAt(row, P.x, -0.05);

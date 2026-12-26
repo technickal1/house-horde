@@ -106,7 +106,8 @@ function events() {
     else if (e.k === 'smash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0x7ed957], 12, 6, 7, 0.3); view.shake = Math.max(view.shake, 0.35); if (live) { fx.smash(); buzz('good'); } }
     else if (e.k === 'pop') { burst(a.x, 1.2, a.z, [0xaee8ff, 0xffffff], 20, 6, 6); if (live) { fx.item(); buzz('bump'); } }
     else if (e.k === 'crash') { burst(a.x, 1, a.z, [0xffffff, 0xffc83d, 0xb9793f], 16, 5, 8, 0.3); c.squash(-7); view.shake = Math.max(view.shake, solo ? 1 : 0.55); if (live) { fx.crash(); buzz('crash'); if (solo) { const el = $('flash'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); } } }
-    else if (e.k === 'ride') { if (live) { fx.ride(); buzz('ride'); shout(`${esc(nameOf(p))} hitches a ride`, 'bad', 1000); } }
+    else if (e.k === 'ride') { if (live) { fx.ride(); buzz('ride'); shout(`${esc(nameOf(p))} hitches a ride<small>Still hop at the fence!</small>`, 'bad', 1400); } }
+    else if (e.k === 'ridehop') { c.squash(e.ok ? 9 : 4); if (live) { fx[e.ok ? 'good' : 'jump'](0); if (e.ok) buzz('good'); } }
     else if (e.k === 'back') { if (live) { fx.back(); buzz('back'); } }
     else if (e.k === 'bigland') { for (const q of view.crit) q.squash(-6); view.shake = 0.7; burst(0, 0.3, 0, FACE_UP, 40, 9, 9); if (live) { fx.land(); fx.crash(); } }
     else if (e.k === 'big') { slowmo = 0.3; burst(0, 2, 0, FACE_UP, 60, 9, 12); if (live) { fx.big(); shout('BIG HOP!', 'big', 1800); for (const q of run.players) feel(q.id, 'big'); } }
@@ -128,7 +129,7 @@ function events() {
 function stars() { [...$('stars').children].forEach((s, i) => s.classList.toggle('on', i < run.stars)); $('stars').classList.toggle('full', run.stars >= 3); }
 let hudAt = 0, crewKey = '', powKey = '', capShown = -1, payShown = null;
 let readyFor = null;
-function getReady() { const s = run.yardNow(); if (!s || !s.choices || s.passed || run.big || readyFor === s || (s.b - run.dist) / Math.max(1, run.v) > 1.3) return; readyFor = s; for (const p of run.active()) feel(p.id, 'ready'); } // phones light up their hop arrow
+function getReady() { const s = run.yardNow(); if (!s || !s.choices || s.passed || run.big || readyFor === s || (s.b - run.dist) / Math.max(1, run.v) > 1.3) return; readyFor = s; for (const p of run.players) feel(p.id, 'ready'); } // phones light up their hop arrow
 function hud(now) {
   if (now - hudAt < 90) return; hudAt = now; checkChores(); getReady();
   if (run.caps !== capShown) $('capN').textContent = capShown = run.caps;

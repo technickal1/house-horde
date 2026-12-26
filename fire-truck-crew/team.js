@@ -4,7 +4,7 @@
 // press is one spray, so somebody with a single button has a full job. Nobody can lose and nothing runs out.
 // Places along the street are in houses: 0 to 4, and halves are in between.
 export const COLS = 5, WALK = 1, DRIVE = 1.03, SPRAY = 3, REST = 0.8, SLIP = 1, PER = 6;
-/** Seconds of water with just enough hoses, by the number of drops. One hose more than needed on a small fire doubles the speed. */
+/** Seconds of water with just enough hoses, by the number of drops. Every hose more makes it quicker, up to twice as quick. */
 export const NEED = [0, 2, 2, 3];
 // fires burning at once and how many of those are big, by the number of people on foot
 const AT_ONCE = [[2, 1], [2, 1], [3, 1], [4, 1], [5, 2], [6, 2], [7, 2]];
@@ -85,7 +85,7 @@ export function makeTeam({ random = Math.random, on = () => {} } = {}) {
     // water on fires
     for (const f of burning()) {
       const n = T.crew.filter((w) => w.on === f && wet(w)).length + (k.hit === f && spraying() && k.spray > 0.4 ? 1 : 0); f.hoses = n; if (n && n < f.n) f.alone += dt;
-      if (n >= f.n) { f.left -= (dt / NEED[f.giant ? 3 : f.n]) * (f.n === 1 ? Math.min(2, n) : 1); if (f.n > 1 && !f.joined) { f.joined = true; on('joined', f, who(f)); } }
+      if (n >= f.n) { f.left -= (dt / NEED[f.giant ? 3 : f.n]) * Math.min(2, n / f.n); if (f.n > 1 && !f.joined) { f.joined = true; on('joined', f, who(f)); } }
       if (f.left <= 0) { f.left = 0; f.gone = T.t; T.out++; on('out', f, who(f)); if (T.out >= T.goal) { T.done = T.t; on('done'); } }
     }
     T.fires = T.fires.filter((f) => f.left > 0 || T.t - f.gone < 5 || T.done);

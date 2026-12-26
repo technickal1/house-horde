@@ -400,7 +400,7 @@ const ko=Array(10).fill(0),wins=Array(10).fill(0);
 // #bench: a fixed six-player Teamwork test that times each part of the frame (saves nothing)
 const BENCH=/bench/.test(location.hash);let BX={},P3D=false;
 let BOTL=0;try{BOTL=+(/[?&]bot=(\d)/.exec(location.search)||[])[1]||+localStorage.getItem('hh-bot')||0}catch(e){}
-const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.64';
+const BI=9,BOT={n:'Claude',c:'#d97757',e:'🤖',p:-1,h:{n:'Buddy',k:'dog'}},F=i=>i===BI?BOT:fam.members[i],HL=S=>(S&&F(S.m)||fam.members[0]).h,hn=S=>HL(S).n,VER='3.65';
 // what happened in each level, for tuning: also printed to the console as one 'HHT {json}' line per level
 window.hhTelemetry={v:VER,levels:[],fps:0,scale:1};let tries={},fpsS=[],lastBought=[[],[],[],[],[],[]];
 const held=[0,1,2,3,4,5].map(()=>({l:0,r:0,up:0,d:0}));let tFoc=false;
@@ -759,9 +759,11 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
     if((b.t-=dt)<=0&&S.en.length<(teamOn?180:150)){b.t=Math.max(.38,.62-LV()*.02);const n=Math.max(1,Math.round(Math.min(10,3+Math.floor(LV()*.4)+(b.boss?1:0)+Math.floor(Math.random()*2))*DIFF[diff].en*TE()*(mode!=='A'?.85:1)*(mode==='A'&&S.sec===0?.3+.7*Math.min(1,S.t/12):1)));
       for(let i=0;i<n;i++)foe(S,clamp(b.x+(Math.random()-.5)*1.5*RW,-RW+10,RW-10),b.z-30-Math.random()*20,Math.random()<Math.min(.5,.22+level*.04));
       if(level>1&&++S.spN%Math.max(5,12-level)===0)foe(S,clamp(b.x+(Math.random()<.5?-1:1)*(58+Math.random()*24),-RW+24,RW-24),b.z-70,0,1)}
-    // now and then a fast pack runs down one side: swing over and stop it mid-lane, or it reaches the house
-    if((S.rt-=dt)<=0){S.rt=RUSH[diff]-Math.min(level,6)*.5+Math.random()*3;const sx=(Math.random()<.5?-1:1)*(38+Math.random()*36)*RW/100,c=Math.round((3+Math.min(level,8))*DIFF[diff].en*(teamOn?1+.4*(players-1):1));
-      for(let i=0;i<c;i++){foe(S,sx+(i%2?4:-4),Math.min(ZF-10,b.z-30+i*8),0);const e=S.en[S.en.length-1];e.rush=1;e.v=e.v*1.5+10}pop(S,sx,b.z-120,'Rush!','#ff9aa0');sfx('minus')}}
+    // now and then a fast pack runs down one side: swing over and stop it mid-lane, or it reaches the house.
+    // In Teamwork it comes down both sides at once (a little smaller in all), so the crew has to split up and cover both.
+    if(S.rush&&!S.en.some(e=>e.rush&&e.hp>0)){if(!S.rush.hit&&!demo){for(const T of G)earn(T,3);pop(S,0,150,'Both sides safe!','#ffe9a8');sfx('coin')}S.rush=null}
+    if((S.rt-=dt)<=0){S.rt=RUSH[diff]-Math.min(level,6)*.5+Math.random()*3;const sx=(Math.random()<.5?-1:1)*(38+Math.random()*36)*RW/100,c=Math.round((3+Math.min(level,8))*DIFF[diff].en*(teamOn?.5+.4*(players-1):1));
+      for(let i=0;i<c;i++){foe(S,(teamOn&&i%2?-sx:sx)+(i%4<2?4:-4),Math.min(ZF-10,b.z-30+i*8),0);const e=S.en[S.en.length-1];e.rush=1;e.v=e.v*1.5+10}if(teamOn)S.rush={hit:0};pop(S,teamOn?0:sx,b.z-120,teamOn?'Rush! Both sides!':'Rush!','#ff9aa0');sfx('minus')}}
   if(host){const a=[];for(const e of S.en)if(e.z<=ZF)a.push(e);S.en.act=a}
   for(const q of EBN)q.length=0;for(const e of near(S))if(e.z<ZF)EBN[clamp(e.z>>6,0,27)].push(e);
   for(const u of S.units){
@@ -795,7 +797,7 @@ function step(S,dt){const host=!teamOn||S.i===0;if(S.hd==null||S.hd<S.home)S.hd=
       if(dx*dx+dz*dz<rr*rr){
         if(u.champ){e.hp=0;if((u.hp-=e.giant?5:1)<=0)u.dead=1}else{const d=Math.min(u.s,e.hp);e.hp-=d;if((u.s-=d)<.05)u.dead=1;e.fl=.12;e.hs=dx>2?-1:dx<-2?1:Math.random()<.5?-1:1;if(e.hp>0){e.z+=5;if(e.giant)puff(S,e.x,e.z,'#fff',1)}}
         if(e.hp<=0){died=true;sfx('hit');ko[u.m]++;earn(S,e.giant?3:e.sock?.35:.18);S.charge=Math.min(100,S.charge+.7);puff(S,e.x+(e.hs||0)*6,e.z,e.sock?'#e9e3f5':'#b9b4c7',e.giant?14:5);if(e.giant)pop(S,e.x,e.z,'Giant down!','#ffe9a8');break near}}}
-    if(e.z<8&&e.hp>0){e.hp=0;died=true;const am=e.giant?20:e.sock?5:e.rush?2:3;S.home-=am;for(const T of teamOn?G:[S]){T.hb=.6;emit('house-hit',T,{amount:am,home:Math.max(0,S.home)})}S.shake=.25;puff(S,e.x,10,'#ff5a5f',6)}
+    if(e.z<8&&e.hp>0){e.hp=0;died=true;if(e.rush&&S.rush)S.rush.hit=1;const am=e.giant?20:e.sock?5:e.rush?2:3;S.home-=am;for(const T of teamOn?G:[S]){T.hb=.6;emit('house-hit',T,{amount:am,home:Math.max(0,S.home)})}S.shake=.25;puff(S,e.x,10,'#ff5a5f',6)}
   }
   b=S.boss;S.units=S.units.filter(u=>!u.dead&&u.z<(b?Math.min(ZF,b.z+90):ZF));if(died){const a=near(S).filter(e=>e.hp>0);S.en=S.en.filter(e=>e.hp>0);S.en.act=a}
   if(demo){if(S.home<40)S.home=100}

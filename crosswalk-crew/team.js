@@ -12,7 +12,9 @@ const ROADS = {
   toys: [[2], [3], [2, 2], [2, 3], [3, 2]], fair: [[3], [2, 2], [2, 3], [2, 2], [3, 2]],
 };
 const REST = 12;                  // seconds before a player who has put the phone down is walked along
-const STUCK = 30;                 // seconds with nothing getting done before a road opens by itself
+const STUCK = 30;                 // seconds with nothing getting done before a road opens by itself, and stays open until it's done
+const ALONE = 15;                 // the same, when the only one left behind is the one holding the sign
+const LEAD = 45;                  // seconds with nothing getting done before everybody is walked along
 const KEEP = 0.5;                 // a sign stays up this long after the last foot leaves it
 
 export class TeamWalk extends Walk {
@@ -44,8 +46,12 @@ export class TeamWalk extends Walk {
   heldFor(p, h) { return p.open || this.crew.some((o) => o !== h && this.on(p, o)); }
   inRoad(p) { return this.crew.some((h) => this.part(h.r) === p || (h.hop && this.part(h.hop.fr) === p)); }
 
+  /** Seconds this road waits before it opens by itself. */
+  patience(p) { const back = this.crew.filter((h) => this.zone(h) < p.k + 1); return !back.length || (back.length === 1 && this.on(p, back[0])) ? ALONE : STUCK; }
+
   move(h, dx, dz) {
     const to = this.part(h.r + dz), from = this.part(h.r);
+    if (dz < 0 && to && !from && !h.hop && this.phase === 'play' && !this.left(to).length) { h.face = 2; h.bump = 1; this.ev.push({ k: 'bump', id: h.id }); return 'bump'; }   // that road is done: nobody has to be fetched twice
     if (to && !from && !h.hop && !this.over && Math.abs(h.x + dx) <= HALF && (this.phase !== 'play' || !to.up || !to.quiet || !this.heldFor(to, h))) {
       h.face = dz > 0 ? 0 : 2; h.bump = 1; const k = this.phase === 'play' ? 'wait' : 'bump'; this.ev.push({ k, id: h.id, alone: this.on(to, h) }); return k;
     }
@@ -64,7 +70,7 @@ export class TeamWalk extends Walk {
         this.best = best; this.stuck = 0; }
     }
     for (const p of s.parts) {
-      p.open = this.phase === 'play' && this.stuck > STUCK && p === this.active; const by = this.crew.find((h) => this.on(p, h)), want = !!by || p.open || this.inRoad(p);
+      p.open = this.phase === 'play' && p === this.active && (p.open || this.stuck > this.patience(p)); const by = this.crew.find((h) => this.on(p, h)), want = !!by || p.open || this.inRoad(p);
       p.by = by || null; p.off = want ? 0 : p.off + dt;
       if (want && !p.up) { p.up = true; p.quiet = false; for (const l of s.traffic) if (l.part === p) this.brake(l); this.ev.push({ k: 'raise' }); }
       else if (p.up && p.off > KEEP) { p.up = p.quiet = false; }
@@ -74,6 +80,7 @@ export class TeamWalk extends Walk {
     for (const h of this.crew) {
       h.bump = Math.max(0, h.bump - dt * 5); if (h.hop) { h.hop.t += dt / h.hop.len; if (h.hop.t >= 1) this.land(h); }
       if (!h.bot && this.phase === 'play' && !(this.on(this.active, h) && this.crew.some((o) => o !== h && this.part(o.r)))) { h.still += dt; if (h.still > REST) h.helped = true; }
+      if (!h.bot && this.phase === 'play' && this.stuck > LEAD) h.helped = true;   // pressing, but not getting anywhere
       if ((h.bot || h.helped) && !h.hop) { h.think -= dt; if (h.think <= 0) { h.think = THINK + this.rnd() * 0.1; if (this.phase === 'play') this.bot(h); } }
     }
     if (this.phase === 'play') {
@@ -91,7 +98,7 @@ export class TeamWalk extends Walk {
   traffic(s) { const t = super.traffic(s); for (const l of t) l.part = s.parts.find((p) => l.r >= p.base && l.r < p.base + p.n); return t; }
   /** A helper leaves the lost things to people, unless they are the ones holding the cars (or nothing is getting done). */
   land(h) { const was = h.bot; if (this.fetches(h)) h.bot = false; super.land(h); h.bot = was; }
-  fetches(h) { return !h.bot || this.stuck > 12 || !this.crew.some((o) => !o.bot && !o.helped && !this.street.parts.some((p) => this.on(p, o))); }
+  fetches(h) { return !h.bot || this.stuck > 12 || this.active.open || !this.crew.some((o) => !o.bot && !o.helped && !this.street.parts.some((p) => this.on(p, o))); }
 
   // ---------- helpers: hold a sign for the others, cross when somebody holds it for them ----------
   bot(h) {
@@ -105,7 +112,7 @@ export class TeamWalk extends Walk {
     if (z > a.k) {                                                                  // already over: hold the sign here for whoever is left
       const need = things.length || this.crew.some((o) => this.zone(o) < a.k + 1), held = a.open || this.crew.some((o) => o !== h && this.zone(o) > a.k && this.on(a, o)), first = this.crew.find((o) => (o.bot || o.helped) && this.zone(o) === z);
       if (need && !held && first === h) { if (z === a.k + 1) return go(a.far.x, a.far.r); }
-      else if (need && held && !this.crew.some((o) => o !== h && this.fetches(o) && this.zone(o) < a.k + 1) && mine.length && a.quiet) { const it = this.pick(h, mine); h.want = it; return go(it.x, a.far.r - 1); }   // go back for something left behind
+      else if (need && held && !this.crew.some((o) => o !== h && this.fetches(o) && this.zone(o) < a.k + 1) && mine.length && a.quiet) { const it = this.pick(h, mine); h.want = it; return it ? go(it.x, a.far.r - 1) : null; }   // go back for something left behind
       return null;
     }
     if (z < a.k) return this.move(h, 0, 1);

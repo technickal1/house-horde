@@ -44,7 +44,8 @@ for (const [app, a] of Object.entries(apps)) {
     const ringOn = () => tv.page.evaluate(() => { const r = [...document.body.children].at(-1).getBoundingClientRect(), t = __skewer.next.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - t.x - t.width / 2, r.y + r.height / 2 - t.y - t.height / 2) < 4; });
     assert.ok(await ringOn(), 'the ring starts on the food the game asks for'); await shot(tv, 'skewer-remote-start');
     for (let n = 0; n < 3; n++) { await tv.key('Enter'); await tv.page.waitForTimeout(300); if (await tv.page.evaluate(() => !!__skewer.night.prep.board)) break; await tv.key('ArrowRight'); } // the food the order asks for
-    await tv.key('ArrowUp'); const cut = await tv.page.evaluate(() => { const cuts = () => (__skewer.night.prep.board?.cuts || []).filter(Boolean).length, was = cuts(); thsKey(1, 'Enter', true); return cuts() - was; });
+    assert.ok(await tv.page.evaluate(() => { const r = [...document.body.children].at(-1).getBoundingClientRect(), z = document.querySelector('[data-zone]').getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - z.x - z.width / 2, r.y + r.height / 2 - z.y - z.height / 2) < 4; }), 'after the right food the ring goes to the board by itself');
+    const cut = await tv.page.evaluate(() => { const cuts = () => (__skewer.night.prep.board?.cuts || []).filter(Boolean).length, was = cuts(); thsKey(1, 'Enter', true); return cuts() - was; });
     assert.equal(cut, 1, 'OK cuts the food once'); await shot(tv, 'skewer-remote');
     for (const k of ['ArrowDown', 'ArrowDown', 'ArrowRight', 'Enter']) { await tv.key(k); await tv.page.waitForTimeout(200); }
     assert.notEqual(await tv.page.evaluate(() => __skewer.snapshot.station), 'prep', 'the remote changes station');

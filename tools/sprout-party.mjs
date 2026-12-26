@@ -122,6 +122,14 @@ await tvSays(m => { ssDebug.phones.say(2, 'C -1'); ssDebug.phones.say(2, 'W ' + 
 await tv.waitForFunction(() => ssDebug.game.movesUsed === 2);
 await settle();
 
+// A quick partner doesn't keep the hint from a slow one: Ava has been quiet for 8 seconds, Dad has just moved
+await tvSays(() => { for (const s of ssDebug.seats) s.still = s.n === 2 ? 8 : 0; }); await tv.waitForFunction(() => ssDebug.seats[1].hint);
+assert.equal(await tvSays(() => ssDebug.seats[0].hint), null, 'no hint for Dad'); await wait(400);
+const boardOf = n => tvSays(n => JSON.parse(ssDebug.phones.sent(n).filter(t => t[0] === 'B').at(-1).slice(2)), n), tip = (await boardOf(2)).h;
+assert.ok(await tvSays(m => ssDebug.game.swapWorks(m[0], m[1]), tip), "Ava's phone is shown a swap that works"); assert.equal((await boardOf(1)).h, undefined);
+await p2.screenshot({ path: '/tmp/sprout-party-phone-hint.png' });
+await tvSays(() => ssDebug.phones.say(2, 'C 3')); assert.equal(await tvSays(() => ssDebug.seats[1].hint), null, 'a touch puts it away'); await tvSays(() => ssDebug.phones.say(2, 'C -1'));
+
 // 5. Pause from a phone, and resume
 await p2.click('#back');
 await tv.waitForFunction(() => ssDebug.mode === 'pause');

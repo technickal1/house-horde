@@ -1,7 +1,17 @@
 // Fence Hoppers balance: bots play many runs with no drawing. node tools/fence-sim.mjs [runs] [skill]
-import { Run, Bot, SKILLS } from '../fence-hoppers/run.js';
+import assert from 'assert/strict'; import { Run, Bot, SKILLS } from '../fence-hoppers/run.js';
 const N = +process.argv[2] || 40;
 const KIND = { ace: { slip: 0, wob: 0.03 }, good: { slip: 0.04, wob: 0.09 }, okay: { slip: 0.09, wob: 0.15 }, kid: { slip: 0.2, wob: 0.24 } };
+// a phone somebody put down: it stops standing in the team's way, and one press brings it back at the next fence
+{ const run = new Run({ seats: [0, 1], skill: 'easy', seed: 3 }), bot = new Bot(0, { ...KIND.ace, seed: 3 }); let together = 0, back = 0;
+  const go = t => { for (const end = run.time + t; run.time < end && !run.over;) { bot.think(run); run.step(1 / 60); for (const e of run.events) { if (e.k === 'together') together++; if (e.k === 'back') back++; } run.events.length = 0; run.gap = 100; run.stars = 0; } }; // (no Big Hop: that carries everyone)
+  go(22); run.crash(run.players[1], { t: 'low', lane: 0 }); back = 0; go(30); assert.equal(run.players[1].act, 'ride', 'nobody there: they stay on a back'); assert.equal(back, 0);
+  run.input(1, 'l'); go(14); assert.ok(back > 0, 'one press, and they are back at the next fence'); }
+// a rider who hops at the fence counts: two who both hop are together even while one is carried
+{ const run = new Run({ seats: [0, 1], skill: 'easy', seed: 5 }), bots = [0, 1].map(k => new Bot(k, { ...KIND.ace, seed: 5 })); let carried = 0;
+  for (; run.time < 60 && !run.over; run.gap = 100) { const s = run.yardNow(); if (s && s.choices && !s.passed && run.toFence(run.players[0]) < 1.5 && run.toFence(run.players[0]) > 1 && run.players[1].act === 'run') run.ride(run.players[1]);
+    for (const b of bots) b.think(run); const was = run.players[1].act; run.step(1 / 60); for (const e of run.events) if (e.k === 'together' && was === 'ride') carried++; run.events.length = 0; }
+  assert.ok(carried > 0, 'a rider can hop with the team'); }
 const med = a => a.sort((x, y) => x - y)[a.length >> 1];
 for (const skill of process.argv[3] ? [process.argv[3]] : Object.keys(SKILLS)) for (const [kind, o] of Object.entries(KIND)) for (const n of kind === 'okay' || kind === 'kid' ? [1, 2, 4, 6] : [1]) {
   const F = [], T = [], P = [], B = [], C = [], X = [], K = {}; let first = [];
