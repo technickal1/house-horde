@@ -49,6 +49,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const cross = [...read('crosswalk-crew/art.js').matchAll(/shape: '\w+', color: '(#\w{6})'/g)].map(m => m[1]); crowd('Crosswalk Crew hoppers', cross);
   if (String(cross) !== String(fam.slice(0, 6))) { bad++; console.log('FAIL Crosswalk Crew and House Horde have different player colors'); }
   check('Sprout Swap, pieces', pick('sprout-swap/art.js', /const COLORS = \[([^\]]*)\]/), 13);
+  const pups = [...read('riff-pals/art.js').matchAll(/cap: '(#\w{6})'/g)].map(m => m[1]); crowd('Riff Pals pups', pups); if (String(pups) !== String(fam.slice(0, 6))) { bad++; console.log('FAIL Riff Pals and House Horde have different player colors'); }
   check('Riff Pals, arrows', [...read('riff-pals/art.js').matchAll(/name: '(?:Left|Up|Right)', fill: '(#\w{6})'/g)].map(m => m[1]), 19);
   const paper = [...read('tools/paper/runners.js').matchAll(/key: '\w+', color: '(#\w{6})'.*? pat: (\d)/g)];
   if (String(paper.map(r => r[1] + r[2])) !== String(run.map(r => r[1] + r[2]))) { bad++; console.log('FAIL the Paper runners have different colors or patterns from cast.js'); }

@@ -11,7 +11,7 @@ import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:f
 const REPO = path.resolve(import.meta.dirname, '..'), OUT = process.env.OUT || '/tmp/check', PORT = 8765, LANES = 3;
 const LIMITS = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/targets.json'), 'utf8')), args = process.argv.slice(2), flag = f => args.includes('--' + f);
 const GAMES = ['house-horde', ...fs.readdirSync(REPO).filter(d => fs.existsSync(path.join(REPO, d, 'manifest.webmanifest')))];
-const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'skewer-crew', 'tinsel-time']; // these pair with phones over the internet
+const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'skewer-crew', 'tinsel-time', 'riff-pals']; // these pair with phones over the internet
 const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' });
 
 // ---- which games ----
@@ -64,18 +64,22 @@ const TESTS = [
   ['house horde random input', ['house-horde'], node('tools/horde/fuzz.js'), fuzzOk, 1],
   ['house horde bots', ['house-horde'], node('tools/horde/camp.js', '[["B",1,0,1,"kid"],["A",2,1,1,"adult"],["S",1,0,1,"adult"]]', '6'), campOk, 1],
   ['house horde rush for a crew', ['house-horde'], node('tools/horde/rush.js'), null, 1],
+  ['house horde big moments', ['house-horde'], node('tools/horde/moments.js'), null, 1],
   ['house horde phones, team', ['house-horde'], node('tools/horde/party.js', '1'), null, 1],
   ['house horde phones, split', ['house-horde'], node('tools/horde/party.js', '0'), null, 1],
   ['fire truck flashing', ['fire-truck-crew'], node('tools/fire-flash.mjs'), null, 1],
   ['crosswalk flashing', ['crosswalk-crew'], node('tools/crosswalk-flash.mjs'), null, 1],
   ['fire truck phones', ['fire-truck-crew'], node('tools/fire-party.mjs'), null, 1],
   ['sprout phones', ['sprout-swap'], node('tools/sprout-party.mjs'), null, 1],
+  ['sprout remote and touch', ['sprout-swap'], node('tools/sprout-play.mjs'), null, 1],
   ['fence phones', ['fence-hoppers'], node('tools/fence-party.mjs'), null, 1],
   ['fence pairing', ['fence-hoppers'], node('tools/fence-link.mjs'), null, 1],
   ['fence pairing, relay', ['fence-hoppers'], node('tools/fence-link.mjs', 'relay'), null, 1],
   ['fence stutter and leaks', ['fence-hoppers'], node('tools/fence-hitch.mjs'), null, 1],
   ['fence six players', ['fence-hoppers'], node('tools/fence-soak.mjs', '6', '60'), out => { const c = /"avgCalls":(\d+)/.exec(out)?.[1]; return !c ? 'no drawing count' : +c > LIMITS.fenceDrawsSixPlayers ? `${c} draws a picture, limit ${LIMITS.fenceDrawsSixPlayers}` : ''; }, 1],
   ['fence random input', ['fence-hoppers'], node('tools/fence-chaos.mjs', '1', '150'), null, 1],
+  ['riff phones', ['riff-pals'], node('tools/riff-party.mjs', 'crew', 'wifi', 'putDown'), null, 1],
+  ['riff alone, and every screen', ['riff-pals'], node('tools/riff-party.mjs', 'alone', 'sizes'), null, 1],
   ['pairing by code and QR', PHONES, node('tools/pair-test.mjs', ...PHONES.filter(g => want.includes(g))), null, 1],
   ['words from the TV on phones', ['house-horde', ...PHONES], node('tools/phone-text-test.mjs'), null, 1],
   ['home run phones', ['home-run-crew'], node('tools/homerun-party.mjs'), null, 1],

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#7fd6b5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Riff Pals controller</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- A phone as a controller: join with the QR code or the digits on the TV, pick a pup, and play the three arrows. Each
+     press says when the finger went down, by this phone's clock, so slow Wi-Fi never makes it late (game.js, clockOf).
+     "Any arrow" turns the three into one big button for the smallest hands. The music stays on the TV. -->
+<style>
+@font-face{font-family:"HH Round";src:url(../fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap;ascent-override:81%;descent-override:19%;line-gap-override:0%}
+@font-face{font-family:"HH Round";src:url(../fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039,U+0025,U+002B,U+002C,U+002F,U+00D7,U+00F7,U+2212}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+body{--u:min(calc(100vw / 390),calc(100dvh / 700),2px);--ink:#1b1230;--paper:#fff4e0;height:100dvh;background:#7fd6b5;color:var(--ink);font:700 max(16px,calc(22*var(--u)))/1.15 "HH Round","Arial Rounded MT Bold",system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+@media(orientation:landscape){body{--u:min(calc(100vw / 760),calc(100dvh / 390),2px)}}
+button{font:inherit;color:inherit;cursor:pointer;background:#c9b8ff;border:calc(4*var(--u)) solid var(--ink);border-radius:calc(18*var(--u));box-shadow:0 calc(5*var(--u)) 0 var(--ink);padding:calc(8*var(--u)) calc(16*var(--u))}button:active{transform:translateY(calc(3*var(--u)));box-shadow:0 calc(2*var(--u)) 0 var(--ink)}button:disabled{background:#e5dccb;color:#5d5670}
+.screen{height:100%;display:flex;flex-direction:column;gap:calc(12*var(--u))}h1{margin:0;font-size:calc(46*var(--u));font-weight:900;line-height:.95;text-align:center}
+#connect{align-items:center;justify-content:center;text-align:center;gap:calc(20*var(--u))}#side{display:grid;gap:calc(12*var(--u));justify-items:center}#digits{display:flex;gap:calc(8*var(--u))}#digits b{width:calc(56*var(--u));height:calc(68*var(--u));display:grid;place-items:center;background:var(--paper);border:calc(4*var(--u)) solid var(--ink);border-radius:calc(14*var(--u));font-size:calc(46*var(--u))}
+#keys{display:grid;grid-template-columns:repeat(3,calc(86*var(--u)));gap:calc(10*var(--u))}#keys button{height:calc(58*var(--u));font-size:calc(30*var(--u));padding:0;background:var(--paper)}#note{min-height:1.2em;max-width:calc(330*var(--u))}#connect a{color:inherit}#saved{background:#ffc83d}
+@media(orientation:landscape){#connect{flex-direction:row;gap:calc(44*var(--u))}#side{max-width:calc(340*var(--u))}}
+#top{display:flex;gap:calc(8*var(--u));align-items:center}#status{flex:1;min-width:0;display:flex;align-items:center;gap:calc(6*var(--u));white-space:nowrap;overflow:hidden}#status canvas{height:calc(44*var(--u))}#top button{font-size:max(16px,calc(17*var(--u)));min-height:44px;padding:calc(6*var(--u)) calc(11*var(--u))}#any[aria-pressed=true]{background:#ffc83d}
+#who,#menu{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(14*var(--u))}#who h1,#menu h1{font-size:calc(36*var(--u))}
+#who div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(14*var(--u))}#who button{display:grid;place-items:center;background:var(--paper);gap:calc(2*var(--u))}#who button:disabled{background:#e5dccb}#who canvas{height:calc(104*var(--u))}#who button:disabled canvas{opacity:.45}
+#menu div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(12*var(--u))}#menu button{min-height:max(44px,calc(56*var(--u)));font-size:max(16px,calc(19*var(--u)));padding:calc(4*var(--u)) calc(8*var(--u))}#menu button.on{background:#ffc83d}#menu button.wide{grid-column:1/-1}
+@media(orientation:landscape){#who div,#menu div{grid-template-columns:repeat(3,minmax(0,1fr))}#who canvas{height:calc(82*var(--u))}#who h1,#menu h1{font-size:calc(28*var(--u))}#menu button{min-height:max(44px,calc(46*var(--u)))}}
+#pad{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(10*var(--u))}#say{min-height:1.2em;text-align:center;font-size:calc(34*var(--u));font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lanes{flex:1;min-height:0;display:flex;border:calc(5*var(--u)) solid var(--ink);border-radius:calc(26*var(--u));overflow:hidden;background:#e5dccb}#lanes.go{background:var(--paper)}
+#lanes i{flex:1;min-width:0;display:grid;place-items:center}#lanes i+i{border-left:calc(3*var(--u)) solid rgba(27,18,48,.25)}#lanes i.down{background:#fff}#lanes canvas{width:min(84%,calc(170*var(--u)));max-height:60%;object-fit:contain;opacity:.55}#lanes.go canvas,#lanes i.down canvas{opacity:1}#lanes i.down canvas{transform:scale(1.08)}
+#lanes b{font-size:calc(80*var(--u));font-weight:900;opacity:.55}#lanes.go b{opacity:1}
+</style></head><body>
+<div id="connect" class="screen"><div id="side"><h1>Riff Pals</h1><button id="saved" hidden></button><div>Type the code on the TV</div><div id="digits"><b></b><b></b><b></b><b></b></div><div id="note"></div><a href="index.html">Play on this device instead</a></div><div id="keys"></div></div>
+<div id="on" class="screen" hidden>
+  <div id="top"><span id="status"></span><button id="any" aria-pressed="false" hidden>Any arrow</button><button id="swap" hidden>Change</button><button id="stop" hidden>Pause</button></div>
+  <div id="who" hidden><h1>Pick a pup</h1><div></div></div>
+  <div id="menu" hidden></div>
+  <div id="pad" hidden><div id="say"></div><div id="lanes"></div></div>
+</div>
+<script src="link.js"></script><script src="art.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), store = (k, v) => { try { return v === undefined ? localStorage.getItem('rp-c-' + k) : localStorage.setItem('rp-c-' + k, v); } catch (e) { return null; } };
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 1, PUPS = RPArt.PUPS;
+const buzz = p => { if (navigator.vibrate && !document.hidden) try { navigator.vibrate(p); } catch (e) {} };
+const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); store('id', v); return v; })();
+let tv = null; try { tv = JSON.parse(store('tv')); } catch (e) {}
+let ws = null, typed = '', tries = 0, fromCode = false, retry = 0, echoAt = 0, asked = false, shown = null, picking = false, any = store('any') === '1';
+
+// ---- the code ----
+for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']) { const b = document.createElement('button'); b.textContent = k; if (!k) b.style.visibility = 'hidden'; $('keys').append(b); }
+$('keys').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; const k = b.textContent; typed = k === '⌫' ? typed.slice(0, -1) : (typed + k).slice(0, 4); showTyped(); if (typed.length === 4 && k !== '⌫') dial(typed, true); });
+const showTyped = () => [...$('digits').children].forEach((b, i) => { b.textContent = typed[i] || ''; });
+function showConnect(note) { $('connect').hidden = false; $('on').hidden = true; $('note').textContent = note || ''; $('saved').hidden = !tv; if (tv) $('saved').textContent = 'Join the last TV again'; }
+$('saved').addEventListener('click', () => tv && dial(tv.secret, false));
+function dial(words, isCode) {
+  clearTimeout(retry); if (ws) { ws.onclose = null; ws.close(); } fromCode = isCode; $('note').textContent = 'Connecting…';
+  const me = ws = hhDial(words, id, s => { if (s && s.secret) { tv = { secret: s.secret, name: s.name || 'TV' }; store('tv', JSON.stringify(tv)); } });
+  me.onopen = () => { asked = false; echoAt = Date.now(); tries = 0; typed = ''; trips.length = 0; beats = 0; showTyped(); history.replaceState(null, '', location.pathname + location.search); $('connect').hidden = true; $('on').hidden = false; if (!shown) top1('Connected'); };
+  me.onmessage = e => got(e.data);
+  me.onclose = () => {
+    ws = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Riff Pals open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more.", scan: "The TV answered, but this device needs the QR code. Scan the one on the TV." }[me.stage] || "Couldn't find that TV. Check the code.";
+    if (fromCode && $('on').hidden) { typed = ''; showTyped(); return showConnect(why); }
+    if (tv && tries < 8) { tries++; top1('Reconnecting…'); retry = setTimeout(() => dial(tv.secret, false), Math.min(8000, 800 * tries)); } else showConnect($('on').hidden ? why : 'The TV went away. Is the game open?');
+  };
+}
+const send = t => ws && ws.readyState === 1 && ws.send(t), top1 = t => { $('status').textContent = t; seatShown = null; };
+
+// ---- the clock: half of the shortest round trip, and what time it is here, so the TV can work out when a finger went down ----
+const trips = []; let beats = 0;
+const half = () => Math.min(150, Math.round((trips.length ? Math.min(...trips) : 300) / 2));
+function got(t) {
+  if (typeof t !== 'string') return; echoAt = Date.now();
+  if (t.startsWith('P ')) { const ms = performance.now() - Number(t.slice(2)); if (ms >= 0 && ms < 2000) { trips.push(ms); if (trips.length > 60) trips.shift(); } return; }
+  if (/^H[1-3]$/.test(t)) return buzz([12, 26, [30, 50, 30]][t[1] - 1]);
+  try { show(JSON.parse(t)); } catch (e) {}
+}
+setInterval(() => { // quickly at first, then once a second
+  if (!ws || ws.readyState !== 1) return; beats++; if (beats > 24 && beats % 4) return;
+  send('P ' + performance.now().toFixed(1)); if (trips.length) send(`C ${Math.round(performance.now())} ${half()}`); if (Date.now() - echoAt > 5000) ws.close();
+}, 250);
+
+// ---- what the TV says is on ----
+const pic = (el, c) => { el.replaceChildren(c); }, copy = c => { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); return d; };
+const dpr = Math.min(3, devicePixelRatio || 1);
+$('who').lastElementChild.innerHTML = PUPS.map((_, i) => `<button data-j="${i}"><i></i><span></span></button>`).join('');
+document.querySelectorAll('[data-j]').forEach((b, i) => pic(b.firstElementChild, copy(RPArt.character('pup', 'idle', 104 * dpr, i))));
+let menuKey = '', padKey = '', seatShown = null;
+function show(o) {
+  if (!o || typeof o !== 'object') return; if (![0, 1, 2, 3, 4, 5].includes(o.seat)) o.seat = null; if (!Array.isArray(o.taken)) o.taken = [];
+  if (o.v > LINK_V) try { if (sessionStorage.getItem('rp-c-up') !== String(o.v)) { sessionStorage.setItem('rp-c-up', o.v); location.reload(); } } catch (e) {}
+  if (!asked) { asked = true; const was = store('seat'); if (was && o.seat === null && !o.taken.includes(+was)) send(`J ${was} ${+any}`); }
+  if (o.seat !== null && (!shown || shown.seat !== o.seat)) picking = false; shown = o;
+  const who = o.seat === null || picking, menu = !who && o.menu && Array.isArray(o.menu.rows) ? o.menu : null, pad = !who && !menu;
+  $('who').hidden = !who; $('menu').hidden = !menu; $('pad').hidden = !pad; $('swap').hidden = who || pad; $('stop').hidden = !pad; $('any').hidden = who; $('any').setAttribute('aria-pressed', any);
+  if (who) { if (seatShown !== -1) { seatShown = -1; $('status').textContent = 'Riff Pals'; } } else if (seatShown !== o.seat) { seatShown = o.seat; $('status').textContent = PUPS[o.seat].name; $('status').prepend(copy(RPArt.face('pup', Math.round(44 * dpr), o.seat))); }
+  if (who) for (const b of document.querySelectorAll('[data-j]')) { const i = +b.dataset.j; b.disabled = o.taken.includes(i); b.querySelector('span').textContent = b.disabled ? 'Taken' : PUPS[i].name; }
+  if (menu) { const k = JSON.stringify(menu); if (k !== menuKey) { menuKey = k; $('menu').innerHTML = `<h1>${esc(menu.title)}</h1><div>${menu.rows.map((r, i) => `<button data-m="${i}" class="${i === menu.at ? 'on' : ''}">${esc(r)}</button>`).join('')}</div>`; } }
+  if (pad) {
+    const one = o.one === true, k = 'k' + one; $('say').textContent = o.say; $('lanes').classList.toggle('go', o.turn === 'go');
+    if (k !== padKey) { padKey = k; $('lanes').replaceChildren(...(one ? [1] : [0, 1, 2]).map(s => { const l = document.createElement('i'); l.dataset.s = s; if (one) { const b = document.createElement('b'); b.textContent = 'Tap!'; l.append(b); } else l.append(copy(RPArt.shape(s, 170 * dpr))); return l; })); }
+  }
+}
+$('who').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b || b.disabled) return; store('seat', b.dataset.j); picking = false; send(`J ${b.dataset.j} ${+any}`); if (shown) show(shown); });
+$('swap').addEventListener('click', () => { picking = !picking; show(shown); });
+$('any').addEventListener('click', () => { any = !any; store('any', any ? '1' : '0'); send('E ' + (+any)); show(shown); });
+$('stop').addEventListener('click', () => send('Q'));
+$('menu').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { buzz(8); send('M ' + b.dataset.m); } });
+
+// ---- the three arrows. A press counts as the finger goes down; two fingers can play two arrows ----
+function press(s, stamp) {
+  const now = performance.now(), at = stamp > 0 && now - stamp >= 0 && now - stamp < 1000 ? stamp : now;
+  send(`B ${s} ${Math.round(at)} ${half()}`); buzz(8);
+  const l = $('lanes').querySelector(`[data-s="${s}"]`) || $('lanes').firstElementChild; if (l) { l.classList.add('down'); setTimeout(() => l.classList.remove('down'), 130); }
+}
+$('lanes').addEventListener('pointerdown', e => { const l = e.target.closest('[data-s]'); if (!l) return; e.preventDefault(); press(+l.dataset.s, e.timeStamp); });
+const KEYS = { ArrowLeft: 0, a: 0, ArrowUp: 1, w: 1, ' ': 1, Enter: 1, ArrowRight: 2, d: 2 };
+addEventListener('keydown', e => { awake(); if ($('pad').hidden || $('on').hidden || !(e.key in KEYS) || e.target.closest('button')) return; e.preventDefault(); if (!e.repeat) press(KEYS[e.key], e.timeStamp); });
+
+const hash = (location.hash.match(/^#(\d{4}|[\w-]{22})$/) || [])[1];
+if (hash) { typed = hash.length === 4 ? hash : ''; showTyped(); showConnect(); dial(hash, true); } else if (tv) { showConnect(); dial(tv.secret, false); } else showConnect();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } });
+let lock = null; const awake = () => { if (navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(l => { lock = l; l.onrelease = () => { lock = null; }; }).catch(() => {}); }; addEventListener('pointerdown', awake);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script></body></html>

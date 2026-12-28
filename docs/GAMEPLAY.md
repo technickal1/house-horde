@@ -19,11 +19,12 @@ Soft spot: two small children who wander at random still take about 7 minutes wi
 **Crosswalk Crew, One button.** Lift the sign, walk out, call the crew over. Under a minute with quick presses. The longest time the guard has nothing to press is about 4 seconds, down from 15.
 Soft spot: a street plays the same each time; only the number of lanes and the places of the lost things change.
 
-**Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast.
-Soft spot: with six people the fires can be out before the last one arrives.
+**Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast, and a fire waits a moment for somebody one step away: with six bots, walks to a fire that is already out fell from 16% to 7% (Dec 28). Phones light the arrow toward the fire that needs you, and bots that only follow it finish as fast as the others. Stars bring pets for the truck. One button has five streets too, 4 to 5 minutes.
+Soft spot: when the whole crew runs to the same fire, most of their water is wasted.
 
-**Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. After a home run everybody can press to jog in.
-Soft spot: the longest wait between presses is still about 25 seconds with six.
+**Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. While one bats, a press gets the others set, so they run faster on the hit; home early, they can go round again. A catch pressed too soon gets a second go, and a giant ball for everybody ends the second catching half. After a home run everybody can press to jog in. The end card says how far the next star is.
+Measured with pretend players (Dec 28, 2026), four and six on Medium: usual wait 4 seconds (was 5), longest 19 and 22 (were 23 and 26). Getting set is worth about 7 points of 88.
+Soft spot: the longest wait is the change from batting to catching, with nothing useful to press.
 
 **Skewer Crew.** One station is yours: chop, grill, sauce or serve. Keep the food moving for one 3-minute night. Every phone runs a station of its own, up to six people, and good work by anybody lights three lanterns that make every customer cheer (3 to 6 times a night). Eight kinds of night take turns.
 Measured Dec 28, 2026 with pretend players (`tools/skewer-sim.mjs`): a quick player waits 19 to 41% of the night, down from 32 to 54, and three stars can be reached from every station (at the Grill it was impossible). In an ordinary crew of four, nobody's longest wait is much over 9 seconds, down from 15.
@@ -34,16 +35,18 @@ Soft spot: 44 Christmas questions, so repeats come after a few games.
 
 ## The puzzle and music games
 
-**Sprout Swap.** Find a swap that makes a match, meet the goals before the moves run out (26 to 36 a level). In Teamwork the moves are shared, so a quick player uses most of them. A quiet player gets a hint of their own after 7 seconds.
-Soft spot: a swap sent just as the board moves is spent on a piece that has gone.
+**Sprout Swap.** Find a swap that makes a match, meet the goals before the moves run out (16 to 40 a level, 24 levels). A quiet player gets a hint of their own after 7 seconds, and it is the swap that helps most: a bot that follows every hint wins 70 to 100 in 100, where random swaps win 5 to 60 on most levels. Two lost tries in a row earn 3 more moves a go, up to 9. In Teamwork the moves are shared, and a Ladybug lands each time everybody has made a swap, so a quick player needs the slow one.
+Soft spot: Teamwork is easy when everybody joins in. Two half-good bots taking turns win about 9 in 10 or more on the levels tried (8 in 10 without the Ladybug). Nothing in it is for a keen group yet.
 
-**Riff Pals.** Hear a line, play it back. A song is 72 seconds. Practice plays every line twice (not on Hard), so there is a second go at what just went wrong.
-Soft spot: practice has no end card, and there are no phones.
+**Riff Pals.** Hear a line, play it back. A song is about 70 to 90 seconds. With phones, up to six pups trade lines: one each with two or three players, pairs from four up, and everybody together on every fourth line and the last. A press counts from when the finger went down, however slow the Wi-Fi. "Any arrow" lets the smallest hands play with just the beat. Practice plays every line twice (not on Hard), then shows how much the second try helped and offers the next tempo.
+Soft spot: with six, each pup plays about half the lines and only watches the others. No Rivals yet.
 
 ## The runners and the shooter (you can lose)
 
-**House Horde.** Slide, shoot, pick the better gate, send the helper when it is ready. A level is 20 to 90 seconds, then an upgrade. In Teamwork a rush comes down both sides at once, once or twice a level, so the crew has to split up and cover both. (In Runner and Shooter it comes along the way: a crew usually beats the boss as it arrives.)
-Soft spot: on Normal, two people first get stuck around Runner level 11 or 12.
+**House Horde.** Slide, shoot, pick the better gate, send the helper when it is ready. A level is 20 to 90 seconds, then an upgrade. In Teamwork a rush comes down both sides at once, once or twice a level, so the crew has to split up and cover both. (In Runner and Stew it comes along the way: a crew usually beats the boss as it arrives.)
+Each boss has a trick: the Queen sways and calls bunnies from wall to wall, the Meatball rolls out giants twice, the King sends socks down the middle. A helper who is charged and waiting saves the house once a level. After a loss the card says how much was left, enemies are a little softer and helpers start a third charged, more with each loss (up to three). A Teamwork level ends with a different thank-you badge for everyone, for what they did most of.
+Measured Dec 28, 2026 with `tools/horde/walls.js`: levels 10 and 11 of Runner were a wall (alone, 5 of 5 first tries lost and about 3 losses each) because the gate in front of the boss was a sliver. It is now always wide enough to aim at, and enemies got a little tougher on Normal and Hard, so losses are rare, spread out from about level 11 on (level 9 in Stew), and usually beaten on the next try.
+Soft spot: a good player still keeps the house at 100 on most levels, and Advance on Normal hardly ever loses.
 
 **Fence Hoppers.** Dodge for 11 seconds, then hop the fence on the beat. A run is 4 to 7 minutes. Hopping together pays more each time in a row, and three stars earn the Big Hop; missing it costs one star. A rider hops too, and five caps grabbed from a teammate's back get them down early. A phone that was put down stays out of the way.
 Soft spot: a small child is still carried for about a sixth of the run (it was nearly a quarter; bots on Easy and Normal, Dec 28), and with two small children only about four Big Hop tries in ten work.

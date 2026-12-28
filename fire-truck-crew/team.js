@@ -6,6 +6,8 @@
 export const COLS = 5, WALK = 1, DRIVE = 1.03, SPRAY = 3, REST = 0.8, SLIP = 1, PER = 6;
 /** Seconds of water with just enough hoses, by the number of drops. Every hose more makes it quicker, up to twice as quick. */
 export const NEED = [0, 2, 2, 3];
+/** A fire waits with its last bit for somebody who is one step away, so nobody walks there for nothing. For a moment only. */
+const KEEP = 0.15, WAITS = 1.5;
 // fires burning at once and how many of those are big, by the number of people on foot
 const AT_ONCE = [[2, 1], [2, 1], [3, 1], [4, 1], [5, 2], [6, 2], [7, 2]];
 export const TEAM = [
@@ -35,8 +37,8 @@ export function makeTeam({ random = Math.random, on = () => {} } = {}) {
     const bigNow = live.filter((f) => f.n > 1).length, small = live.length - bigNow; light(g.big && bigNow < bigs && (small > 0 || want < 2) ? 2 : 1);
   }
   const api = {
-    T, at, hoses, ready: () => !busy() && !T.truck.early && T.truck.ready > 0 && !T.done, spraying, live: burning, feet,
-    start(lv) { T.lv = lv; T.out = T.done = 0; T.fires = []; T.next = T.t + 0.6; Object.assign(T.truck, { x: -2.2, to: 0, f: 0, spray: 99, early: false, leaving: false, ready: 0, hit: null }); T.crew = T.crew.filter((w) => !w.bot && !w.gone); T.crew.forEach((w, i) => { w.x = -1.2 - i * 0.35; w.to = Math.min(COLS - 1, i % COLS); w.dir = 0; w.hold = false; w.used = Math.max(w.used, T.t - 10); }); helper(); T.goal = PER * (1 + Math.min(6, feet())); T.crew.forEach((w) => { w.fresh = true; }); },
+    T, at, hoses, way, ready: () => !busy() && !T.truck.early && T.truck.ready > 0 && !T.done, spraying, live: burning, feet,
+    start(lv) { T.lv = lv; T.out = T.done = 0; T.fires = []; T.next = T.t + 0.6; Object.assign(T.truck, { x: -2.2, to: 0, f: 0, spray: 99, early: false, leaving: false, ready: 0, hit: null }); T.crew = T.crew.filter((w) => !w.bot && !w.gone); T.crew.forEach((w, i) => { w.x = w.to = i % COLS; /* already spread out: a crowd walking in past the same wall makes it flicker */ w.dir = 0; w.hold = false; w.used = Math.max(w.used, T.t - 10); }); helper(); T.goal = PER * (1 + Math.min(6, feet())); T.crew.forEach((w) => { w.fresh = true; }); },
     join(id, more = {}) { let w = T.crew.find((q) => q.id === id); if (w) { if (w.gone) { w.gone = 0; w.to = Math.min(COLS - 1, Math.max(0, Math.round(w.x))); } w.used = T.t; return Object.assign(w, more); } w = { id, x: -1.2, to: 0, dir: 0, hold: false, flow: 0, on: null, face: 1, used: T.t, gone: 0, bot: false, wait: 0, fresh: true, ...more }; T.crew.push(w); return w; },
     leave(id) { const w = T.crew.find((q) => q.id === id); if (w && !w.gone) { w.gone = T.t; w.dir = 0; w.hold = false; w.to = w.x < 2 ? -2 : 6; } },
     /** dir: -1, 0 or 1, for as long as the arrow is held. A short tap still walks one whole house. */
@@ -51,6 +53,12 @@ export function makeTeam({ random = Math.random, on = () => {} } = {}) {
   function helper() {
     const busy = T.crew.some((w) => !w.bot && !w.gone && T.t - w.used < 20), bot = T.crew.find((w) => w.bot && !w.gone), stuck = burning().some((f) => f.alone > 15);
     if (!bot && (!busy || stuck) && !T.crew.some((w) => w.bot)) api.join('helper', { bot: true, fresh: false }); else if (bot && busy && !stuck && !bot.hold) { bot.gone = T.t; bot.to = bot.x < 2 ? -2 : 6; }
+  }
+  /** What somebody on foot could do that helps most: 'h' water right here, 'l' or 'r' walk that way, or '' nothing new. */
+  function way(w) {
+    if (T.done || w.gone) return ''; if (w.moving) return w.way || ''; const c = Math.round(w.x), here = at(c), short = (f) => f.n > 1 && hoses(f) > 0 && hoses(f) < f.n; if (here && (w.hold || here.n === 1 || short(here) || !burning().some(short))) return (w.way = w.hold ? '' : 'h');
+    const cost = (f) => Math.abs(f.c - c) - (short(f) ? 6 : 0) + T.crew.filter((q) => q !== w && !q.gone && Math.round(q.to) === f.c).length * (f.n > 1 ? 0.2 : 2), f = burning().filter((q) => q.c !== c).sort((a, b) => cost(a) - cost(b) || a.id - b.id)[0];
+    return (w.way = f ? (f.c < c ? 'l' : 'r') : here ? 'h' : '');
   }
   /** Where the truck is wanted: first a fire with too few hoses on it, oldest first; then the nearest one nobody is at. */
   function wanted() {
@@ -71,7 +79,9 @@ export function makeTeam({ random = Math.random, on = () => {} } = {}) {
       const run = !w.moving && !w.gone && !T.done && (w.hold || T.t < (w.min || 0)); w.flow = Math.max(0, Math.min(1, w.flow + (run ? dt / 0.3 : -dt / 0.2))); const c = Math.round(w.x), f = run && c >= 0 && c < COLS ? at(c) : null; w.on = f || (w.flow > 0 && !w.moving && w.on && w.on.left <= 0 ? w.on : null); if (f && !(f.since >= 0)) f.since = T.t;
     }
     T.crew = T.crew.filter((w) => !w.gone || T.t - w.gone < 4);
-    if (T.done) { k.spray = Math.min(99, k.spray + dt); k.x += k.leaving ? DRIVE * dt : 0; return; }
+    if (T.done) { // the truck drives away; after the last street it first parks in the middle, for the salute
+      k.spray = Math.min(99, k.spray + dt); const gap = T.lv === TEAM.length - 1 && !spraying() ? 2 - k.x : 0; k.v = k.leaving ? 1 : Math.abs(gap) < 0.01 ? 0 : Math.sign(gap); k.x += k.leaving ? DRIVE * dt : Math.sign(gap) * Math.min(Math.abs(gap), DRIVE * dt); return;
+    }
     helper(); stoke();
     // the truck
     if (!spraying()) {
@@ -85,7 +95,10 @@ export function makeTeam({ random = Math.random, on = () => {} } = {}) {
     // water on fires
     for (const f of burning()) {
       const n = T.crew.filter((w) => w.on === f && wet(w)).length + (k.hit === f && spraying() && k.spray > 0.4 ? 1 : 0); f.hoses = n; if (n && n < f.n) f.alone += dt;
-      if (n >= f.n) { f.left -= (dt / NEED[f.giant ? 3 : f.n]) * Math.min(2, n / f.n); if (f.n > 1 && !f.joined) { f.joined = true; on('joined', f, who(f)); } }
+      if (n >= f.n) {
+        const was = f.left; f.left -= (dt / NEED[f.giant ? 3 : f.n]) * Math.min(2, n / f.n);
+        if (f.left < KEEP && !(f.kept > WAITS) && at(f.c) === f && T.crew.some((w) => w.moving && !w.bot && !w.gone && w.to === f.c && Math.abs(w.x - f.c) < 1.05)) { f.kept = (f.kept || 0) + dt; f.left = Math.min(KEEP, was); }
+        if (f.n > 1 && !f.joined) { f.joined = true; on('joined', f, who(f)); } }
       if (f.left <= 0) { f.left = 0; f.gone = T.t; T.out++; on('out', f, who(f)); if (T.out >= T.goal) { T.done = T.t; on('done'); } }
     }
     T.fires = T.fires.filter((f) => f.left > 0 || T.t - f.gone < 5 || T.done);

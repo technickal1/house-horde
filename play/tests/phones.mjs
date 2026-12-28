@@ -12,10 +12,11 @@ const CASES = {
   fencehoppers: { game: 'fence-hoppers', on: '#who:not([hidden]), #menu:not([hidden])', seats: () => fhDebug.seats.some(s => s.phone != null) },
   clunkerdash: { game: 'clunker-dash', on: '#pad:not([hidden])', seats: () => /1 phone/.test(document.getElementById('phoneCount').textContent) },
   crosswalk: { app: 'gameroom', game: 'crosswalk-crew', on: '#on:not([hidden])', seats: () => ccDebug.phones.map.size > 0 },
-  firetruck: { app: 'gameroom', game: 'fire-truck-crew', on: '#on:not([hidden])', seats: () => document.getElementById('joinWho').textContent !== 'Scan, or type the code' },
+  firetruck: { app: 'gameroom', game: 'fire-truck-crew', on: '#on:not([hidden])', seats: () => document.getElementById('joinWho').textContent !== 'Scan or type' },
   homerun: { app: 'gameroom', game: 'home-run-crew', press: 'Enter' /* the code is on the page where players are picked */, ready: () => window.hrReady && hrDebug.menu.age > 0.9, on: '#on:not([hidden])', seats: () => document.getElementById('joinWho').textContent !== 'Scan, or type the code' },
   skewer: { app: 'gameroom', game: 'skewer-crew', on: '#on:not([hidden])', seats: () => __skewer.party().phones.size > 0 },
   tinseltime: { app: 'gameroom', game: 'tinsel-time', on: '#on:not([hidden])', seats: () => document.querySelectorAll('#lobbyWho>div').length > 0 },
+  riffpals: { game: 'riff-pals', on: '#on:not([hidden])', seats: () => rpDebug.phones.map.size > 0 },
   househorde: { game: 'house-horde', on: '#find[hidden]', seats: () => true },
 };
 const get = (base, path, headers = {}) => new Promise((ok, no) => { const u = new URL(base); http.get({ host: '127.0.0.1', port: u.port, path, headers: { Host: u.host, ...headers } }, r => { r.resume(); ok({ status: r.statusCode, to: r.headers.location }); }).on('error', no); });

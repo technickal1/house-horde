@@ -5,7 +5,7 @@
 // the millisecond (the audio clock itself only moves in steps). RPAudio.at(ms) turns an event's timeStamp into audio time.
 'use strict';
 (function (root) {
-  let ctx = null, master, music, fx, noise, off = null, comp;
+  let ctx = null, master, music, fx, lead, noise, off = null, comp;
   const vol = { music: 0.55, fx: 0.9 };
 
   function init() {
@@ -18,12 +18,20 @@
     try { ctx = new AC({ latencyHint: root.RPAudio.steady ? 'playback' : 'interactive' }); } catch (e) { ctx = new AC(); }
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4; comp.connect(ctx.destination);
     master = ctx.createGain(); master.connect(comp);
-    music = ctx.createGain(); music.gain.value = vol.music; music.connect(master);
-    fx = ctx.createGain(); fx.gain.value = vol.fx; fx.connect(master);
+    buses();
     const len = ctx.sampleRate; noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = noise.getChannelData(0); let s = 1; for (let i = 0; i < len; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; }
     return ctx;
   }
+  function buses() {
+    music = ctx.createGain(); music.gain.value = vol.music; music.connect(master);
+    fx = ctx.createGain(); fx.gain.value = vol.fx; fx.connect(master);
+    lead = ctx.createGain(); lead.connect(fx); // the player's own notes, when the speakers are too late to play them at the press
+  }
+  /** Drop every sound that is playing or already put on the clock. */
+  function cut() { if (!ctx) return; stopBuf(); music.disconnect(); fx.disconnect(); buses(); }
+  /** How loud the player's own notes are from now on (see schedule in game.js). */
+  const leadTo = v => { if (ctx) lead.gain.setTargetAtTime(v, ctx.currentTime, 0.02); };
   function resume() { const c = init(); if (c && c.state !== 'running') c.resume().catch(() => {}); return c; }
   const ready = () => !!ctx && ctx.state === 'running';
 
@@ -69,7 +77,9 @@
   // The three shape sounds. Each has its own kind of sound, not just its own note, so ears can tell them apart too.
   // Left: a bright bell. Up: a round wooden boop. Right: a punchy zap.
   const SHAPE_NOTE = [79, 72, 60]; // G5, C5, C4
-  function shape(s, t, v = 1, transpose = 0) {
+  const bus = () => fx;
+  function shape(s, t, v = 1, transpose = 0, own = false) {
+    const fx = own ? lead : bus();
     const m = SHAPE_NOTE[s] + transpose;
     if (s === 0) { osc('sine', hz(m), t, 0.55, 0.32 * v, fx, 0.002); osc('sine', hz(m) * 2.76, t, 0.18, 0.12 * v, fx, 0.002); osc('triangle', hz(m + 12), t, 0.1, 0.08 * v, fx, 0.002); }
     else if (s === 1) { const o = osc('sine', hz(m) * 1.5, t, 0.22, 0.5 * v, fx, 0.002); o.frequency.exponentialRampToValueAtTime(hz(m), t + 0.05); osc('triangle', hz(m), t, 0.12, 0.18 * v, fx, 0.002); }
@@ -86,15 +96,14 @@
     const e = spb / 2;
     if (part === 'end') { kick(t); keys(t, chord, spb * 3); bass(t, root, spb * 3); hat(t, 1, true); return; }
     if (part === 'count') { for (let i = 0; i < 4; i++) click(t + i * spb, i === 0); for (let i = 0; i < 8; i++) hat(t + i * e, 0.6); return; }
-    // drums: kick on 1 and the "and" of 2 and on 3, snare on 2 and 4, hats on every eighth
-    const kicks = style.kicks || [0, 1.5, 2], snares = [1, 3];
-    kicks.forEach(b => kick(t + b * spb));
-    snares.forEach(b => snare(t + b * spb));
-    for (let i = 0; i < 8; i++) hat(t + i * e, i % 2 ? 0.6 : 1, i === 7 && bar % 2 === 1);
-    // bass: root on 1, fifth on the "and" of 2, octave pickup
-    bass(t, root, spb * 1.2); bass(t + 1.5 * spb, root + 7, spb * 0.4); bass(t + 2 * spb, root, spb * 0.9); bass(t + 3.5 * spb, root + 12, spb * 0.4, 0.8);
-    // keys: soft chord stabs on the off-beats
-    if (part !== 'thin') { keys(t + 0.5 * spb, chord, spb * 0.4); keys(t + 2.5 * spb, chord, spb * 0.4, 0.8); }
+    // drums: kick on 1 and the "and" of 2 and on 3, snare on 2 and 4, hats on every eighth, unless the style says otherwise
+    (style.kicks || [0, 1.5, 2]).forEach(b => kick(t + b * spb));
+    (style.snares || [1, 3]).forEach(b => snare(t + b * spb, style.soft ? 0.5 : 1));
+    (style.hats || [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]).forEach(b => hat(t + b * spb, (b % 1 ? 0.6 : 1) * (style.soft ? 0.6 : 1), b === 3.5 && bar % 2 === 1));
+    // bass: root on 1, fifth on the "and" of 2, octave pickup. [beat, steps above the root, beats long, how loud]
+    (style.bass || [[0, 0, 1.2, 1], [1.5, 7, 0.4, 1], [2, 0, 0.9, 1], [3.5, 12, 0.4, 0.8]]).forEach(([b, up, d, v]) => bass(t + b * spb, root + up, spb * d, v));
+    // keys: soft chord stabs on the off-beats. [beat, beats long, how loud]
+    if (part !== 'thin') (style.stabs || [[0.5, 0.4, 1], [2.5, 0.4, 0.8]]).forEach(([b, d, v]) => keys(t + b * spb, chord, spb * d, v));
   }
 
   // ---------- songs from files ----------
@@ -149,6 +158,6 @@
     init, resume, ready, now, at, reportedLatency, get ctx() { return ctx; },
     kick, snare, hat, bass, keys, click, shape, miss, sparkle, ui, band, hz,
     decode, load, playBuf, stopBuf, guessTempo, resync: () => { off = null; },
-    setVolume, duck,
+    setVolume, duck, cut, leadTo,
   };
 })(window);

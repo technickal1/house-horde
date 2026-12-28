@@ -48,7 +48,7 @@ html:not(.tv) button.sel:not(:focus-visible){outline:none}
 
 /* song pick */
 .card.wide{min-width:min(94vw,calc(120*var(--u)))}
-.songs{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(2*var(--u));width:100%}
+.songs{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(2*var(--u));width:100%}
 .song{display:grid;gap:calc(.6*var(--u));justify-items:center;background:#fff;padding:calc(2*var(--u))}
 .song:nth-child(4n+1){background:#ffe0a3}.song:nth-child(4n+2){background:#ffd1dc}.song:nth-child(4n+3){background:#cde6ff}.song:nth-child(4n+4){background:#d4f5e6}
 .song b{font-size:max(16px,calc(4.2*var(--u)))}.song small{font-size:max(16px,calc(2.6*var(--u)));opacity:.8}
@@ -66,6 +66,18 @@ html:not(.tv) button.sel:not(:focus-visible){outline:none}
 .counts span{border:calc(.4*var(--u)) solid var(--ink);border-radius:999px;padding:calc(.3*var(--u)) calc(2*var(--u))}
 .g0{background:#ffe08a}.g1{background:#bff5b0}.g2{background:#cde6ff}.g3{background:#e5e0ec}
 
+/* the end of a song: everything in one glance, also on a phone held sideways */
+.card.end{gap:calc(1.7*var(--u));padding-block:calc(2.6*var(--u))}.card.end .row.last button{padding-inline:calc(2.4*var(--u))}
+@media (orientation:landscape){.card.end .row{flex-wrap:nowrap;white-space:nowrap}}
+
+/* who played, and how many notes each of them got */
+.crew{display:flex;gap:calc(1.2*var(--u)) calc(2.4*var(--u));flex-wrap:wrap;justify-content:center;max-width:calc(100*var(--u));font-size:max(16px,calc(3*var(--u)))}
+.crew span{display:flex;align-items:center;gap:calc(.8*var(--u))}.crew img{height:calc(6.4*var(--u))}
+
+/* the code to scan with a phone, beside the card */
+#join{position:fixed;z-index:4;right:5vw;top:50%;transform:translateY(-50%);width:calc(29*var(--u));display:grid;justify-items:center;gap:calc(1.2*var(--u));padding:calc(2*var(--u));text-align:center;background:#fff4e0;border:calc(.8*var(--u)) solid var(--ink);border-radius:calc(4*var(--u));font-size:max(16px,calc(2.85*var(--u)))}
+#joinQr{width:100%;display:block;background:#fff;shape-rendering:crispEdges}#joinCode{font-size:calc(7*var(--u));letter-spacing:.08em;line-height:1}
+
 /* practice options */
 .opts{display:grid;grid-template-columns:auto auto;gap:calc(1.6*var(--u)) calc(3*var(--u));align-items:center}
 .opts label{justify-self:end;font-size:max(16px,calc(3.4*var(--u)))}
@@ -77,15 +89,21 @@ html:not(.tv) button.sel:not(:focus-visible){outline:none}
   body{--u:min(1.25vw,.7vh)}
   .songs{grid-template-columns:repeat(2,1fr)}
   .logo{font-size:calc(15*var(--u))}
+  .card.end{min-width:min(88vw,calc(70*var(--u)))}
+  @media (max-width:360px){.song .ours{display:none}.songs{gap:var(--u)}.song{padding-block:var(--u)}}
   .card.title{min-width:min(94vw,calc(74*var(--u)));padding-inline:calc(3*var(--u));top:calc(2*var(--u) + env(safe-area-inset-top));transform:translateX(-50%) rotate(-.6deg)}
 }
+@media (max-height:420px){.song .ours{display:none}.song{padding-block:var(--u)}}
 /* TV: bigger, Switch-sized text */
 .tv body{--u:min(1.05vw,1.05vh)}
 </style>
 </head><body>
 <canvas id="cv"></canvas>
 <div id="card" class="card" hidden></div>
+<div id="join" hidden><span>Play with phones</span><svg id="joinQr"><path fill="#1b1230"/></svg><b id="joinCode"></b><span id="joinWho"></span></div>
 <input type="file" id="file" accept="audio/*,.mp3,.m4a,.ogg,.wav">
+<script src="link.js"></script>
+<script src="qr.js"></script>
 <script src="chart.js"></script>
 <script src="audio.js"></script>
 <script src="art.js"></script>
