@@ -6,7 +6,7 @@
 // top score wins), as in the party kit (see ../README.md, "Sprout Swap").
 (() => {
   'use strict';
-  const { Game } = SSBoard, { LEVELS } = SSLevels, ART = SSArt;
+  const { Game } = SSBoard, { LEVELS, AREAS, PER_AREA } = SSLevels, ART = SSArt;
   // Saves and other IDs use this prefix until the studio name is picked; change it in one place.
   const PREFIX = 'ss-';
   const q = new URLSearchParams(location.search);
@@ -32,6 +32,7 @@
   const src = n => (window.SS_AUDIO && window.SS_AUDIO[n]) || (n === 'music' ? 'music.mp3' : 'sfx/' + n + '.wav');
   const snd = { ctx: null, buf: {}, pool: {}, last: {}, music: null, started: false };
   if (save.sound == null) save.sound = 2;
+  if (!save.tries || typeof save.tries !== 'object') save.tries = {}; // lost tries in a row, by level (see help)
   function soundStart() {
     if (snd.started) return;
     snd.started = true;
@@ -111,8 +112,10 @@
   // touches it for IDLE seconds of a level (Rivals would wait for its board for ever). A press on a board brings it back.
   // A seat: n, m (family index or -1), phone (link number or null), hold (cell held on a phone, or -1), hover, stats.
   const MAX_SEATS = 4;
-  const newSeat = n => ({ n, m: -1, phone: null, hold: -1, holdAt: 0, hover: -1, hoverAt: 0, stats: null, still: 0 /* seconds since this player last did something */, hint: null /* a swap for just them */ });
+  const newSeat = n => ({ n, m: -1, phone: null, hold: -1, holdId: 0, holdAt: 0, hover: -1, hoverAt: 0, stats: null, still: 0 /* seconds since this player last did something */, hint: null /* a swap for just them */ });
   const seats = [newSeat(0)];
+  const HOLD_MS = 4000; // a held piece is locked for the others this long at most
+  const AWAY = 20; // seconds without doing anything before the others stop waiting for somebody
   const IDLE = 25, home = () => seats.find(s => s.n === 0);
   let homeUsed = false, playT = 0; // has seat 0 done anything on a board this level, and how long the level has been played
   const freshStats = () => ({ pieces: 0, made: 0, weeds: 0, combo: 0 });
@@ -165,8 +168,8 @@
   const atlas = document.createElement('canvas'), actx = atlas.getContext('2d');
   const bg = document.createElement('canvas'), bctx = bg.getContext('2d');
   let A = 0; // atlas cell size in device pixels
-  const SPRITES = 38, AC = 8; // 30 piece/special combos, bloom, acorn, 6 tiles
-  const TILE = { weed1: 32, weed2: 33, rock1: 34, rock2: 35, mud: 36, vine: 37 };
+  const SPRITES = 39, AC = 8; // 30 piece/special combos, bloom, acorn, 6 tiles, the weed goal's picture
+  const TILE = { weed1: 32, weed2: 33, rock1: 34, rock2: 35, mud: 36, vine: 37, weedIcon: 38 };
   const spriteOf = (t, sp) => sp === 5 ? 30 : t === 6 ? 31 : t * 5 + sp;
 
   // The boards on screen: one in solo and Teamwork, one per player in Rivals. Each view keeps its own game, the
@@ -174,11 +177,11 @@
   let views = [];
   function newView(lv, seat) {
     const v = { level: lv, seat, game: new Game(lv), ROWS: lv.map.length, COLS: lv.map[0].length, disp: new Map(), parts: [], fx: [], anim: null,
-      queue: [], BX: 0, BY: 0, S: 60, head: null, cur: { r: 0, c: 0 }, lifted: false, sel: -1, hintMove: null, idle: 0, state: 'play', stars: 0, shown: null, dirty: true, pops: 0 };
+      queue: [], BX: 0, BY: 0, S: 60, head: null, cur: { r: 0, c: 0 }, lifted: false, liftId: 0, sel: -1, selId: 0, hintMove: null, round: new Set() /* who has swapped since the last present */, napT: 0, nap: null, slept: false, idle: 0, state: 'play', stars: 0, shown: null, dirty: true, pops: 0 };
     v.tiles = v.game.tiles();
     applyGrid(v, v.game.snapshot(), true);
     v.cur = { r: v.ROWS >> 1, c: v.COLS >> 1 };
-    while (v.game.hole[v.cur.r * v.COLS + v.cur.c] && v.cur.c < v.COLS - 1) v.cur.c++;
+    for (const p of [0, 1, -1, 2, -2, 3, -3]) { const r = v.cur.r + p, i = r * v.COLS + v.cur.c; if (r >= 0 && r < v.ROWS && v.game.open(i)) { v.cur.r = r; break; } } // start on a piece, not on a rock or a hole
     return v;
   }
   const rivals = () => views.length > 1;
@@ -237,11 +240,11 @@
     if (a === A) return;
     A = a; atlas.width = A * AC; atlas.height = A * Math.ceil(SPRITES / AC);
     actx.clearRect(0, 0, atlas.width, atlas.height);
-    const at = (k, f) => { actx.save(); actx.translate((k % AC) * A + A / 2, Math.floor(k / AC) * A + A / 2); f(actx); actx.restore(); };
+    const at = (k, f) => { actx.save(); actx.translate((k % AC) * A + A / 2, Math.floor(k / AC) * A + A / 2); actx.beginPath(); actx.rect(-A / 2, -A / 2, A, A); actx.clip(); f(actx); actx.restore(); };
     for (let t = 0; t < 6; t++) for (let sp = 0; sp < 5; sp++) at(t * 5 + sp, c => ART.drawPiece(c, A * 0.94, t, sp));
     at(30, c => ART.drawPiece(c, A * 0.94, 0, 5));
     at(31, c => ART.drawPiece(c, A * 0.94, 6, 0));
-    for (const [k, i] of Object.entries(TILE)) at(i, c => ART.drawTile(c, A * (k === 'vine' ? 1 : 1.08), k));
+    for (const [k, i] of Object.entries(TILE)) at(i, c => ART.drawTile(c, A * (k === 'vine' || k === 'weedIcon' ? 1 : 1.08), k));
   }
   function sprite(c, k, x, y, scale, alpha) {
     const w = A * (scale || 1);
@@ -254,20 +257,22 @@
   function buildBg() {
     bg.width = CW; bg.height = CH;
     const c = bctx;
-    const sky = c.createLinearGradient(0, 0, 0, CH);
-    sky.addColorStop(0, '#8fd3ff'); sky.addColorStop(0.45, '#c9ecff'); sky.addColorStop(0.46, '#7cc85a'); sky.addColorStop(1, '#4f9e3e');
+    const sky = c.createLinearGradient(0, 0, 0, CH), at = mode !== 'map' && level ? level.area : area, look = AREAS[at];
+    sky.addColorStop(0, look.sky[0]); sky.addColorStop(0.45, look.sky[1]); sky.addColorStop(0.46, look.grass[0]); sky.addColorStop(1, look.grass[1]);
     c.fillStyle = sky; c.fillRect(0, 0, CW, CH);
     // hedge and fence along the horizon
     const hz = CH * 0.46, u = Math.min(CW, CH) / 100;
     c.fillStyle = '#3f8f3a';
     for (let x = -u * 6; x < CW + u * 6; x += u * 9) { c.beginPath(); c.arc(x, hz - u * 2, u * 6, Math.PI, 0); c.fill(); }
-    c.fillStyle = '#fff3dc'; c.strokeStyle = '#c9a878'; c.lineWidth = u * 0.4;
+    c.fillStyle = at === 1 ? '#c98f58' : '#fff3dc'; c.strokeStyle = at === 1 ? '#8a5a35' : '#c9a878'; c.lineWidth = u * 0.4;
     for (let x = u * 2; x < CW; x += u * 7) { c.beginPath(); c.moveTo(x, hz + u * 3); c.lineTo(x, hz - u * 8); c.lineTo(x + u * 1.6, hz - u * 10); c.lineTo(x + u * 3.2, hz - u * 8); c.lineTo(x + u * 3.2, hz + u * 3); c.closePath(); c.fill(); c.stroke(); }
     c.fillRect(0, hz - u * 6.5, CW, u * 1.4); c.fillRect(0, hz - u * 1.5, CW, u * 1.4);
+    if (at === 1) for (let y = hz + u * 9; y < CH; y += u * 9) { c.strokeStyle = '#7a5a2e55'; c.lineWidth = u * 1.6; c.beginPath(); c.moveTo(0, y); c.lineTo(CW, y); c.stroke(); } // dug rows
     // a few flowers in the grass
-    const rnd = mulberry(7);
+    const rnd = mulberry(7), R = mapRect(), stones = Array.from({ length: PER_AREA }, (_, k) => stonePos(k)).map(([x, y]) => [R.x + x * R.w, R.y + (land ? y : y - 0.12) * R.h]);
     for (let k = 0; k < 40; k++) {
       const x = rnd() * CW, y = hz + u * 5 + rnd() * (CH - hz), col = ART.COLORS[k % 6];
+      if (mode === 'map' && stones.some(([sx, sy]) => Math.abs(x - sx) < u * 8 && Math.abs(y - sy - u * 2) < u * 9)) continue; // not on a stone or its stars
       c.fillStyle = col; for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2; c.beginPath(); c.arc(x + Math.cos(a) * u * 0.8, y + Math.sin(a) * u * 0.8, u * 0.6, 0, Math.PI * 2); c.fill(); }
       c.fillStyle = '#fff6c0'; c.beginPath(); c.arc(x, y, u * 0.5, 0, Math.PI * 2); c.fill();
     }
@@ -296,8 +301,11 @@
   function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   // ---------- the map ----------
-  const AREA_LEVELS = LEVELS.filter(l => l.area === 0);
+  // One page of stones for each area; mapSel counts through all the levels, and `area` is the page on screen.
+  let area = 0;
+  const areaLevels = () => LEVELS.slice(area * PER_AREA, (area + 1) * PER_AREA);
   function stonePos(k) {
+    k %= PER_AREA;
     // a winding path of 12 stones: 3 rows of 4 when wide, 3 columns of 4 when tall
     const row = Math.floor(k / 4), col = row % 2 ? 3 - (k % 4) : k % 4;
     if (land) return [0.16 + col * 0.227, 0.84 - row * 0.25];
@@ -316,8 +324,8 @@
     c.strokeStyle = '#ead2a8'; c.lineWidth = u * 2.6; c.stroke();
     // the garden grows: one planting next to every finished level
     for (let k = 0; k < 12; k++) {
-      const [x, y] = P(k), done = save.stars[AREA_LEVELS[k].n];
-      const dx = (k % 2 ? -1 : 1) * u * (land ? 5 : 9), dy = -u * (land ? 8.5 : 2);
+      const [x, y] = P(k), done = save.stars[areaLevels()[k].n];
+      const dx = (k % 2 ? -1 : 1) * u * (land ? 10.5 : 9), dy = -u * (land ? 5 : 2); // (beside its stone, clear of everybody's stars)
       if (!done) { c.fillStyle = '#6b4423'; c.beginPath(); c.ellipse(x + dx, y + dy + u * 2, u * 3.2, u * 1.2, 0, 0, Math.PI * 2); c.fill(); continue; }
       plant(c, x + dx, y + dy, u, k);
     }
@@ -325,6 +333,22 @@
   function plant(c, x, y, u, k) {
     c.fillStyle = '#6b4423'; c.beginPath(); c.ellipse(x, y + u * 2, u * 3.2, u * 1.2, 0, 0, Math.PI * 2); c.fill();
     const kind = k % 4;
+    if (area === 1) { // the Veggie Patch grows vegetables
+      if (kind === 0) for (const f of [-1, 0, 1]) { c.save(); c.translate(x + f * u * 2.3, y - u * (1 + (f ? 0 : 0.8))); ART.drawPiece(c, u * 5, 1, 0); c.restore(); } // carrots
+      else if (kind === 1) { // a pumpkin
+        c.strokeStyle = ART.INK; c.lineWidth = u * 0.35;
+        for (const [ox, rx] of [[-1.9, 1.5], [1.9, 1.5], [-0.9, 1.6], [0.9, 1.6], [0, 1.4]]) { c.fillStyle = ox ? '#f08a24' : '#ffa13d'; c.beginPath(); c.ellipse(x + ox * u, y - u * 0.8, rx * u, u * 2.4, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
+        c.fillStyle = '#3f8f3a'; c.beginPath(); c.roundRect(x - u * 0.5, y - u * 4.4, u, u * 1.5, u * 0.3); c.fill(); c.stroke();
+      } else if (kind === 2) { // a cabbage
+        c.strokeStyle = '#1f6b2a'; c.lineWidth = u * 0.35;
+        for (const [ox, oy, r, col] of [[-1.7, -0.6, 2, '#4faa46'], [1.7, -0.6, 2, '#4faa46'], [0, -1.4, 2.3, '#8bd46a'], [0, -1.2, 1.2, '#c9f0a0']]) { c.fillStyle = col; c.beginPath(); c.arc(x + ox * u, y + oy * u, r * u, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      } else { // tomatoes on a cane
+        c.strokeStyle = '#8a5a35'; c.lineWidth = u * 0.6; c.beginPath(); c.moveTo(x, y + u * 1.5); c.lineTo(x, y - u * 7.5); c.stroke();
+        c.fillStyle = '#3f8f3a'; for (const [ox, oy] of [[-1.3, -1.6], [1.3, -3.2], [-1.2, -4.8], [0.8, -6.3]]) { c.beginPath(); c.arc(x + ox * u, y + oy * u, u * 1.3, 0, Math.PI * 2); c.fill(); }
+        c.fillStyle = '#e8262e'; c.strokeStyle = ART.INK; c.lineWidth = u * 0.25; for (const [ox, oy] of [[-1.5, -1], [1.6, -2.6], [-1.3, -4.3]]) { c.beginPath(); c.arc(x + ox * u, y + oy * u, u, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      }
+      return;
+    }
     if (kind === 0 || kind === 2) { // a flower clump
       for (let f = 0; f < 3; f++) {
         const fx = x + (f - 1) * u * 2.2, fy = y - u * (1.5 + (f % 2) * 1.6), col = ART.COLORS[(k + f * 2) % 6];
@@ -340,22 +364,31 @@
       c.save(); c.translate(x, y - u * 6.5); ART.drawPiece(c, u * 6, 2, 0); c.restore();
     }
   }
-  // mapSel: a stone (0-11), -1 the sound button, -2 the Teamwork/Rivals button (only with more than one player)
+  // mapSel: a level (0 is level 1), -1 the sound button, -2 the Teamwork/Rivals button (only with more than one player)
   let mapSel = 0, mapBack = 0;
-  function maxOpen() { let k = 0; while (k < AREA_LEVELS.length && save.stars[AREA_LEVELS[k].n]) k++; return Math.min(k, AREA_LEVELS.length - 1); }
+  function maxOpen() { let k = 0; while (k < LEVELS.length && save.stars[LEVELS[k].n]) k++; return Math.min(k, LEVELS.length - 1); }
+  const areaOpen = a => a >= 0 && a < AREAS.length && a * PER_AREA <= maxOpen();
+  // turn the page, landing on the stone nearest to where you came from
+  function flip(d) {
+    if (mode !== 'map' || !areaOpen(area + d)) return false;
+    sfx('click'); showMap(d > 0 ? (area + 1) * PER_AREA : area * PER_AREA - 1); return true;
+  }
   function showMap(sel) {
     mode = 'map'; views = []; level = null;
     mapSel = sel != null ? sel : maxOpen();
+    if (mapSel >= 0) area = Math.floor(mapSel / PER_AREA);
     $('hud').hidden = true; $('pauseBtn').hidden = true; card(null);
     layout();
     const R = mapRect(), wrap = $('map');
     wrap.hidden = false;
-    const stones = AREA_LEVELS.map((l, k) => {
-      const [x, y] = stonePos(k), open = k <= maxOpen(), st = save.stars[l.n] || 0;
+    $('areaName').textContent = AREAS[area].name;
+    for (const [id, d] of [['areaPrev', -1], ['areaNext', 1]]) { const b = $(id), there = !!AREAS[area + d]; b.style.visibility = there ? '' : 'hidden'; b.disabled = !areaOpen(area + d); b.textContent = there && b.disabled ? '🔒' : d < 0 ? '◀' : '▶'; b.setAttribute('aria-label', there ? AREAS[area + d].name : ''); }
+    const stones = areaLevels().map((l, i) => {
+      const k = area * PER_AREA + i, [x, y] = stonePos(k), open = k <= maxOpen(), st = save.stars[l.n] || 0;
       return `<button class="stone${open ? '' : ' locked'}${st ? ' done' : ''}" data-k="${k}" style="left:${(R.x + x * R.w) / DPR}px;top:${(R.y + (land ? y : y - 0.12) * R.h) / DPR}px"${open ? '' : ' disabled'}><b>${l.n}</b><i>${'<s class="on">★</s>'.repeat(st)}${'<s>★</s>'.repeat(open && st < 3 ? 3 - st : 0)}</i></button>`;
     }).join('');
     $('stones').innerHTML = stones;
-    $('stones').querySelectorAll('.stone').forEach(b => b.onclick = () => { mapSel = +b.dataset.k; sfx('click'); startLevel(AREA_LEVELS[mapSel]); });
+    $('stones').querySelectorAll('.stone').forEach(b => b.onclick = () => { mapSel = +b.dataset.k; sfx('click'); startLevel(LEVELS[mapSel]); });
     soundIcon(); showJoin(); modeButton(); markMap(); tell();
   }
   function markMap() {
@@ -386,12 +419,15 @@
     if (seats.length > 1 && !picked) { pendingLevel = l; mode = 'pick'; card('pick'); return; }
     begin(l);
   }
+  // Lost twice in a row on the same level? Each go from then on has 3 more moves, up to 9, until it is won (not in Rivals).
+  const help = n => Math.min(9, 3 * Math.max(0, (save.tries[n] || 0) - 1));
+  const plus = (l, extra) => extra ? Object.assign({}, l, { moves: l.moves + extra, extra }) : l;
   function begin(l) {
     level = l; pendingLevel = null;
     const n = seats.length, riv = n > 1 && save.play === 'rivals';
-    views = riv ? seats.map(s => newView(l, s)) : [newView(teamLevel(l, n), null)];
+    views = riv ? seats.map(s => newView(l, s)) : [newView(plus(teamLevel(l, n), help(l.n)), null)];
     homeUsed = false; playT = 0;
-    for (const s of seats) { s.stats = freshStats(); s.hold = -1; s.hover = -1; }
+    for (const s of seats) { s.stats = freshStats(); s.hold = -1; s.hover = -1; s.still = 0; s.hint = null; }
     $('map').hidden = true;
     mode = 'intro';
     layout(); $('hud').hidden = riv; $('pauseBtn').hidden = TV; hud();
@@ -412,6 +448,14 @@
     });
     for (const [id, d] of v.disp) if (!seen.has(id) && !d.pop) v.disp.delete(id);
     v.shown = grid; v.dirty = true;
+    follow(v, grid);
+  }
+  // Whatever somebody has picked up stays the same piece when the board moves under it, or is let go when it is gone.
+  function follow(v, grid) {
+    const at = id => grid.findIndex(p => p && p.id === id);
+    if (v.lifted) { const i = at(v.liftId); if (i < 0) v.lifted = false; else v.cur = { r: Math.floor(i / v.COLS), c: i % v.COLS }; }
+    if (v.sel >= 0) v.sel = at(v.selId);
+    for (const s of seats) if (s.hold >= 0 && viewOf(s) === v) { s.hold = at(s.holdId); if (s.hover >= 0 && s.hold >= 0) s.hover = s.hold; }
   }
   function moving(v) { for (const d of v.disp.values()) if (d.pop > 0 || d.r !== d.tr || d.c !== d.tc) return true; return false; }
 
@@ -423,6 +467,7 @@
     if (anim.pending || moving(v)) return;
     if (anim.k >= anim.steps.length) { v.anim = null; if (anim.then) anim.then(); return; }
     const st = anim.steps[anim.k++], who = anim.who, stats = who && who.stats;
+    if (st.gift) for (const s of seats) if (s.phone != null) feel(s, 'made');
     if (st.swap) { applyGrid(v, st.grid); return; }
     if (st.shuffle) { for (const d of v.disp.values()) d.grow = 0.35; sfx('shuffle'); applyGrid(v, st.grid); return; }
     let delay = 0;
@@ -468,13 +513,20 @@
   // A swap, from the remote, a finger on this screen, or a phone (who: the seat, or null for this screen's own touch).
   // While the board is still busy with the last move, it waits its turn (one per player), so nobody waits on anyone
   // else's combo to make theirs. A piece another player is holding on their phone can't be taken.
-  function attempt(v, a, b, who) {
+  // tags: the two pieces the player saw there (a phone is always a moment behind). If they have moved since, the swap goes
+  // where they are now when they are still side by side, and otherwise it is refused, so no move is spent on other pieces.
+  const tag = p => p ? (p.id % 1296).toString(36).padStart(2, '0') : '--';
+  function attempt(v, a, b, who, tags) {
     if (!v || mode !== 'play' || v.state !== 'play') return false;
     const g = v.game, n = v.ROWS * v.COLS;
     if (!(a >= 0 && b >= 0 && a < n && b < n)) return false;
-    const ra = Math.floor(a / v.COLS), rb = Math.floor(b / v.COLS);
-    if (Math.abs(ra - rb) + Math.abs(a % v.COLS - b % v.COLS) !== 1) return false;
-    v.idle = 0; v.hintMove = null; if (who) { who.still = 0; who.hint = null; }
+    if (!beside(v, a, b)) return false;
+    v.idle = 0; v.hintMove = null; if (who) { awake(v, who); who.hint = null; }
+    if (tags) {
+      const seen = v.shown || [], find = t => seen.findIndex(p => p && tag(p) === t);
+      if (tag(seen[a]) !== tags[0] || tag(seen[b]) !== tags[1]) { a = find(tags[0]); b = find(tags[1]); }
+      if (a < 0 || b < 0 || !beside(v, a, b)) { feel(who, 'bad'); sfx('bad'); return false; }
+    }
     if (heldByOther(v, a, b, who)) { refuse(v, a, b, who); return false; }
     if (v.anim) {
       const shown = v.shown || [], ids = [shown[a] && shown[a].id, shown[b] && shown[b].id];
@@ -484,13 +536,28 @@
     const steps = g.trySwap(a, b);
     if (!steps) { refuse(v, a, b, who); return false; }
     feel(who, 'swap'); sfx('swap');
+    if (who && !rivals()) v.round.add(who);
     hud();
     play(v, steps, () => afterMove(v), who);
     return true;
   }
-  function heldByOther(v, a, b, who) {
-    const now = performance.now();
-    return seats.some(s => s !== who && s.hold >= 0 && now - s.holdAt < 4000 && viewOf(s) === v && (s.hold === a || s.hold === b));
+  const beside = (v, a, b) => Math.abs(Math.floor(a / v.COLS) - Math.floor(b / v.COLS)) + Math.abs(a % v.COLS - b % v.COLS) === 1;
+  const held = v => seats.filter(s => s.hold >= 0 && viewOf(s) === v);
+  const heldByOther = (v, a, b, who) => held(v).some(s => s !== who && (s.hold === a || s.hold === b));
+  function hold(v, s, i) { const p = (v.shown || [])[i]; if (!p) return letGo(v, s); s.hold = i; s.holdId = p.id; s.holdAt = performance.now(); if (seats.length > 1) v.dirty = true; }
+  function letGo(v, s) { if (s.hold >= 0 && v && seats.length > 1) v.dirty = true; s.hold = -1; }
+  // this player did something: they count for the team again
+  function awake(v, s) { const was = s.still; s.still = 0; if (was >= AWAY && v) { v.dirty = true; hud(); } }
+  // Teamwork's present: when everybody who is playing has made a swap, a Ladybug lands on the board. Somebody who has put
+  // their phone down isn't waited for.
+  const crew = v => seats.length > 1 && !rivals() ? seats.filter(s => v.round.has(s) || s.still < AWAY) : [];
+  function present(v) {
+    const c = crew(v);
+    if (c.length < 2 || !c.every(s => v.round.has(s))) return null;
+    v.round.clear();
+    const steps = v.game.gift(); if (!steps) return null;
+    const i = steps[0].made[0].i; steps[0].fx = [{ k: 'bug', r: -1, c: i % v.COLS, to: i }]; // it flies in from the top
+    return steps;
   }
   function refuse(v, a, b, who) {
     const g = v.game, pa = g.grid[a], pb = g.grid[b];
@@ -503,6 +570,7 @@
     const g = v.game;
     if (g.won()) {
       v.stars = g.stars(); v.queue = [];
+      if (save.tries[level.n]) { delete save.tries[level.n]; store(); }
       if (!rivals()) mode = 'finale';
       v.state = 'finale';
       play(v, g.finale(), () => {
@@ -521,13 +589,16 @@
     if (g.lost()) {
       v.queue = []; v.state = 'lose';
       if (rivals()) { feel(v.seat, 'lose'); return roundCheck(); }
+      save.tries[level.n] = (save.tries[level.n] || 0) + 1; store();
       mode = 'lose'; card('lose');
       return;
     }
-    // the next waiting swap, if its pieces are still where they were
+    const bug = present(v);
+    if (bug) { play(v, bug, () => afterMove(v)); hud(); return; }
+    // the next waiting swap, if its pieces are still side by side (they may have come down together)
     while (v.queue.length) {
-      const x = v.queue.shift(), pa = g.grid[x.a], pb = g.grid[x.b];
-      if (pa && pb && pa.id === x.ids[0] && pb.id === x.ids[1]) { if (attempt(v, x.a, x.b, x.who)) break; }
+      const x = v.queue.shift(), [a, b] = x.ids.map(id => g.grid.findIndex(p => p && p.id === id));
+      if (a >= 0 && b >= 0 && beside(v, a, b)) { if (attempt(v, a, b, x.who)) break; }
       else feel(x.who, 'bad');
     }
     tell();
@@ -543,11 +614,11 @@
   const LOCAL = { swap: 12, bad: [10, 40, 10], made: 30, boom: 20, win: [60, 40, 120] };
   function feel(who, kind) {
     if (who && who.phone != null) return sendTo(who.phone, 'H ' + kind);
-    if (!who && LOCAL[kind]) buzz(LOCAL[kind]);
+    if (LOCAL[kind]) buzz(LOCAL[kind]);
   }
 
   // ---------- HUD and cards ----------
-  const goalIcon = g => g.k === 't' ? spriteOf(g.t, 0) : g.k === 'weed' ? TILE.weed1 : g.k === 'rock' ? TILE.rock1 : g.k === 'mud' ? TILE.mud : g.k === 'vine' ? TILE.vine : 31;
+  const goalIcon = g => g.k === 't' ? spriteOf(g.t, 0) : g.k === 'weed' ? TILE.weedIcon : g.k === 'rock' ? TILE.rock1 : g.k === 'mud' ? TILE.mud : g.k === 'vine' ? TILE.vine : 31;
   function iconCanvas(k, px) {
     const c = document.createElement('canvas'), d = Math.round(px * (window.devicePixelRatio || 1));
     c.width = c.height = d; c.style.width = c.style.height = px + 'px';
@@ -555,14 +626,16 @@
     if (A) x.drawImage(atlas, (k % AC) * A, Math.floor(k / AC) * A, A, A, 0, 0, d, d);
     return c;
   }
-  function goalsHtml(target, game) {
+  function goalsHtml(target, game, bars) {
     target.innerHTML = '';
     if (!game) return;
     for (const g of game.goals) {
       const el = document.createElement('div'); el.className = 'goal' + (g.got >= g.n ? ' met' : '');
       el.append(iconCanvas(goalIcon(g), 64));
       const n = document.createElement('b'); n.textContent = g.got >= g.n ? '✓' : String(g.n - g.got);
-      el.append(n); target.append(el);
+      el.append(n);
+      if (bars) { const b = document.createElement('div'); b.className = 'bar'; b.innerHTML = `<i style="width:${Math.round(100 * g.got / Math.max(1, g.n))}%"></i>`; el.append(b); }
+      target.append(el);
     }
   }
   let lastHud = '';
@@ -574,6 +647,9 @@
     $('lvl').textContent = level.n;
     $('score').textContent = game.score.toLocaleString();
     $('hud').classList.toggle('low', game.movesLeft() <= 3 && !game.won());
+    const c = crew(v), look = c.map(s => { const L = lookOf(s), ok = v.round.has(s); return `<i class="pat-${L.pattern}${ok ? ' ok' : ''}" style="--me:${L.color};--mk:${markOn(L.color)}">${L.face}</i>`; }).join('');
+    if ($('crewWho').dataset.k !== look) { $('crewWho').dataset.k = look; $('crewWho').innerHTML = look; }
+    $('crew').hidden = c.length < 2;
     if (key === lastHud) return;
     lastHud = key;
     goalsHtml($('goals'), game);
@@ -590,6 +666,7 @@
     soundOff: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 9l6 6M21.5 9l-6 6" fill="none" stroke-width="2.4" stroke-linecap="round"/></svg>',
   };
   // a person's chip: face in their colour and pattern, and their name
+  { const c = $('crewBug'); c.width = c.height = 96; const x = c.getContext('2d'); x.translate(48, 54); ART.ladybug(x, 96, 0, 0, 0.34); }
   const chip = (s, extra) => { const L = lookOf(s); return `<span class="who" style="--me:${L.color};--mk:${markOn(L.color)}"><i class="pat-${L.pattern}">${L.face}</i><span>${esc(L.name)}</span>${extra || ''}</span>`; };
   // Teamwork's end card: one fun badge each, never a ranking. Each player gets the badge they lead in, one per badge.
   const BADGES = [['weeds', '🌱', 'Weed puller'], ['combo', '🔥', 'Combo maker'], ['made', '✨', 'Special maker'], ['pieces', '🍓', 'Matchmaker']];
@@ -617,8 +694,10 @@
     if (kind === 'pick') {
       html = `<div class="pickh">${seats.map(s => chip(s)).join('')}</div><div class="picks">${MODES.list.map(m => `<button data-a="${m.id}" class="mpick"><i>${m.icon}</i><b>${esc(m.name)}</b></button>`).join('')}</div>${REMOTE() ? `<button data-a="${REMOTE().id}" class="hpick">${REMOTE().icon} ${esc(REMOTE().name)}</button>` : ''}`;
     } else if (kind === 'intro') {
-      html = `<div class="head"><span class="badge">${level.n}</span>${seats.length > 1 ? `<span class="modeTag">${MODES.of(save.play).icon} ${esc(MODES.of(save.play).name)}</span>` : ''}</div><div class="goals big" id="cardGoals"></div>
-        <div class="movesline"><span class="mv">${game.moves}</span><span class="swapicon">⇄</span></div>
+      const extra = game.level.extra || 0;
+      html = `<div class="head"><span class="badge">${level.n}</span>${seats.length > 1 ? `<span class="modeTag">${MODES.of(save.play).icon} ${esc(MODES.of(save.play).name)}</span>` : ''}
+        <div class="movesline"><span class="mv">${game.moves - extra}</span>${extra ? `<span class="mv extra">+${extra}</span>` : ''}<span class="swapicon">⇄</span></div></div><div class="goals big" id="cardGoals"></div>
+        ${level.how ? '<canvas class="how"></canvas>' : ''}
         <div class="btns"><button data-a="go" class="go">${ICON.play}</button></div>`;
     } else if (kind === 'win') {
       const st = v.stars, bs = team ? badges() : null;
@@ -627,8 +706,8 @@
         ${bs ? `<div class="team">${seats.map(s => chip(s, `<em>${bs.get(s) || ''}</em>`)).join('')}</div>` : ''}
         <div class="btns">${LEVELS.indexOf(level) < LEVELS.length - 1 ? `<button data-a="next" class="go">${ICON.next}</button>` : ''}<button data-a="again">${ICON.again}</button><button data-a="map">${ICON.home}</button></div>`;
     } else if (kind === 'lose') {
-      html = `<div class="head out"><span class="mv">0</span><span class="swapicon">⇄</span></div><div class="goals big" id="cardGoals"></div>
-        <div class="btns"><button data-a="again" class="go">${ICON.again}</button><button data-a="map">${ICON.home}</button></div>`;
+      html = `<div class="loseh">${howClose(game)}</div><div class="goals big bars" id="cardGoals"></div>
+        <div class="btns"><button data-a="again" class="go">${ICON.again}${help(level.n) ? `<span class="more">+${help(level.n)} ⇄</span>` : ''}</button><button data-a="map">${ICON.home}</button></div>`;
     } else if (kind === 'pause') {
       html = `<div class="head"><span class="badge">${level.n}</span></div>
         <div class="btns"><button data-a="resume" class="go">${ICON.play}</button><button data-a="again">${ICON.again}</button><button data-a="map">${ICON.home}</button><button data-a="sound" class="soundBtn"></button></div>`;
@@ -638,12 +717,21 @@
         <div class="btns">${LEVELS.indexOf(level) < LEVELS.length - 1 && save.stars[level.n] ? `<button data-a="next">${ICON.next}</button>` : ''}<button data-a="again" class="go">${ICON.again}</button><button data-a="map">${ICON.home}</button></div>`;
     }
     el.className = 'card ' + kind; el.innerHTML = html; el.hidden = false;
-    const g = $('cardGoals'); if (g) goalsHtml(g, game);
+    const g = $('cardGoals'); if (g) goalsHtml(g, game, kind === 'lose');
+    const pic = el.querySelector('.how'); if (pic) howInto(pic);
     soundIcon();
     if (kind === 'win' || kind === 'rend') sfx('win'); else if (kind === 'lose') sfx('lose');
     cardButtons = Array.from(el.querySelectorAll('button')); cardSel = kind === 'pick' ? Math.max(0, MODES.list.findIndex(m => m.id === save.play)) : Math.max(0, cardButtons.findIndex(b => b.classList.contains('go')));
     cardButtons.forEach((b, k) => { b.onclick = () => act(b.dataset.a); b.onpointerenter = () => { cardSel = k; markCard(); }; });
     markCard();
+  }
+  // how near a lost go came to the goals, and the start card's little picture of what is new on this level
+  const howFar = game => game.goals.reduce((n, g) => n + g.got / Math.max(1, g.n), 0) / game.goals.length;
+  const howClose = game => howFar(game) >= 0.85 ? 'So close!' : 'Good try!';
+  function howInto(c) {
+    const z = ART.howSize(level.how), u = Math.min(innerWidth, innerHeight) / 100, s = Math.min(11 * u, 19 * u / z.h, 62 * u / z.w), k = window.devicePixelRatio || 1;
+    c.width = Math.ceil(z.w * s * k); c.height = Math.ceil(z.h * s * k); c.style.width = z.w * s + 'px'; c.style.height = z.h * s + 'px';
+    ART.drawHow(c.getContext('2d'), s * k, level.how);
   }
   // Rivals results, top score first (a board whose goals were met beats the same score without)
   function rivalsRows() {
@@ -670,7 +758,7 @@
   function key(k, who) {
     if (k === 'Back') return back();
     if (mode === 'map') {
-      const n = AREA_LEVELS.length, open = maxOpen();
+      const base = area * PER_AREA, open = Math.min(maxOpen(), base + PER_AREA - 1);
       if (mapSel === -1) { // on the sound button
         if (k === 'Enter') soundCycle();
         else if (k === 'ArrowLeft' && !$('mapMode').hidden) { mapSel = -2; markMap(); sfx('click', 0.6); }
@@ -683,12 +771,12 @@
         else if (k === 'ArrowDown' || k === 'ArrowLeft') { mapSel = mapBack; markMap(); sfx('click', 0.6); }
         return;
       }
-      if (k === 'Enter') { sfx('click'); return startLevel(AREA_LEVELS[mapSel]); }
+      if (k === 'Enter') { sfx('click'); return startLevel(LEVELS[mapSel]); }
       if (DIRS[k]) {
         // follow the path: the stone in that direction that is closest
         const [x0, y0] = stonePos(mapSel), [dr, dc] = DIRS[k];
         let best = -1, bd = 1e9;
-        for (let j = 0; j <= Math.min(open, n - 1); j++) {
+        for (let j = base; j <= open; j++) {
           if (j === mapSel) continue;
           const [x, y] = stonePos(j), vx = x - x0, vy = y - y0;
           const along = dc ? vx * dc : vy * dr, side = dc ? Math.abs(vy) : Math.abs(vx);
@@ -697,6 +785,7 @@
           if (d < bd) { bd = d; best = j; }
         }
         if (best >= 0) { mapSel = best; markMap(); sfx('click', 0.6); }
+        else if ((k === 'ArrowRight' && flip(1)) || (k === 'ArrowLeft' && flip(-1))) return; // off the side: the next page
         else if (k === 'ArrowUp' || k === 'ArrowRight') { mapBack = mapSel; mapSel = -1; markMap(); sfx('click', 0.6); }
       }
       return;
@@ -715,18 +804,18 @@
     }
     const v = viewOf(who);
     if (mode !== 'play' || !v || v.state !== 'play') return;
-    cursorShown = true; v.idle = who.still = 0; v.hintMove = who.hint = null;
+    cursorShown = true; v.idle = 0; awake(v, who); v.hintMove = who.hint = null;
     const COLS = v.COLS, ROWS = v.ROWS, g = v.game;
     if (k === 'Enter') {
-      const i = v.cur.r * COLS + v.cur.c;
-      if (v.lifted) { v.lifted = false; who.hold = -1; }
-      else if (g.grid[i] && !g.vine[i] && g.open(i)) { v.lifted = true; who.hold = i; who.holdAt = performance.now(); buzz(8); }
+      const i = v.cur.r * COLS + v.cur.c, p = v.shown[i];
+      if (v.lifted) { v.lifted = false; letGo(v, who); }
+      else if (p && !g.vine[i] && g.open(i)) { v.lifted = true; v.liftId = p.id; hold(v, who, i); buzz(8); }
       return;
     }
     if (!DIRS[k]) return;
     const [dr, dc] = DIRS[k];
     if (v.lifted) {
-      v.lifted = false; who.hold = -1;
+      v.lifted = false; letGo(v, who);
       const r = v.cur.r + dr, c = v.cur.c + dc;
       if (r >= 0 && c >= 0 && r < ROWS && c < COLS) { attempt(v, v.cur.r * COLS + v.cur.c, r * COLS + c, who); v.cur = { r, c }; }
       return;
@@ -736,8 +825,7 @@
     if (r >= 0 && c >= 0 && r < ROWS && c < COLS) v.cur = { r, c };
   }
   function back() {
-    const busy = views.some(v => v.anim);
-    if (mode === 'play' && (rivals() || !busy)) { mode = 'pause'; card('pause'); return true; }
+    if (mode === 'play') { mode = 'pause'; card('pause'); return true; }
     if (mode === 'pause') { act('resume'); return true; }
     if (mode === 'win' || mode === 'rend') { showMap(); return true; } // the next level is picked
     if (mode === 'intro' || mode === 'lose') { showMap(LEVELS.indexOf(level)); return true; }
@@ -768,14 +856,16 @@
     const p = cellAt(e); if (!p) { for (const v of views) v.sel = -1; return; }
     const v = p.v, COLS = v.COLS;
     homeUsed = true; homeIn();
+    const me = rivals() ? v.seat : home(), shown = v.shown || [];
+    if (me) awake(v, me);
     cursorShown = false; v.idle = 0; v.hintMove = null;
     const i = p.r * COLS + p.c;
     if (v.sel >= 0 && v.sel !== i) {
       const sr = Math.floor(v.sel / COLS), sc = v.sel % COLS;
-      if (Math.abs(sr - p.r) + Math.abs(sc - p.c) === 1) { const a = v.sel; v.sel = -1; attempt(v, a, i, null); return; }
+      if (Math.abs(sr - p.r) + Math.abs(sc - p.c) === 1) { const a = v.sel; v.sel = -1; attempt(v, a, i, me); return; }
     }
-    drag = { v, i, x: p.x, y: p.y, id: e.pointerId };
-    v.sel = v.game.grid[i] && !v.game.vine[i] ? i : -1;
+    drag = { v, i, me, tags: shown.map(tag), x: p.x, y: p.y, id: e.pointerId };
+    v.sel = shown[i] && !v.game.vine[i] ? i : -1; v.selId = v.sel >= 0 ? shown[i].id : 0;
     try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   });
   cv.addEventListener('pointermove', e => {
@@ -784,13 +874,14 @@
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.35) return;
     const r = Math.floor(drag.i / v.COLS), c = drag.i % v.COLS;
     const [rr, cc] = Math.abs(dx) > Math.abs(dy) ? [r, c + Math.sign(dx)] : [r + Math.sign(dy), c];
-    const from = drag.i; drag = null; v.sel = -1;
-    if (rr >= 0 && cc >= 0 && rr < v.ROWS && cc < v.COLS) attempt(v, from, rr * v.COLS + cc, null);
+    const from = drag.i, to = rr * v.COLS + cc, { me, tags } = drag; drag = null; v.sel = -1;
+    if (rr >= 0 && cc >= 0 && rr < v.ROWS && cc < v.COLS) attempt(v, from, to, me, [tags[from], tags[to]]);
   });
   const endDrag = () => { drag = null; };
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
   $('pauseBtn').onclick = () => { sfx('click'); back(); };
   $('mapSound').onclick = () => soundCycle();
+  $('areaPrev').onclick = () => flip(-1); $('areaNext').onclick = () => flip(1);
   $('mapMode').onclick = () => toggleMode();
 
   // ---------- drawing ----------
@@ -812,7 +903,7 @@
     // pieces (clipped to the board so new ones slide in from above it)
     ctx.save(); ctx.beginPath(); ctx.rect(BX - s * 0.2, BY, s * (COLS + 0.4), s * (ROWS + 0.4)); ctx.clip();
     const me = home(), remote = !!me && (!rivals() || v.seat === me), tip = v.hintMove || (remote && viewOf(me) === v && !v.anim && me.hint); // (with others playing, the remote's own hint shows here; phones show theirs)
-    const hintIds = tip ? tip.map(i => game.grid[i] && game.grid[i].id) : [];
+    const hintIds = tip && !v.anim ? tip.map(i => game.grid[i] && game.grid[i].id) : [], lean = Math.max(0, Math.sin(now * 5)) * 0.24;
     for (const [id, d] of v.disp) {
       let x = BX + (d.c + 0.5) * s, y = BY + (d.r + 0.5) * s, sc = 1, al = null;
       if (d.pop > 0) { sc = Math.max(0.01, d.pop / 0.16) * 1.1; al = Math.min(1, d.pop / 0.1); }
@@ -824,9 +915,9 @@
       }
       const i = d.tr * COLS + d.tc;
       if (remote && v.lifted && cursorShown && d.tr === v.cur.r && d.tc === v.cur.c && !v.anim) sc *= 1.12 + Math.sin(now * 8) * 0.03;
-      if (hintIds.includes(id)) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(now * 10) * 0.14); sprite(ctx, spriteOf(d.t, d.sp), 0, 0, sc, al); ctx.restore();
-      } else sprite(ctx, spriteOf(d.t, d.sp), x, y, sc, al);
+      const h = hintIds.indexOf(id);
+      if (h >= 0) { const to = tip[1 - h]; x += (to % COLS - d.tc) * lean * s; y += (Math.floor(to / COLS) - d.tr) * lean * s; } // the hint: the two lean towards each other
+      sprite(ctx, spriteOf(d.t, d.sp), x, y, sc, al);
       if (tiles.vine[i] && d.r === d.tr) sprite(ctx, TILE.vine, x, y, 1.02);
     }
     ctx.restore();
@@ -887,6 +978,10 @@
       x += h.h * 1.6;
     }
     text(g.score.toLocaleString(), h.x + h.w - h.h * 0.3, 'right', '#fff');
+    if (v.nap != null && v.state === 'play') { // everybody else is done and this player has gone quiet
+      ctx.fillStyle = 'rgba(30,20,10,.45)'; ctx.fillRect(v.BX, v.BY, s * v.COLS, s * v.ROWS);
+      text2(v, '💤 ' + v.nap, 0, 1.5);
+    }
     if (v.state === 'win' || v.state === 'lose' || v.state === 'left') {
       ctx.fillStyle = 'rgba(30,20,10,.55)'; ctx.fillRect(v.BX, v.BY, s * v.COLS, s * v.ROWS);
       const mid = v.BY + s * v.ROWS / 2, best = mode === 'rend' && rivalsRows()[0].score === g.score; // (a tie: a crown each)
@@ -895,11 +990,16 @@
       if (best) ctx.fillText('👑', v.BX + s * v.COLS / 2, mid - s * 1.6);
       ctx.lineWidth = s * 0.16; ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a2416';
       ctx.font = `${Math.round(s * 1.1)}px SS, sans-serif`;
-      const t = v.state === 'win' ? '★'.repeat(v.stars) : v.state === 'left' ? '👋' : '0 ⇄';
+      const t = v.state === 'win' ? '★'.repeat(v.stars) : v.state === 'left' ? (v.slept ? '💤' : '👋') : '0 ⇄';
       ctx.strokeText(t, v.BX + s * v.COLS / 2, mid); ctx.fillText(t, v.BX + s * v.COLS / 2, mid);
       ctx.fillStyle = '#fff'; const sc = g.score.toLocaleString();
       ctx.strokeText(sc, v.BX + s * v.COLS / 2, mid + s * 1.3); ctx.fillText(sc, v.BX + s * v.COLS / 2, mid + s * 1.3);
     }
+  }
+  function text2(v, t, dy, size) {
+    const s = v.S, x = v.BX + s * v.COLS / 2, y = v.BY + s * (v.ROWS / 2 + dy);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = s * 0.16; ctx.strokeStyle = '#3a2416'; ctx.fillStyle = '#fff';
+    ctx.font = `${Math.round(s * size)}px SS, sans-serif`; ctx.strokeText(t, x, y); ctx.fillText(t, x, y);
   }
   function drawFx(v, f) {
     const { BX, BY, COLS, ROWS } = v, s = v.S, cx = c => BX + (c + 0.5) * s, cy = r => BY + (r + 0.5) * s;
@@ -926,7 +1026,27 @@
     }
   }
 
+  // Rivals: a phone that was put down must not hold up the results. Once every other board is done, a player who has been
+  // quiet for AWAY seconds gets a countdown of 10, and any touch stops it. What they scored still counts.
+  function naps(dt) {
+    if (!rivals() || mode !== 'play') return;
+    const quiet = v => v.state === 'play' && !v.anim && v.seat.still >= AWAY, over = v => v.state === 'win' || v.state === 'lose';
+    const wait = views.some(over) && views.every(v => over(v) || v.state === 'left' || quiet(v));
+    let gone = false;
+    for (const v of views) {
+      const was = v.nap;
+      if (wait && quiet(v)) { v.napT += dt; v.nap = Math.max(0, Math.ceil(10 - v.napT)); } else { v.napT = 0; v.nap = null; }
+      if (v.nap !== was) { v.dirty = true; if (was == null) feel(v.seat, 'boom'); }
+      if (v.nap === 0) { v.nap = null; v.slept = true; v.state = 'left'; v.queue = []; gone = true; }
+    }
+    if (gone) roundCheck();
+  }
+  // how long before a hint: at once on the very first swap anybody makes, 7 seconds after that
+  const hintWait = v => level && level.n === 1 && !save.stars[1] && !v.game.movesUsed ? 1.5 : 7;
   function update(dt) {
+    if (mode === 'pause') return; // everything waits, falling pieces too
+    naps(dt);
+    for (const s of seats) if (s.hold >= 0 && performance.now() - s.holdAt > HOLD_MS) letGo(viewOf(s), s);
     if (mode === 'play' && !homeUsed && home() && (playT += dt) > IDLE) homeOut();
     for (const v of views) {
       for (const d of v.disp.values()) {
@@ -950,19 +1070,20 @@
       v.fx = v.fx.filter(f => f.age < 0.45);
       runAnim(v, dt);
       if (mode === 'play' && v.state === 'play' && $('card').hidden) for (const s of seats) if (viewOf(s) === v) {
-        s.still += dt; if (s.still > 7 && !v.anim && !works(v, s.hint)) { s.hint = tipFor(v, s); v.dirty = true; } // the board moved on, or it's time for one
+        const was = s.still; s.still += dt; if (was < AWAY && s.still >= AWAY) { v.dirty = true; hud(); }
+        if (s.still > hintWait(v) && !v.anim && !works(v, s.hint)) { s.hint = tipFor(v, s); v.dirty = true; } // the board moved on, or it's time for one
       }
       if (mode === 'play' && !v.anim && v.state === 'play' && $('card').hidden) {
         v.idle += dt;
-        if (v.idle > 7 && !v.hintMove) v.hintMove = v.game.findMove();
+        if (v.idle > hintWait(v) && !v.hintMove) v.hintMove = v.game.bestMoves()[0] || null;
       }
     }
   }
-  // A hint for one player, on their own screen: a quick partner's swaps must not keep it from a slow one. Nobody gets the same as somebody else.
+  // A hint for one player, on their own screen, the swap that helps the goals most: a quick partner's swaps must not keep it from a slow one. Nobody gets the same as somebody else.
   const works = (v, m) => !!m && v.game.canSwap(m[0], m[1]) && v.game.swapWorks(m[0], m[1]);
   function tipFor(v, s) {
-    const all = v.game.allMoves(), used = new Set(seats.filter(o => o !== s && o.hint && viewOf(o) === v).flatMap(o => o.hint)), free = all.filter(m => !m.some(i => used.has(i)));
-    return (free.length ? free : all)[Math.floor(Math.random() * (free.length || all.length))] || null;
+    const all = v.game.bestMoves(), used = new Set(seats.filter(o => o !== s && o.hint && viewOf(o) === v).flatMap(o => o.hint)), free = all.filter(m => !m.some(i => used.has(i)));
+    return free[0] || all[0] || null;
   }
   function onGrid(v, d) { const p = v.game.grid[d.tr * v.COLS + d.tc]; return p && v.disp.get(p.id) === d; }
 
@@ -970,12 +1091,12 @@
   // A phone opens controller.html (the QR code, or the start page's "Be a controller"), and from then on finds this
   // screen by itself. Each phone shows a small copy of its board to drag pieces on, and a copy of the TV's screen
   // (map, cards, the mode pick) to tap. Messages, phone to TV:
-  //   W a b     swap cells a and b          C i | C -1   finger down on cell i (holds it) | lifted
-  //   M ...     a tap on the phone's copy of the screen: M a <action>, M lv <k>, M back
+  //   W a b x y swap cells a and b, where the phone saw pieces x and y (see tag)   C i | C -1   finger down on cell i (holds it) | lifted
+  //   M ...     a tap on the phone's copy of the screen: M a <action>, M lv <k> (0 is level 1), M area 1|-1, M mode, M back
   //   K key 0|1 a remote key   F i  pick a family member   N i what value  edit yourself   P t  ping (link.js echoes)
   // TV to phone: JSON state {v, mode, play, player, me, fam, faces, colors, patterns, menu, board}, 'B ' + JSON of
   // the board's cells and HUD whenever they change, and 'H kind' to buzz (swap, bad, made, boom, win, lose).
-  const LINK_V = 1;
+  const LINK_V = 2;
   const SITE = /^https?:$/.test(location.protocol) && !/\.invalid$|appassets/.test(location.hostname) ? new URL('.', location.href).href : 'https://technickal1.github.io/house-horde/sprout-swap/';
   const phones = new Map(); // link number -> seat (or null: all four seats taken)
   let host = null;
@@ -1017,12 +1138,13 @@
   }
   // a copy of what's on the TV, to tap
   function menuFor() {
-    if (mode === 'map') return { k: 'map', at: mapSel, levels: AREA_LEVELS.map((l, k) => [l.n, save.stars[l.n] || 0, k <= maxOpen() ? 1 : 0]), playMode: seats.length > 1 ? save.play : '' };
+    if (mode === 'map') return { k: 'map', at: mapSel, area: AREAS[area].name, prev: areaOpen(area - 1), next: AREAS[area + 1] ? (areaOpen(area + 1) ? 1 : -1) : 0, levels: areaLevels().map(l => [l.n, save.stars[l.n] || 0, l.n - 1 <= maxOpen() ? 1 : 0]), playMode: seats.length > 1 ? save.play : '' };
     if (mode === 'pick') return { k: 'pick', at: cardSel, modes: MODES.list.map(m => ({ id: m.id, name: m.name, icon: m.icon, line: m.line })).concat(REMOTE() || []) };
     if (!$('card').hidden && cardKind) {
       const v = views[0], m = { k: 'card', kind: cardKind, at: cardSel, items: cardButtons.map(b => b.dataset.a), level: level ? level.n : 0 };
       if (cardKind === 'win') { m.stars = v.stars; m.score = v.game.score; }
-      if (cardKind === 'intro' || cardKind === 'lose') { m.goals = goalsOf(v); m.moves = v.game.moves; }
+      if (cardKind === 'intro' || cardKind === 'lose') { m.goals = goalsOf(v); m.extra = v.game.level.extra || 0; m.moves = v.game.moves - m.extra; if (level.how) m.how = level.how; }
+      if (cardKind === 'lose') { m.title = howClose(v.game); m.bars = v.game.goals.map(g => Math.round(100 * g.got / Math.max(1, g.n))); m.more = help(level.n); }
       if (cardKind === 'rend') m.rows = rivalsRows().map(r => { const L = lookOf(r.seat); return { name: L.name, face: L.face, color: L.color, score: r.score, stars: r.state === 'win' ? r.stars : 0 }; });
       if (cardKind === 'win' && seats.length > 1 && !rivals()) { const bs = badges(); m.badges = seats.map(s => { const L = lookOf(s); return { name: L.name, face: L.face, color: L.color, badge: bs.get(s) || '' }; }); }
       return m;
@@ -1032,15 +1154,19 @@
   const goalsOf = v => v.game.goals.map(g => [g.k === 't' ? 't' + g.t : g.k, Math.max(0, g.n - g.got)]);
   // The board, two characters a cell: the piece (a-f by type, g acorn, z bloom, . none, # hole) and, in base 36,
   // its special (0-4) plus 6 times what's under it (1-2 weed, 3 rock, 4 mud, 5 vine).
+  // Also: i = the pieces' tags (two characters a cell), o = pieces others are holding, r = who has swapped since the last
+  // present, z = the countdown on a quiet player's board.
   function boardMsg(v, s) {
     const g = v.game, t = v.tiles, sh = v.shown || [], n = v.ROWS * v.COLS;
     let out = '';
     for (let i = 0; i < n; i++) {
       if (g.hole[i]) { out += '#0'; continue; }
-      const p = sh[i], under = t.weed[i] ? (t.weed[i] > 1 ? 2 : 1) : t.rock[i] ? 3 : t.mud[i] ? 4 : t.vine[i] ? 5 : 0;
-      out += (!p ? '.' : p.sp === 5 ? 'z' : p.t === 6 ? 'g' : 'abcdef'[p.t] || '.') + ((p && p.sp < 5 ? p.sp : 0) + 6 * under).toString(36);
+      const p = sh[i], under = t.weed[i] ? (t.weed[i] > 1 ? 2 : 1) : t.rock[i] ? 3 : t.mud[i] /* a big rock is 3 with a 1 for its special */ ? 4 : t.vine[i] ? 5 : 0;
+      out += (!p ? '.' : p.sp === 5 ? 'z' : p.t === 6 ? 'g' : 'abcdef'[p.t] || '.') + ((p ? (p.sp < 5 ? p.sp : 0) : t.rock[i] > 1 ? 1 : 0) + 6 * under).toString(36);
     }
-    return 'B ' + JSON.stringify({ c: out, m: g.movesLeft(), s: g.score, g: goalsOf(v), st: v.state, n: v.stars, h: s.hint && !v.anim && works(v, s.hint) ? s.hint : undefined });
+    const o = held(v).filter(x => x !== s).map(x => { const L = lookOf(x); return [x.hold, L.color, L.face]; });
+    const r = crew(v).map(x => { const L = lookOf(x); return [L.face, L.color, v.round.has(x) ? 1 : 0]; });
+    return 'B ' + JSON.stringify({ i: Array.from({ length: n }, (_, k) => tag(sh[k])).join(''), o: o.length ? o : undefined, r: r.length > 1 ? r : undefined, z: v.nap == null ? undefined : v.nap, c: out, m: g.movesLeft(), s: g.score, g: goalsOf(v), st: v.state, n: v.stars, h: s.hint && !v.anim && works(v, s.hint) ? s.hint : undefined });
   }
   // Phones hear the latest state at most 20 times a second, and the boards at most 10 (the last change always gets there).
   let tellDue = true, tellAt = 0, boardAt = 0;
@@ -1065,15 +1191,17 @@
     const [what, arg] = t.split(' ');
     if (what === 'back') return back();
     if (what === 'a' && !$('card').hidden) { const k = cardButtons.findIndex(b => b.dataset.a === arg); if (k >= 0) { cardSel = k; markCard(); cardButtons[k].click(); } return; }
-    if (what === 'lv' && mode === 'map') { const k = parseInt(arg, 10); if (k >= 0 && k <= maxOpen()) { mapSel = k; markMap(); sfx('click'); startLevel(AREA_LEVELS[k]); } return; }
+    if (what === 'lv' && mode === 'map') { const k = parseInt(arg, 10); if (k >= 0 && k <= maxOpen()) { mapSel = k; markMap(); sfx('click'); startLevel(LEVELS[k]); } return; }
+    if (what === 'area' && (arg === '1' || arg === '-1')) return flip(+arg);
     if (what === 'mode' && mode === 'map' && seats.length > 1) return toggleMode();
   }
   function heard(s, t) {
-    if (t.startsWith('W ')) { const [a, b] = t.slice(2).split(' ').map(Number); s.hold = -1; attempt(viewOf(s), a, b, s); return; }
+    const w = /^W (\d{1,3}) (\d{1,3})(?: ([0-9a-z]{2}) ([0-9a-z]{2}))?$/.exec(t);
+    if (w) { const v = viewOf(s); letGo(v, s); attempt(v, +w[1], +w[2], s, w[3] && [w[3], w[4]]); return; }
     if (t.startsWith('C ')) {
-      const i = parseInt(t.slice(2), 10), v = viewOf(s); s.still = 0; if (s.hint && v) { s.hint = null; v.dirty = true; }
-      if (v && i >= 0 && i < v.ROWS * v.COLS) { s.hover = s.hold = i; s.hoverAt = s.holdAt = performance.now(); }
-      else { s.hold = -1; s.hoverAt = performance.now(); }
+      const i = parseInt(t.slice(2), 10), v = viewOf(s); awake(v, s); if (s.hint && v) { s.hint = null; v.dirty = true; }
+      if (v && i >= 0 && i < v.ROWS * v.COLS) { hold(v, s, i); s.hover = i; s.hoverAt = performance.now(); }
+      else { letGo(v, s); s.hoverAt = performance.now(); }
       return;
     }
     if (t.startsWith('M ')) return phoneMenu(s, t.slice(2));
@@ -1104,6 +1232,7 @@
   function showJoin() {
     const el = $('join');
     el.hidden = !host || !land || mode !== 'map' || (TOUCH && Math.min(innerWidth, innerHeight) < 500) || (!navigator.onLine && !window.thsApp && !phones.size); // (not on a phone: it's the controller)
+    $('map').classList.toggle('joining', !el.hidden);
     if (el.hidden) return;
     const url = SITE + 'controller.html#' + (window.hhTicket || roomCode);
     $('joinCode').innerHTML = [...roomCode].map(c => `<b>${c}</b>`).join('');

@@ -34,8 +34,8 @@ Soft spot: 44 Christmas questions, so repeats come after a few games.
 
 ## The puzzle and music games
 
-**Sprout Swap.** Find a swap that makes a match, meet the goals before the moves run out (26 to 36 a level). In Teamwork the moves are shared, so a quick player uses most of them. A quiet player gets a hint of their own after 7 seconds.
-Soft spot: a swap sent just as the board moves is spent on a piece that has gone.
+**Sprout Swap.** Find a swap that makes a match, meet the goals before the moves run out (16 to 40 a level, 24 levels). A quiet player gets a hint of their own after 7 seconds, and it is the swap that helps most: a bot that follows every hint wins 70 to 100 in 100, where random swaps win 5 to 60 on most levels. Two lost tries in a row earn 3 more moves a go, up to 9. In Teamwork the moves are shared, and a Ladybug lands each time everybody has made a swap, so a quick player needs the slow one.
+Soft spot: Teamwork is easy when everybody joins in. Two half-good bots taking turns win about 9 in 10 or more on the levels tried (8 in 10 without the Ladybug). Nothing in it is for a keen group yet.
 
 **Riff Pals.** Hear a line, play it back. A song is 72 seconds. Practice plays every line twice (not on Hard), so there is a second go at what just went wrong.
 Soft spot: practice has no end card, and there are no phones.

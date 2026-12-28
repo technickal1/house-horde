@@ -122,6 +122,24 @@ await tvSays(m => { ssDebug.phones.say(2, 'C -1'); ssDebug.phones.say(2, 'W ' + 
 await tv.waitForFunction(() => ssDebug.game.movesUsed === 2);
 await settle();
 
+// A swap names the pieces the phone saw. Pieces that have gone: refused, and no move spent. Pieces that came down together: made where they are now
+const used = () => tvSays(() => ssDebug.game.movesUsed), tags = m => tvSays(m => { const g = ssDebug.game.grid, t = i => (g[i].id % 1296).toString(36).padStart(2, '0'); return t(m[0]) + ' ' + t(m[1]); }, m);
+const before = await used(), mv6 = await tvSays(() => ssDebug.game.findMove()), t6 = await tags(mv6);
+await tvSays(([m, t]) => ssDebug.phones.say(1, `W ${m[0]} ${m[1]} ${t}`), [mv6, 'zz zy']); await wait(100);
+assert.equal(await used(), before, 'a swap on pieces that have gone spends no move'); assert.equal((await tvSays(() => ssDebug.phones.sent(1).filter(t => t[0] === 'H'))).at(-1), 'H bad');
+const off = mv6[0] >= 10 ? -10 : 10; await tvSays(([m, t, o]) => ssDebug.phones.say(1, `W ${m[0] + o} ${m[1] + o} ${t}`), [mv6, t6, off]);
+await tv.waitForFunction(n => ssDebug.game.movesUsed === n + 1, before); await settle();
+// Ava holds a piece: Dad's phone shows it as hers, and can't take it
+await tvSays(() => { ssDebug.views[0].round.clear(); ssDebug.phones.say(2, 'C 0'); }); await p1.waitForFunction(() => ssPad.others.length === 1);
+assert.deepEqual(await p1.evaluate(() => ssPad.others[0][0]), 0); await p1.screenshot({ path: '/tmp/sprout-party-phone-held.png' }); await tv.screenshot({ path: '/tmp/sprout-party-tv-held.png' });
+await tvSays(() => ssDebug.phones.say(2, 'C -1')); await p1.waitForFunction(() => ssPad.others.length === 0);
+// Everybody has made a swap: a Ladybug lands. A player who has gone quiet isn't waited for
+await tvSays(() => { const g = ssDebug.game, was = g.gift; window.__gifts = 0; g.gift = function () { window.__gifts++; return was.call(this); }; g.moves += 10; });
+const go = async n => { const k = await used(), m = await tvSays(() => ssDebug.game.findMove()); await tvSays(([n, m]) => ssDebug.phones.say(n, 'W ' + m[0] + ' ' + m[1]), [n, m]); await tv.waitForFunction(k => ssDebug.game.movesUsed === k + 1, k); await settle(); };
+const gifts = () => tvSays(() => window.__gifts);
+await go(1); assert.equal(await gifts(), 0, 'not yet: Ava has not swapped'); await p2.waitForSelector('#crew .ok'); await p2.screenshot({ path: '/tmp/sprout-party-phone-crew.png' }); await tv.screenshot({ path: '/tmp/sprout-party-tv-crew.png' });
+await go(1); assert.equal(await gifts(), 0, 'one player cannot do it alone'); await go(2); assert.equal(await gifts(), 1, 'everybody has: a Ladybug'); assert.equal(await tvSays(() => ssDebug.views[0].round.size), 0);
+
 // A quick partner doesn't keep the hint from a slow one: Ava has been quiet for 8 seconds, Dad has just moved
 await tvSays(() => { for (const s of ssDebug.seats) s.still = s.n === 2 ? 8 : 0; }); await tv.waitForFunction(() => ssDebug.seats[1].hint);
 assert.equal(await tvSays(() => ssDebug.seats[0].hint), null, 'no hint for Dad'); await wait(400);
@@ -170,6 +188,13 @@ await settle();
 await tv.screenshot({ path: '/tmp/sprout-party-tv-rivals.png' });
 await p2.screenshot({ path: '/tmp/sprout-party-phone-rivals.png' });
 
+// A phone that was put down doesn't hold up the results: when the others are done it gets a countdown, and a touch stops it
+await tvSays(() => { const D = ssDebug; D.act('rivals'); D.act('go'); D.views[0].state = 'lose'; D.seats[1].still = 25; }); await tv.waitForFunction(() => ssDebug.views[1].nap > 0);
+await p2.waitForSelector('#over:not([hidden])'); await p2.screenshot({ path: '/tmp/sprout-party-phone-nap.png' }); await tv.screenshot({ path: '/tmp/sprout-party-tv-nap.png' });
+await tvSays(() => ssDebug.phones.say(2, 'C 3')); await tv.waitForFunction(() => ssDebug.views[1].nap === null); assert.equal(await tvSays(() => ssDebug.views[1].state), 'play');
+await tvSays(() => { ssDebug.phones.say(2, 'C -1'); ssDebug.seats[1].still = 25; ssDebug.views[1].napT = 9.5; }); await tv.waitForFunction(() => ssDebug.views[1].nap > 0); await tvSays(() => { ssDebug.views[1].napT = 9.8; });
+await tv.waitForFunction(() => ssDebug.mode === 'rend'); await tvSays(() => { ssDebug.act('again'); ssDebug.act('go'); });
+
 // 8. Ava leaves: her board stops; Dad finishes; the results come up
 await p2.close();
 await tv.waitForFunction(() => ssDebug.seats.length === 1);
@@ -191,5 +216,5 @@ assert.equal(await tvSays(() => ssDebug.seats.length), 3, 'a seat frees up when 
 assert.equal(await tvSays(() => { for (const s of ssDebug.seats.slice()) ssDebug.phones.gone(s.phone); return ssDebug.seats.map(s => s.n).join(); }), '0', 'when the last phone leaves, the remote plays on');
 
 assert.deepEqual(errors, [], 'no page errors');
-console.log('ok: party test passed (Teamwork, grab lock, pause, badges, Rivals, leaving, full house)');
+console.log('ok: party test passed (Teamwork, grab lock, moved pieces, the Ladybug, a put-down phone, pause, badges, Rivals, leaving, full house)');
 await b.close();
