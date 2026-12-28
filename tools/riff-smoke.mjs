@@ -13,6 +13,7 @@ const page = async (url, opts) => {
   const p = await b.newPage(opts);
   p.on('pageerror', e => errors.push(url + ': ' + e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push(url + ': ' + m.text()); });
+  await p.routeWebSocket(/mqtt|wss:/, () => {}); // (no pairing here: tools/riff-party.mjs and tools/pair-test.mjs do that)
   await p.goto(BASE + url);
   await p.waitForFunction(() => window.rpDebug && rpDebug.mode === 'title');
   await p.evaluate(() => { rpDebug.save.lat = 0; });
@@ -56,15 +57,17 @@ await tv.waitForFunction(() => rpDebug.songTime() > 14, null, { timeout: 30000 }
 const funk = await tv.evaluate(() => ({ lines: rpDebug.run.song.lines.length, counts: rpDebug.run.round.counts }));
 console.log('funk', funk); assert.ok(funk.lines >= 12); assert.ok(funk.counts[0] > 0 && funk.counts[3] === 0);
 await tv.screenshot({ path: '/tmp/riff-tv-funk.png' });
-// pause freezes the clock, resume carries on
+// pause freezes the clock, resume counts one bar and starts the line over
 await tv.evaluate(() => onRemoteKey(0, 'Back', true));
 const t1 = await tv.evaluate(() => rpDebug.songTime()); await tv.waitForTimeout(600);
 assert.equal(await tv.evaluate(() => rpDebug.songTime()), t1, 'paused');
 await tv.screenshot({ path: '/tmp/riff-tv-pause.png' });
 await tv.evaluate(() => onRemoteKey(0, 'Enter', true));
-await tv.waitForTimeout(800);
-const t2 = await tv.evaluate(() => rpDebug.songTime());
-assert.ok(t2 > t1 + 0.3 && t2 < t1 + 1.5, 'resumed near where it stopped: ' + t1 + ' -> ' + t2);
+await tv.waitForFunction(() => rpDebug.run.pt === null);
+const t2 = await tv.evaluate(() => rpDebug.songTime()), bar = await tv.evaluate(() => 4 * rpDebug.run.spb);
+assert.ok(t2 < t1 && t2 > t1 - 3.5 * bar, 'went back to the start of the line: ' + t1 + ' -> ' + t2);
+await tv.waitForFunction(t => rpDebug.songTime() > t + 1, t1, { timeout: 20000 });
+assert.equal(await tv.evaluate(() => rpDebug.run.round.counts[3]), 0, 'nothing is missed over a pause');
 await tv.evaluate(() => clearInterval(window.rpBot));
 
 // 3. practice on a phone: options card, Go, lines run with the click

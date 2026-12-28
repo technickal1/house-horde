@@ -15,7 +15,7 @@ const PARTS = {
   'sprout-swap': { from: path.join(REPO, 'sprout-swap'), take: ['index.html', 'controller.html', 'board.js', 'levels.js', 'art.js', 'game.js', 'link.js', 'qr.js', 'music.mp3', 'sfx', 'fonts', 'icons', 'CREDITS.txt'] },
   'fence-hoppers': { from: path.join(REPO, 'fence-hoppers'), take: ['index.html', 'controller.html', 'art.js', 'audio.js', 'blocks-view.js', 'blocks.js', 'cast.js', 'game.js', 'glb.js', 'kit.js', 'link.js', 'qr.js', 'run.js', 'three.module.min.js', 'three-LICENSE.txt', 'music.mp3', 'fonts', 'icons', 'models', 'paper', 'CREDITS.txt'] },
   'leap-street': { from: path.join(REPO, 'leap-street'), take: ['index.html', 'game.js', 'shapes.js', 'together.js', 'models.js', 'one', 'three.module.min.js', 'three-LICENSE.txt', 'sfx', 'icons', 'CREDITS.txt'] },
-  'riff-pals': { from: path.join(REPO, 'riff-pals'), shared: ['fonts'], take: ['index.html', 'art.js', 'audio.js', 'chart.js', 'game.js', 'music', 'icons', 'CREDITS.txt'] },
+  'riff-pals': { from: path.join(REPO, 'riff-pals'), shared: ['fonts'], take: ['index.html', 'controller.html', 'art.js', 'audio.js', 'chart.js', 'game.js', 'link.js', 'qr.js', 'music', 'icons', 'CREDITS.txt'] },
   // Everything in the folder but what only the website needs.
   ...Object.fromEntries(['skewer-crew', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew'].map(g => [g, { from: path.join(REPO, g), take: fs.readdirSync(path.join(REPO, g)).filter(f => !/^(manifest\.webmanifest|sw\.js)$/.test(f)) }])),
   'tinsel-time': { from: path.join(REPO, 'tinsel-time'), take: fs.readdirSync(path.join(REPO, 'tinsel-time')).filter(f => !/^(manifest\.webmanifest|sw\.js|start\.html)$/.test(f)) },
@@ -53,6 +53,8 @@ const BACK = {
   'tinsel-time': ["if (mode === 'play') { paused = !paused;", "if (mode === 'play') { if (paused) lobby(); else paused = true;"],
   'clunker-dash': ["function back() {\n  if (S.mode === 'pause') choose('resume');", "function back() {\n  if (S.mode === 'pause') choose('title');"],
 };
+/** Phones get only the files in the game's own folder, so the fonts its phone page uses go in there. */
+const ownFonts = d => { fs.mkdirSync(path.join(d, 'fonts')); for (const f of ['grandstander.woff2', 'fredoka-numbers.woff2']) fs.copyFileSync(path.join(REPO, 'fonts', f), path.join(d, 'fonts', f)); };
 const CHANGE = {
   'house-horde'(d, depth, family) {
     const bot = family ? [] : [[/\bClaude\b/g, 'Robo', 'any']], phones = [
@@ -73,15 +75,16 @@ const CHANGE = {
   },
   'sprout-swap'(d) { link('sprout-swap', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'fence-hoppers'(d) { link('fence-hoppers', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
-  'leap-street'(d, depth) { page(path.join(d, 'one/index.html'), depth + 1, false); }, 'riff-pals'() {}, // the one-button mode is its own page
+  'leap-street'(d, depth) { page(path.join(d, 'one/index.html'), depth + 1, false); }, // the one-button mode is its own page
   'skewer-crew'(d) { // made for touch, so a TV remote moves a ring from button to button
     fs.copyFileSync(path.join(HERE, 'web/ths-remote.js'), path.join(d, 'ths-remote.js')); edit(path.join(d, 'index.html'), [['</body>', '<script src="ths-remote.js"></script></body>']]);
   },
   'crosswalk-crew'(d) { link('crosswalk-crew', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'home-run-crew'(d) { link('home-run-crew', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'fire-truck-crew'(d) { link('fire-truck-crew', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
-  'tinsel-time'(d) { // (phones get only the files in the game's own folder, so its fonts go in there)
-    link('tinsel-time', d); fs.mkdirSync(path.join(d, 'fonts')); for (const f of ['grandstander.woff2', 'fredoka-numbers.woff2']) fs.copyFileSync(path.join(REPO, 'fonts', f), path.join(d, 'fonts', f)); edit(path.join(d, 'look.css'), [['../fonts/', 'fonts/', 2]]);
+  'riff-pals'(d) { link('riff-pals', d); ownFonts(d); edit(path.join(d, 'controller.html'), [['../fonts/', 'fonts/', 2]]); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
+  'tinsel-time'(d) {
+    link('tinsel-time', d); ownFonts(d); edit(path.join(d, 'look.css'), [['../fonts/', 'fonts/', 2]]);
     edit(path.join(d, 'photos.html'), [[/<link rel="manifest"[^>]*>/, '']]);
     edit(path.join(d, 'game.js'), [["new URL('controller.html#' + hhTicket, location.href).href", "(window.thsSite ? thsSite() : '') + 'controller.html#' + code"], ['Phones need the internet to join', 'Phones need the Wi-Fi to join']]);
   },

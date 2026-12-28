@@ -73,4 +73,46 @@ assert.equal(C.grade(120, 'normal'), 2); assert.equal(C.grade(200, 'normal'), 3)
   r.tick(C.songLength(song) + 1);
   assert.equal(r.counts[3], r.notes.filter(n => n.line % 2 === 0).length, 'only own lines miss');
 }
+// any arrow: only the beat counts, and it plays Easy's lines
+{
+  const song = C.makeSong({ bpm: 90, diff: 'any', lines: 6, seed: 5 }), r = new C.Round(song, 'any');
+  assert.deepEqual(song.lines, C.makeSong({ bpm: 90, diff: 'easy', lines: 6, seed: 5 }).lines);
+  for (const n of r.notes) { r.tick(n.t); assert.equal(r.press((n.s + 1) % 3, n.t + 0.02).kind, 'hit', 'the wrong arrow on the beat is right'); }
+  r.tick(C.songLength(song) + 1); assert.equal(r.stars(), 3); assert.equal(r.press(0, 0.1).kind, 'stray');
+}
+// presses that lean one way: the game knows by how much, and says nothing when they are spread or few
+{
+  const song = C.makeSong({ bpm: 100, diff: 'normal', lines: 6, seed: 5 }), play = f => { const r = new C.Round(song, 'normal'); r.notes.forEach((n, i) => r.press(n.s, n.t + f(i))); return r.lean(); };
+  assert.equal(play(() => 0.06), 60); assert.equal(play(() => -0.04), -40); assert.equal(play(() => 0.01), 0); assert.equal(play(i => i % 2 ? 0.06 : -0.06), 0); assert.equal(play(i => i < 5 ? 0.06 : 9), 0);
+}
+// going back to the start of a line: that line's presses are taken back, the ones before it stay
+for (const crew of [false, true]) {
+  const song = C.makeSong({ bpm: 100, diff: 'normal', lines: 4, seed: 9 }), r = crew ? new C.Crew(song, 'normal') : new C.Round(song, 'normal'), p = (n, d = 0) => r.press(n.s, n.t + d, crew ? 0 : null);
+  if (crew) r.join(0); r.tick(0); r.tick(C.barStart(song, C.callBar(song, 1)) - 0.5); const of = i => r.notes.filter(n => n.line === i);
+  assert.equal(r.rewind(), 0); for (const n of of(0)) p(n); r.tick(C.barStart(song, C.callBar(song, 1)) + 0.5); const was = [r.score, r.combo, r.groove, r.counts.slice()];
+  p(of(1)[0]); p(of(1)[1], 0.1); r.tick(of(1).at(-1).t + 0.2); assert.notDeepEqual([r.score, r.combo, r.groove, r.counts], was);
+  assert.equal(r.rewind(), 1); assert.deepEqual([r.score, r.combo, r.groove, r.counts], was); assert.ok(of(1).every(n => n.g < 0) && of(0).every(n => n.g === 0));
+  for (const i of [1, 2, 3]) { r.tick(C.barStart(song, C.callBar(song, i)) + 0.5); for (const n of of(i)) assert.equal(p(n).kind, 'hit'); } r.tick(C.songLength(song) + 1); assert.equal(r.pct(), 1); assert.equal(r.rewind(), 4);
+}
+// Teamwork: lines are traded, everybody has work, one shared score
+for (let n = 1; n <= 6; n++) {
+  const song = C.makeSong({ bpm: 100, diff: 'normal', lines: 16, seed: 8 }), r = new C.Crew(song, 'normal'), evs = [];
+  for (let s = 0; s < n; s++) r.join(s, s === 5);
+  const step = 0.01, end = C.songLength(song) + 0.1; for (let t = 0; t < end; t += step) { evs.push(...r.tick(t)); for (const x of r.notes) if (x.g < 0 && t >= x.t) assert.equal(r.press(x.seat === 5 ? 0 : x.s, t, x.seat).kind, 'hit'); }
+  assert.equal(r.pct(), 1); assert.equal(r.stars(), 3); assert.equal(r.toStar(), 0); assert.equal(r.groove, 3); assert.equal(r.counts[3], 0); assert.equal(evs.filter(e => e.kind === 'line').length, 16); assert.ok(!evs.some(e => e.kind === 'rest'));
+  for (let s = 0; s < n; s++) { const mine = r.who.map((w, i) => w.includes(s) ? i : -1).filter(i => i >= 0); let gap = mine[0]; for (let k = 1; k < mine.length; k++) gap = Math.max(gap, mine[k] - mine[k - 1] - 1); assert.ok(gap <= 2, `with ${n}, player ${s} waits ${gap} lines`); }
+  if (n > 1) { assert.equal(r.who[3].length, n); assert.equal(r.who[15].length, n); assert.ok(r.who[0].length < n); }
+  if (n === 4) assert.ok(new Set(r.who.filter(w => w.length === 2).map(String)).size > 2, 'pairs change partners');
+  const hits = [...r.seats.values()].map(s => s.hits); assert.ok(Math.min(...hits) > Math.max(...hits) * 0.55, 'fair shares: ' + hits);
+}
+// a phone that was put down costs the others nothing, and gets no more lines until it is pressed; people come and go
+{
+  const song = C.makeSong({ bpm: 100, diff: 'normal', lines: 12, seed: 8 }), r = new C.Crew(song, 'normal'), at = i => C.barStart(song, C.callBar(song, i)); r.join(0); r.join(1); let t = 0;
+  const run = (to, who) => { const evs = []; for (; t < to; t += 0.01) { evs.push(...r.tick(t)); for (const x of r.notes) if (x.g < 0 && t >= x.t && who.includes(x.seat)) r.press(x.s, t, x.seat); } return evs; };
+  const evs = run(at(6), [0]); assert.equal(evs.filter(e => e.kind === 'rest').length, 1); assert.equal(r.pct(), r.score / r.maxBase); run(at(6) + 0.3, [0]);
+  assert.equal(r.counts[3], 0, 'no misses for the one who plays'); assert.deepEqual(r.who.slice(3, 7), [[0], [0], [0], [0]]);
+  r.press(2, t, 1); r.join(4, true); run(at(9) + 0.3, [0, 1, 4]); assert.ok(r.who.slice(7, 11).flat().includes(1) && r.who.slice(7, 11).flat().includes(4), 'back in, and somebody new: ' + JSON.stringify(r.who));
+  r.leave(0); r.leave(1); run(C.songLength(song) + 0.1, [4]); assert.ok(r.done); assert.equal(r.counts[3], 0); assert.ok(r.pct() > 0.99, 'leaving costs nothing ' + r.pct()); assert.ok(r.who.slice(10).every(w => w.length === 1 && w[0] === 4), JSON.stringify(r.who));
+  const alone = new C.Crew(song, 'normal'); alone.join(0); for (let s = 0; s < C.songLength(song) + 0.1; s += 0.01) alone.tick(s); assert.equal(alone.stars(), 1); assert.equal(alone.pct(), 0, 'one player who does nothing earns nothing'); assert.equal(alone.groove, 0);
+}
 console.log('riff rules: all passed');

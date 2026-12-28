@@ -11,7 +11,7 @@ import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:f
 const REPO = path.resolve(import.meta.dirname, '..'), OUT = process.env.OUT || '/tmp/check', PORT = 8765, LANES = 3;
 const LIMITS = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/targets.json'), 'utf8')), args = process.argv.slice(2), flag = f => args.includes('--' + f);
 const GAMES = ['house-horde', ...fs.readdirSync(REPO).filter(d => fs.existsSync(path.join(REPO, d, 'manifest.webmanifest')))];
-const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'tinsel-time']; // these pair with phones over the internet
+const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'tinsel-time', 'riff-pals']; // these pair with phones over the internet
 const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' });
 
 // ---- which games ----
@@ -77,6 +77,8 @@ const TESTS = [
   ['fence stutter and leaks', ['fence-hoppers'], node('tools/fence-hitch.mjs'), null, 1],
   ['fence six players', ['fence-hoppers'], node('tools/fence-soak.mjs', '6', '60'), out => { const c = /"avgCalls":(\d+)/.exec(out)?.[1]; return !c ? 'no drawing count' : +c > LIMITS.fenceDrawsSixPlayers ? `${c} draws a picture, limit ${LIMITS.fenceDrawsSixPlayers}` : ''; }, 1],
   ['fence random input', ['fence-hoppers'], node('tools/fence-chaos.mjs', '1', '150'), null, 1],
+  ['riff phones', ['riff-pals'], node('tools/riff-party.mjs', 'crew', 'wifi', 'putDown'), null, 1],
+  ['riff alone, and every screen', ['riff-pals'], node('tools/riff-party.mjs', 'alone', 'sizes'), null, 1],
   ['pairing by code and QR', PHONES, node('tools/pair-test.mjs', ...PHONES.filter(g => want.includes(g))), null, 1],
   ['words from the TV on phones', ['house-horde', ...PHONES], node('tools/phone-text-test.mjs'), null, 1],
   ['home run phones', ['home-run-crew'], node('tools/homerun-party.mjs'), null, 1],
