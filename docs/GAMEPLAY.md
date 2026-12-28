@@ -16,8 +16,8 @@ Numbers come from bots and pretend players on a computer (Dec 26, 2026), not fro
 **Crosswalk Crew, Teamwork.** Hold a sign so the cars stop for the others, cross, bring the lost things back. Finish the street together. About 2 minutes with a keen crew. The sign you hold helps everybody but you, which is the heart of it.
 Soft spot: players who only hop forward still take nearly twice as long.
 
-**Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast.
-Soft spot: with six people the fires can be out before the last one arrives.
+**Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast, and a fire waits a moment for somebody one step away: with six bots, walks to a fire that is already out fell from 16% to 7% (Dec 28). Phones light the arrow toward the fire that needs you, and bots that only follow it finish as fast as the others. Stars bring pets for the truck. One button has five streets too, 4 to 5 minutes.
+Soft spot: when the whole crew runs to the same fire, most of their water is wasted.
 
 **Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. After a home run everybody can press to jog in.
 Soft spot: the longest wait between presses is still about 25 seconds with six.

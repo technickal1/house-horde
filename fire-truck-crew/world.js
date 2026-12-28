@@ -36,6 +36,14 @@ export function makeWorld({ canvas, TV, CALM, people }) {
   const NOZ = new THREE.Vector3(-1.35, 2.28, -0.1), gun = mesh(shape('nozzle'), lit, truck), cheer = mesh(shape('gunarm'), lit, truck); gun.position.copy(NOZ); cheer.position.set(-1.12, 1.92, 0.34);
   const under = mesh(new THREE.PlaneGeometry(5.6, 2.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: blur(224, 116, (g) => { g.shadowColor = 'rgba(22,28,52,.62)'; g.shadowBlur = 20; g.shadowOffsetX = 300; g.fillStyle = '#000'; g.beginPath(); g.roundRect(-300 + 30, 30, 168, 52, 14); g.fill(); }) }));
 
+  // ---- friends on the truck: a neighbor's pet for every goal of crew stars, each one draw ----
+  const SEATS = [[-0.62, 1.62, 0.25], [1.62, 1.84, 0.1], [0.02, 1.62, 0.3], [0.6, 1.66, 0.2]], riders = [];
+  function rider(i) {
+    const parts = [[model('folk' + PETS[i]), 0, 0, 0], [model('arm' + PETS[i]).rotateZ(-0.5), ...armUp(PETS[i])]], geo = new THREE.BufferGeometry(), all = { position: [], normal: [], uv: [], color: [] }, index = [];
+    for (const [g, x, y, z] of parts) { g.translate(x, y, z); const from = all.position.length / 3; for (const v of g.index.array) index.push(v + from); for (const [name, to] of Object.entries(all)) { const a = g.attributes[name]; for (let n = 0; n < a.count; n++) for (let c = 0; c < a.itemSize; c++) to.push(a.getComponent(n, c)); } }
+    for (const [name, a] of Object.entries(all)) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), name === 'uv' ? 2 : 3)); geo.setIndex(index); const m = mesh(geo, lit, truck); m.position.set(...SEATS[i]); m.scale.setScalar(0.01); return m;
+  }
+
   // ---- water: every hose's stream is part of one mesh ----
   const SEG = 16, SIDE = 8, HOSES = 9, PTS = (SEG + 1) * SIDE, streams = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: { time }, transparent: true,
     vertexShader: 'attribute float along; varying float a, e, s; void main() { a = along; e = normal.x; s = normal.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -77,17 +85,19 @@ export function makeWorld({ canvas, TV, CALM, people }) {
   /** The mark over somebody's head: their pattern and the first letter of their name. */
   function tag(color, name) {
     const key = [color, name[0], tagFont].join(); if (kept.has(key)) return kept.get(key); const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#26304a'; g.beginPath(); g.roundRect(2, 2, 124, 124, 34); g.fill(); g.save(); g.beginPath(); g.roundRect(11, 11, 106, 106, 26); g.clip(); g.scale(1.8, 1.8); g.fillStyle = g.createPattern(people.tile(color), 'repeat'); g.fillRect(0, 0, 80, 80); g.restore();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 37, 0, 7); g.fill(); g.fillStyle = '#26304a'; g.font = '900 60px Grandstander, "Arial Rounded MT Bold", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const w = g.measureText(name[0].toUpperCase()); g.fillText(name[0].toUpperCase(), 64, 64 + (w.actualBoundingBoxAscent - w.actualBoundingBoxDescent) / 2);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 43, 0, 7); g.fill(); g.fillStyle = '#26304a'; g.font = '900 60px Grandstander, "Arial Rounded MT Bold", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const w = g.measureText(name[0].toUpperCase()); g.fillText(name[0].toUpperCase(), 64, 64 + (w.actualBoundingBoxAscent - w.actualBoundingBoxDescent) / 2);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.SpriteMaterial({ map: t, depthTest: false }); kept.set(key, m); return m;
   }
   const label = (parent, y) => { const s = new THREE.Sprite(); s.scale.setScalar(0.72); s.position.y = y; s.renderOrder = 20; s.visible = false; parent.add(s); return s; }, setTag = (s, who) => { s.visible = !!who; if (who) s.material = tag(who.color, who.name); };
   const truckTag = label(truck, 3.1); truckTag.position.x = -1.35;
-  function walker(w, k, t) {
+  function walker(w, k, t, gone) {
     let g = walkers.get(w.id); if (!g || g.userData.color !== w.color) { if (g) g.removeFromParent(); g = new THREE.Group(); const paint = w.color < 0 ? WAIT : people.colors[w.color]; mesh(shape('crew', { paint, paint2: C.set(paint).multiplyScalar(0.6).getHex() }, 'crew' + w.color), lit, g); g.userData = { color: w.color, off: w.off, z: w.z, turn: 0, tag: label(g, 2.22), pace: 0 }; scene.add(g); walkers.set(w.id, g); }
-    const u = g.userData; u.seen = t; u.off = smooth(u.off, w.off, k(3)); u.z = smooth(u.z, w.z, k(3)); const x = colX(w.x) + u.off, dx = w.hit ? colX(w.hit.c) - x : 0, aim = w.flow > 0 || w.hold || w.ready, want = w.glad ? 0 : aim ? Math.PI - Math.atan2(dx, u.z) : w.moving ? 1.1 * w.face : 0.3 * w.face;
-    u.turn = turnTo(u.turn, want, k(12)); u.pace = smooth(u.pace, w.moving ? 1 : 0, k(8)); const beat = t * 7.5, hop = CALM ? 0 : Math.abs(Math.sin(beat)) * 0.05 * u.pace; g.position.set(x, ROAD + hop, u.z); g.rotation.y = u.turn; setTag(u.tag, w.color < 0 ? null : w); u.tag.position.y = w.high ? 2.8 : 2.22;
+    const u = g.userData; u.seen = t; const far = w.off - u.off, away = w.salute && Math.abs(far) > 0.05; u.off = w.salute ? u.off + Math.sign(far) * Math.min(Math.abs(far), 3.6 * gone) : smooth(u.off, w.off, k(3)); // lining up for the salute is a walk
+     u.z = smooth(u.z, w.z, k(3)); const x = colX(w.x) + u.off, dx = w.hit ? colX(w.hit.c) - x : 0, aim = !away && (w.flow > 0 || w.hold || w.ready), want = away ? 1.35 * Math.sign(far) : w.glad ? 0 : w.salute ? (Math.PI / 2 - 0.25) * w.salute : aim ? Math.PI - Math.atan2(dx, u.z) : w.moving ? 1.1 * w.face : 0.3 * w.face;
+    u.turn = turnTo(u.turn, want, k(12)); u.pace = smooth(u.pace, w.moving || away ? 1 : 0, k(8)); const beat = t * 7.5, hop = CALM ? 0 : Math.abs(Math.sin(beat)) * 0.05 * u.pace; g.position.set(x, ROAD + hop, u.z); g.rotation.y = u.turn; setTag(u.tag, w.color < 0 ? null : w); if (u.tag.visible) u.tag.material.opacity = 1 - 0.72 * u.pace; // dark tags passing over the pale pavement would flicker
+     u.tag.position.y = w.high ? 2.8 : 2.22;
     const c = Math.cos(u.turn), s = Math.sin(u.turn); for (const side of [1, -1]) boots.put(x + side * 0.15 * c, ROAD + 0.5 + hop, u.z - side * 0.15 * s, 1, 1, 1, Math.sin(beat) * 0.55 * side * u.pace, u.turn, 0); shade.put(x + 0.14, ROAD + 0.02, u.z - 0.14, 0.66, 1, 0.52);
-    u.flow = smooth(u.flow || 0, w.flow > 0 && Math.cos(u.turn - want) > 0.9 ? w.flow : 0, k(14)); if (u.flow > 0.02 && aim) { A.set(x + s * 0.86, 0.84 + ROAD, u.z + c * 0.86); if (w.hit) B.set(colX(w.hit.c) + (w.nth || 0) * 0.3, floorY(w.hit.f) - 0.12, 0.4); else B.set(colX(Math.round(w.x)), floorY(0), 0.3); pour(u.flow, 1.7, 0.72); }
+    u.flow = smooth(u.flow || 0, w.flow > 0 && Math.cos(u.turn - want) > 0.9 ? w.flow : 0, k(14)); if (u.flow > 0.02 && aim) { A.set(x + s * 0.86, 0.84 + ROAD, u.z + c * 0.86); if (w.salute) { B.set(w.salute * 2.7, ROAD + 0.15, u.z + 0.5); pour(u.flow, 4.3, 0.72); return; } if (w.hit) B.set(colX(w.hit.c) + (w.nth || 0) * 0.3, floorY(w.hit.f) - 0.12, 0.4); else B.set(colX(Math.round(w.x)), floorY(0), 0.3); pour(u.flow, 1.7, 0.72); }
   }
 
   // ---- the street ----
@@ -112,8 +122,9 @@ export function makeWorld({ canvas, TV, CALM, people }) {
     const { t } = v; time.value = CALM ? 0 : t % 1000; const gone = Math.max(0, t - was), k = (r) => 1 - Math.exp(-r * gone); was = t; hoses = 0;
     // truck and its hose
     const T = v.truck; for (const w of wheels) w.rotation.z = -T.x / 0.35; truck.position.set(T.x, ROAD + 0.05, T.z); under.position.set(T.x + 0.12, ROAD + 0.015, T.z - 0.12); A.copy(NOZ).add(truck.position); B.set(T.to[0], T.to[1], 0.35); const arc = 1.15; P.copy(B).sub(A); P.y += arc * 4; gun.lookAt(K.copy(A).add(P)); A.addScaledVector(P.normalize(), 0.66); pour(T.flow, arc, 1);
+    while (riders.length < Math.min(SEATS.length, T.friends || 0)) riders.push(rider(riders.length)); for (const m of riders) m.scale.setScalar(smooth(m.scale.x, 0.8, k(2.5)));
     cheer.rotation.z = -2.7 + 2.5 * (T.cheer ? wave(t - T.cheer) : 0); setTag(truckTag, T.tag);
-    for (const w of v.walkers || []) walker(w, k, t); for (const [id, g] of walkers) if (g.userData.seen !== t) { free(g); walkers.delete(id); }
+    for (const w of v.walkers || []) walker(w, k, t, gone); for (const [id, g] of walkers) if (g.userData.seen !== t) { free(g); walkers.delete(id); }
     // fires, their dark windows, and the drops beside big ones
     for (const f of v.fires) {
       let s = seen.get(f.id); if (!s) seen.set(f.id, (s = { size: f.size > 0 && !f.fresh ? f.size : 0 })); s.size = smooth(s.size, f.size, k(6)); const x = colX(f.c), y = floorY(f.f); dark.put(x, y, 0.16, 1);
