@@ -5,7 +5,8 @@ const Sound = (() => {
   function wake() {
     try {
       if (!ctx) {
-        ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = on ? 0.5 : 0; out.connect(ctx.destination);
+        ctx = new (window.AudioContext || window.webkitAudioContext)(/[?&]tv\b/.test(location.search) && !/quicksound/.test(location.href) ? { latencyHint: 'playback' } : {}); // the TV drops sound when asked the quick way (docs/DESIGN.md)
+         out = ctx.createGain(); out.gain.value = on ? 0.5 : 0; out.connect(ctx.destination);
         const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 165; g.gain.value = 0; o.connect(g).connect(out); o.start(); hum = { o, g };
         hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
@@ -33,11 +34,14 @@ const Sound = (() => {
     cheer(much) { rush(700, 0, 1.4, 0.16 * much, 0.45, 1100, 0.8); rush(1500, 0.1, 1.1, 0.07 * much, 0.4, 1900, 1.2); },
     base(i) { note(SCALE[i] || 392, 0, 0.35, 0.13, 0.08); },
     home() { [262, 330, 392, 523].forEach((f, i) => note(f, i * 0.05, 0.8, 0.09)); },
-    catch() { rush(420, 0, 0.08, 0.2, 0.02, 260, 1); note(294, 0, 0.25, 0.18, 0.05, 392); note(587, 0.12, 0.4, 0.1); },
+    /** a runner gets set: their own note, short and quiet */
+    set(i) { note((SCALE[i] || 392) / 2, 0, 0.14, 0.12, 0.04); },
+    catch(fine) { rush(420, 0, 0.08, 0.2, 0.02, 260, 1); note(294, 0, 0.25, 0.18, 0.05, 392); note(587, 0.12, 0.4, 0.1); if (fine) note(784, 0.2, 0.6, 0.1); },
     drop() { note(130, 0, 0.2, 0.16, 0.05, 98); },
     homer() { [262, 330, 392, 523, 659, 784].forEach((f, i) => note(f, 0.25 + i * 0.12, 0.9, 0.11)); },
     jingle() { [392, 523, 440, 587].forEach((f, i) => note(f, i * 0.16, 0.35, 0.1, 0.06)); },
     step() { note(330, 0, 0.12, 0.05); }, pick() { note(392, 0, 0.3, 0.16); note(523, 0.14, 0.4, 0.14); },
+    star() { [523, 659, 784, 1047].forEach((f, i) => note(f, 0.1 + i * 0.1, 0.7, 0.1, 0.06)); },
     end() { [262, 330, 392, 523, 659].forEach((f, i) => note(f, i * 0.2, 1, 0.12)); },
   };
 })();
