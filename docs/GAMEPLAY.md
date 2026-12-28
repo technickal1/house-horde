@@ -19,8 +19,8 @@ Soft spot: two small children who wander at random still take about 7 minutes wi
 **Crosswalk Crew, One button.** Lift the sign, walk out, call the crew over. Under a minute with quick presses. The longest time the guard has nothing to press is about 4 seconds, down from 15.
 Soft spot: a street plays the same each time; only the number of lanes and the places of the lost things change.
 
-**Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast.
-Soft spot: with six people the fires can be out before the last one arrives.
+**Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast, and a fire waits a moment for somebody one step away: with six bots, walks to a fire that is already out fell from 16% to 7% (Dec 28). Phones light the arrow toward the fire that needs you, and bots that only follow it finish as fast as the others. Stars bring pets for the truck. One button has five streets too, 4 to 5 minutes.
+Soft spot: when the whole crew runs to the same fire, most of their water is wasted.
 
 **Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. While one bats, a press gets the others set, so they run faster on the hit; home early, they can go round again. A catch pressed too soon gets a second go, and a giant ball for everybody ends the second catching half. After a home run everybody can press to jog in. The end card says how far the next star is.
 Measured with pretend players (Dec 28, 2026), four and six on Medium: usual wait 4 seconds (was 5), longest 19 and 22 (were 23 and 26). Getting set is worth about 7 points of 88.

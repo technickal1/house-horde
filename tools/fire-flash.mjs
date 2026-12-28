@@ -8,8 +8,9 @@ async function watch(url, from, crew = 0) {
   const [worst, seen] = await p.evaluate(async ([from, crew]) => {
   const D = ftDebug, c = document.createElement('canvas'), W = 30, H = 17, n = W * H, F = 12; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
   const end = new Float32Array(n).fill(-1), way = new Int8Array(n), turns = Array.from({ length: n }, () => []); let worst = 0; D.fit();
-  const walk = () => { const T = D.G.T; if (crew) for (const w of T.crew) { if (w.bot || w.gone) continue; const here = !w.moving && D.G.at(Math.round(w.x)); if (here) { if (!w.hold) D.G.water(w.id, true); continue; } if (w.hold) D.G.water(w.id, false); if (w.moving) continue; const cost = (f) => Math.abs(f.c - w.x) + T.crew.filter((q) => q !== w && Math.round(q.to) === f.c).length * (f.n > 1 ? 0.2 : 2), f = D.G.live().sort((a, b) => cost(a) - cost(b))[0]; if (f) { w.used = T.t; w.to = f.c; } } };
-  for (let i = 0; i < crew; i++) { D.phones.open(i); D.phones.say(i, 'C ' + i); D.phones.say(i, 'R fire'); } const last = crew ? 4 : 2, more = () => D.ready() || (D.S.mode === 'done' && D.S.t > D.S.end && D.S.lv < last);
+  // everybody takes a moment of their own to decide: a crew in perfect step is not how people play
+  const walk = () => { const T = D.G.T; if (crew) for (const w of T.crew) { if (w.bot || w.gone) continue; const here = !w.moving && D.G.at(Math.round(w.x)); if (here) { if (!w.hold) D.G.water(w.id, true); continue; } if (w.hold) { D.G.water(w.id, false); w.think = T.t + 0.2 + 0.7 * Math.random(); } if (w.moving || T.t < (w.think ||= T.t + 0.2 + 0.7 * Math.random())) continue; const cost = (f) => Math.abs(f.c - w.x) + T.crew.filter((q) => q !== w && Math.round(q.to) === f.c).length * (f.n > 1 ? 0.2 : 2), f = D.G.live().sort((a, b) => cost(a) - cost(b))[0]; if (f) { w.used = T.t; w.to = f.c; } } };
+  for (let i = 0; i < crew; i++) { D.phones.open(i); D.phones.say(i, 'C ' + i); D.phones.say(i, 'R fire'); } const last = 4, more = () => D.ready() || (D.S.mode === 'done' && D.S.t > D.S.end && D.S.lv < last);
   D.press(crew ? 0 : 1, 'phone'); while (D.S.lv < from || D.S.mode === 'fade') { D.step(1 / 60); walk(); if (more()) D.press(); } D.draw(); const drawn = async () => { while (!D.shown()) await new Promise((r) => setTimeout(r, 20)); };
   for (let k = 0; k < 45 * F; k++) {
     await drawn();
@@ -24,4 +25,4 @@ async function watch(url, from, crew = 0) {
   }, [from, crew]);
   console.log(`${url}${crew ? ' Teamwork' : ''} from street ${from + 1} to ${seen}: most light-dark swings in one second, any patch: ${worst}`); return worst;
 }
-const all = await Promise.all([watch('#still', 0), watch('?tv#still', 2), watch('?tv#still', 0, 7), watch('?tv#still', 4, 7)]); await b.close(); process.exit(Math.max(...all) > 2 ? 1 : 0);
+const all = await Promise.all([watch('#still', 0), watch('?tv#still', 4), watch('?tv#still', 0, 7), watch('?tv#still', 4, 7)]); await b.close(); process.exit(Math.max(...all) > 2 ? 1 : 0);
