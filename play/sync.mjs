@@ -14,7 +14,7 @@ const PARTS = {
   'house-horde': { from: REPO, wide: true, take: ['index.html', 'controller.html', 'paper.js', 'showcase.js', 'qr.js', 'three.min.js', 'music.mp3', 'boss.mp3', 'boss2.mp3', 'boss3.mp3', 'fonts', 'icons'] },
   'sprout-swap': { from: path.join(REPO, 'sprout-swap'), take: ['index.html', 'controller.html', 'board.js', 'levels.js', 'art.js', 'game.js', 'link.js', 'qr.js', 'music.mp3', 'sfx', 'fonts', 'icons', 'CREDITS.txt'] },
   'fence-hoppers': { from: path.join(REPO, 'fence-hoppers'), take: ['index.html', 'controller.html', 'art.js', 'audio.js', 'blocks-view.js', 'blocks.js', 'cast.js', 'game.js', 'glb.js', 'kit.js', 'link.js', 'qr.js', 'run.js', 'three.module.min.js', 'three-LICENSE.txt', 'music.mp3', 'fonts', 'icons', 'models', 'paper', 'CREDITS.txt'] },
-  'leap-street': { from: path.join(REPO, 'leap-street'), take: ['index.html', 'game.js', 'shapes.js', 'models.js', 'one', 'three.module.min.js', 'three-LICENSE.txt', 'sfx', 'icons', 'CREDITS.txt'] },
+  'leap-street': { from: path.join(REPO, 'leap-street'), take: ['index.html', 'game.js', 'shapes.js', 'together.js', 'models.js', 'one', 'three.module.min.js', 'three-LICENSE.txt', 'sfx', 'icons', 'CREDITS.txt'] },
   'riff-pals': { from: path.join(REPO, 'riff-pals'), shared: ['fonts'], take: ['index.html', 'art.js', 'audio.js', 'chart.js', 'game.js', 'music', 'icons', 'CREDITS.txt'] },
   // Everything in the folder but what only the website needs.
   ...Object.fromEntries(['skewer-crew', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew'].map(g => [g, { from: path.join(REPO, g), take: fs.readdirSync(path.join(REPO, g)).filter(f => !/^(manifest\.webmanifest|sw\.js)$/.test(f)) }])),

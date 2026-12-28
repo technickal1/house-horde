@@ -16,7 +16,8 @@ function model(name) {
 export const hasModel = (name) => name in MODELS;
 const unit = new THREE.BoxGeometry(1, 1, 1);
 
-/** Joins shapes into one mesh. Each is a plain box [w, h, d, x, y, z, colour, turn], or a model { is, x, y, z, turn, size, paint }.
+/** Joins shapes into one mesh. Each is a plain box [w, h, d, x, y, z, colour, turn], or a model { is, x, y, z, turn, size, paint, swap }
+ *  (swap gives some of its colours another: { '#ffd23f': '#414bc1' }).
  *  Corners near the ground are a touch darker: cheap fake shade. low = the height that counts as the ground for that shade. */
 export function join(shapes, low = 0) {
   let nv = 0, ni = 0;
@@ -27,7 +28,7 @@ export function join(shapes, low = 0) {
     const from = v;
     if (s.is) {
       const m = model(s.is), { x = 0, y = 0, z = 0, turn = 0, size = 1 } = s, c = Math.cos(turn), n = Math.sin(turn);
-      const inks = COLOURS.map((h) => { const k = h === 'paint' || h === 'paint2'; C.set(k ? s.paint ?? 0xffffff : h); if (h === 'paint2') C.multiplyScalar(0.7); return [C.r, C.g, C.b]; });
+      const inks = COLOURS.map((h) => { const k = h === 'paint' || h === 'paint2'; C.set(k ? s.paint ?? 0xffffff : s.swap?.[h] ?? h); if (h === 'paint2') C.multiplyScalar(0.7); return [C.r, C.g, C.b]; });
       for (let i = 0; i < m.ink.length; i++, v++) {
         const a = i * 3, b = v * 3, px = m.pos[a], py = m.pos[a + 1], pz = m.pos[a + 2], nx = m.nor[a], nz = m.nor[a + 2];
         pos[b] = (px * c + pz * n) * size + x; pos[b + 1] = py * size + y; pos[b + 2] = (pz * c - px * n) * size + z;

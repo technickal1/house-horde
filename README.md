@@ -65,16 +65,19 @@ A call-and-response rhythm game in House Horde's paper style: a paper frog teach
 
 ## Leap Street (leap-street/)
 
-A one-button endless hopping game in a blocky 3D style that lives in its own folder and installs as its own app. It does not touch House Horde's files.
+An endless hopping game in a blocky 3D style that lives in its own folder and installs as its own app. It does not touch House Horde's files. Three ways to play, picked on the title: **Hop**, **Relay** (six hoppers take turns down one street; the next one starts on the grass behind the crash) and **One button** (its own page, `one/`).
 
-- `game.js` is the whole game (Three.js r160 module, `three.module.min.js`, MIT, see `three-LICENSE.txt`); `index.html` has the styles and HUD.
-- Controls: tap hops forward; swipe left or right to sidestep and down to hop back. Keys: Up/Space/Enter, Left, Right, Down (also WASD and gamepads). `index.html?tv` shows remote hints. The TV app may call `window.onRemoteKey(player, key, down)` with Arrow* / Enter names and `window.lsBack()` (always false, so the app can close).
-- Lanes are grass, roads, rivers with logs and rails with a flashing signal before each train. Standing still too long ends the run.
+- `game.js` is Hop and Relay (Three.js r160 module, `three.module.min.js`, MIT, see `three-LICENSE.txt`); `index.html` has the styles, HUD and cards; `one/` is the one-button mode; `shapes.js` and `models.js` are the models both use (from `tools/3d/street.js`); `together.js` counts the family's hops today for both.
+- Controls: tap hops forward; swipe left or right to sidestep and down to hop back. Keys: Up/Space/Enter, Left, Right, Down (also WASD and gamepads), Escape or P to pause. On a card, arrows move and OK takes the lit choice. `index.html?tv` shows remote hints. The TV app may call `window.onRemoteKey(player, key, down)` with Arrow* / Enter names and `window.lsBack()`: it pauses a run, goes from a card to the title, and is false on the title, so the app can close there. Leaving the app pauses too.
+- Lanes are grass, roads, rivers with logs, and rails, where the lamps light and a gate comes down at each end before a train. Nothing blinks. The first 12 rows are the easy ones, and `ease` fades that out by row 30.
+- Standing still too long ends the run, and so does riding a log off the side. Both warn first, with words, a bar that runs out and a soft tick.
+- Every 20 hops is a new street with its own ground, leaves and name (`STREETS`).
 - Each object is one merged vertex-coloured mesh. Quality "hi" adds real shadows (1024 map) and up to 1.6 million pixels; if a device runs under 48 fps after a few seconds of play it drops to "lo" (no shadows, 1x pixels) and remembers it (`ls-quality`). `#hi` or `#lo` forces one.
 - Sounds: `sfx/` holds trimmed recordings (train, whistle, three horns, road hum loop); see `CREDITS.txt`.
-- `#bot` plays by itself and `#fps` shows fps, draw time and draw calls (also in `window.__stats`), for testing.
+- `#bot` plays by itself (`#bot,relay` plays Relay) and `#fps` shows fps, draw time and draw calls (also in `window.__stats`), for testing.
 - The line to beat: a checkered tape with two flags lies just past the best score's row (from 5 up). Passing it is a new best, which is saved at once.
-- The best score is saved under `ls-best`; the save prefix is `SAVE` in `game.js`.
+- Saves: `ls-best` (Hop), `ls-relay` (Relay's best), `ls-together` (today's hops, starts again at 4 in the morning), `ls-sound`, `ls-quality`, `ls-mode`; the one-button mode's own start with `ls1-`.
+- Tests: `node tools/leap-play.mjs` plays Hop and Relay by remote and touch, `node tools/leap-sim.mjs [runs]` shows how long runs last for three pretend players and what ends them, and `tools/calm/` has the one-button mode's two. In that mode a path that turned out blocked keeps a cross, and the light starts on one that hasn't been tried.
 
 ## Fence Hoppers (fence-hoppers/)
 
