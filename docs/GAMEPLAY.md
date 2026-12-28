@@ -22,8 +22,9 @@ Soft spot: a street plays the same each time; only the number of lanes and the p
 **Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast.
 Soft spot: with six people the fires can be out before the last one arrives.
 
-**Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. After a home run everybody can press to jog in.
-Soft spot: the longest wait between presses is still about 25 seconds with six.
+**Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. While one bats, a press gets the others set, so they run faster on the hit; home early, they can go round again. A catch pressed too soon gets a second go, and a giant ball for everybody ends the second catching half. After a home run everybody can press to jog in. The end card says how far the next star is.
+Measured with pretend players (Dec 28, 2026), four and six on Medium: usual wait 4 seconds (was 5), longest 19 and 22 (were 23 and 26). Getting set is worth about 7 points of 88.
+Soft spot: the longest wait is the change from batting to catching, with nothing useful to press.
 
 **Skewer Crew.** One station is yours: chop, grill, sauce or serve. Keep the food moving for one 3-minute night. A quick player beats the bots and then waits for them.
 Soft spot: a quick player has nothing to do for a third to a half of the night. No phones yet.

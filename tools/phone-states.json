@@ -61,6 +61,8 @@
 {"c":"a0a0b0b0a0e0e0d0a0d0e4c0b0a0b0b0b0c0d6b0c6e6c0e0e0a0a6b0d6c6c0a0d0e0d6c6c6e6a0d0c0e0e6d6a6c6e0d0e0d0c0d0c0a0c0e0d0e0e0b0c0b0b0d0","m":0,"s":290,"g":[["weed",14]],"st":"lose","n":0}
 ],
   "home-run-crew": [
+    {"v":2,"seat":1,"taken":[0],"one":false,"menu":null,"word":"Get set","go":true,"base":null,"say":"You bat next. Press to run faster"},
+    {"v":2,"seat":1,"taken":[0],"one":false,"menu":{"title":"66 points","rows":["Play again","Leave"],"at":0,"wait":false,"mine":"You: 9 runs, 3 catches, 2 perfect"},"word":"Ready","go":false,"base":null,"say":"Get ready"},
     {"v":2,"seat":null,"taken":[],"one":false,"menu":{"title":"Home Run Crew","rows":["Teamwork: swing, run and catch together","One Button: one swings, everyone runs"],"at":0,"wait":true},"word":"Ready","go":false,"base":null,"say":""},
     {"v":2,"seat":0,"taken":[],"one":false,"menu":{"title":"Home Run Crew","rows":["Teamwork: swing, run and catch together","One Button: one swings, everyone runs"],"at":0,"wait":true},"word":"Ready","go":false,"base":null,"say":"Get ready"},
     {"v":2,"seat":1,"taken":[0],"one":false,"menu":{"title":"Home Run Crew","rows":["Teamwork: swing, run and catch together","One Button: one swings, everyone runs"],"at":0,"wait":true},"word":"Ready","go":false,"base":null,"say":"Get ready"},
