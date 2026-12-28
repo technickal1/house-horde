@@ -42,8 +42,10 @@ Soft spot: practice has no end card, and there are no phones.
 
 ## The runners and the shooter (you can lose)
 
-**House Horde.** Slide, shoot, pick the better gate, send the helper when it is ready. A level is 20 to 90 seconds, then an upgrade. In Teamwork a rush comes down both sides at once, once or twice a level, so the crew has to split up and cover both. (In Runner and Shooter it comes along the way: a crew usually beats the boss as it arrives.)
-Soft spot: on Normal, two people first get stuck around Runner level 11 or 12.
+**House Horde.** Slide, shoot, pick the better gate, send the helper when it is ready. A level is 20 to 90 seconds, then an upgrade. In Teamwork a rush comes down both sides at once, once or twice a level, so the crew has to split up and cover both. (In Runner and Stew it comes along the way: a crew usually beats the boss as it arrives.)
+Each boss has a trick: the Queen sways and calls bunnies from wall to wall, the Meatball rolls out giants twice, the King sends socks down the middle. A helper who is charged and waiting saves the house once a level. After a loss the card says how much was left, enemies are a little softer and helpers start a third charged, more with each loss (up to three). A Teamwork level ends with a different thank-you badge for everyone, for what they did most of.
+Measured Dec 28, 2026 with `tools/horde/walls.js`: levels 10 and 11 of Runner were a wall (alone, 5 of 5 first tries lost and about 3 losses each) because the gate in front of the boss was a sliver. It is now always wide enough to aim at, and enemies got a little tougher on Normal and Hard, so losses are rare, spread out from about level 11 on (level 9 in Stew), and usually beaten on the next try.
+Soft spot: a good player still keeps the house at 100 on most levels, and Advance on Normal hardly ever loses.
 
 **Fence Hoppers.** Dodge for 11 seconds, then hop the fence on the beat. A run is 4 to 7 minutes. Hopping together pays more each time in a row, and three stars earn the Big Hop; missing it costs one star. A rider hops too, and five caps grabbed from a teammate's back get them down early. A phone that was put down stays out of the way.
 Soft spot: a small child is still carried for about a sixth of the run (it was nearly a quarter; bots on Easy and Normal, Dec 28), and with two small children only about four Big Hop tries in ten work.
