@@ -2,6 +2,7 @@
 // Two rules for every change here. 1: nothing may flash, blink, pulse or jump (tools/calm/check.cjs measures it). 2: every screen works with one button and all the time in the world.
 import * as THREE from '../three.module.min.js';
 import { join } from '../shapes.js';
+import { together } from '../together.js';
 
 const $ = (id) => document.getElementById(id);
 const TEST = location.hash.includes('test');          // the checker moves the clock itself
@@ -22,7 +23,7 @@ let street = Math.max(1, Math.min(9999, Math.floor(+store.get('street')) || 1));
 // ---------- the pointer: rests on one choice, moves to the next, and never picks by itself ----------
 const LEAVE = 1, SETTLE = 2;                            // seconds: moving on (a press still counts for the one it is leaving); presses ignored on a new screen
 let point = null;                                       // { n, i, t, age, pick, tell }
-function choose(n, pick, tell) { point = { n, i: 0, t: 0, age: 0, pick, tell }; tell(0); }
+function choose(n, pick, tell, i = 0) { point = { n, i, t: 0, age: 0, pick, tell }; tell(i); }
 function movePoint(dt) {
   const p = point; if (!p) return;
   p.age += dt; p.t += dt;
@@ -115,7 +116,7 @@ const GRASS = [0x7ec850, 0x84cd56];
 
 function buildChoice(i, type, n, right) {
   const L = LAYOUTS[n], hard = set.level !== 'Stroll', b = [], group = new THREE.Group(), base = i * LONG, movers = [], blockRows = type === 'rails' || (type === 'river' && !hard) ? 1 : 2;
-  const seg = { i, type, n, right, L, base, group, movers, rows: blockRows, gaps: [], marks: [] };
+  const seg = { i, type, n, right, L, base, group, movers, rows: blockRows, gaps: [], marks: [], shut: new Set() };
   for (let r = 0; r < LONG; r++) {
     const block = r >= FIRST && r < FIRST + blockRows;
     if (block && type === 'river') b.push([WIDE * 2, 0.3, 1, 0, -0.45, -r, 0x4aa8db]);
@@ -165,10 +166,13 @@ const starMat = flat(0xffe066);
 
 // The mark on each path: an outline that is always there, and a shape inside that grows while the pointer rests on it.
 const SHAPES = [{ n: 40, turn: 0, size: 1.0, color: 0x414bc1 }, { n: 4, turn: Math.PI / 4, size: 1.3, color: 0xfffe30 }, { n: 4, turn: 0, size: 1.25, color: 0xff488f }];
+const crossGeo = () => { const b = []; for (const [w, l, z, c] of [[0.34, 1.5, 0, 0x2b2b38], [0.18, 1.34, 0.01, 0xf2f2ea]]) for (const s of [-1, 1]) b.push([w, l, 0.01, z, s, c]); const g = join(b.map(([w, l, d, z, , c]) => [w, l, d, 0, 0, z, c])); g.attributes.position.array.forEach((_, i, p) => { if (i % 3) return; const s = b[Math.floor(i / 72)][4] * Math.PI / 4, x = p[i], y = p[i + 1]; p[i] = x * Math.cos(s) - y * Math.sin(s); p[i + 1] = x * Math.sin(s) + y * Math.cos(s); }); return g; };
 function mark(lane, group) {
   const s = SHAPES[lane.kind], g = new THREE.Group(), ring = new THREE.Mesh(geo('ring' + lane.kind, () => new THREE.RingGeometry(0.9, 1, s.n, 1, s.turn)), geo('ink', () => flat(0x2b2b38))), full = new THREE.Mesh(geo('full' + lane.kind, () => new THREE.CircleGeometry(0.9, s.n, s.turn)), geo('fill' + lane.kind, () => flat(s.color)));
   full.add(new THREE.Mesh(geo('edge' + lane.kind, () => new THREE.RingGeometry(0.8, 0.9, s.n, 1, s.turn)), geo('ink', () => flat(0x2b2b38)))); full.children[0].position.z = 0.005; // a dark edge, so it shows on the grass in any colours
-  g.add(ring, full); full.position.z = 0.01; g.rotation.x = -Math.PI / 2; g.scale.setScalar(s.size * 0.85); g.position.set(lane.x, 0.03, lane.x ? -0.75 : -1.75); full.scale.setScalar(0.001); group.add(g); return full;
+  g.add(ring, full); full.position.z = 0.01; g.rotation.x = -Math.PI / 2; g.scale.setScalar(s.size * 0.85); g.position.set(lane.x, 0.03, lane.x ? -0.75 : -1.75); full.scale.setScalar(0.001); group.add(g);
+  const x = full.x = new THREE.Mesh(geo('cross', crossGeo), geo('cross-mat', () => new THREE.MeshBasicMaterial({ vertexColors: true }))); x.position.z = 0.03; x.visible = false; g.add(x); // a path that was tried and is blocked
+  return full;
 }
 function buildFlag() {
   const b = [], group = new THREE.Group(), base = CHOICES * LONG;
@@ -208,7 +212,7 @@ function walk(seg, k) {                                   // everything that fol
     if (seg.type === 'rails') q.push(call(sound.bell));
     q.push(shake());
     if (set.level === 'Dare') q.push(call(() => { hearts--; hud(); }));
-    q.push(...slant(x, z, true), call(() => { H.face = 0; if (set.level === 'Dare' && hearts <= 0) return outOfHearts(); say('That way is blocked. Try ' + (seg.n === 2 ? 'the other path.' : 'another path.')); fork(); }));
+    q.push(...slant(x, z, true), call(() => { H.face = 0; seg.shut.add(k); cross = { mesh: seg.marks[k].x, t: 0 }; if (set.level === 'Dare' && hearts <= 0) return outOfHearts(); say('That way is blocked. Try ' + (seg.n === 2 ? 'the other path.' : 'another path.')); fork(); }));
     jobs = q; return;
   }
   const end = FIRST + seg.rows;
@@ -223,12 +227,13 @@ function walk(seg, k) {                                   // everything that fol
   }
   for (let r = end; r <= 5; r++) q.push(hop(x, z + r));
   q.push(hop(x, z + 6), ...side(x, 0, z + 6));
-  q.push(call(() => { seg.star.visible = false; if (first) { stars.push(seg.i); sound.star(); } else sound.path(0); seg.got = first; done.push(first); hud(); }));
+  q.push(call(() => { seg.star.visible = false; if (first) { stars.push(seg.i); sound.star(); } else sound.path(0); seg.got = first; done.push(first); hud(); hops = together(LONG); }));
   q.push(hop(0, z + 7), call(() => veil(() => { at++; H.x = 0; H.z = segs[at].base; arrive(); })));
   jobs = q;
 }
 
 // ---------- playing ----------
+let hops = together();                                   // the family's hops today, from both modes
 let mode = 'title', at = 0, stars = [], done = [], hearts = 3, camZ = 0, played = 0, held = null, restDue = false;
 function startStreet() {
   mode = 'play'; at = 0; stars = []; done = []; hearts = 3; jobs = []; point = null; H = { x: 0, z: 0, y: 0, face: 0, log: null, turn: 0 }; camZ = 0; buildStreet(); hud();
@@ -236,13 +241,14 @@ function startStreet() {
 function arrive() { H.face = 0; camZ = segs[at].base; if (segs[at].flag) { jobs = [hop(0, segs[at].base + 1), pause(1), call(finish)]; } else jobs = [until(() => shade < 0.1), call(fork)]; }
 function fork() {
   const seg = segs[at], now = () => { if (street === 1 && at < 2 && !seg.tried) say('Press when the path you want fills up.'); };
-  choose(seg.n, (k) => { say(''); chosen = { mesh: seg.marks[k], t: 0 }; walk(seg, k); }, (k) => sound.path(seg.L.lanes[k].kind)); now();
+  choose(seg.n, (k) => { say(''); chosen = { mesh: seg.marks[k], t: 0 }; walk(seg, k); }, (k) => sound.path(seg.L.lanes[k].kind), Math.max(0, seg.marks.findIndex((_, k) => !seg.shut.has(k)))); now(); // after a wrong turn the light starts on a path that hasn't been tried: one wait less
 }
+let cross = null;                                         // the newest cross grows for a second, so it never pops up
 let chosen = null;                                        // the picked mark stays full, then fades back slowly
 function finish() {
   street++; store.set('street', street); const n = stars.length, rest = restDue;
   const items = rest ? [['Stop', stop], ['Keep going', next]] : [['Keep going', next], ['Stop', stop]];
-  menu('Street done!', `${n} of ${CHOICES} stars${rest ? '. Time for a rest?' : ''}`, items, true); sound.star(); if (rest) { played = 0; restDue = false; }
+  menu('Street done!', `${n} of ${CHOICES} stars. ${rest ? 'Time for a rest?' : `Together today: ${hops.hops} hops`}`, items, true); sound.star(); if (rest) { played = 0; restDue = false; }
 }
 function next() { veil(startAndGo); }
 function stop() { veil(title); }
@@ -315,6 +321,7 @@ function tick(dt) {
   }
   for (const s of segs) { s.group.visible = s.base - camZ < 14 && s.base - camZ > -14; if (!s.flag) s.marks.forEach((m, k) => { m.parent.visible = s === segs[at] || (chosen && chosen.mesh === m) || s.i === at - 1; let f = mode === 'play' && s === segs[at] ? fill(k) : 0; if (chosen && chosen.mesh === m) f = Math.max(f, chosen.t < 3 ? 1 : 1 - (chosen.t - 3)); m.scale.setScalar(Math.max(0.001, f)); }); }
   if (chosen && (chosen.t += dt) > 4) chosen = null;
+  if (cross) { cross.t += dt; cross.mesh.visible = true; cross.mesh.scale.setScalar(Math.max(0.001, Math.min(1, cross.t))); if (cross.t > 1) cross = null; }
   bars.forEach((b, i) => { b.style.width = `calc((100% - .8em) * ${fill(i).toFixed(3)})`; });
   let d = H.face - hero.rotation.y + (H.turn || 0); d = Math.atan2(Math.sin(d), Math.cos(d)); hero.rotation.y += d * Math.min(1, dt * 7);
   hero.position.set(H.x, H.y + (H.log ? 0.07 : 0), -H.z);
@@ -339,5 +346,5 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 
 if (store.get('ready')) title(); else pressTest();
 tick(0); draw();
-if (TEST) window.__one = { tick, draw, press, set, renderer, title, freeze: () => segs.forEach((x) => x.movers.forEach((m) => { m.speed = 0; })), segs: () => segs, H, get state() { return { mode, at, stars: stars.length, hearts, street, clock, shade, point: point && { i: point.i, t: point.t, age: point.age, n: point.n }, jobs: jobs.length, x: H.x, z: H.z, fps, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; } };
+if (TEST) window.__one = { tick, draw, press, set, renderer, title, freeze: () => segs.forEach((x) => x.movers.forEach((m) => { m.speed = 0; })), segs: () => segs, H, get state() { return { mode, at, stars: stars.length, hearts, street, clock, shade, point: point && { i: point.i, t: point.t, age: point.age, n: point.n }, jobs: jobs.length, shut: mode === 'play' && !segs[at].flag ? [...segs[at].shut] : [], x: H.x, z: H.z, fps, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; } };
 else requestAnimationFrame((t) => { last = t; frame(t); });

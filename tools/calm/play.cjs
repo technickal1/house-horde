@@ -19,6 +19,13 @@ const TESTS = {
       const r = await p.evaluate(() => { let n = 0, k = 0; while (n < 6 && k++ < 60 * 400 && __one.state.mode !== 'card') { __one.tick(1 / 60); const s = __one.state; if (s.point && s.point.age > 2 && s.mode === 'play' && s.point.i !== __one.segs()[s.at].right) { __one.press(); n++; } } return { ...__one.state, n }; });
       if (level === 'Stroll') { assert.equal(r.n, 6); assert.equal(r.mode, 'play'); assert.equal(r.at, 0); } else { assert.equal(r.n, 3); assert.equal(r.mode, 'card'); assert.equal(r.street, 1); } await p.close(); }
   },
+  async 'a blocked path gets a cross, and the light starts on another path'(open) {
+    const p = await open({ ready: 1, set: JSON.stringify({ level: 'Dare', wait: 2 }) }); await go(p, 3); await p.evaluate(() => __one.press()); await go(p, 3);
+    const r = await p.evaluate(() => { const out = []; let k = 0; const O = __one, step = () => { O.tick(1 / 60); return k++ < 60 * 300; };
+      while (step() && O.state.mode === 'play') { const s = O.state, seg = O.segs()[s.at]; if (!s.point || s.point.age < 2.1) continue; if (s.at < 2 && s.point.i === seg.right) { O.press(); continue; } if (s.at < 2) continue; // the first three-way choice
+        const was = seg.shut.size; if (s.point.i === seg.right || seg.shut.has(s.point.i)) continue; const i = s.point.i; O.press(); while (step() && !O.state.point); out.push([i, O.state.point.i, seg.shut.has(i), seg.marks[i].x.visible]); if (was) break; } return out; });
+    assert.equal(r.length, 2); for (const [i, next, shut] of r) { assert.ok(shut); assert.notEqual(next, i); } assert.ok(!r.slice(0, 1).some(([i]) => i === r[1][1]), 'both blocked paths are skipped'); await go(p, 1); await p.close();
+  },
   async 'stray presses: early, held and shaky presses count once'(open) {
     const p = await open({ ready: 1 }); await go(p, 1); await p.keyboard.press('Space'); assert.ok((await go(p, 0.1)).point, 'a press in the first two seconds does nothing');
     await go(p, 3); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); let r = await go(p, 0.05); assert.equal(r.point, null); r = await go(p, 2); assert.equal(r.mode, 'play'); await p.keyboard.up('Enter');
@@ -26,7 +33,7 @@ const TESTS = {
   },
   async 'first start: three presses set the wait, then play begins. Then Enter alone reaches the original game, and it remembers the mode'(open) {
     const p = await open({}, 'index.html?tv'); await p.evaluate(() => localStorage.setItem('ls-best', '37'));
-    await p.evaluate(() => document.getElementById('mOne') && 1); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await p.waitForURL(/\/one\/.*tv/); await p.goto(p.url().split('#')[0] + '#test'); await p.reload(); await p.waitForFunction(() => window.__one);
+    await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await p.waitForURL(/\/one\/.*tv/); await p.goto(p.url().split('#')[0] + '#test'); await p.reload(); await p.waitForFunction(() => window.__one);
     for (const wait of [3, 5, 4]) { await p.evaluate(() => { while (!__one.state.point) __one.tick(1 / 60); }); await go(p, wait); await p.keyboard.press('Enter'); await go(p, 0.1); }
     let r = await go(p, 5); assert.equal(r.mode, 'play'); assert.equal(await p.evaluate(() => __one.set.wait), 8, 'slowest 5 s, times 1.5, rounded up');
     await p.goto(p.url().replace('one/index.html', '')); await p.waitForURL(/\/one\//); await p.waitForFunction(() => window.__one); assert.equal((await go(p, 0.1)).mode, 'title');

@@ -23,7 +23,7 @@
   /* safe zone: 5% on every edge so TVs that overscan still show everything */
   #hud{position:fixed;inset:0;pointer-events:none;padding:max(5vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
     display:flex;justify-content:space-between;align-items:flex-start;color:#fff;
-    text-shadow:0 .08em 0 #0006,0 0 .3em #0004;box-sizing:border-box}
+    -webkit-text-stroke:.14em #2b2b38;paint-order:stroke fill;box-sizing:border-box}
   #score{font-size:clamp(44px,9vmin,110px);font-weight:900;line-height:1}
   #best{font-size:clamp(22px,4.5vmin,54px);font-weight:900;opacity:.95;text-align:right}
   .card{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);pointer-events:none;
@@ -32,30 +32,51 @@
     font-size:clamp(20px,4.2vmin,48px);min-width:9em;width:max-content;max-width:min(88vw,17em);box-sizing:border-box}
   .card h1{margin:0 0 .15em;font-size:2.1em;line-height:1;letter-spacing:.02em;color:#f07a2a;
     text-shadow:0 .06em 0 #2b2b38}
-  .card p{margin:.25em 0;font-weight:700}
+  .card p{margin:.25em 0;font-weight:700;text-wrap:balance}
+  #title{max-width:min(88vw,21em)}
   .card .big{font-size:2.2em;font-weight:900;line-height:1.05}
   .card .tap{margin-top:.5em;display:inline-block;background:#ffd23f;border:.12em solid #2b2b38;
-    border-radius:2em;padding:.2em .9em;font-weight:900;animation:pulse 1.2s ease-in-out infinite}
-  .card .modes{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.5em;margin-top:.5em}.card .modes .tap{margin:0;animation:none;background:#fffdf3;pointer-events:auto}
+    border-radius:2em;padding:.2em .9em;font-weight:900}
+  .card .modes{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:.5em;margin-top:.5em}.card .modes .tap{margin:0;background:#fffdf3;pointer-events:auto}
   .card .modes .on{background:#ffd23f;outline:.14em solid #2b2b38}
-  @keyframes pulse{50%{transform:scale(1.07)}}
+  .card .list{flex-direction:column;align-items:stretch}
   .hide{display:none!important}
+  #right{display:flex;flex-direction:column;align-items:flex-end;gap:.5em}
+  #pause{pointer-events:auto;width:48px;height:48px;box-sizing:border-box;border-radius:.8em;border:3px solid #2b2b38;background:#fffdf3;display:flex;align-items:center;justify-content:center;gap:7px}
+  #pause i{width:6px;height:20px;background:#2b2b38}
+  #hud.bare #pause,.tv #pause{display:none}
+  #crew{display:flex;align-items:center;gap:.25em;font-size:clamp(20px,4.6vmin,50px);height:1.7em}
+  #crew svg{width:.95em;height:.95em}#crew .now{width:1.1em;height:1.1em;padding:.22em;background:#fffdf3;border:.08em solid #2b2b38;border-radius:50%}#crew .done{width:.6em;height:.6em;fill:#fffdf3}
+  #final svg{width:1.3em;height:1.3em;display:block;margin:.1em auto}
+  /* one line of words while playing; .warn has a bar that runs out */
+  #band{position:fixed;left:50%;bottom:max(7vh,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;background:#fffdf3;color:#2b2b38;border:.14em solid #2b2b38;border-radius:.5em;overflow:hidden;
+    padding:.25em .9em .3em;font-size:clamp(24px,5.4vmin,60px);font-weight:900;white-space:nowrap;transition:opacity .25s}
+  #band.off{opacity:0}#band i{display:none;position:absolute;left:0;bottom:0;width:100%;height:.22em;background:#a23304;transform-origin:left}
+  #band.warn{background:#ffd23f;padding-bottom:.45em}#band.warn i{display:block}
+  #today{margin-top:.35em;font-size:.82em;font-weight:700}#today>div{height:.62em;margin-top:.25em;border:.12em solid #2b2b38;border-radius:.4em;overflow:hidden;background:#fff}#today>div>div{height:100%;background:#414bc1}
+  .passing #today,.passing #games{display:none}
   #fps{position:fixed;left:5vw;bottom:5vh;color:#fff;font:700 16px monospace;text-shadow:0 1px 2px #000;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="hud"><div id="score">0</div><div id="best">Best 0</div></div>
+<div id="hud"><div id="score">0</div><div id="crew"></div><div id="right"><div id="best">Best 0</div><div id="pause" aria-label="Pause"><i></i><i></i></div></div></div>
+<div id="band" class="off"><span></span><i></i></div>
 <div id="title" class="card">
   <h1 id="gname">Leap Street</h1>
   <p>Hop across roads, rivers and rails. Ride the logs!</p>
-  <p id="how">Tap to hop forward. Swipe left or right to sidestep, down to hop back.</p>
-  <div class="modes"><div class="tap on" id="mHop">Tap to hop</div><div class="tap" id="mOne">One-button mode</div></div>
+  <p id="how"></p>
+  <div class="modes"><div class="tap on" id="mHop">Hop</div><div class="tap" id="mRelay">Relay</div><div class="tap" id="mOne">One button</div></div>
 </div>
 <div id="over" class="card hide">
-  <p id="why">Squashed!</p>
+  <p id="why"></p>
   <div class="big" id="final">0</div>
-  <p id="newbest">&nbsp;</p>
-  <div class="tap" id="again">Tap to play again</div>
+  <p id="newbest"></p>
+  <div id="today"><span></span><div><div></div></div></div>
+  <div class="modes"><div class="tap on" id="again"></div><div class="tap" id="games">Menu</div></div>
+</div>
+<div id="menu" class="card hide">
+  <h1>Paused</h1>
+  <div class="modes list"><div class="tap on" id="pGo">Keep going</div><div class="tap" id="pSound"></div><div class="tap" id="pMenu">Menu</div></div>
 </div>
 <div id="fps" class="hide"></div>
 <script type="module" src="game.js"></script>

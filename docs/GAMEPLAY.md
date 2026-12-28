@@ -47,8 +47,9 @@ Soft spot: on Normal, two people first get stuck around Runner level 11 or 12.
 **Fence Hoppers.** Dodge for 11 seconds, then hop the fence on the beat. A run is 4 to 7 minutes. Hopping together pays more each time in a row, and three stars earn the Big Hop; missing it costs one star. A rider hops too, and five caps grabbed from a teammate's back get them down early. A phone that was put down stays out of the way.
 Soft spot: a small child is still carried for about a sixth of the run (it was nearly a quarter; bots on Easy and Normal, Dec 28), and with two small children only about four Big Hop tries in ten work.
 
-**Leap Street.** One hop at a time, and look before the next. Half of all runs are over in under 10 seconds. The checkered line shows the score to beat.
-Soft spot: one player at a time, and "Too slow!" comes without a warning.
+**Leap Street.** One hop at a time, and look before the next. The checkered line shows the score to beat. The first dozen rows are easy (single lanes, slow cars, long logs, no trains), and every 20 hops is a street with a new look. In Relay six hoppers take turns down one street, each starting where the last one crashed, so a small child's four hops still count. Everybody's hops, the one-button mode's too, add up to "Together today".
+Measured Dec 28, 2026 with pretend players (`tools/leap-sim.mjs`): a child's middle run went from 7 to 13 seconds and a grown-up's from 7 to 15, and runs over in under 10 seconds fell from 2 in 3 to about 3 in 10.
+Soft spot: still one player at a time. Phones can't join, and the others watch until it's their turn.
 
 **Clunker Dash** is in its own repo, with its own `docs/PRODUCT.md`.
 
