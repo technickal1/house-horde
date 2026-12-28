@@ -36,7 +36,7 @@ for (const [app, a] of Object.entries(apps)) {
     for (let n = 0; n < 3; n++) { await tv.key('Enter'); await tv.page.waitForTimeout(900); }
     await tv.page.waitForTimeout(1500); if (!a.start) await shot(tv, app + '-tv-play');
     const hints = await tv.page.evaluate(() => __hints); assert.ok(hints.every(h => h === 'playback'), `${g} asks for the TV's roomier sound: ${hints}`);
-    const n = await backHome(tv, g); if (g !== 'leap-street') assert.ok(n > 0, g + ': Back pauses first'); // (a Leap Street run is over in seconds and has no pause)
+    const n = await backHome(tv, g); assert.ok(n > 0, g + ': Back pauses first');
      console.log(app, g, 'Back presses to get out of a round:', n + 1);
   }
   if (a.family && (!only.length || only.includes('skewer-crew'))) { // Skewer Crew is made for touch: the ring reaches the food, the knife, and another station

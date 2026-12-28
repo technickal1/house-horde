@@ -30,10 +30,15 @@ function sense(w, h) {
 const keen = (w, h, k, i) => { if (k % 14 !== i * 3 || h.hop || w.phase !== 'play') return; const d = sense(w, h); if (d) w.input(h.id, ...d); };
 table('one keen player and a helper', { folk: 1, bots: 1, act: keen }); table('four keen players', { folk: 4, act: keen });
 // one who only ever hops forward, one who stands on the first sign for good, one who has put the phone down
-const push = (w, h, k) => { if (k % 12 === 0) w.input(h.id, 0, 1); }; const quick = (rows, most) => { const t = mean(rows.map((r) => r.time / 60)); assert.ok(t < most, `takes ${t.toFixed(1)} minutes, more than ${most}`); };
-quick(table('one who only hops forward', { folk: 1, bots: 1, act: push }), 5); quick(table('two who only hop forward', { folk: 2, act: push, cap: 3000 }), 18);   // (a remote that only presses OK, a phone that only taps)
+const push = (w, h, k) => { if (k % 12 === 0) w.input(h.id, 0, 1); }; const quick = (rows, most) => { const t = mean(rows.map((r) => r.time / 60)); assert.ok(t < most, `takes ${t.toFixed(1)} minutes, more than ${most}`); return rows; };
+quick(table('one who only hops forward', { folk: 1, bots: 1, act: push }), 3); quick(table('two who only hop forward', { folk: 2, act: push, cap: 3000 }), 3.5);   // (a remote that only presses OK, a phone that only taps)
+// the one button in Teamwork (OK, Space or a tap): it hops wherever that player is needed, so one button plays all of it
+const tap = (w, h, k, i) => { if (k % 24 === i * 5) w.useful(h.id); }; quick(table('one who only taps', { folk: 1, bots: 1, act: tap }), 3.2); for (const r of quick(table('two who only tap', { folk: 2, act: tap }), 3.5)) assert.equal(r.found, 1); quick(table('six who only tap', { folk: 6, act: tap }), 4);
 table('nobody there', { folk: 2 }); table('one gone, one keen', { folk: 2, act: (w, h, k, i) => { if (i) keen(w, h, k, i); } });
 const wander = (w, h, k, i) => { if (k % 11 === i) { const d = [[0, 1], [0, -1], [1, 0], [-1, 0]][Math.floor(w.rnd() * 4)]; w.input(h.id, ...d); } }; quick(table('two who wander, two helpers', { folk: 2, bots: 2, act: wander, cap: 6000 }, 6), 12); quick(table('one who wanders, three keen', { folk: 4, act: (w, h, k, i) => (i ? keen : wander)(w, h, k, i), cap: 3000 }), 6);
 // nobody can leave the curb alone, not even off the sign itself
 { const w = new TeamWalk({ crew: [{ id: 'a' }, { id: 'b' }] }), a = w.who('a'), p = w.street.parts[0]; a.x = p.near.x; for (let i = 0; i < 200; i++) w.step(DT); assert.ok(p.quiet); assert.equal(w.input('a', 0, 1), 'wait'); assert.equal(w.input('b', 0, 1), 'hop'); }
+// one sign is asked for at a time, and only the road being done shows its signs; somebody who joins late starts beside the others
+{ const w = new TeamWalk({ crew: [{ id: 'a', bot: true }, { id: 'b', bot: true }], walk: 1 }), seen = new Set(); while (!(w.at === 1 && w.active.k === 1)) { w.step(DT); seen.add(w.need); assert.ok(w.phase !== 'play' || w.shown(w.active)); } assert.deepEqual([...seen].sort(), ['far', 'near', null]); assert.ok(!w.shown(w.street.parts[0]));
+  const c = w.join('c'); assert.equal(c.r, w.active.base - 1); assert.equal(w.zone(c), 1); assert.equal(w.active.k, 1, 'nobody has to go back for them'); assert.equal(typeof w.sayTo('c'), 'string'); }
 console.log('ok: Teamwork rules hold');

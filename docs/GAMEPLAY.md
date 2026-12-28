@@ -13,14 +13,18 @@ Numbers come from bots and pretend players on a computer (Dec 26, 2026), not fro
 
 ## The crew games (nobody loses)
 
-**Crosswalk Crew, Teamwork.** Hold a sign so the cars stop for the others, cross, bring the lost things back. Finish the street together. About 2 minutes with a keen crew. The sign you hold helps everybody but you, which is the heart of it.
-Soft spot: players who only hop forward still take nearly twice as long.
+**Crosswalk Crew, Teamwork.** Hold a sign so the cars stop for the others, cross, bring the lost things back. Finish the street together. About 2 minutes, for a keen crew and also for people who only tap or only hop forward (Dec 28, 2026: two who only push forward went from 13 minutes to 2). The sign you hold helps everybody but you, which is the heart of it. The sign that needs somebody has a ring.
+Soft spot: two small children who wander at random still take about 7 minutes with two helpers.
+
+**Crosswalk Crew, One button.** Lift the sign, walk out, call the crew over. Under a minute with quick presses. The longest time the guard has nothing to press is about 4 seconds, down from 15.
+Soft spot: a street plays the same each time; only the number of lanes and the places of the lost things change.
 
 **Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast.
 Soft spot: with six people the fires can be out before the last one arrives.
 
-**Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. After a home run everybody can press to jog in.
-Soft spot: the longest wait between presses is still about 25 seconds with six.
+**Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. While one bats, a press gets the others set, so they run faster on the hit; home early, they can go round again. A catch pressed too soon gets a second go, and a giant ball for everybody ends the second catching half. After a home run everybody can press to jog in. The end card says how far the next star is.
+Measured with pretend players (Dec 28, 2026), four and six on Medium: usual wait 4 seconds (was 5), longest 19 and 22 (were 23 and 26). Getting set is worth about 7 points of 88.
+Soft spot: the longest wait is the change from batting to catching, with nothing useful to press.
 
 **Skewer Crew.** One station is yours: chop, grill, sauce or serve. Keep the food moving for one 3-minute night. A quick player beats the bots and then waits for them.
 Soft spot: a quick player has nothing to do for a third to a half of the night. No phones yet.
@@ -43,11 +47,12 @@ Each boss has a trick: the Queen sways and calls bunnies from wall to wall, the 
 Measured Dec 28, 2026 with `tools/horde/walls.js`: levels 10 and 11 of Runner were a wall (alone, 5 of 5 first tries lost and about 3 losses each) because the gate in front of the boss was a sliver. It is now always wide enough to aim at, and enemies got a little tougher on Normal and Hard, so losses are rare, spread out from about level 11 on (level 9 in Stew), and usually beaten on the next try.
 Soft spot: a good player still keeps the house at 100 on most levels, and Advance on Normal hardly ever loses.
 
-**Fence Hoppers.** Dodge for 11 seconds, then hop the fence on the beat. A run is 4 to 7 minutes. Hopping together pays more each time in a row, and three stars earn the Big Hop. A rider hops too; a phone that was put down stays out of the way.
-Soft spot: a small child is carried for about a fifth of the run.
+**Fence Hoppers.** Dodge for 11 seconds, then hop the fence on the beat. A run is 4 to 7 minutes. Hopping together pays more each time in a row, and three stars earn the Big Hop; missing it costs one star. A rider hops too, and five caps grabbed from a teammate's back get them down early. A phone that was put down stays out of the way.
+Soft spot: a small child is still carried for about a sixth of the run (it was nearly a quarter; bots on Easy and Normal, Dec 28), and with two small children only about four Big Hop tries in ten work.
 
-**Leap Street.** One hop at a time, and look before the next. Half of all runs are over in under 10 seconds. The checkered line shows the score to beat.
-Soft spot: one player at a time, and "Too slow!" comes without a warning.
+**Leap Street.** One hop at a time, and look before the next. The checkered line shows the score to beat. The first dozen rows are easy (single lanes, slow cars, long logs, no trains), and every 20 hops is a street with a new look. In Relay six hoppers take turns down one street, each starting where the last one crashed, so a small child's four hops still count. Everybody's hops, the one-button mode's too, add up to "Together today".
+Measured Dec 28, 2026 with pretend players (`tools/leap-sim.mjs`): a child's middle run went from 7 to 13 seconds and a grown-up's from 7 to 15, and runs over in under 10 seconds fell from 2 in 3 to about 3 in 10.
+Soft spot: still one player at a time. Phones can't join, and the others watch until it's their turn.
 
 **Clunker Dash** is in its own repo, with its own `docs/PRODUCT.md`.
 

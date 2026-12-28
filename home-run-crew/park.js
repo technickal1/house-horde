@@ -8,11 +8,11 @@ const { BASES, HIT, T } = window.Rules, TAU = Math.PI * 2, HOOP = [0.25, 0.35, 1
 const clamp = (k, a = 0, b = 1) => Math.max(a, Math.min(b, k)), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, facing = (dx, dy) => Math.atan2(dx, -dy);
 const QUIET = ['#dccbb6', '#d2bdb6', '#aeadc6', '#d8bfb6', '#b4c2ac'], GOLD = '#ffc02a', CREAM = '#fff8ea', INK = '#1f2a3a'; // the crowd wears no player's color (tools/colorblind.mjs)
 
-function geometry(name) {
-  const m = MODELS[name], bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, g = new THREE.BufferGeometry(), C = new THREE.Color();
+function geometry(name, light) {
+  const m = MODELS[name], tri = light && m.l || m.i, bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, g = new THREE.BufferGeometry(), C = new THREE.Color();
   const p = Float32Array.from(new Int16Array(bytes(m.p)), v => v / 32767 * m.size), n = Float32Array.from(new Int8Array(bytes(m.n)), v => v / 127), c = Float32Array.from(new Uint8Array(bytes(m.c)), v => v / 255);
   for (let i = 0; i < c.length; i += 3) C.setRGB(c[i], c[i + 1], c[i + 2], THREE.SRGBColorSpace).toArray(c, i);
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(m.i)), 1)); return g;
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(tri)), 1)); return g;
 }
 
 // ---------- how a player stands. Hands are measured on the body, feet on the ground; the body faces -y. ----------
@@ -43,7 +43,7 @@ export function makePark({ canvas, TV, colors, hq = !TV }) {
   hemi.position.set(0, 0, 1); sun.position.set(-16, -12, 24); scene.add(hemi, sun, sun.target); sun.target.position.set(0, 8, 0); sun.position.add(sun.target.position);
   // shadows: drawn live where there is power for it. The TV draws those of the park once, and puts a soft round one under everything that moves.
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = hq ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = hq; renderer.shadowMap.needsUpdate = true; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 24, bottom: -20, near: 1, far: 80 });
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), plain = new THREE.MeshLambertMaterial(), G = Object.fromEntries(Object.keys(MODELS).map(n => [n, geometry(n)]));
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), plain = new THREE.MeshLambertMaterial(), G = Object.fromEntries(Object.keys(MODELS).map(n => [n, geometry(n, !hq)]));
   // things painted on the ground go down before anything that stands on it, so they never flicker against it
   const paint = o => new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false, blending: THREE.CustomBlending, ...o });
   const solid = (name, parent = scene, cast = true) => { const m = new THREE.Mesh(G[name], mat); m.castShadow = cast; m.receiveShadow = cast; parent.add(m); return m; };
@@ -59,7 +59,7 @@ export function makePark({ canvas, TV, colors, hq = !TV }) {
   // a soft round shadow: the ground is multiplied by this picture
   const soft = document.createElement('canvas'); soft.width = soft.height = 64; { const g = soft.getContext('2d'), r = g.createRadialGradient(32, 32, 5, 32, 32, 31); r.addColorStop(0, '#93a5a0'); r.addColorStop(0.5, '#adbbb6'); r.addColorStop(1, '#ffffff'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); } const dim = new THREE.CanvasTexture(soft); dim.colorSpace = THREE.SRGBColorSpace;
   const LIMB = 0.3, shade = many(new THREE.PlaneGeometry(2, 2), paint({ map: dim, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor }), 24, { order: -3 }), rings = many(new THREE.RingGeometry(0.88, 1, 48), paint({}), 20, { order: -2 });
-  const limbs = many(new THREE.CapsuleGeometry(0.115, LIMB, 2, 8).rotateX(Math.PI / 2), plain, 56, { cast: true }), hands = many(G.hand, mat, 12, { cast: true }), feet = many(G.foot, mat, 12, { cast: true }), gloves = many(G.glove, mat, 6, { cast: true }), bats = many(G.bat, mat, 2, { cast: true }), balls = many(G.ball, mat, 10, { cast: true }), bits = many(new THREE.IcosahedronGeometry(1, 1), plain, 60);
+  const limbs = many(new THREE.CapsuleGeometry(0.115, LIMB, hq ? 2 : 1, hq ? 8 : 7).rotateX(Math.PI / 2), plain, 56, { cast: true }), hands = many(G.hand, mat, 12, { cast: true }), feet = many(G.foot, mat, 12, { cast: true }), gloves = many(G.glove, mat, 6, { cast: true }), bats = many(G.bat, mat, 2, { cast: true }), balls = many(G.ball, mat, 10, { cast: true }), bits = many(new THREE.IcosahedronGeometry(1, 1), plain, 60);
   const bodies = colors.map((_, i) => solid(`body${i}`)), dogMesh = solid('dog'), machine = solid('machine'); for (const m of [...bodies, dogMesh, machine]) { m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = hq; }
   const clouds = many(G.cloud, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#a9b0bd' }), 5); for (const [x, y, z, s] of [[-46, 120, 30, 5], [30, 130, 36, 6], [80, 110, 27, 5], [-95, 100, 34, 6], [-6, 140, 47, 5]]) clouds.at(x, y, z, s); clouds.done();
   const hoop = new THREE.Mesh(new THREE.TorusGeometry(1, 0.055, 8, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: CREAM })), edge = new THREE.Mesh(new THREE.TorusGeometry(1, 0.1, 8, 48).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: INK })), pane = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide })); edge.position.y = 0.05; pane.position.y = 0.06; const gate = new THREE.Group(); gate.add(hoop, edge, pane); gate.position.set(...HOOP); scene.add(gate);
@@ -87,7 +87,7 @@ export function makePark({ canvas, TV, colors, hq = !TV }) {
 
   // ---------- who is where ----------
   const who = colors.map((_, i) => ({ x: (i - 2.5) * 1.5, y: -0.6, z: 0, turn: 0, stride: 0, pose: POSE.idle, go: 0, hop: 9, leg: [0, 0], at: 0 })), dog = { x: 3, y: 9, turn: 0, stride: 0, go: 0, from: null }, mach = { x: 0, y: 5, pop: 9 };
-  let clock = 0, wide = 1.78, cheer = 9, cheerSize = 1, swing = 9, missed = 9, glow = 0, trail = [], trailColor = CREAM, dots = [], view = null, glide = null, shot = '', ballAt = null, ballFor = 0, last = '';
+  let clock = 0, wide = 1.78, cheer = 9, cheerSize = 1, swing = 9, missed = 9, glow = 0, trail = [], trailColor = CREAM, dots = [], view = null, glide = null, shot = '', ballAt = null, ballFor = 0, last = '', idle = -1;
   /** where runner i waits at each base, so nobody hides anybody: before first base they line up beside the path, out of the batter's way */
   function spot(game, i, base) {
     const line = game.all().filter(r => r.at === base || base % 4 === 0), n = Math.max(0, line.filter(r => r.i !== game.bat || base % 4).findIndex(r => r.i === i)), [x, y] = BASES[base];
@@ -97,6 +97,7 @@ export function makePark({ canvas, TV, colors, hq = !TV }) {
   }
   function fielder(game, i) {
     const all = game.order.filter(q => game.seats[q].on), N = all.length, n = all.indexOf(i), b = game.balls.find(q => q.who.includes(i)); if (n < 0) return [9, 12];
+    if (game.phase !== 'swap' && b && b.all) { const c = n - (N - 1) / 2; return wide > 1 ? [c * 1.35, 13.6 - Math.abs(c) * 0.25] : [c * 1.0, 12.4 + (n % 2) * 1.1]; } // the whole crew under one ball
     if (game.phase !== 'swap' && b && b.big) { const g = game.balls.indexOf(b), k = b.who.indexOf(i) - (b.who.length - 1) / 2, c = g - (game.balls.length - 1) / 2; return wide > 1 ? [c * 4.6 + k * 1.5, 13.8 - Math.abs(c) * 0.5] : [c * 2.4 + k * 1.25, 12 + (g % 2) * 2.6]; }
     const c = n - (N - 1) / 2; return wide > 1 ? [c * 2.55, 14 - Math.abs(c) * 0.35] : [c * 1.15, 12.2 + (n % 2) * 2.4];
   }
@@ -161,10 +162,10 @@ export function makePark({ canvas, TV, colors, hq = !TV }) {
     if (field && (ph === 'lob' || ph === 'dive')) {
       const first = g.balls.length ? g.balls[0].at : 1; let lost = null;
       for (const b of g.balls) {
-        const p = b.who.map(i => who[i]), x = p.reduce((a, w) => a + w.x, 0) / p.length, y = p[0].y - 0.35, u = ph === 'lob' ? 1 - (b.at - g.t) / first : 2, r = b.big ? 0.56 : 0.29, open = b.who.some(i => g.runners[i].grab === null), kept = b.got.length === b.who.length;
-        if (ph === 'lob' && open && b.at - g.t < 1.9 * g.sp.ease) { const near = 1 - clamp((b.at - g.t) / 1.9 / g.sp.ease), full = b.big ? 1.5 : 0.8, now = full * (1 + 1.3 * (1 - near)); rings.at(x, y + 0.3, 0, full, CREAM); rings.at(x, y + 0.3, 0, now * 1.05, INK); rings.at(x, y + 0.3, 0, now, b.at - g.t < HIT.good * g.sp.ease ? GOLD : CREAM); }
-        if (u > 0 && (ph === 'lob' ? open || u < 1 : false)) { const k = Math.min(1.06, u), z = mix(2.1, b.big ? 2.0 : 1.7, k) + 3.1 * 4 * k * (1 - k); balls.put(M.compose(V.set(mix(THROWER[0], x, k), mix(THROWER[1], y, k), z), Q.setFromEuler(E.set(clock * 4, 0, 0)), S.setScalar(mix(0.6, 1, k) * r))); shade.at(mix(THROWER[0], x, k), mix(THROWER[1], y, k), 0, r * 1.3); }
-        else if (u > 0 && (kept || (b.got.length && !b.big)) && who[b.got[0]].hand) { const h = who[b.got[0]].hand; balls.at(b.big ? x : h[0], h[1], h[2] + (b.big ? 0.35 : 0), r * (b.big ? 1 : 0.8)); }
+        const p = b.who.map(i => who[i]), x = p.reduce((a, w) => a + w.x, 0) / p.length, y = p[0].y - 0.35, u = ph === 'lob' ? 1 - (b.at - g.t) / first : 2, r = b.all ? 1.15 : b.big ? 0.56 : 0.29, open = b.who.some(i => g.runners[i].grab === null), kept = b.got.length === b.who.length;
+        if (ph === 'lob' && open && b.at - g.t < 1.9 * g.sp.ease) { const near = 1 - clamp((b.at - g.t) / 1.9 / g.sp.ease), full = b.all ? 1 + p.length * 0.55 : b.big ? 1.5 : 0.8, flat = b.all ? 0.5 : 1, now = full * (1 + 1.3 * (1 - near)); rings.at(x, y + 0.3, 0, full, CREAM, full * flat); rings.at(x, y + 0.3, 0, now * 1.05, INK, now * 1.05 * flat); rings.at(x, y + 0.3, 0, now, b.at - g.t < HIT.good * g.sp.ease ? GOLD : CREAM, now * flat); }
+        if (u > 0 && (ph === 'lob' ? open || u < 1 : false)) { const k = Math.min(1.06, u), z = mix(2.1, b.all ? 3 : b.big ? 2.0 : 1.7, k) + 3.1 * 4 * k * (1 - k); balls.put(M.compose(V.set(mix(THROWER[0], x, k), mix(THROWER[1], y, k), z), Q.setFromEuler(E.set(clock * 4, 0, 0)), S.setScalar(mix(0.6, 1, k) * r))); shade.at(mix(THROWER[0], x, k), mix(THROWER[1], y, k), 0, r * 1.3); }
+        else if (u > 0 && (kept || (b.got.length && (!b.big || b.all))) && who[b.got[0]].hand) { const h = who[b.got[0]].hand, mid = b.got.reduce((a, i) => a + who[i].x, 0) / b.got.length; balls.at(b.big ? mid : h[0], h[1], h[2] + (b.all ? 0.95 : b.big ? 0.35 : 0), r * (b.big ? 1 : 0.8)); }
         else if (u > 0 && !(lost === null && ph === 'dive' && g.t > 0.7 && !b.got.length)) { balls.at(x + 0.5, y - 0.7, r); shade.at(x + 0.5, y - 0.7, 0, r * 1.3); }
         if (u > 0 && !b.got.length && lost === null && ph === 'dive') lost = [x + 0.5, y - 0.7];
       }
@@ -184,9 +185,9 @@ export function makePark({ canvas, TV, colors, hq = !TV }) {
       } else if (moving) { want = runPose(w.stride); rate = 30; if (field) tool = 'glove'; }
       else if (field) {
         tool = 'glove'; w.turn = turnTo(w.turn, 0, clamp(dt * 9)); const b = g.balls.find(q => q.who.includes(i)), got = r.grab === true, near = b && ph === 'lob' ? clamp(1 - (b.at - g.t) / 1.1) : 0;
-        want = got ? b && b.big && b.got.length === b.who.length ? POSE.cheer : POSE.got : r.grab === false && ph !== 'swap' ? POSE.oops : near ? blend(POSE.ready, POSE.watch, ease(near)) : POSE.ready; if (got) { if (w.was !== true) w.hop = 0; rate = 26; } w.was = r.grab;
+        want = got ? b && b.big && (b.all || b.got.length === b.who.length) ? POSE.cheer : POSE.got : r.grab === false && ph !== 'swap' ? POSE.oops : near ? blend(POSE.ready, POSE.watch, ease(near)) : POSE.ready; if (got) { if (w.was !== true) w.hop = 0; rate = 26; } w.was = r.grab;
       } else {
-        const won = ph && (ph === 'beat' || ph === 'homer') && L && (L.homer || L.scored.includes(i)), happy = won || (g && g.over); want = happy ? POSE.cheer : POSE.idle; if (happy && w.happy !== true) w.hop = 0; w.happy = happy;
+        const won = ph && (ph === 'beat' || ph === 'homer') && L && (L.homer || L.scored.includes(i)), happy = won || (g && g.over); want = happy ? POSE.cheer : team && r.set && !g.hit ? POSE.ready : POSE.idle; if (happy && w.happy !== true) w.hop = 0; w.happy = happy;
         w.turn = turnTo(w.turn, !ph || (ph === 'beat' && L && L.homer) ? 0.1 : r.at % 4 === 0 ? (wide > 1 ? -0.95 : -0.5) : facing(-w.x * 0.5, 1 - w.y), clamp(dt * 9));
       }
       const k = dt ? 1 - Math.exp(-dt * rate) : 0; w.pose = blend(w.pose, want, w.fresh ? k : 1); w.fresh = true;
@@ -210,16 +211,16 @@ export function makePark({ canvas, TV, colors, hq = !TV }) {
     // the hoop over the plate
     const show = ph && !field && (ph === 'settle' || ph === 'pitch') ? 1 : 0; s.hoop = mix(s.hoop || 0, show, dt ? 1 - Math.exp(-dt * 8) : 0); gate.visible = s.hoop > 0.02; gate.scale.setScalar((team ? 0.52 : 0.72) * s.hoop);
     // the crowd: a slow sway, and a hop when something good happens
-    for (const f of fans) { const q = cheer - f.w * 0.45, up = q > 0 && q < 1.35 ? Math.abs(Math.sin(q / 0.45 * Math.PI)) * 0.55 * cheerSize * (1 - q / 1.8) : 0; crowd.put(M.compose(V.set(f.x, f.y, f.z + up), Q.setFromEuler(E.set(0, Math.sin(clock * 1.1 + f.w * 9) * 0.05, f.turn)), S.setScalar(f.s)), f.c); }
+    if (hq || cheer < 2 || ++idle % 3 === 0) { for (const f of fans) { const q = cheer - f.w * 0.45, up = q > 0 && q < 1.35 ? Math.abs(Math.sin(q / 0.45 * Math.PI)) * 0.55 * cheerSize * (1 - q / 1.8) : 0; crowd.put(M.compose(V.set(f.x, f.y, f.z + up), Q.setFromEuler(E.set(0, Math.sin(clock * 1.1 + f.w * 9) * 0.05, f.turn)), S.setScalar(f.s)), f.c); } crowd.done(); } // the TV moves a quiet crowd in every third picture
     // the last round is played in the evening sun
     glow = mix(glow, team && g.round === T.rounds ? 1 : 0, dt ? 1 - Math.exp(-dt * 0.9) : 0); sun.color.copy(DAY).lerp(EVENING, glow); sky.material.color.copy(SKY).lerp(DUSK, glow);
-    for (const q of [shade, rings, limbs, hands, feet, gloves, bats, balls, bits, crowd]) q.done(); aim(s, dt); if (look) renderer.render(scene, cam);
+    for (const q of [shade, rings, limbs, hands, feet, gloves, bats, balls, bits]) q.done(); aim(s, dt); if (look) renderer.render(scene, cam);
   }
   /** something happened in the game */
   function tell(what, r, g, calm) {
     if (what === 'swing') { swing = 0; missed = 0; } if (what === 'big' || what === 'good') swing = 0; if (what === 'homer') { if (!g.half) swing = 0; confetti(calm); }
     if (what === 'hit' || (what === 'homer' && g.half)) { swing = 0.09; trailColor = g.last.kind === 3 ? GOLD : g.last.kind === 2 ? colors[g.bat] : CREAM; trail.length = 0; if (!calm) burst(HOOP, 8, g.last.kind === 3 ? GOLD : CREAM, 2.6, 0.1); }
-    if (what === 'both') confetti(calm);
+    if (what === 'both') confetti(calm); if (what === 'set' || what === 'jump') hop(r.i); if ((what === 'catch' || what === 'both') && r.fine && who[r.i].hand) burst(who[r.i].hand, 8, GOLD, 1.8, 0.08); // a perfect catch
     if (what === 'homer' || what === 'both' || what === 'over' || (what === 'hit' && g.last.kind === 3)) { cheer = 0; cheerSize = 1; } else if (what === 'catch' || what === 'home') { if (cheer > 1) { cheer = 0; cheerSize = 0.5; } }
     if ((what === 'home' || what === 'base') && !calm) who[r.i].hop = 0;
   }

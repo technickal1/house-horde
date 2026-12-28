@@ -23,8 +23,8 @@ h1{margin:0;font-size:calc(50*var(--u));font-weight:900;line-height:.95;text-ali
 #who,#menu{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(14*var(--u))}#who h1,#menu h1{font-size:calc(40*var(--u))}
 #who div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(14*var(--u))}#who button{display:grid;place-items:center;gap:calc(4*var(--u));height:calc(150*var(--u));font-size:max(16px,calc(20*var(--u)))}#who svg{height:calc(76*var(--u))}
 @media(orientation:landscape){#who h1{font-size:calc(34*var(--u))}#who div{grid-template-columns:repeat(3,minmax(0,1fr))}#who button{height:calc(112*var(--u))}#who svg{height:calc(54*var(--u))}}
-#menu button{display:flex;text-align:left;font-size:max(16px,calc(25*var(--u)));min-height:44px;align-items:center}#menu button.on{background:var(--ink);color:var(--card)}
-@media(orientation:landscape){#menu{display:grid;grid-template-columns:1fr 1fr;align-content:center}#menu h1{grid-column:1/3}}
+#menu p{margin:0;text-align:center;font-size:max(16px,calc(24*var(--u)))}#menu button{display:flex;text-align:left;font-size:max(16px,calc(25*var(--u)));min-height:44px;align-items:center}#menu button.on{background:var(--ink);color:var(--card)}
+@media(orientation:landscape){#menu{display:grid;grid-template-columns:1fr 1fr;align-content:center}#menu h1,#menu p{grid-column:1/3}}
 #pad{flex:1;min-height:0;position:relative;background:var(--card);border:calc(4*var(--u)) solid var(--ink);border-radius:calc(30*var(--u));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(12*var(--u));text-align:center;padding:calc(16*var(--u));transition:background .3s,color .3s}#pad.go{background:var(--ink);color:var(--card)}
 #pad>svg{height:min(calc(110*var(--u)),20vh);pointer-events:none}#pad b{font-size:calc(66*var(--u));font-weight:900;line-height:1;overflow-wrap:anywhere}#pad span{font-size:max(16px,calc(26*var(--u)));min-height:2.3em}
 #pad #home{height:min(calc(84*var(--u)),15vh)}#home path{fill:none;stroke:currentColor;stroke-width:.12;stroke-linejoin:round}#home .on{fill:currentColor}
@@ -91,7 +91,7 @@ function show(o) {
   $('menu').hidden = who || !o.menu || !!o.one; $('pad').hidden = !pad; $('move').hidden = !pad || !!o.one || !canMove; const at = [0, 1, 2, 3].includes(o.base) ? o.base : null; $('home').hidden = at === null; if (at !== null) $('home').innerHTML = home(at);
   // the batter keeps the one big button on every screen: it also takes whatever the TV's menu has lit
   if (pad) { $('pad').classList.toggle('go', o.menu ? !o.menu.wait : o.go); $('pad').firstElementChild.innerHTML = shape(o.seat); $('pad').querySelector('b').textContent = lit ? lit.split(':')[0] : o.word; $('pad').querySelector('span').textContent = lit ? o.menu.wait ? '' : 'Press to pick this one' : o.say; }
-  else if (!who) { const k = JSON.stringify(o.menu); if (k !== menuKey) { menuKey = k; $('menu').innerHTML = `<h1>${esc(o.menu.title)}</h1>` + o.menu.rows.map((r, i) => `<button data-m="${i}" class="${i === o.menu.at && !o.menu.wait ? 'on' : ''}">${esc(r)}</button>`).join(''); } }
+  else if (!who) { const k = JSON.stringify(o.menu); if (k !== menuKey) { menuKey = k; $('menu').innerHTML = `<h1>${esc(o.menu.title)}</h1>` + (o.menu.mine ? `<p>${esc(o.menu.mine)}</p>` : '') + o.menu.rows.map((r, i) => `<button data-m="${i}" class="${i === o.menu.at && !o.menu.wait ? 'on' : ''}">${esc(r)}</button>`).join(''); } }
 }
 $('who').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; store('seat', b.dataset.j); picking = false; send('J ' + b.dataset.j); if (shown) show(shown); });
 $('swap').addEventListener('click', e => { if (e.detail) { picking = true; show(shown); } });
