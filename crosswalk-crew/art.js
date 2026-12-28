@@ -68,7 +68,7 @@ function merge(boxes, round = 0) {
       continue;
     }
     const [w, h, d, x, y, z, color, o] = box;
-    const r = o && o.r !== undefined ? o.r : round, g = o && o.geo ? o.geo.toNonIndexed() : block(w, h, d, r);
+    const r = o && o.r !== undefined ? o.r : round, g = o && o.geo ? (o.geo.index ? o.geo.toNonIndexed() : o.geo.clone()) : block(w, h, d, r);
     if (o) { if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz); if (o.ry) g.rotateY(o.ry); }
     g.translate(x, y, z); C.set(color);
     const p = g.attributes.position.array, n = g.attributes.normal.array;
@@ -172,6 +172,13 @@ export function thing(kind) {
   g.add(ring, body); g.userData = { body, ring }; return g;
 }
 
+/** Everything the crew found, set down on a mat in rows of five as one mesh: they wait by the door at the end. */
+export function pile(kinds) {
+  const wide = Math.min(5, kinds.length) * 0.66, deep = Math.ceil(kinds.length / 5) * 0.8, b = [[wide + 0.2, 0.05, deep + 0.15, wide / 2 - 0.33, 0.025, 0.4 - deep / 2, 0x7d8aa0, { r: 0 }]];   // on a mat, so the pale things stand out
+  kinds.forEach((kind, i) => { const x = (i % 5) * 0.66, z = -Math.floor(i / 5) * 0.8; for (const [w, h, d, bx, y, bz, c, o] of THINGS[kind]) b.push([w, h, d, bx + x, y, bz + z, c, o]); });
+  return mesh(merge(b, 0.06));
+}
+
 // ---------- the town ----------
 /** Everything on the ground from the first pavement to the last, as one mesh per street. */
 export function town(w, pal, rnd) {
@@ -233,7 +240,8 @@ function padTexture() {
 }
 let padMat = null, postMat = null;
 export function pad(down) {
-  padMat = padMat || new THREE.MeshBasicMaterial({ map: padTexture(), transparent: true, depthWrite: false }); const m = new THREE.Mesh(once('pad', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), padMat); if (down) m.rotation.y = Math.PI; m.position.y = 0.022; return m;
+  const g = new THREE.Group(), ring = new THREE.Mesh(once('padRing', () => new THREE.RingGeometry(0.66, 0.76, 36).rotateX(-Math.PI / 2)), ringMat); ring.position.y = 0.012;
+  padMat = padMat || new THREE.MeshBasicMaterial({ map: padTexture(), transparent: true, depthWrite: false }); const m = new THREE.Mesh(once('pad', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), padMat); if (down) m.rotation.y = Math.PI; g.add(ring, m); g.userData = { ring }; return g;
 }
 export function post() {
   postMat = postMat || new THREE.SpriteMaterial({ map: signTexture(), transparent: true }); const g = new THREE.Group(), pole = mesh(once('pole', () => merge([[0.1, 1, 0.1, 0, 0.5, 0, 0xe9eef2, { r: 0 }]]))), foot = mesh(once('foot', () => merge([[0.34, 0.12, 0.34, 0, 0.06, 0, INK]], 0.04))), sign = new THREE.Sprite(postMat); sign.renderOrder = 4;

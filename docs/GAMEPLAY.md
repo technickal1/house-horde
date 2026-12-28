@@ -13,8 +13,11 @@ Numbers come from bots and pretend players on a computer (Dec 26, 2026), not fro
 
 ## The crew games (nobody loses)
 
-**Crosswalk Crew, Teamwork.** Hold a sign so the cars stop for the others, cross, bring the lost things back. Finish the street together. About 2 minutes with a keen crew. The sign you hold helps everybody but you, which is the heart of it.
-Soft spot: players who only hop forward still take nearly twice as long.
+**Crosswalk Crew, Teamwork.** Hold a sign so the cars stop for the others, cross, bring the lost things back. Finish the street together. About 2 minutes, for a keen crew and also for people who only tap or only hop forward (Dec 28, 2026: two who only push forward went from 13 minutes to 2). The sign you hold helps everybody but you, which is the heart of it. The sign that needs somebody has a ring.
+Soft spot: two small children who wander at random still take about 7 minutes with two helpers.
+
+**Crosswalk Crew, One button.** Lift the sign, walk out, call the crew over. Under a minute with quick presses. The longest time the guard has nothing to press is about 4 seconds, down from 15.
+Soft spot: a street plays the same each time; only the number of lanes and the places of the lost things change.
 
 **Fire Truck Crew, Teamwork.** Walk to a fire, hold the water, go where a second hose is needed. Five streets, 4 to 6 minutes. Each extra hose makes a fire go out faster, up to twice as fast.
 Soft spot: with six people the fires can be out before the last one arrives.
