@@ -70,6 +70,7 @@ const TESTS = [
   ['crosswalk flashing', ['crosswalk-crew'], node('tools/crosswalk-flash.mjs'), null, 1],
   ['fire truck phones', ['fire-truck-crew'], node('tools/fire-party.mjs'), null, 1],
   ['sprout phones', ['sprout-swap'], node('tools/sprout-party.mjs'), null, 1],
+  ['sprout remote and touch', ['sprout-swap'], node('tools/sprout-play.mjs'), null, 1],
   ['fence phones', ['fence-hoppers'], node('tools/fence-party.mjs'), null, 1],
   ['fence pairing', ['fence-hoppers'], node('tools/fence-link.mjs'), null, 1],
   ['fence pairing, relay', ['fence-hoppers'], node('tools/fence-link.mjs', 'relay'), null, 1],
