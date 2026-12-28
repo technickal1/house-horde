@@ -277,7 +277,7 @@ function draw(dt, show) {
   const wantZ = R.over ? -0.3 : R.big ? 16 : 4 - Math.min(0, ...R.players.map(p => p.off)) * 0.75 + Math.max(0, R.gap - 6) * 0.1 - Math.max(0, 1 - R.gap / 26) * 0.7 * Math.max(0, Math.sin(time * 4.2)) ** 3; /* snapping at your heels, but never so close that it hides you */ if (view.intro > 0.4 || R.over) view.mz += (wantZ - view.mz) * Math.min(1, dt * (R.over ? 6 : 2.4));
   if (!posed) { mowerArt.root.visible = view.mz < 9.5; mowerArt.root.rotation.y = 0; } const lead = R.active()[0] || R.players[0]; view.mx = (view.mx || 0) + ((lead ? lead.x : 0) * 0.85 - (view.mx || 0)) * Math.min(1, dt * 2.2);
   if (!posed) { mowerArt.root.position.set(view.mx, 0, view.mz); mowerArt.update(time, v, dt); } if (mowerArt.root.visible && mode === 'play' && Math.random() < dt * 26) burst(view.mx + (Math.random() < 0.5 ? -1.5 : 1.5), 0.5, view.mz - 0.5, [0x7ed957, 0x46a83c], 1, 2, 5, 0.5);
-  const ch = R.charge; warnTex.offset.y = -time * 2.2 % 1; for (let i = 0; i < 3; i++) warnLanes[i].visible = !!ch && !ch.done && ch.lanes.includes(i - 1) && (ch.go ? ch.z < 4 : Math.sin(ch.t * 22) > -0.35);
+  const ch = R.charge; warnTex.offset.y = -time * 1.2 % 1; for (let i = 0; i < 3; i++) warnLanes[i].visible = !!ch && !ch.done && ch.lanes.includes(i - 1) && (ch.go ? ch.z < 4 : true); /* lit all the time, never blinking: the arrows running along it do the warning */ if (ch) for (const w of warnLanes) w.material.opacity = 0.75 * Math.min(1, ch.t * 4);
   mowerTwin.root.visible = !!(ch && ch.go) && ch.lanes.length > 1;
   if (ch) { mowerArt.root.visible = !!ch.go; ch.lanes.forEach((L, i) => { const m = i ? mowerTwin : mowerArt; m.root.position.set(L * LANE, Math.abs(Math.sin(time * 40)) * 0.06, -ch.z); m.root.rotation.z = Math.sin(time * 17) * 0.04; if (i) m.update(time, v + 40, dt); if (ch.go && Math.random() < dt * 60) burst(L * LANE, 0.6, -ch.z + 1.4, [0x7ed957, 0x46a83c, 0xffffff], 2, 4, 6, 0.6); }); view.mz = 9; } else mowerArt.root.rotation.z = 0;
   // the camera follows the middle of the pack
@@ -357,8 +357,9 @@ function saw(e) {
   else if (e.k === 'drop') { if (e.o.m) for (const i of [].concat(e.o.m)) i.pool.remove(i); }
   else if (e.k === 'bounce') { if (e.o.m && e.o.m[0]) { e.o.m[0].sy = 0.45; e.o.spring = 0.35; } }
 }
+const spotAt = new THREE.Vector3(), spot = (x, y, z) => { spotAt.set(x, y, z).project(camera); return [spotAt.x / 2 + 0.5, 0.5 - spotAt.y / 2]; }; // where on the screen that is, 0 to 1
 return {
-  gl: renderer.getContext(), pools, ready, loaded, resize, quality, sight, newView, critter, dropCrit, wearHat: ART.wearHat, draw, burst, warm, preload, saw,
+  spot, gl: renderer.getContext(), pools, ready, loaded, resize, quality, sight, newView, critter, dropCrit, wearHat: ART.wearHat, draw, burst, warm, preload, saw,
   title: () => warmRunners(coldRunners.splice(0)), newDay: () => { day = dayShown = 0; setDay(0); }, signs: makeSigns, words: () => { makeSigns(); paintBanner(); warm(); },
   stats: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, texs: renderer.info.memory.textures }),
   dispose() { gone = true; for (const c of view ? view.crit : []) if (c) dropCrit(c); renderer.dispose(); renderer.forceContextLoss(); },
