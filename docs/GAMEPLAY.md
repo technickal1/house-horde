@@ -37,8 +37,8 @@ Soft spot: 44 Christmas questions, so repeats come after a few games.
 **Sprout Swap.** Find a swap that makes a match, meet the goals before the moves run out (16 to 40 a level, 24 levels). A quiet player gets a hint of their own after 7 seconds, and it is the swap that helps most: a bot that follows every hint wins 70 to 100 in 100, where random swaps win 5 to 60 on most levels. Two lost tries in a row earn 3 more moves a go, up to 9. In Teamwork the moves are shared, and a Ladybug lands each time everybody has made a swap, so a quick player needs the slow one.
 Soft spot: Teamwork is easy when everybody joins in. Two half-good bots taking turns win about 9 in 10 or more on the levels tried (8 in 10 without the Ladybug). Nothing in it is for a keen group yet.
 
-**Riff Pals.** Hear a line, play it back. A song is 72 seconds. Practice plays every line twice (not on Hard), so there is a second go at what just went wrong.
-Soft spot: practice has no end card, and there are no phones.
+**Riff Pals.** Hear a line, play it back. A song is about 70 to 90 seconds. With phones, up to six pups trade lines: one each with two or three players, pairs from four up, and everybody together on every fourth line and the last. A press counts from when the finger went down, however slow the Wi-Fi. "Any arrow" lets the smallest hands play with just the beat. Practice plays every line twice (not on Hard), then shows how much the second try helped and offers the next tempo.
+Soft spot: with six, each pup plays about half the lines and only watches the others. No Rivals yet.
 
 ## The runners and the shooter (you can lose)
 

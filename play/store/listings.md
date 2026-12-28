@@ -99,11 +99,11 @@ Package `app.thehenrystory.riffpals`
 ```
 The kitchen is open and the frog has rhythm.
 
-Watch the arrows, hit them on the beat, and keep the music cooking. Three arrows, three skill levels, and songs from funk to holiday bells.
+Watch the arrows, hit them on the beat, and keep the music cooking. Three arrows, four skill levels (one needs just a single button), and songs from funk to holiday bells.
 
 Arrows can fall or fly to you, whichever you like. A practice mode teaches you the moves, and a timing tool sets the game to your TV or headphones, so a hit always feels like a hit.
 
-Tap on a phone or tablet, or play with the remote on a TV. Plays without internet. No ads, no purchases, no accounts, and no data collected.
+Tap on a phone or tablet, or play with the remote on a TV. On a TV, up to six people can trade lines with their phones as controllers over your home Wi-Fi. Plays without internet. No ads, no purchases, no accounts, and no data collected.
 ```
 
 ## Clunker Dash

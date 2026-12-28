@@ -13,6 +13,16 @@
     { name: 'Right', fill: '#4fa3ff', pat: 'waves', ink2: '#d6ecff' },
   ];
 
+  // The crew: a pup for each player, in the party kit's first six colors (the same player is the same color in every
+  // game). The mark on the cap and the name say who it is without the color. Blue, yellow and the rest also belong to
+  // the arrows, so the pups stay beside the lanes and never on them.
+  const PUPS = [
+    { name: 'Berry', cap: '#414bc1', mark: 'disc' }, { name: 'Pepper', cap: '#a23304', mark: 'square' }, { name: 'Lemon', cap: '#fffe30', mark: 'triangle' },
+    { name: 'Minty', cap: '#a1fffb', mark: 'diamond' }, { name: 'Plum', cap: '#9689ff', mark: 'star' }, { name: 'Olive', cap: '#b09928', mark: 'hexagon' },
+  ];
+  const ring = (n, inner, at = -90) => Array.from({ length: inner ? n * 2 : n }, (_, i) => { const a = (at + i * 360 / (inner ? n * 2 : n)) * Math.PI / 180, r = inner && i % 2 ? inner : 1; return [Math.cos(a) * r, Math.sin(a) * r]; });
+  const MARKS = { disc: ring(28), square: ring(4, 0, 45), triangle: ring(3), diamond: ring(4), star: ring(5, 0.48), hexagon: ring(6, 0, 0) };
+
   // ---------- paths in a unit box (centre 0,0, about -1..1) ----------
   // One chunky arrow pointing up (a wide head over a short thick stem), turned for left and right.
   const ARROW = [[0, -1], [0.98, 0.02], [0.42, 0.02], [0.42, 0.96], [-0.42, 0.96], [-0.42, 0.02], [-0.98, 0.02]];
@@ -118,7 +128,7 @@
     mouth(x, 128, 146, 48, face);
   }
 
-  function drawPup(x, face, cap = '#ff5a5f') {
+  function drawPup(x, face, { cap, mark } = PUPS[0]) {
     const F = '#f2c48d', F2 = '#fff0d6', E = '#b9774a';
     sh(x, () => ell(x, 100, 298, 28, 12), F); sh(x, () => ell(x, 156, 298, 28, 12), F);
     sh(x, () => ell(x, 128, 236, 64, 64), F);
@@ -139,7 +149,8 @@
     // cap in the player's colour, brim to the side
     sh(x, () => { x.beginPath(); x.moveTo(62, 108); x.quadraticCurveTo(66, 52, 128, 50); x.quadraticCurveTo(190, 52, 194, 108); x.closePath(); }, cap, 6);
     sh(x, () => { x.beginPath(); x.moveTo(170, 104); x.quadraticCurveTo(214, 96, 232, 110); x.quadraticCurveTo(208, 122, 168, 116); x.closePath(); }, cap, 6);
-    sh(x, () => ell(x, 128, 54, 9, 7), '#ffffff', 4);
+    sh(x, () => ell(x, 128, 50, 9, 7), '#ffffff', 4);
+    sh(x, () => { x.beginPath(); MARKS[mark].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](126 + a * 21, 84 + b * 21)); x.closePath(); }, '#ffffff', 5);
     // face
     eye(x, 102, 132, 15, face === 'worry' ? -1 : 0.4); eye(x, 154, 132, 15, face === 'worry' ? 1 : 0.4);
     if (face === 'worry') brows(x, [[86, 108, 112, 116], [170, 108, 144, 116]]);
@@ -155,12 +166,12 @@
   const charCache = new Map();
   function character(who, face, px, opt) {
     px = Math.max(16, Math.round(px));
-    const key = who + ':' + face + ':' + px + ':' + (opt || '');
+    const key = who + ':' + face + ':' + px + ':' + (opt ?? '');
     if (charCache.has(key)) return charCache.get(key);
     const k = px / H, rim = Math.max(2, px * 0.022);
     const art = can(W * k + rim * 4, H * k + rim * 4), ax = art.getContext('2d');
     ax.translate(rim * 2, rim * 2); ax.scale(k, k); ax.lineJoin = 'round';
-    if (who === 'frog') drawFrog(ax, face); else drawPup(ax, face, opt);
+    if (who === 'frog') drawFrog(ax, face); else drawPup(ax, face, PUPS[opt]);
     // white silhouette for the rim
     const sil = can(art.width, art.height), sx = sil.getContext('2d');
     sx.drawImage(art, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = PAPER; sx.fillRect(0, 0, sil.width, sil.height);
@@ -177,11 +188,11 @@
 
   // a face for the strip's header: the head part of a character card
   function face(who, px, opt) {
-    const key = 'face:' + who + ':' + px + ':' + (opt || '');
+    const key = 'face:' + who + ':' + px + ':' + (opt ?? '');
     if (charCache.has(key)) return charCache.get(key);
     const full = character(who, 'idle', px * 2.2, opt);
     const c = can(px * 1.3, px * 1.3), x = c.getContext('2d');
-    const top = who === 'frog' ? 0.02 : 0.1;
+    const top = who === 'frog' ? 0.02 : 0.12;
     x.drawImage(full, (c.width - full.width) / 2, -full.height * top);
     charCache.set(key, c);
     return c;
@@ -241,5 +252,5 @@
     x.restore();
   }
 
-  root.RPArt = { INK, PAPER, SHAPE_STYLE, shape, character, face, kitchen, pan, PATHS };
+  root.RPArt = { INK, PAPER, PUPS, SHAPE_STYLE, shape, character, face, kitchen, pan, PATHS };
 })(window);

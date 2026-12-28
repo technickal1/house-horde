@@ -94,5 +94,11 @@
 {"v":2,"mode":"play","kind":"nice","me":{"look":2,"name":"Ava"},"num":1,"of":8,"q":"Most likely to help with the dishes without being asked?","a":["Ava","Grandma","Uncle Bo","Baby"],"looks":[2,0,-2,-2],"mine":-1},
 {"v":2,"mode":"play","kind":"nice","me":{"look":2,"name":"Ava"},"num":1,"of":8,"q":"Most likely to bring too much food?","a":["Ava","Grandma","Uncle Bo","Baby"],"looks":[2,0,-2,-2],"mine":1,"won":"Grandma"},
 {"v":2,"mode":"full"}
-  ]
+  ],
+"riff-pals": [
+{"v":1,"seat":null,"taken":[],"any":false,"one":false,"menu":{"title":"Riff Pals","rows":["Play","Practice","Timing","Falling","Normal","Music on"],"at":0},"turn":null,"say":""},
+{"v":1,"seat":1,"taken":[0,4],"any":false,"one":false,"menu":{"title":"Pick a song","rows":["Pancake Jam","Midnight Toast","Remote plays too","Back"],"at":0},"turn":null,"say":""},
+{"v":1,"seat":1,"taken":[0,4],"any":false,"one":false,"menu":null,"turn":"go","say":"Play!"},
+{"v":1,"seat":5,"taken":[0,1,4],"any":true,"one":true,"menu":null,"turn":"wait","say":"Berry + Pepper"}
+]
 }
