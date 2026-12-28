@@ -273,7 +273,7 @@ function drawTv() {
   setClass($('tv'), 'rush', n.rush && n.phase !== 'over');
   // Each thing is shown once: Serve has the orders on its plates, so the bubbles go; Chop and Grill have no use for the sauces, so those step back.
   const here = mine(), holdsPlate = !!(n.serve.hand && n.serve.hand.plate) && here === 'serve';
-  setClass($('tv'), 'at-serve', here === 'serve'); setClass($('tv'), 'food-only', here === 'prep' || here === 'grill'); setClass($('tv'), 'give', holdsPlate);
+  setClass($('tv'), 'at-serve', here === 'serve'); setClass($('tv'), 'food-only', here === 'prep' || here === 'grill'); setClass($('tv'), 'sauce-only', here === 'sauce'); setClass($('tv'), 'give', holdsPlate);
   for (const c of n.customers) {
     let el = people.get(c.ticket);
     if (!el) {

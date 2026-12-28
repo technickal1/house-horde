@@ -75,7 +75,7 @@ svg{display:block;overflow:visible}
 .bubble::after{content:"";position:absolute;left:50%;bottom:calc(-1.5*var(--v));margin-left:calc(-1.5*var(--v));border:calc(1.5*var(--v)) solid transparent;border-top-color:var(--paper);border-bottom:0}
 .at-serve .bubble{opacity:0;transform:scale(.4);visibility:hidden}
 .chip{display:flex;align-items:center;gap:calc(.12*var(--b));height:var(--b);font-size:calc(.96*var(--b))}
-.chip .em{transition:opacity .3s}.food-only .chip .em{opacity:.32;transform:scale(.8)}
+.chip>*{transition:opacity .3s}.food-only .chip .em,.sauce-only .chip .ic{opacity:.32;transform:scale(.8)}
 .ticks{display:flex;gap:.1em;font-size:calc(.55*var(--b));line-height:1;opacity:.75}
 .fig{position:relative;width:calc(23*var(--v));height:calc(24*var(--v));display:block}
 .fig .body{position:absolute;left:50%;bottom:0;margin-left:-.5em;font-size:calc(24*var(--v))}
