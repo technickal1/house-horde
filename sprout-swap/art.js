@@ -197,6 +197,18 @@
       if (two) { // a dandelion in one corner: double weeds read at a glance
         ctx.fillStyle = '#ffe14a'; ctx.beginPath(); ctx.arc(0.34 * s, -0.34 * s, 0.08 * s, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = s * 0.025; ctx.strokeStyle = INK; ctx.stroke();
       }
+    } else if (kind === 'weedIcon') { // the goal's picture: a dandelion standing in its weedy square
+      drawTile(ctx, s, 'weed1');
+      ctx.lineWidth = s * 0.03; ctx.strokeStyle = INK; ctx.fillStyle = '#a6e070';
+      for (const [a, l] of [[-1.25, 0.36], [1.25, 0.36], [-0.6, 0.4], [0.6, 0.4]]) {
+        ctx.save(); ctx.translate(0, 0.32 * s); ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(-0.03 * s, 0); ctx.quadraticCurveTo(-0.12 * s, -l * 0.6 * s, 0, -l * s); ctx.quadraticCurveTo(0.12 * s, -l * 0.6 * s, 0.03 * s, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+      ctx.lineCap = 'round'; ctx.lineWidth = s * 0.09; ctx.beginPath(); ctx.moveTo(0, 0.32 * s); ctx.lineTo(0, -0.1 * s); ctx.stroke();
+      ctx.strokeStyle = '#a6e070'; ctx.lineWidth = s * 0.04; ctx.stroke();
+      ctx.fillStyle = '#ffe14a'; ctx.strokeStyle = INK; ctx.lineWidth = s * 0.035;
+      ctx.beginPath(); for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, r = (k % 2 ? 0.17 : 0.24) * s; ctx.lineTo(Math.cos(a) * r, -0.17 * s + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8a800'; ctx.beginPath(); ctx.arc(0, -0.17 * s, 0.07 * s, 0, Math.PI * 2); ctx.fill();
     } else if (kind === 'rock1' || kind === 'rock2') {
       const big = kind === 'rock2';
       const path = () => {
@@ -224,6 +236,57 @@
     }
   }
 
-  const api = { COLORS, DARK, INK, drawPiece, drawTile, ladybug };
+  // The little pictures on a start card: what to do, an arrow, what you get. Each side is rows of cells: a-f a plain piece,
+  // . nothing, _ bare soil, r rock, R big rock; an uppercase A-F stands on weeds. `swap` marks the two that change places.
+  // `gives` is a special instead of rows: [piece, special]. The same drawing serves the TV and every phone.
+  const HOW = {
+    swap: { do: ['ccb', '..c'], swap: [2, 0, 2, 1], to: ['ccc'] },
+    weed: { do: ['EEE'], to: ['___'] },
+    row: { do: ['aaaa'], gives: [0, 1] },
+    bug: { do: ['ee', 'ee'], gives: [4, 4] },
+    bomb: { do: ['b..', 'b..', 'bbb'], gives: [1, 3] },
+    bloom: { do: ['ddddd'], gives: [0, 5] },
+    rock: { do: ['raaa'], to: ['____'] },
+    rock2: { do: ['R'], to: ['r'], then: ['_'] },
+  };
+  const howSize = kind => {
+    const h = HOW[kind]; if (!h) return null;
+    const parts = [h.do, h.gives ? ['g'] : h.to].concat(h.then ? [h.then] : []);
+    return { w: parts.reduce((n, p) => n + p[0].length, 0) + (parts.length - 1) * 1.1 + (h.swap ? 0.6 : 0), h: Math.max(...parts.map(p => p.length)), parts };
+  };
+  // draws it from the top left corner, s to a cell
+  function drawHow(ctx, s, kind) {
+    const z = howSize(kind), h = HOW[kind]; if (!z) return;
+    let x = 0;
+    z.parts.forEach((rows, n) => {
+      const y0 = (z.h - rows.length) / 2;
+      rows.forEach((row, r) => [...row].forEach((ch, c) => {
+        if (ch === '.') return;
+        const at = f => { ctx.save(); ctx.translate((x + c + 0.5) * s, (y0 + r + 0.5) * s); f(); ctx.restore(); };
+        ctx.fillStyle = (r + c) % 2 ? '#7d5030' : '#8a5a35'; ctx.fillRect((x + c) * s, (y0 + r) * s, s + 0.5, s + 0.5);
+        if (ch === 'g') return at(() => drawPiece(ctx, s * 0.92, h.gives[0], h.gives[1]));
+        if (ch === '_') return;
+        if (ch === 'r' || ch === 'R') return at(() => drawTile(ctx, s, ch === 'R' ? 'rock2' : 'rock1'));
+        const t = 'abcdef'.indexOf(ch.toLowerCase());
+        if (ch !== ch.toLowerCase()) at(() => drawTile(ctx, s * 1.04, 'weed1'));
+        at(() => drawPiece(ctx, s * 0.92, t, 0));
+      }));
+      if (h.swap && n === 0) { // the two pieces that change places
+        const [ax, ay, bx, by] = h.swap, X = (x + (ax + bx) / 2 + 1.3) * s, Y = (y0 + (ay + by) / 2 + 0.5) * s;
+        ctx.strokeStyle = INK; ctx.lineWidth = s * 0.11; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(X, Y - s * 0.5); ctx.lineTo(X, Y + s * 0.5);
+        for (const d of [-1, 1]) { ctx.moveTo(X - s * 0.18, Y + d * s * 0.3); ctx.lineTo(X, Y + d * s * 0.5); ctx.lineTo(X + s * 0.18, Y + d * s * 0.3); }
+        ctx.stroke();
+      }
+      x += rows[0].length;
+      if (n < z.parts.length - 1) {
+        const wide = h.swap && n === 0 ? 0.6 : 0, ax = (x + 0.2 + wide) * s, w = 0.7 * s, y = z.h / 2 * s;
+        ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(ax, y - s * 0.09); ctx.lineTo(ax + w * 0.5, y - s * 0.09); ctx.lineTo(ax + w * 0.5, y - s * 0.28); ctx.lineTo(ax + w, y); ctx.lineTo(ax + w * 0.5, y + s * 0.28); ctx.lineTo(ax + w * 0.5, y + s * 0.09); ctx.lineTo(ax, y + s * 0.09); ctx.closePath(); ctx.fill();
+        x += 1.1 + wide;
+      }
+    });
+  }
+
+  const api = { drawHow, howSize, COLORS, DARK, INK, drawPiece, drawTile, ladybug };
   root.SSArt = api;
 })(typeof self !== 'undefined' ? self : this);

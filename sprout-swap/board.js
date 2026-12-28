@@ -176,6 +176,50 @@
     return out;
   };
 
+  // How much a working swap helps the goals, for hints: a quick look at what it clears, makes and knocks, with no playing out.
+  G.worth = function (a, b) {
+    const pa = this.grid[a], pb = this.grid[b], W = this.W, seen = new Set(), knocked = new Set();
+    const need = (k, t) => this.goals.some(g => g.k === k && g.got < g.n && (k !== 't' || g.t === t));
+    const weed = need('weed'), vine = need('vine'), block = { rock: need('rock'), mud: need('mud') };
+    let v = 0;
+    const cell = i => {
+      if (i < 0 || seen.has(i) || this.hole[i]) return;
+      seen.add(i);
+      const p = this.grid[i];
+      if (this.weed[i]) v += weed ? 4 : 0.5;
+      if (this.vine[i]) v += vine ? 4 : 1;
+      if (this.rock[i] || this.mud[i]) v += 3;
+      if (p && p.t >= 0 && p.t < ACORN) v += need('t', p.t) ? 3 : 0.2;
+      if (p && p.sp) v += 6;
+      for (let k = i - W; k >= 0; k -= W) if (this.grid[k] && this.grid[k].t === ACORN) v += 2; // it lets an acorn down
+    };
+    const near = i => {
+      const r = Math.floor(i / W), c = i % W;
+      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        if (!this.inside(r + dr, c + dc)) continue;
+        const j = this.idx(r + dr, c + dc); if (knocked.has(j)) continue;
+        if (this.rock[j] && block.rock) { knocked.add(j); v += 5; } else if (this.mud[j] && block.mud) { knocked.add(j); v += 5; }
+      }
+    };
+    if (pa.sp && pb.sp) return 40 + (pa.sp === BLOOM ? 20 : 0) + (pb.sp === BLOOM ? 20 : 0);
+    if (pa.sp === BLOOM || pb.sp === BLOOM) { const t = (pa.sp === BLOOM ? pb : pa).t; for (let i = 0; i < this.grid.length; i++) if (this.typeAt(i) === t) cell(i); return v; }
+    this.grid[a] = pb; this.grid[b] = pa;
+    for (const g of this.findGroups()) { for (const i of g.cells) { cell(i); near(i); } v += g.make === BLOOM ? 14 : g.make === BOMB ? 9 : g.make ? 7 : 0; }
+    this.grid[a] = pa; this.grid[b] = pb;
+    return v;
+  };
+  // The working swaps, the most helpful first.
+  G.bestMoves = function () { return this.allMoves().map(m => [this.worth(m[0], m[1]), m]).sort((x, y) => y[0] - x[0]).map(x => x[1]); };
+
+  // A present for the team: a Ladybug lands on a plain piece. Returns the steps to play, or null when there is no room.
+  G.gift = function () {
+    const spots = [];
+    for (let i = 0; i < this.grid.length; i++) { const p = this.grid[i]; if (this.matchable(p) && !p.sp && !this.vine[i]) spots.push(i); }
+    if (!spots.length) return null;
+    const i = spots[this.rng.int(spots.length)], p = this.grid[i]; p.sp = BUG;
+    return [{ gift: true, made: [{ i, sp: BUG, id: p.id }], clear: [], fx: [], tiles: this.tiles(), grid: this.snapshot() }];
+  };
+
   G.canSwap = function (a, b) {
     if (!this.open(a) || !this.open(b)) return false;
     const pa = this.grid[a], pb = this.grid[b];
@@ -502,9 +546,9 @@
   G.movesLeft = function () { return this.moves - this.movesUsed; };
   G.won = function () { return this.goalsDone(); };
   G.lost = function () { return !this.goalsDone() && this.movesLeft() <= 0; };
-  // Stars come from the moves left when the goals are met.
+  // Stars come from the moves left when the goals are met (extra moves after lost tries don't count towards them).
   G.stars = function () {
-    const left = this.movesLeft(), m = this.moves;
+    const extra = this.level.extra || 0, left = this.movesLeft() - extra, m = this.moves - extra;
     return left >= Math.ceil(m * 0.25) ? 3 : left >= Math.ceil(m * 0.1) ? 2 : 1;
   };
   G.addMoves = function (n) { this.moves += n; };
