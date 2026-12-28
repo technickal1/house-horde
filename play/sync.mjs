@@ -76,7 +76,9 @@ const CHANGE = {
   'sprout-swap'(d) { link('sprout-swap', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'fence-hoppers'(d) { link('fence-hoppers', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },
   'leap-street'(d, depth) { page(path.join(d, 'one/index.html'), depth + 1, false); }, // the one-button mode is its own page
-  'skewer-crew'(d) { // made for touch, so a TV remote moves a ring from button to button
+  'skewer-crew'(d) { // made for touch, so a TV remote moves a ring from button to button (phones get only this folder's files: the fonts go in there)
+    link('skewer-crew', d); edit(path.join(d, 'party.js'), [[SITE, SITE_TO]]);
+    fs.mkdirSync(path.join(d, 'fonts')); for (const f of ['grandstander.woff2', 'fredoka-numbers.woff2']) fs.copyFileSync(path.join(REPO, 'fonts', f), path.join(d, 'fonts', f)); edit(path.join(d, 'style.css'), [['../fonts/', 'fonts/', 2]]);
     fs.copyFileSync(path.join(HERE, 'web/ths-remote.js'), path.join(d, 'ths-remote.js')); edit(path.join(d, 'index.html'), [['</body>', '<script src="ths-remote.js"></script></body>']]);
   },
   'crosswalk-crew'(d) { link('crosswalk-crew', d); edit(path.join(d, 'game.js'), [[SITE, SITE_TO]]); },

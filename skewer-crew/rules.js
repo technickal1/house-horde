@@ -8,6 +8,8 @@
 // Food left too long on a grill that a person runs burns; it is tossed and made again. Bots and the helper never burn anything.
 // A station nobody plays has a bot. A station somebody plays gets a quiet helper when its work has been waiting for a while,
 // so a slow or resting player never makes the night go worse than the bots would.
+// Phones: 'you' in crew means "a person", whoever it is. Every person's action goes through the same functions, and view()
+// cuts out the little a phone needs to show one station.
 (function (root) {
   'use strict';
   const STATIONS = ['prep', 'grill', 'sauce', 'serve'];
@@ -21,37 +23,51 @@
     rushPart: 1 / 6,       // the last sixth of the night is the lantern rush (30 s): more customers, tips doubled
     lastCallPart: 1 / 30,  // no new customers this close to the end
     closingMax: 20,        // after the moon sets, open orders are finished for at most this long (a third of a short night)
-    gap: 8.4, gapRush: 5, // seconds between customers when the stall is as busy as it should be
-    openMost: 6,           // nobody new walks up while this many skewers are still to be made
+    gap: 7, gapRush: 4, // seconds between customers when the stall is as busy as it should be
+    openMost: 8,           // nobody new walks up while this many skewers are still to be made
+    crewBig: 0.15,         // several people get more orders of three (this much more often for each further person)
     calmPart: 1 / 3,       // the first third of the night is calm: orders of one or two, and customers one at a time...
     calmMost: 4,           // ...with at most this many skewers still to be made
     travel: 0.8,           // seconds along the counter between stations
     // The grill, seconds per side: raw for `cook`, then just right for `right`, then it smokes for `smoke`, and after that it is burnt.
     // It can be turned or taken off at any time between raw and burnt; doing both in the `middle` seconds of just right is a perfect.
-    cook: 2, right: 3, middle: 1.6, smoke: 2.2,
+    cook: 1.5, right: 3, middle: 1.6, smoke: 2.2,
+    thirdPlace: 3,         // with this many people the grill gets a third place, or everybody would wait for it
     steam: 2.8,            // a full plate steams this long; handing it over while it steams is a perfect
     smile: [22, 42],       // waiting seconds until the smile drops a step
     smilePerItem: 5,       // bigger orders wait a little more patiently
     waveBack: 3,           // a wave gives this many seconds of smile back
-    base: 4, smileMult: [1, 1.5, 2], perfect: 3, perfectServe: 2, rushMult: 2,
+    base: 4, smileMult: [1, 1.5, 2], perfect: { prep: 3, grill: 5, sauce: 3 }, perfectServe: 2, rushMult: 2, // a perfect at the grill takes two good moments
+    // The three lanterns: every skewer a person finishes adds 1 and a perfect 2 more, whoever did it and wherever. `lamp` points light one lantern (`lampMore` more
+    // for each further person). With all three lit everybody in the line cheers: smiles are new again and each customer tips `cheer`. Then the lanterns start over.
+    lamp: 10, lampMore: 6, cheer: 5,
+    special: 2,            // the food or sauce of the night tips this much more, and half of all orders have it
     // Tips for 2 and 3 stars, on a full night and on the 40-second test night; lengths in between are in between.
-    stars: { 180: [500, 725], 40: [205, 265] },
+    stars: { 180: [650, 1050], 40: [260, 360] },
+    starsMore: [0.07, 0.25], // the goals for 2 and 3 stars grow by this part for each further station with a person
     // what a bot needs before each move, in seconds
     bot: { pick: 0.95, chop: 0.72, drop: 0.7, flip: 1.3, off: 0.7, brush: 0.9, dab: 0.31, place: 1.5, serve: 1.6 },
     closingHurry: 1.5,     // bots hurry a little at closing time...
     hustle: 0.08,          // ...and speed up this much per waiting item beyond two
-    forYou: 1.6,           // ...and work this much faster while a playing player has nothing to do, so the next job comes soon
-    // When the helper steps in, in seconds: nothing done at all for `still` (at a grill the player has already used: `rest`, or `still` once something has burnt); or `slow` seconds behind (a finished item is `worth` some); or a skewer that
+    forYou: 2.6,           // ...and work this much faster while a playing player has nothing to do, so the next job comes soon
+    // When the helper steps in, in seconds (at once, or after `freeMore`, while a person further down the counter has nothing to do): nothing done at all for `still` (at a grill the player has already used: `rest`, or `still` once something has burnt); or `slow` seconds behind (a finished item is `worth` some); or a skewer that
     // waits to be turned, a free place on the grill, a full plate or a skewer at the pass that has waited this long.
-    help: { still: 4.5, slow: { prep: 5, grill: 9, sauce: 5 }, rest: 9, item: 2.9, worth: { prep: 3.8, grill: 6.5, sauce: 3.8 }, turn: 2.6, free: 3, plate: 2.8, tray: 3.6, pace: 1.25, beside: 2 }, // pace, beside: a helper makes up for the seconds it waited
+    help: { still: 4.5, slow: { prep: 5, grill: 9, sauce: 5 }, rest: 9, item: 2.9, worth: { prep: 3.8, grill: 6.5, sauce: 3.8 }, turn: 2.6, free: 3, freeMore: 1.5, plate: 2.8, tray: 3.6, pace: 1.25, beside: 2 }, // pace, beside: a helper makes up for the seconds it waited
   };
+
+  // What is different tonight. The nights take turns, so the next one is always another one.
+  const NIGHTS = [
+    { id: 'corn', food: 'corn' }, { id: 'sweet', sauce: 'sweet' }, { id: 'big', big: 0.3 }, { id: 'chicken', food: 'chicken' },
+    { id: 'spicy', sauce: 'spicy' }, { id: 'rush', rush: 1.5 }, { id: 'mushroom', food: 'mushroom' }, { id: 'plain', sauce: 'plain' },
+  ];
+  const tonight = n => NIGHTS[n.kind] || {};
 
   const stat = () => ({ you: 0, bot: 0, perfect: 0 });
   const each = f => ({ prep: f(), grill: f(), sauce: f(), serve: f() });
 
   function newNight(opt = {}) {
     const n = {
-      v: 3, phase: 'open', t: 0, len: opt.len || TUNE.night, rush: false, rng: (opt.seed || 1) >>> 0,
+      v: 4, phase: 'open', t: 0, len: opt.len || TUNE.night, kind: Number.isInteger(opt.kind) ? opt.kind % NIGHTS.length : -1, glow: 0, cheers: 0, manned: 0, rush: false, rng: (opt.seed || 1) >>> 0,
       crew: each(() => 'bot'), tips: 0, served: 0, burnt: 0, nextTicket: 1, nextItem: 1, arriveIn: 1.2, hats: 0,
       customers: [], items: [],
       prep: { todo: [], board: null, missed: false },
@@ -62,10 +78,11 @@
       still: each(() => 0), slow: each(() => 0), helping: each(() => 0), help: { prep: null, sauce: null },
       stats: each(stat), events: [],
     };
-    if (opt.station) n.crew[opt.station] = 'you';
+    const seats = opt.stations || (opt.station ? [opt.station] : []);
+    for (const s of seats) n.crew[s] = 'you';
     // One customer to begin with. The crew has already started on the order, so the player's station has something to do from the first second.
     arrive(n, 2);
-    const [a, b] = n.items, st = opt.station || 'grill', before = { grill: 'prep', sauce: 'grill', serve: 'sauce' }[st];
+    const [a, b] = n.items, st = seats[0] || 'grill', before = { grill: 'prep', sauce: 'grill', serve: 'sauce' }[st];
     const put = (it, at) => {
       if (!at || at === 'prep') return;
       n.prep.todo.splice(n.prep.todo.indexOf(it.id), 1);
@@ -73,7 +90,10 @@
       else if (at === 'sauce') { it.at = 'sauce'; n.sauce.queue.push(it.id); nextSkewer(n); }
       else { it.at = 'pass'; n.serve.tray.push(it.id); }
     };
-    put(a, st); put(b, before);
+    if (seats.length < 2) { put(a, st); put(b, before); }
+    else { // several people: a second customer is here too, and every person has something in front of them
+      arrive(n, 2); const its = n.items.slice(); for (const s of STATIONS.slice().reverse()) if (seats.includes(s)) put(its.shift(), s);
+    }
     n.events = [];
     return n;
   }
@@ -111,9 +131,10 @@
   // Has the player stopped? Then the helper works the station. At the grill it waits longer, so that a player who only watches really is in charge of the food.
   const resting = (n, st) => n.still[st] >= (st === 'grill' && n.grill.used && !n.grill.slots.some(s => s && s.burnt) ? TUNE.help.rest : TUNE.help.still);
   const safe = (n, s) => n.crew.grill !== 'you' || s.mate || !n.grill.used || resting(n, 'grill'); // whoever else has this skewer in hand gets to it in time
-  function starGoals(n) { // tips for 1, 2 and 3 stars tonight
-    const k = Math.min(1, Math.max(0, (n.len - 40) / 140));
-    return [0, 1, 2].map(i => i ? Math.round(TUNE.stars[40][i - 1] + k * (TUNE.stars[180][i - 1] - TUNE.stars[40][i - 1])) : 0);
+  const people = n => STATIONS.filter(st => n.crew[st] === 'you').length;
+  function starGoals(n) { // tips for 1, 2 and 3 stars tonight; a crew of people aims higher than one person with bots
+    const k = Math.min(1, Math.max(0, (n.len - 40) / 140)), more = Math.max(0, (n.t > 1 ? n.manned / n.t : 1) - 1);
+    return [0, 1, 2].map(i => i ? Math.round((TUNE.stars[40][i - 1] + k * (TUNE.stars[180][i - 1] - TUNE.stars[40][i - 1])) * (1 + TUNE.starsMore[i - 1] * more) / 5) * 5 : 0);
   }
   const starsOf = n => { const g = starGoals(n); return n.tips >= g[2] ? 3 : n.tips >= g[1] ? 2 : 1; };
 
@@ -121,8 +142,8 @@
   function arrive(n, size) {
     const ticket = n.nextTicket++, r = rand(n);
     const idle = !n.prep.todo.length; // an empty chopping board brings a hungrier customer
-    const calm = n.t < n.len * TUNE.calmPart;
-    size = size || (calm ? (r < (idle ? 0 : 0.3) ? 1 : 2) : r < (idle ? 0 : 0.12) ? 1 : r < (idle ? 0.5 : 0.8) ? 2 : 3);
+    const calm = n.t < n.len * TUNE.calmPart, night = tonight(n);
+    size = size || (calm ? (r < (idle ? 0 : 0.3) ? 1 : 2) : r < (idle ? 0 : 0.12) ? 1 : r < (idle ? 0.5 : 0.8) - (night.big || 0) - TUNE.crewBig * Math.max(0, people(n) - 1) ? 2 : 3);
     const spots = n.customers.map(c => c.spot), plates = n.customers.map(c => c.plate), all = [...Array(SPOTS).keys()];
     const spot = all.find(i => !spots.includes(i));
     // the plate usually stands somewhere else than straight under its customer, so there is something to match
@@ -130,7 +151,7 @@
     const plate = pickOne(n, other.length ? other : left);
     n.customers.push({ ticket, size, spot, hat: n.hats++, wait: 0, plate, ready: null, missed: false, waves: 0 });
     for (let i = 0; i < size; i++) {
-      const it = { id: n.nextItem++, ticket, food: pickOne(n, FOODS), sauce: pickOne(n, SAUCES), at: 'todo', left: 0, wait: 0, perf: 0 };
+      const it = { id: n.nextItem++, ticket, food: night.food && rand(n) < 0.25 ? night.food : pickOne(n, FOODS), sauce: night.sauce && rand(n) < 0.25 ? night.sauce : pickOne(n, SAUCES), at: 'todo', left: 0, wait: 0, perf: 0 };
       n.items.push(it); n.prep.todo.push(it.id);
     }
     tell(n, 'arrive', { ticket, spot });
@@ -142,7 +163,8 @@
     n.stats[from][who]++;
     // Each finished item pays back some seconds: a player who keeps up stays at zero, a slow one keeps the helper beside them.
     if (who === 'you') n.slow[from] = Math.max(0, Math.min(n.slow[from], TUNE.help.slow[from] * 2) - TUNE.help.worth[from]);
-    if (perfect) { it.perf++; n.stats[from].perfect++; tell(n, 'perfect', { st: from, item: it.id }); }
+    if (who === 'you') shine(n, perfect ? 3 : 1);
+    if (perfect) { it.perf += TUNE.perfect[from]; n.stats[from].perfect++; tell(n, 'perfect', { st: from, item: it.id }); }
     tell(n, 'pass', { st: from, to, item: it.id, who });
   }
   function land(n, it) {
@@ -150,6 +172,18 @@
     if (to === 'grill') { it.at = 'grill'; n.grill.queue[it.again ? 'unshift' : 'push'](it.id); }
     else if (to === 'sauce') { it.at = 'sauce'; n.sauce.queue.push(it.id); nextSkewer(n); }
     else { it.at = 'pass'; n.serve.tray.push(it.id); tell(n, 'pass-in', { item: it.id }); }
+  }
+  // --- the lanterns everybody lights together ---
+  const lampSize = n => TUNE.lamp + TUNE.lampMore * Math.max(0, people(n) - 1);
+  const lamps = n => Math.min(3, n.glow); // how many are lit, with the part of the next one behind the dot
+  function shine(n, points) {
+    if (n.glow >= 3) return;
+    const was = Math.floor(n.glow + 1e-9); n.glow = Math.min(3, n.glow + points / lampSize(n));
+    const lit = Math.floor(n.glow + 1e-9); if (lit > was) tell(n, 'lamp', { lit });
+    if (lit < 3) return;
+    n.cheers++; n.glow = 0; let tip = 0;
+    for (const c of n.customers) { c.wait = 0; c.waves = Math.max(c.waves, 1); tip += TUNE.cheer * (n.rush ? TUNE.rushMult : 1); }
+    n.tips += tip; tell(n, 'cheer', { tip });
   }
   const fresh = () => Array(PIECES).fill(null);
   function nextSkewer(n) {
@@ -314,7 +348,7 @@
   }
   function finish(n, c, who, perfect) {
     let tip = 0;
-    for (const it of ticketItems(n, c.ticket)) tip += TUNE.base * TUNE.smileMult[smileOf(c)] + it.perf * TUNE.perfect + (perfect && !it.missed ? TUNE.perfectServe : 0);
+    for (const it of ticketItems(n, c.ticket)) tip += TUNE.base * TUNE.smileMult[smileOf(c)] + it.perf + (it.food === tonight(n).food || it.sauce === tonight(n).sauce ? TUNE.special : 0) + (perfect && !it.missed ? TUNE.perfectServe : 0);
     tip = Math.round(tip) * (n.rush ? TUNE.rushMult : 1);
     n.tips += tip; n.served++;
     n.stats.serve[who]++;
@@ -323,6 +357,7 @@
     n.items = n.items.filter(i => i.ticket !== c.ticket);
     n.customers = n.customers.filter(x => x !== c);
     tell(n, 'serve', { ticket: c.ticket, spot: c.spot, plate: c.plate, tip, smile: smileOf(c), who });
+    if (who === 'you') shine(n, c.size + (perfect ? 2 : 0));
   }
   // A hello perks a waiting customer up: once on arrival, and once more each time the smile drops.
   const canWave = c => c.waves <= 2 - smileOf(c);
@@ -348,6 +383,14 @@
     for (const s of STATIONS) if (n.crew[s] === 'you') seat(n, s, 'bot');
     if (station) seat(n, station, 'you');
     tell(n, 'swap', { st: station });
+  }
+
+  /** A person goes from one station (or none) to another (or none). from stays with a person when somebody else is still there. */
+  function hop(n, from, to, shared) {
+    if (from === to) return;
+    if (from && !shared) seat(n, from, 'bot');
+    if (to && n.crew[to] !== 'you') seat(n, to, 'you');
+    tell(n, 'swap', { st: to });
   }
 
   // --- bots: each looks for one thing to do, takes its time, then does it ---
@@ -402,17 +445,20 @@
     if (st === 'sauce') return !!n.sauce.cur;
     return n.serve.tray.length > 0 || n.customers.some(c => c.ready !== null);
   }
+  // Is a person further down the counter standing there with nothing to do?
+  const idle = (n, st) => n.crew[st] === 'you' && !resting(n, st) && (st === 'grill' ? !load(n, st) : !hasMove(n, st));
+  const hungry = (n, st) => STATIONS.slice(STATIONS.indexOf(st) + 1).some(k => idle(n, k));
   function lendHand(n, st, dt) {
-    const H = TUNE.help, was = n.helping[st];
+    const H = TUNE.help, more = hungry(n, st), was = n.helping[st];
     n.helping[st] = Math.max(0, was - dt);
     if (st === 'grill' ? load(n, st) > 0 : hasMove(n, st)) { n.still[st] += dt; n.slow[st] += dt; }
     const showing = () => { n.helping[st] = 1.2; if (!was) tell(n, 'helper', { st }); };
     if (resting(n, st)) { if (hasMove(n, st)) { showing(); runBot(n, st, dt * H.pace); } } // nobody is at it: the helper works the station
     else if (st === 'grill') { // The helper fills a place that stays empty and looks after what it put on. The player's own skewers are left to the player...
-      const g = n.grill, other = 1 - g.mine, s = g.slots[other], own = g.slots.findIndex(s => s && s.mate && s.cook > TUNE.cook + H.turn);
-      if (n.slow.grill > H.slow.grill && (s ? s.cook >= TUNE.cook : g.queue.length)) { showing(); runBot(n, st, dt * H.beside, other); } // ...unless they are far behind: then one place each
+      const g = n.grill, other = g.slots.findIndex((s, k) => k !== g.mine && (!s || s.cook >= TUNE.cook)), s = g.slots[other], own = g.slots.findIndex(s => s && s.mate && s.cook > TUNE.cook + H.turn);
+      if (n.slow.grill > H.slow.grill && other >= 0 && (s ? s.cook >= TUNE.cook : g.queue.length)) { showing(); runBot(n, st, dt * H.beside, other); } // ...unless they are far behind: then one place each
       else if (own >= 0) { showing(); runBot(n, st, dt * H.beside, own); }
-      else if (g.queue.length && g.free > H.free) { showing(); runBot(n, st, dt * H.beside, g.slots.indexOf(null)); }
+      else if (g.queue.length && g.free > (more ? H.freeMore : H.free)) { showing(); runBot(n, st, dt * H.beside, g.slots.indexOf(null)); }
     } else if (st === 'serve') {
       const h = n.serve.hand, k = n.serve.tray.length > 1 || n.customers.some(c => c.ready !== null) ? 0.2 : 1; // more than one thing to do brings the helper sooner
       if (n.customers.some(c => c.ready > H.plate * (n.serve.tray.length > 1 ? 0.5 : 1) && !(h && h.plate === c.ticket)) || n.serve.tray.some(id => itemOf(n, id).wait > H.tray * k && !(h && h.item === id))) { showing(); runBot(n, st, dt * H.beside); }
@@ -424,7 +470,7 @@
     if (busy) {
       showing(); busy.left -= dt;
       if (busy.left <= 0) { n.help[st] = null; pass(n, itemOf(n, busy.item), st === 'prep' ? 'grill' : 'serve', 'bot', st, false); }
-    } else if (n.slow[st] > H.slow[st] && q.length > (st === 'prep' && !n.prep.board ? 1 : 0)) {
+    } else if ((n.slow[st] > H.slow[st] || (more && (st === 'prep' || q.length > 1))) && q.length > (st === 'prep' && !n.prep.board ? 1 : 0)) {
       const id = q.splice(st === 'prep' && !n.prep.board ? 1 : 0, 1)[0];
       itemOf(n, id).at = 'help'; n.help[st] = { item: id, left: H.item }; showing();
     }
@@ -434,10 +480,11 @@
   function tick(n, dt) {
     while (dt > 1e-9 && !isOver(n)) { const d = Math.min(dt, 0.05); step(n, d); dt -= d; }
   }
+  const rushAt = n => n.len * (1 - TUNE.rushPart * (tonight(n).rush || 1));
   const closingFor = n => Math.min(TUNE.closingMax, n.len / 3);
   function step(n, dt) {
-    n.t += dt;
-    if (!n.rush && n.t >= n.len * (1 - TUNE.rushPart)) { n.rush = true; n.arriveIn = Math.min(n.arriveIn, 1); tell(n, 'rush'); }
+    n.t += dt; n.manned += dt * people(n);
+    if (!n.rush && n.t >= rushAt(n)) { n.rush = true; n.arriveIn = Math.min(n.arriveIn, 1); tell(n, 'rush'); }
     // Customers walk up in a steady flow: the fewer skewers there are to make, the sooner the next one comes.
     if (n.phase === 'open' && n.t < n.len * (1 - TUNE.lastCallPart)) {
       const left = unmade(n), todo = n.prep.todo.length;
@@ -451,16 +498,18 @@
     for (const c of n.customers) { c.wait += dt; if (c.ready !== null) c.ready += dt; }
     for (const it of n.items) { it.wait += dt; if (it.at.startsWith('to-') && (it.left -= dt) <= 0) land(n, it); }
     const g = n.grill;
+    if (g.slots.length < 3 && people(n) >= TUNE.thirdPlace) g.slots.push(null);
     g.free = g.queue.length && g.slots.includes(null) ? g.free + dt : 0;
     g.slots.forEach((s, slot) => {
       if (!s) return;
       if (s.burnt) return;
-      const was = slotLook(s), done = TUNE.cook + TUNE.right;
+      const was = slotLook(s), mid = inMiddle(s), done = TUNE.cook + TUNE.right;
       if (safe(n, s)) { if (s.cook < done) s.cook = Math.min(done, s.cook + dt); } else s.cook += dt;
+      if (!mid && inMiddle(s)) tell(n, 'middle', { slot });
       if (s.cook >= done + TUNE.smoke) { s.burnt = true; n.burnt++; tell(n, 'burnt', { slot }); }
       else if (slotLook(s) !== was) tell(n, slotLook(s), { slot, side: s.side }); // 'right' or 'smoke'
     });
-    const bored = STATIONS.some(st => n.crew[st] === 'you' && !resting(n, st) && (st === 'grill' ? !load(n, st) : !hasMove(n, st)));
+    const bored = STATIONS.some(st => idle(n, st));
     for (const st of STATIONS) {
       if (n.crew[st] === 'bot') { runBot(n, st, bored ? dt * TUNE.forYou : dt); finishHelp(n, st, dt); }
       else lendHand(n, st, dt);
@@ -488,10 +537,46 @@
     return n.serve.tray.length + n.customers.filter(c => c.ready !== null).length;
   }
 
+  // --- a phone's copy of one station ---
+  // The other stations are only counted, and nobody but Serve needs the customers. A phone can use the same actions on this copy to show at once
+  // what a press does; the real night then sends its own version. Seconds change all the time, so they alone are no reason to send it again (viewKey).
+  function view(n, st) {
+    const count = k => Array(load(n, k)).fill(0), at = k => st === k, all = at('serve');
+    const ids = { prep: () => [...n.prep.todo.slice(0, 2), n.prep.board && n.prep.board.item], grill: () => [...n.grill.queue.slice(0, 2), ...n.grill.slots.map(s => s && s.item)], sauce: () => [n.sauce.cur && n.sauce.cur.item, ...n.sauce.queue.slice(0, 1)], serve: () => [] }[st]();
+    const num = x => x === null ? null : Math.round(x * 100) / 100;
+    return {
+      t: num(n.t), len: n.len, phase: n.phase, rush: n.rush, kind: n.kind, seat: st, watched: n.crew.grill === 'you',
+      prep: at('prep') ? { todo: n.prep.todo, board: n.prep.board, missed: n.prep.missed } : { todo: count('prep'), board: null, missed: false },
+      grill: at('grill') ? { queue: n.grill.queue, slots: n.grill.slots.map(s => s && { ...s, cook: num(s.cook), safe: safe(n, s) }), free: 0, mine: 0, used: true } : { queue: count('grill'), slots: [null, null], free: 0, mine: 0, used: false },
+      sauce: at('sauce') ? n.sauce : { queue: count('sauce'), brush: null, cur: null },
+      serve: all ? n.serve : { tray: count('serve'), hand: null },
+      customers: all ? n.customers.map(c => ({ ...c, wait: num(c.wait), ready: num(c.ready) })) : [],
+      items: n.items.filter(i => all ? true : ids.includes(i.id)).map(i => ({ id: i.id, ticket: i.ticket, food: i.food, sauce: i.sauce, at: i.at, perf: 0, wait: 0, left: 0 })),
+      still: num(n.still[st]), helping: n.helping[st] > 0 ? 1 : 0,
+    };
+  }
+  const MOVES = new Set(['t', 'cook', 'wait', 'ready', 'still']);
+  const viewKey = v => JSON.stringify(v, (k, x) => MOVES.has(k) && typeof x === 'number' ? 0 : x);
+  function fromView(v) {
+    const n = Object.assign(newNight({ len: v.len }), v, { v: 4, crew: each(() => 'bot'), still: each(() => 0), helping: each(() => 0), events: [] });
+    n.crew[v.seat] = 'you'; n.still[v.seat] = v.still; n.helping[v.seat] = v.helping;
+    return n;
+  }
+  /** Between two messages only the clocks go on. Nothing burns, arrives or leaves here: the real night says so. */
+  function drift(n, dt) {
+    n.t += dt; for (const st of STATIONS) if (n.crew[st] === 'you' && hasMove(n, st)) n.still[st] += dt;
+    for (const c of n.customers) { c.wait += dt; if (c.ready !== null) c.ready += dt; }
+    n.grill.slots.forEach((s, slot) => {
+      if (!s || s.burnt) return; const was = slotLook(s), mid = inMiddle(s), done = TUNE.cook + TUNE.right;
+      s.cook = Math.min(s.safe ? Math.max(done, s.cook) : done + TUNE.smoke - 0.01, s.cook + dt);
+      if (!mid && inMiddle(s)) tell(n, 'middle', { slot }); if (slotLook(s) !== was) tell(n, slotLook(s), { slot, side: s.side });
+    });
+  }
+
   // Take back a saved night. Anything odd gives null and never an error.
   function revive(data) {
     try {
-      if (!data || data.v !== 3 || !['open', 'closing'].includes(data.phase)) return null;
+      if (!data || data.v !== 4 || !['open', 'closing'].includes(data.phase)) return null;
       const n = JSON.parse(JSON.stringify(data));
       n.events = [];
       if (![n.t, n.len, n.tips, n.served, n.rng, n.arriveIn].every(Number.isFinite)) return null;
@@ -502,7 +587,7 @@
     } catch (_) { return null; }
   }
 
-  const api = { STATIONS, FOODS, SAUCES, CUTS, PIECES, SPOTS, TUNE, newNight, tick, pick, chop, drop, tapSlot, brush, dab, take, place, hold, serve, wave, canWave,
+  const api = { STATIONS, FOODS, SAUCES, CUTS, PIECES, SPOTS, NIGHTS, TUNE, tonight, people, lamps, rushAt, hop, view, viewKey, fromView, drift, newNight, tick, pick, chop, drop, tapSlot, brush, dab, take, place, hold, serve, wave, canWave,
     wants, seat, swapTo, smileOf, slotLook, inMiddle, MIDDLE, starGoals, starsOf, load, hasMove, itemOf, ticketItems, customerOf, revive };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.SCRules = api;

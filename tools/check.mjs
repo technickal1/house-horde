@@ -11,7 +11,7 @@ import { spawn, execFileSync } from 'node:child_process'; import fs from 'node:f
 const REPO = path.resolve(import.meta.dirname, '..'), OUT = process.env.OUT || '/tmp/check', PORT = 8765, LANES = 3;
 const LIMITS = JSON.parse(fs.readFileSync(path.join(REPO, 'tools/targets.json'), 'utf8')), args = process.argv.slice(2), flag = f => args.includes('--' + f);
 const GAMES = ['house-horde', ...fs.readdirSync(REPO).filter(d => fs.existsSync(path.join(REPO, d, 'manifest.webmanifest')))];
-const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'tinsel-time', 'riff-pals']; // these pair with phones over the internet
+const PHONES = ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'skewer-crew', 'tinsel-time', 'riff-pals']; // these pair with phones over the internet
 const git = (...a) => execFileSync('git', a, { cwd: REPO, encoding: 'utf8' });
 
 // ---- which games ----
@@ -57,6 +57,7 @@ const TESTS = [
   ['fence riders and put-down phones', ['fence-hoppers'], node('tools/fence-sim.mjs', '2', 'easy')],
   // from here on: played in a browser, so not part of --quick
   ['skewer play-through', ['skewer-crew'], node('tools/skewer-smoke.mjs'), null, 1],
+  ['skewer phones', ['skewer-crew'], node('tools/skewer-party.mjs'), null, 1],
   ['every game offline', ALWAYS, node('tools/offline-test.mjs'), null, 1],
   ['store apps', ALWAYS, ['bash', '-c', 'node play/sync.mjs && node play/tests/app.mjs && node play/tests/phones.mjs'], null, 1],
   ['riff play-through', ['riff-pals'], node('tools/riff-smoke.mjs'), null, 1],

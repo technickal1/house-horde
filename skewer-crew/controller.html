@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a1238"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Skewer Crew controller</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- A phone as a controller: join with the QR code or the digits on the TV, pick a station, and cook. The station is the
+     same one the game itself shows (game.js draws it from what the TV sends); the stall is on the TV. -->
+<link rel="stylesheet" href="style.css">
+<style>
+#connect{position:fixed;inset:0;z-index:30;container-type:size;background:linear-gradient(#0b1238,#1d2560 55%,#43315f)}
+#connect>*{--c:min(1cqw,.52cqh)}#join-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(5*var(--c));padding:calc(4*var(--c));text-align:center;font-size:max(17px,calc(5*var(--c)))}
+#side{display:flex;flex-direction:column;align-items:center;gap:calc(3.4*var(--c))}#side h1{font-size:calc(12*var(--c));line-height:1}#side a{color:#cfc4ee;font-weight:600;min-height:44px;display:grid;place-items:center}
+#digits{display:flex;gap:calc(2*var(--c))}#digits b{width:calc(14*var(--c));height:calc(17*var(--c));display:grid;place-items:center;background:var(--paper);color:var(--ink);border-radius:calc(3*var(--c));font-size:calc(12*var(--c))}
+#note{min-height:2.4em;max-width:calc(84*var(--c));line-height:1.2}#keys{display:grid;grid-template-columns:repeat(3,calc(23*var(--c)));gap:calc(2*var(--c))}
+#keys button,#saved{min-height:max(48px,calc(14*var(--c)));background:var(--wood);border:3px solid var(--wood-lo);border-bottom-width:6px;border-radius:calc(3.4*var(--c));font-size:max(18px,calc(7*var(--c)))}#saved{background:var(--paper);color:var(--ink);border-color:var(--ink);padding:0 calc(6*var(--c));font-size:max(18px,calc(5.4*var(--c)))}
+@container (min-aspect-ratio:1/1){#connect>*{--c:min(.5cqw,1cqh)}#join-in{flex-direction:row;gap:calc(14*var(--c))}}
+/* the station fills the phone. On top: who you are, and pause */
+#app{grid-template:max-content minmax(0,1fr)/minmax(0,1fr)!important}.panel{border:0!important;grid-row:2}
+#bar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0 12px;background:var(--night2);font-size:18px}#bar button{min-width:56px;height:56px;padding:0 14px;color:#e6dcff;font-size:18px}
+#me .badge,.head>.badge,.cardbox>.badge{font-size:20px;background:#0007;outline:2px solid #fff8}
+.panel>*{--u:min(1cqw,.72cqh)}
+.line{flex:none;height:calc(24*var(--u));display:grid;grid-template-columns:repeat(4,1fr);gap:calc(1.6*var(--u))}
+.line .fig{width:100%;height:100%;border-radius:calc(4*var(--u));background:#ffffff12}.line .fig .body{font-size:calc(23*var(--u))}.line .fig .stub{bottom:calc(-1.4*var(--u));font-size:max(28px,calc(7.6*var(--u)))}.line .fig:disabled{opacity:.6}
+@container (max-aspect-ratio:1/1){.bits{font-size:min(calc(14*var(--u)),calc((100cqh - 113*var(--u))/3.4))!important}} /* the customers take a row here: the skewers on a plate get as much room as is left */
+.home{gap:calc(5*var(--s))}.step{padding-bottom:calc(4*var(--s))}
+@container (min-aspect-ratio:1/1){
+  .panel>*{--u:min(.6cqw,1.12cqh)}
+  .pwrap{flex-direction:row;gap:calc(4*var(--u))}.tabs{order:-1;width:max(112px,calc(26*var(--u)));height:auto;grid-template:repeat(4,1fr)/1fr;gap:6px}
+  .tab{border-width:2px 2px 4px;gap:2px}.tab .you-tag{right:-6px;top:-4px!important}
+  .line{height:calc(19*var(--u))}.line .fig .body{font-size:calc(18*var(--u))}.bits{font-size:calc(7.6*var(--u))}
+  .tools{height:max(56px,calc(17*var(--u)))}.now{height:max(48px,calc(14*var(--u)))}
+}
+@media (orientation:landscape){#bar{position:absolute;right:0;top:0;z-index:5;background:none;padding:0 4px;gap:4px}#bar button{height:48px}#app{grid-template-rows:0 minmax(0,1fr)!important}.home .head{position:absolute;left:14px;top:12px}.now{margin-right:215px}}
+</style></head><body>
+<div id="connect"><div id="join-in"><div id="side"><h1>Skewer Crew</h1><button id="saved" hidden></button><div>Type the code on the TV</div><div id="digits"><b></b><b></b><b></b><b></b></div><div id="note" role="status"></div><a href="index.html">Play on this device instead</a></div><div id="keys"></div></div></div>
+<div id="on" hidden>
+  <div id="app" hidden>
+    <div id="bar"><span id="me"></span><button id="pause">Pause</button></div>
+    <section class="panel" id="panel" aria-label="Your station"><div class="pwrap"><div class="view" id="view"></div><div class="tabs" id="tabs"></div></div><div class="pops" id="pops"></div></section>
+    <div id="hand" aria-hidden="true"></div><div id="ghost" hidden></div>
+  </div>
+  <div class="over" id="home"></div>
+  <div class="over" id="card" hidden></div>
+</div>
+<script src="rules.js"></script>
+<script src="art/sprites.js"></script>
+<script src="art.js"></script>
+<script src="link.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), store = (k, v) => { try { return v === undefined ? localStorage.getItem('sc-c-' + k) : localStorage.setItem('sc-c-' + k, v); } catch (e) { return null; } }, LINK_V = 1, STATIONS = SCRules.STATIONS;
+const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); store('id', v); return v; })();
+let tv = null; try { tv = JSON.parse(store('tv')); } catch (e) {}
+let ws = null, typed = '', tries = 0, fromCode = false, retry = 0, echoAt = 0, asked = 0, shown = null;
+
+// ---- the code ----
+for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']) { const b = document.createElement('button'); b.textContent = k; if (!k) b.style.visibility = 'hidden'; $('keys').append(b); }
+$('keys').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; const k = b.textContent; typed = k === '⌫' ? typed.slice(0, -1) : (typed + k).slice(0, 4); showTyped(); if (typed.length === 4 && k !== '⌫') dial(typed, true); });
+const showTyped = () => [...$('digits').children].forEach((b, i) => { b.textContent = typed[i] || ''; });
+function showConnect(note) { $('connect').hidden = false; $('on').hidden = true; $('note').textContent = note || ''; $('saved').hidden = !tv; if (tv) $('saved').textContent = 'Join the last TV again'; }
+$('saved').addEventListener('click', () => tv && dial(tv.secret, false));
+function dial(words, isCode) {
+  clearTimeout(retry); if (ws) { ws.onclose = null; ws.close(); } fromCode = isCode; $('note').textContent = 'Connecting…';
+  const me = ws = hhDial(words, id, s => { if (s && s.secret) { tv = { secret: s.secret, name: s.name || 'TV' }; store('tv', JSON.stringify(tv)); } });
+  me.onopen = () => { echoAt = Date.now(); tries = 0; typed = ''; asked = 0; showTyped(); history.replaceState(null, '', location.pathname + location.search); $('connect').hidden = true; $('on').hidden = false; const look = store('look'); if (/^[0-5]$/.test(look)) send('L ' + look); };
+  me.onmessage = e => got(e.data);
+  me.onclose = () => {
+    ws = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Skewer Crew open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more.", scan: "The TV answered, but this device needs the QR code. Scan the one on the TV." }[me.stage] || "Couldn't find that TV. Check the code.";
+    if (fromCode && $('on').hidden) { typed = ''; showTyped(); return showConnect(why); }
+    if (tv && tries < 8) { tries++; $('note').textContent = 'Reconnecting…'; retry = setTimeout(() => dial(tv.secret, false), Math.min(8000, 800 * tries)); if (tries > 1) { $('connect').hidden = false; $('on').hidden = true; } } else showConnect($('on').hidden ? why : 'The TV went away. Is the game open?');
+  };
+}
+const send = t => ws && ws.readyState === 1 && ws.send(t);
+function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.startsWith('P ')) return; if (/^H (cheer|rush|burnt)$/.test(t)) return SC_PHONE.buzz(t.slice(2)); try { show(JSON.parse(t)); } catch (e) {} }
+
+// ---- what the TV says is on. The station is drawn by game.js, so nothing from a message gets there but plain numbers, yes or no, and the words the rules use ----
+const WORDS = new Set([...STATIONS, ...SCRules.FOODS, ...SCRules.SAUCES, 'home', 'play', 'pause', 'card', 'full', 'open', 'closing', 'over', 'todo', 'board', 'slot', 'help', 'pass', 'plate', 'to-grill', 'to-sauce', 'to-serve']), PLAIN = /^(Best night yet! It was \d+|Only \d+ more for the next star|The best night is \d+)$/;
+const clean = (v, deep = 0) => deep > 8 ? null : Array.isArray(v) ? v.slice(0, 60).map(x => clean(x, deep + 1)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => /^[a-zA-Z]{1,12}$/.test(k)).map(([k, x]) => [k, clean(x, deep + 1)])) : typeof v === 'string' ? (WORDS.has(v) || PLAIN.test(v) ? v : '') : typeof v === 'number' ? (Number.isFinite(v) ? v : 0) : typeof v === 'boolean' ? v : null;
+const list = v => Array.isArray(v) ? v.filter(i => Number.isInteger(i) && i >= 0 && i < 6) : [];
+function show(raw) {
+  if (raw.v > LINK_V) try { if (sessionStorage.getItem('sc-c-up') !== String(raw.v)) { sessionStorage.setItem('sc-c-up', raw.v); location.reload(); } } catch (e) {}
+  const o = clean(raw); if (o.screen === 'full' || !Number.isInteger(o.me)) { if (o.screen === 'full') showConnect('Six people are cooking already.'); return; }
+  $('connect').hidden = true; $('on').hidden = false;
+  o.crew = Object.fromEntries(STATIONS.map(s => [s, list(o.crew && o.crew[s])])); o.open = STATIONS.filter(s => Array.isArray(o.open) && o.open.includes(s)); if (!STATIONS.includes(o.seat)) o.seat = null;
+  if (o.night && (o.night.seat !== o.seat || !o.seat)) o.night = null;
+  if (o.card && typeof o.card.stars === 'number') { o.card = { stars: Math.max(0, Math.min(3, Math.round(o.card.stars))), tips: +o.card.tips || 0, next: o.card.next || '' }; } else o.card = { stars: 0, tips: 0, next: '' };
+  o.did = Array.isArray(o.did) ? o.did.filter(d => Array.isArray(d) && STATIONS.includes(d[0])).map(d => [d[0], +d[1] || 0, +d[2] || 0]) : [];
+  shown = o; store('look', o.me); if (o.seat) store('seat', o.seat);
+  // back after a break: the station this phone had, if there is room (asked for once)
+  else if (!asked++ && o.open.includes(store('seat'))) send('S ' + store('seat'));
+  const b = SCArt.badge(o.me); if ($('me').dataset.is !== String(o.me)) { $('me').dataset.is = o.me; $('me').innerHTML = b; }
+  Object.assign(SC_PHONE, { me: o.me, screen: o.screen }); SC_PHONE.show(o);
+}
+window.SC_PHONE = { send, me: null, screen: 'home', seat: st => send('S ' + st), who: st => shown ? shown.crew[st] : [], room: st => !!shown && shown.open.includes(st), show() {}, buzz() {} };
+$('pause').addEventListener('click', () => send('Z'));
+
+setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
+const hash = (location.hash.match(/^#(\d{4}|[\w-]{22})$/) || [])[1];
+addEventListener('load', () => { if (hash) { typed = hash.length === 4 ? hash : ''; showTyped(); showConnect(); dial(hash, true); } else if (tv) { showConnect(); dial(tv.secret, false); } else showConnect(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } });
+let lock = null; const awake = () => { if (navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then(l => { lock = l; l.onrelease = () => { lock = null; }; }).catch(() => {}); }; addEventListener('pointerdown', awake);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script src="game.js"></script>
+</body></html>

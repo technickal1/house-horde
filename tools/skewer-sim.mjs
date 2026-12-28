@@ -4,9 +4,8 @@
 //   of it and now and then gets something wrong; "quick" is a sharp grown-up; "slow" is a small child; "resting" sits down at a station and does nothing.
 //   Waiting = the player has no move to make at all (a grill that is only cooking counts as waiting). The longest wait is
 //   measured until the last orders are in (new customers stop 6 s before the moon sets).
-//   Targets: bots mostly 1 star and serving steadily; ordinary mostly 2; ideal mostly 3; ordinary waits under 40% of the night (45% on the short test night, where the calm
-//   opening is a bigger share)
-//   and hardly ever much over 6 s (9 nights in 10 no wait over 7 s); slow and resting players do no worse than the bots
+//   Targets: bots mostly 1 star and serving steadily; ordinary mostly 2; quick and ideal mostly 3, at every station; ordinary waits under 30% of the night (45% on the short test
+//   night, where the calm opening is a bigger share) and hardly ever much over 6 s (9 nights in 10 no wait over 7 s; in a crew of people 13 s, for whoever waits longest); slow and resting players do no worse than the bots
 //   (within 3%, or 12% on the short test night, where one plate more or less counts for a lot).
 import { createRequire } from 'module';
 const R = createRequire(import.meta.url)('../skewer-crew/rules.js');
@@ -49,44 +48,53 @@ function nextMove(n, st, p, r) {
   }
   return null;
 }
-function play(who, st, seed) {
-  const n = R.newNight({ len: LEN, seed, station: st }); let k = seed * 31 + 7;
-  const r = () => (k = (k * 16807) % 2147483647) / 2147483647, p = PEOPLE[who];
-  const o = { idle: 0, gap: 0, long: 0, over6: 0, dry: 0, last: 0, moves: 0 }; let key = '', wait = 0, served = 0;
+/** st = one station, or a list of them for a crew of people. The numbers of a crew are those of the person who waited longest. */
+function play(who, st, seed, kind) {
+  const at = st ? [st].flat() : [], n = R.newNight({ len: LEN, seed, stations: at, kind }); let k = seed * 31 + 7;
+  const r = () => (k = (k * 16807) % 2147483647) / 2147483647, p = PEOPLE[who], o = { dry: 0, last: 0 }, crew = at.map(st => ({ st, idle: 0, gap: 0, long: 0, over6: 0, key: '', wait: 0 }));
+  let served = 0;
   while (n.phase !== 'over') {
     R.tick(n, DT); n.events.length = 0;
     if (n.served !== served) { served = n.served; o.dry = Math.max(o.dry, n.t - o.last); o.last = n.t; }
     if (!p || n.phase === 'over') continue;
-    let m = nextMove(n, st, p, r);
-    if (!m || m[0] === 'wave') { if (n.t < LEN * (1 - T.lastCallPart)) { o.idle += DT; o.gap += DT; if (o.gap > o.long) o.long = o.gap; } } else { if (o.gap > 6) o.over6++; o.gap = 0; }
-    for (let guard = 0; m && guard < 9; guard++) { // ideal players make every move they can at once
-      if (who === 'ideal' && m[2] > 0) break; // they wait for the middle
-      const id = m[0] + (st === 'grill' ? (m[3] ?? '') + '.' + n.grill.queue[0] : st === 'sauce' ? n.sauce.cur && n.sauce.cur.item + '.' + n.sauce.cur.side : ''); // a new situation takes a new look
-      if (who !== 'ideal' && key !== id) { key = id; wait = m[0] === 'flip' || m[0] === 'off' ? m[2] + p.react * r() * 1.6 + (r() < p.away ? 3 + r() * 5 : 0) : (p.t[m[0]] ?? p.t.off) * (0.65 + r() * 0.7); }
-      if (who !== 'ideal' && (wait -= DT) > 0) break;
-      key = ''; m[1](); o.moves++;
-      if (who !== 'ideal') break;
-      m = nextMove(n, st, p, r);
+    for (const me of crew) {
+      const st = me.st; let m = nextMove(n, st, p, r);
+      if (!m || m[0] === 'wave') { if (n.t < LEN * (1 - T.lastCallPart)) { me.idle += DT; me.gap += DT; if (me.gap > me.long) me.long = me.gap; } } else { if (me.gap > 6) me.over6++; me.gap = 0; }
+      for (let guard = 0; m && guard < 9; guard++) { // ideal players make every move they can at once
+        if (who === 'ideal' && m[2] > 0) break; // they wait for the middle
+        const id = m[0] + (st === 'grill' ? (m[3] ?? '') + '.' + n.grill.queue[0] : st === 'sauce' ? n.sauce.cur && n.sauce.cur.item + '.' + n.sauce.cur.side : ''); // a new situation takes a new look
+        if (who !== 'ideal' && me.key !== id) { me.key = id; me.wait = m[0] === 'flip' || m[0] === 'off' ? m[2] + p.react * r() * 1.6 + (r() < p.away ? 3 + r() * 5 : 0) : (p.t[m[0]] ?? p.t.off) * (0.65 + r() * 0.7); }
+        if (who !== 'ideal' && (me.wait -= DT) > 0) break;
+        me.key = ''; m[1]();
+        if (who !== 'ideal') break;
+        m = nextMove(n, st, p, r);
+      }
     }
   }
   n.events.length = 0;
-  return { ...o, tips: n.tips, stars: R.starsOf(n), served: n.served, t: n.t, perf: st ? n.stats[st].perfect : 0, did: st ? n.stats[st].you : 0, help: st ? n.stats[st].bot : 0, burnt: n.burnt };
+  const sum = f => at.reduce((t, s) => t + n.stats[s][f], 0), most = f => Math.max(0, ...crew.map(c => c[f]));
+  return { ...o, idles: crew.map(c => c.idle), idle: most('idle'), long: most('long'), over6: most('over6'), tips: n.tips, stars: R.starsOf(n), goals: R.starGoals(n), served: n.served, t: n.t, perf: sum('perfect'), did: sum('you'), help: sum('bot'), burnt: n.burnt, cheers: n.cheers };
 }
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length, pct = x => Math.round(100 * x) + '%';
 let bad = 0; const need = (ok, msg) => { if (!ok) { bad++; console.log('  MISSED: ' + msg); } };
 let base;
 console.log(`${runs} nights of ${LEN} s a row. Star goals ${R.starGoals({ len: LEN }).join(' / ')} tips.\n`);
-console.log('who                 tips  (10%-90%)   1★ / 2★ / 3★       served  longest dry  waiting  longest wait (avg, 90%, worst)  >6 s a night  did+helped  perfect  burnt');
-for (const [who, st] of [['bots', null], ...['resting', 'slow', 'ordinary', 'quick', 'ideal'].flatMap(w => R.STATIONS.map(s => [w, s]))]) {
-  const o = Array.from({ length: runs }, (_, i) => play(who, st, 101 + i * 7919)), t = o.map(x => x.tips).sort((a, b) => a - b), L = o.map(x => x.long).sort((a, b) => a - b);
+console.log('who                     tips  (10%-90%)   1★ / 2★ / 3★       served  longest dry  waiting  longest wait (avg, 90%, worst)  >6 s a night  did+helped  perfect  burnt  cheers');
+const CREWS = [['prep', 'grill'], ['sauce', 'serve'], R.STATIONS]; // two people, and one at every station
+for (const [who, st] of [['bots', null], ...['resting', 'slow', 'ordinary', 'quick', 'ideal'].flatMap(w => R.STATIONS.map(s => [w, s])), ...['slow', 'ordinary', 'quick'].flatMap(w => CREWS.map(c => [w, c]))]) {
+  const name = who + (Array.isArray(st) ? st.length > 2 ? ' crew of four' : ' ' + st.join('+') : st ? ' ' + st : ''), crew = Array.isArray(st);
+  const o = Array.from({ length: runs }, (_, i) => play(who, st, 101 + i * 7919, i)), t = o.map(x => x.tips).sort((a, b) => a - b), L = o.map(x => x.long).sort((a, b) => a - b);
   const s = [1, 2, 3].map(k => o.filter(x => x.stars === k).length / runs), tips = avg(t), idle = avg(o.map(x => x.idle)) / LEN, people = !!PEOPLE[who];
-  console.log(`${(who + (st ? ' ' + st : '')).padEnd(18)} ${tips.toFixed(0).padStart(5)}  ${(t[Math.floor(runs * 0.1)] + '-' + t[Math.floor(runs * 0.9)]).padStart(9)}  ${s.map(x => pct(x).padStart(4)).join(' / ')}  ${avg(o.map(x => x.served)).toFixed(1).padStart(7)}  ${Math.max(...o.map(x => x.dry)).toFixed(0).padStart(9)} s`
-    + (people ? `  ${pct(idle).padStart(7)}  ${avg(L).toFixed(1).padStart(11)}, ${L[Math.floor(runs * 0.9)].toFixed(1)}, ${L[runs - 1].toFixed(1)} s  ${avg(o.map(x => x.over6)).toFixed(2).padStart(17)}` : ' '.repeat(55)) + (st ? `  ${avg(o.map(x => x.did)).toFixed(0).padStart(9)}+${avg(o.map(x => x.help)).toFixed(0)}  ${avg(o.map(x => x.perf)).toFixed(0).padStart(6)}  ${avg(o.map(x => x.burnt)).toFixed(2).padStart(5)}` : ''));
+  console.log(`${name.padEnd(22)} ${tips.toFixed(0).padStart(5)}  ${(t[Math.floor(runs * 0.1)] + '-' + t[Math.floor(runs * 0.9)]).padStart(9)}  ${s.map(x => pct(x).padStart(4)).join(' / ')}  ${avg(o.map(x => x.served)).toFixed(1).padStart(7)}  ${Math.max(...o.map(x => x.dry)).toFixed(0).padStart(9)} s`
+    + (people ? `  ${pct(idle).padStart(7)}  ${avg(L).toFixed(1).padStart(11)}, ${L[Math.floor(runs * 0.9)].toFixed(1)}, ${L[runs - 1].toFixed(1)} s  ${avg(o.map(x => x.over6)).toFixed(2).padStart(17)}` : ' '.repeat(55)) + (st ? `  ${avg(o.map(x => x.did)).toFixed(0).padStart(9)}+${avg(o.map(x => x.help)).toFixed(0)}  ${avg(o.map(x => x.perf)).toFixed(0).padStart(6)}  ${avg(o.map(x => x.burnt)).toFixed(2).padStart(5)}  ${avg(o.map(x => x.cheers)).toFixed(1).padStart(6)}` : ''));
   if (who === 'bots') { base = tips; need(s[0] > 0.6, 'bots mostly 1 star'); need(Math.max(...o.map(x => x.dry)) < 25, 'bots serve steadily'); }
   if (who === 'resting' || who === 'slow') need(tips >= base * (LEN < 60 ? 0.88 : 0.97), `${who} at ${st} must not do worse than the bots`);
-  if (who === 'ordinary') { need(s[1] > 0.5, 'ordinary mostly 2 stars at ' + st); need(idle < (LEN < 60 ? 0.45 : 0.4), 'ordinary waits under 40% at ' + st); need(L[Math.floor(runs * 0.9)] <= 7, 'ordinary hardly ever waits over 6 s at ' + st); }
-  need(st === 'grill' || o.every(x => !x.burnt), `nothing burns when a bot has the grill (${who} at ${st})`); need(who !== 'resting' || o.every(x => !x.burnt), 'the helper burns nothing');
-  if (who === 'ordinary' && st === 'grill') need(avg(o.map(x => x.burnt)) < 2, 'ordinary burns under 2 skewers a night');
+  if (who === 'ordinary') { // on the short test night the stars come out more mixed; in a crew this is the person who waited longest
+    need(s[1] > 0.5 || (LEN < 60 && s[0] < 0.2), 'ordinary mostly 2 stars at ' + st); need(idle < (LEN < 60 ? 0.45 : crew ? 0.45 : 0.3), 'ordinary waits too much at ' + st); need(L[Math.floor(runs * 0.9)] <= (crew ? 13 : 7), 'ordinary hardly ever waits long at ' + st);
+  }
+  if (who === 'quick' && !crew) { need(idle < 0.5, 'quick waits under half of the night at ' + st); need(s[2] > 0.5, 'a quick player gets 3 stars at every station, not at ' + st); }
+  need([st].flat().includes('grill') || o.every(x => !x.burnt), `nothing burns when a bot has the grill (${who} at ${st})`); need(who !== 'resting' || o.every(x => !x.burnt), 'the helper burns nothing');
+  if (who === 'ordinary' && [st].flat().includes('grill')) need(avg(o.map(x => x.burnt)) < 2, 'ordinary burns under 2 skewers a night');
   if (who === 'ideal') need(s[2] > 0.5, 'ideal mostly 3 stars at ' + st);
 }
 console.log(bad ? `\n${bad} targets missed` : '\nall targets met'); process.exitCode = bad ? 1 : 0;

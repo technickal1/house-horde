@@ -5,7 +5,7 @@
 // For a game elsewhere, give its address:  node tools/pair-test.mjs http://localhost:8766/
 import { createRequire } from 'module'; import assert from 'assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const GAMES = process.argv.length > 2 ? process.argv.slice(2) : ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'tinsel-time', 'riff-pals'];
+const GAMES = process.argv.length > 2 ? process.argv.slice(2) : ['sprout-swap', 'fence-hoppers', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'skewer-crew', 'tinsel-time', 'riff-pals'];
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 // just enough of an MQTT broker: connect, subscribe, publish, ping
 const broker = clients => ws => {
@@ -62,5 +62,6 @@ async function test(game) {
   const [no, yes] = [await spoke(code), await spoke(ticket)]; assert.equal(no, 0, 'digits through the relay are not answered'); assert.ok(yes > 0, 'the ticket through the relay is');
   assert.deepEqual(errors, []); await odd.cx.close(); await screen.cx.close(); console.log(`ok: ${game} (${Math.round((Date.now() - was) / 1000)} s)`);
 }
-const bad = (await Promise.allSettled(GAMES.map(test))).map((r, i) => r.status === 'rejected' && `FAIL ${GAMES[i]}: ${r.reason.stack}`).filter(Boolean);
+const bad = [], queue = GAMES.slice(); // three at a time: more and the pages wait for the computer instead of for each other
+await Promise.all([1, 2, 3].map(async () => { while (queue.length) { const g = queue.shift(); await test(g).catch(e => bad.push(`FAIL ${g}: ${e.stack}`)); } }));
 await b.close(); if (bad.length) { console.log(bad.join('\n')); process.exit(1); } console.log('all pairing checks pass');
