@@ -47,6 +47,18 @@ h1{margin:0;font-size:calc(46*var(--u));line-height:1;text-align:center;color:#f
 #hMoves.low{background:#ff8a7a}
 #hGoals{display:flex;gap:calc(8*var(--u));flex:1;justify-content:center;min-width:0}
 .g{display:flex;align-items:center;gap:calc(3*var(--u));font-size:calc(22*var(--u))}.g canvas{width:calc(30*var(--u));height:calc(30*var(--u))}.g.met b{color:#2f9a3e}
+/* who has swapped since the last Ladybug: it lands when everybody has */
+#crew{display:flex;align-items:center;justify-content:center;gap:calc(8*var(--u))}#crewWho{display:flex;gap:calc(8*var(--u))}
+#crew .face{position:relative;opacity:.5}#crew .ok{opacity:1}#crew .ok::after{content:"✓";position:absolute;right:-28%;bottom:-22%;width:62%;height:62%;display:grid;place-items:center;border-radius:50%;background:#fff;border:calc(1.5*var(--u)) solid var(--ink);font:900 calc(13*var(--u))/1 system-ui,sans-serif}
+#crewBug{width:calc(32*var(--u));height:calc(32*var(--u))}
+.area{display:grid;grid-template-columns:auto 1fr auto;align-items:center;width:100%}.area button{width:calc(46*var(--u));height:calc(46*var(--u));border-radius:50%;font:400 calc(18*var(--u))/1 system-ui,sans-serif}.area button:disabled{opacity:.5}
+#mHow{border-radius:calc(6*var(--u))}
+.loseh{font-size:calc(38*var(--u));color:#ffd23a;-webkit-text-stroke:calc(1.4*var(--u)) var(--ink);paint-order:stroke fill}
+.gl .g:has(.bar){display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center}
+.bar{grid-column:1/3;height:calc(14*var(--u));min-width:calc(110*var(--u));border:calc(2.5*var(--u)) solid var(--ink);border-radius:calc(8*var(--u));background:#e4d3b0;overflow:hidden}.bar i{display:block;height:100%;background:#46c25a;border-right:calc(2*var(--u)) solid var(--ink)}
+.gl .g.met b{color:#7dff6a}
+.mv .extra{color:#1f7a2c}.big-btns button{position:relative}
+.more{position:absolute;top:calc(-13*var(--u));right:calc(-10*var(--u));padding:calc(2*var(--u)) calc(7*var(--u));border-radius:calc(10*var(--u));background:#ffd23a;border:calc(2*var(--u)) solid var(--ink);font-size:calc(17*var(--u));white-space:nowrap}
 #hScore{font-size:calc(20*var(--u))}
 #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center}
 #board{display:block;touch-action:none;border-radius:calc(8*var(--u));box-shadow:0 0 0 calc(6*var(--u)) #b07a45,0 0 0 calc(9*var(--u)) var(--ink),0 calc(10*var(--u)) calc(18*var(--u)) #0006}
@@ -117,6 +129,7 @@ padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-ri
 <div id="pad" class="screen" hidden>
   <div id="top"><span id="status">Connecting…</span><button id="whoBtn" class="raised" hidden><i class="face"></i><span></span></button><button id="back" class="raised" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button></div>
   <div id="hud" class="raised" hidden><span id="hMoves"><b id="hMv">0</b>⇄</span><div id="hGoals"></div><b id="hScore">0</b></div>
+  <div id="crew" hidden><span id="crewWho"></span><canvas id="crewBug" width="96" height="96"></canvas></div>
   <div id="stage"><canvas id="board" hidden></canvas><div id="over" hidden></div><div id="menu" hidden></div><div id="msg"><i>🌱</i>Waiting…</div></div>
 </div>
 <div id="who" hidden>
@@ -185,31 +198,34 @@ function got(t) {
 }
 
 // ---- pictures: the game's own pieces (art.js), drawn once per size ----
-const TILE = { weed1: 32, weed2: 33, rock1: 34, rock2: 35, mud: 36, vine: 37 };
+const TILE = { weed1: 32, weed2: 33, rock1: 34, rock2: 35, mud: 36, vine: 37, weedIcon: 38 };
 const atlas = document.createElement('canvas'), actx = atlas.getContext('2d'); let A = 0;
 function buildAtlas(a) {
   a = Math.max(8, Math.round(a)); if (a === A) return; A = a;
   atlas.width = A * 8; atlas.height = A * 5; actx.clearRect(0, 0, atlas.width, atlas.height);
-  const at = (k, f) => { actx.save(); actx.translate((k % 8) * A + A / 2, Math.floor(k / 8) * A + A / 2); f(actx); actx.restore(); };
+  const at = (k, f) => { actx.save(); actx.translate((k % 8) * A + A / 2, Math.floor(k / 8) * A + A / 2); actx.beginPath(); actx.rect(-A / 2, -A / 2, A, A); actx.clip(); f(actx); actx.restore(); };
   for (let t = 0; t < 6; t++) for (let sp = 0; sp < 5; sp++) at(t * 5 + sp, c => SSArt.drawPiece(c, A * 0.94, t, sp));
   at(30, c => SSArt.drawPiece(c, A * 0.94, 0, 5)); at(31, c => SSArt.drawPiece(c, A * 0.94, 6, 0));
-  for (const [k, i] of Object.entries(TILE)) at(i, c => SSArt.drawTile(c, A * (k === 'vine' ? 1 : 1.08), k));
+  for (const [k, i] of Object.entries(TILE)) at(i, c => SSArt.drawTile(c, A * (k === 'vine' || k === 'weedIcon' ? 1 : 1.08), k));
 }
-const goalSprite = k => k[0] === 't' ? (+k.slice(1)) * 5 : { weed: TILE.weed1, rock: TILE.rock1, mud: TILE.mud, vine: TILE.vine }[k] ?? 31;
+const goalSprite = k => k[0] === 't' ? (+k.slice(1)) * 5 : { weed: TILE.weedIcon, rock: TILE.rock1, mud: TILE.mud, vine: TILE.vine }[k] ?? 31;
 function icon(k, px) {
   buildAtlas(A || 64);
   const c = document.createElement('canvas'), d = Math.round(px * Math.min(2, devicePixelRatio || 1)); c.width = c.height = d;
   c.getContext('2d').drawImage(atlas, (k % 8) * A, Math.floor(k / 8) * A, A, A, 0, 0, d, d);
   return c;
 }
-function goalsInto(el, goals) {
+function goalsInto(el, goals, bars) {
   el.innerHTML = '';
-  for (const [k, left] of goals || []) { const g = document.createElement('div'); g.className = 'g' + (left <= 0 ? ' met' : ''); g.append(icon(goalSprite(k), 40)); const b = document.createElement('b'); b.textContent = left <= 0 ? '✓' : left; g.append(b); el.append(g); }
+  (goals || []).forEach(([k, left], n) => { const g = document.createElement('div'); g.className = 'g' + (left <= 0 ? ' met' : ''); g.append(icon(goalSprite(k), 40)); const b = document.createElement('b'); b.textContent = left <= 0 ? '✓' : left; g.append(b);
+    if (bars) { const x = document.createElement('div'); x.className = 'bar'; x.innerHTML = `<i style="width:${Math.max(0, Math.min(100, Number(bars[n]) || 0))}%"></i>`; g.append(x); }
+    el.append(g);
+  });
 }
 
 // ---- what the TV says is on screen ----
 // The messages' version (game.js has the same). A TV that's newer than this page: reload once to get the new page.
-const LINK_V = 1;
+const LINK_V = 2;
 function newer(v) { try { if (sessionStorage.getItem('ss-c-up') === String(v)) return; sessionStorage.setItem('ss-c-up', v); } catch (e) { return; } location.reload(); }
 let shown = null, dims = null;
 function show(o) {
@@ -222,19 +238,22 @@ function show(o) {
   if (ws && ws.readyState === 1) $('status').textContent = '✓ ' + (tv ? tv.name : 'the TV') + (me && me.many ? ' · ' + (o.play === 'Rivals' ? '🏁 ' : '🤝 ') + o.play : '');
   $('back').hidden = !o.board;
   const what = o.full ? 'full' : o.wait ? 'wait' : o.menu ? 'menu' : o.board ? 'board' : 'msg';
-  $('menu').hidden = what !== 'menu'; $('board').hidden = $('hud').hidden = what !== 'board'; $('msg').hidden = !['full', 'wait', 'msg'].includes(what);
+  $('menu').hidden = what !== 'menu'; $('board').hidden = $('hud').hidden = what !== 'board'; if (what !== 'board') $('crew').hidden = true;
+  $('msg').hidden = !['full', 'wait', 'msg'].includes(what);
   if (what !== 'board') $('over').hidden = true;
   if (what === 'full') $('msg').innerHTML = '<i>🪑</i>All four seats are taken<small>You can join when someone leaves</small>';
   else if (what === 'wait') $('msg').innerHTML = '<i>⏳</i>Next round soon<small>You join when the next round starts</small>';
   else if (what === 'msg') $('msg').innerHTML = '<i>📺</i>Watch the TV';
   if (what === 'menu') menu(o.menu);
   if (what === 'board') { const d = o.board.rows + 'x' + o.board.cols; if (!dims || dims.key !== d) { dims = { key: d, rows: o.board.rows, cols: o.board.cols }; fit(); } }
-  else { dims = null; cells = ''; }
+  else { dims = null; cells = ids = ''; sel = -1; drag = null; others = []; }
 }
+
+{ const x = $('crewBug').getContext('2d'); x.translate(48, 54); SSArt.ladybug(x, 96, 0, 0, 0.34); }
 
 // ---- the board: a copy of this player's board on the TV, to drag pieces on ----
 const cv = $('board'), ctx = cv.getContext('2d');
-let cells = '', CELL = 40, DPR = 1, sel = -1, drag = null, last = null;
+let cells = '', ids = '' /* which piece is where, two characters a cell */, others = [] /* pieces other players are holding: [cell, color, face] */, CELL = 40, DPR = 1, sel = -1, selId = '', drag = null, last = null;
 function fit() {
   if (!dims) return;
   const r = $('stage').getBoundingClientRect(), pad = 14;
@@ -247,18 +266,30 @@ function fit() {
 addEventListener('resize', () => { fit(); });
 function board(o) {
   if (!dims || typeof o.c !== 'string' || o.c.length !== dims.rows * dims.cols * 2) return;
-  last = o; cells = o.c; const most = cells.length / 2, tip = Array.isArray(o.h) && o.h.length === 2 && o.h.every(i => Number.isInteger(i) && i >= 0 && i < most) ? o.h : null, was = hint; hint = tip; if (hint && !was) wiggle();
+  last = o; cells = o.c;
+  ids = typeof o.i === 'string' && o.i.length === cells.length ? o.i : '';
+  if (sel >= 0 && !drag && ids && idAt(sel) !== selId) sel = where(selId); // the piece picked by a tap has moved: stay with it
+  const most = cells.length / 2, tip = Array.isArray(o.h) && o.h.length === 2 && o.h.every(i => Number.isInteger(i) && i >= 0 && i < most) ? o.h : null, was = hint; hint = tip; if (hint && !was) wiggle();
   $('hMv').textContent = o.m; $('hMoves').classList.toggle('low', o.m <= 3);
   $('hScore').textContent = Number(o.s).toLocaleString();
+  others = (Array.isArray(o.o) ? o.o : []).filter(x => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < most).slice(0, 4);
+  const crew = Array.isArray(o.r) ? o.r.slice(0, 4) : [], ck = JSON.stringify(crew);
+  const hid = $('crew').hidden; $('crew').hidden = !crew.length;
+  if ($('crew').dataset.k !== ck) { $('crew').dataset.k = ck; $('crewWho').innerHTML = crew.map(([f, c, ok]) => `<i class="face${ok ? ' ok' : ''}" style="--c:${hex(c)}">${esc(f)}</i>`).join(''); }
+  if (hid !== $('crew').hidden) fit();
   const gk = JSON.stringify(o.g); if ($('hGoals').dataset.k !== gk) { $('hGoals').dataset.k = gk; goalsInto($('hGoals'), o.g); }
   const ov = $('over'), done = o.st === 'win' || o.st === 'lose' || o.st === 'left';
-  ov.hidden = !done;
+  const nap = Number.isInteger(o.z) && !done;
+  ov.hidden = !done && !nap;
+  if (nap) ov.innerHTML = '💤 ' + o.z + '<small>Touch to keep playing</small>';
   if (done) ov.innerHTML = (o.st === 'win' ? '★'.repeat(o.n || 1) : o.st === 'left' ? '👋' : '0 ⇄') + `<small>${Number(o.s).toLocaleString()}</small>`;
   draw();
 }
-// a hint from the TV, after a while without a move: the two pieces rock from side to side
+// a hint from the TV, after a while without a move: the two pieces lean towards each other
 let hint = null;
 function wiggle() { if (!hint || !dims) return; draw(); setTimeout(() => requestAnimationFrame(wiggle), 40); }
+const idAt = i => ids.slice(i * 2, i * 2 + 2);
+const where = t => { for (let i = 0; i < ids.length / 2; i++) if (idAt(i) === t) return i; return -1; };
 function draw() {
   if (!dims) return;
   const s = CELL * DPR, W = dims.cols;
@@ -268,12 +299,19 @@ function draw() {
     if (!p || p === '#') continue;
     ctx.fillStyle = (r + c) % 2 ? '#7d5030' : '#8a5a35'; ctx.fillRect(x, y, s, s);
     const under = Math.floor(code / 6), sp = code % 6;
-    const tile = under === 1 ? TILE.weed1 : under === 2 ? TILE.weed2 : under === 3 ? TILE.rock1 : under === 4 ? TILE.mud : -1;
+    const tile = under === 1 ? TILE.weed1 : under === 2 ? TILE.weed2 : under === 3 ? (sp ? TILE.rock2 : TILE.rock1) : under === 4 ? TILE.mud : -1;
     if (tile >= 0) spr(tile, x + s / 2, y + s / 2, 1.04);
-    const rock = hint && !drag && hint.includes(i); if (rock) { ctx.save(); ctx.translate(x + s / 2, y + s / 2); ctx.rotate(Math.sin(performance.now() / 100) * 0.14); ctx.translate(-x - s / 2, -y - s / 2); }
-    if (p !== '.') spr(p === 'z' ? 30 : p === 'g' ? 31 : 'abcdef'.indexOf(p) * 5 + sp, x + s / 2, y + s / 2, i === sel ? 1.12 : 1);
-    if (rock) ctx.restore();
+    let ox = 0, oy = 0; const h = hint && !drag ? hint.indexOf(i) : -1;
+    if (h >= 0) { const to = hint[1 - h], k = Math.max(0, Math.sin(performance.now() / 200)) * 0.24 * s; ox = (to % W - c) * k; oy = (Math.floor(to / W) - r) * k; }
+    if (p !== '.') spr(p === 'z' ? 30 : p === 'g' ? 31 : 'abcdef'.indexOf(p) * 5 + sp, x + s / 2 + ox, y + s / 2 + oy, i === sel ? 1.12 : 1);
     if (under === 5) spr(TILE.vine, x + s / 2, y + s / 2, 1.02);
+  }
+  for (const [i, color, face] of others) { // somebody else has this one: their colour, a dashed ring and their face
+    const x = (i % W) * s, y = Math.floor(i / W) * s, w = s * 0.08, col = hex(color);
+    ctx.lineWidth = w * 2; ctx.strokeStyle = '#3a2416'; ctx.beginPath(); ctx.roundRect(x + w, y + w, s - 2 * w, s - 2 * w, s * 0.18); ctx.stroke();
+    ctx.setLineDash([s * 0.16, s * 0.1]); ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + s * 0.27, y + s * 0.27, s * 0.24, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = s * 0.04; ctx.strokeStyle = '#3a2416'; ctx.stroke();
+    ctx.font = `${Math.round(s * 0.34)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(String(face).slice(0, 4), x + s * 0.27, y + s * 0.29);
   }
   if (sel >= 0) {
     const x = (sel % W) * s, y = Math.floor(sel / W) * s, w = s * 0.07;
@@ -289,10 +327,11 @@ cv.addEventListener('pointerdown', e => {
   const p = cellOf(e); if (!p) return;
   if (sel >= 0 && sel !== p.i) {
     const W = dims.cols, a = sel;
-    if (Math.abs(Math.floor(a / W) - Math.floor(p.i / W)) + Math.abs(a % W - p.i % W) === 1) { sel = -1; draw(); swap(a, p.i); return; }
+    if (Math.abs(Math.floor(a / W) - Math.floor(p.i / W)) + Math.abs(a % W - p.i % W) === 1) { sel = -1; draw(); swap(a, p.i, selId, idAt(p.i)); return; }
   }
+  if (others.some(o => o[0] === p.i)) { sel = -1; draw(); return feel('bad'); } // somebody else is holding it
   if (!solid(p.i)) { sel = -1; draw(); return; }
-  sel = p.i; drag = { i: p.i, x: p.x, y: p.y, id: e.pointerId }; buzz(6);
+  sel = p.i; selId = idAt(p.i); drag = { i: p.i, ids, x: p.x, y: p.y, id: e.pointerId }; buzz(6);
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   send('C ' + p.i); draw();
 });
@@ -302,12 +341,13 @@ cv.addEventListener('pointermove', e => {
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.35) return;
   const W = dims.cols, rr = Math.floor(drag.i / W), cc = drag.i % W;
   const [tr, tc] = Math.abs(dx) > Math.abs(dy) ? [rr, cc + Math.sign(dx)] : [rr + Math.sign(dy), cc];
-  const from = drag.i; drag = null; sel = -1; draw();
-  if (tr >= 0 && tc >= 0 && tr < dims.rows && tc < W) swap(from, tr * W + tc);
+  const from = drag.i, to = tr * W + tc, was = drag.ids, id2 = i => was.slice(i * 2, i * 2 + 2); drag = null; sel = -1; draw();
+  if (tr >= 0 && tc >= 0 && tr < dims.rows && tc < W) swap(from, to, id2(from), id2(to)); else send('C -1');
 });
 function lift(e) { if (drag && e.pointerId === drag.id) drag = null; send('C -1'); }
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
-function swap(a, b) { send('W ' + a + ' ' + b); }
+// a swap names the two pieces as this phone saw them, so it can't land on others that fell there meanwhile
+function swap(a, b, x, y) { send('W ' + a + ' ' + b + (/^[0-9a-z]{2}$/.test(x) && /^[0-9a-z]{2}$/.test(y) ? ' ' + x + ' ' + y : '')); }
 $('back').addEventListener('click', () => { buzz(10); send('M back'); });
 
 // ---- what happens, felt: the TV says what, the phone buzzes (Android; iPhones can't) and glows ----
@@ -333,16 +373,17 @@ let menuKey = '';
 function menu(m) {
   const key = JSON.stringify(m); if (key === menuKey) return; menuKey = key;
   const el = $('menu'); let h = '';
-  const btns = () => `<div class="big-btns">${m.items.map((a, i) => `<button class="raised${a === 'go' || a === 'resume' || (a === 'next' && m.kind === 'win') || (a === 'again' && m.kind !== 'win' && m.kind !== 'pause') ? ' go' : ''}${i === m.at ? ' on' : ''}" data-m="a ${esc(a)}" aria-label="${esc(a)}">${ICON[a] || ''}</button>`).join('')}</div>`;
+  const btns = () => `<div class="big-btns">${m.items.map((a, i) => `<button class="raised${a === 'go' || a === 'resume' || (a === 'next' && m.kind === 'win') || (a === 'again' && m.kind !== 'win' && m.kind !== 'pause') ? ' go' : ''}${i === m.at ? ' on' : ''}" data-m="a ${esc(a)}" aria-label="${esc(a)}">${ICON[a] || ''}${a === 'again' && m.more ? `<span class="more">+${esc(m.more)} ⇄</span>` : ''}</button>`).join('')}</div>`;
   const face = p => `<i class="face" style="--c:${/^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#d8c9a8'}">${esc(p.face)}</i>`;
   if (m.k === 'map') {
-    h = `<h3>Pick a level</h3><div class="lv">${m.levels.map(([n, st, open], k) => `<button class="raised${st ? ' done' : ''}${k === m.at ? ' on' : ''}" data-m="lv ${k}"${open ? '' : ' disabled'}>${esc(n)}<s>${'★'.repeat(st)}</s></button>`).join('')}</div>`
+    h = (m.area ? `<div class="area"><button class="raised" data-m="area -1"${m.prev ? '' : ' style="visibility:hidden"'} aria-label="Back">◀</button><h3>${esc(m.area)}</h3><button class="raised" data-m="area 1"${m.next ? '' : ' style="visibility:hidden"'}${m.next < 0 ? ' disabled' : ''} aria-label="Next">${m.next < 0 ? '🔒' : '▶'}</button></div>` : '<h3>Pick a level</h3>')
+      + `<div class="lv">${m.levels.map(([n, st, open]) => `<button class="raised${st ? ' done' : ''}${n - 1 === m.at ? ' on' : ''}" data-m="lv ${n - 1}"${open ? '' : ' disabled'}>${esc(n)}<s>${'★'.repeat(st)}</s></button>`).join('')}</div>`
       + (m.playMode ? `<button class="raised toggle" data-m="mode">${m.playMode === 'rivals' ? '🏁 Rivals' : '🤝 Teamwork'} ⇄</button>` : '');
   } else if (m.k === 'pick') {
     h = `<h3>How do you want to play?</h3><div class="modes">${m.modes.map((o, i) => `<button class="raised mode${i === m.at ? ' on' : ''}" data-m="a ${esc(o.id)}"><i>${esc(o.icon)}</i><b>${esc(o.name)}</b><span>${esc(o.line)}</span></button>`).join('')}</div>`;
   } else if (m.k === 'card') {
-    if (m.kind === 'intro') h = `<span class="badge">${esc(m.level)}</span><div class="gl" id="mGoals"></div><span class="mv">${esc(m.moves)} ⇄</span>` + btns();
-    else if (m.kind === 'lose') h = `<span class="mv out">0 ⇄</span><div class="gl" id="mGoals"></div>` + btns();
+    if (m.kind === 'intro') h = `<span class="badge">${esc(m.level)}</span><div class="gl" id="mGoals"></div><span class="mv">${esc(m.moves)}${m.extra ? ` <b class="extra">+${esc(m.extra)}</b>` : ''} ⇄</span>${m.how && SSArt.howSize(m.how) ? '<canvas id="mHow"></canvas>' : ''}` + btns();
+    else if (m.kind === 'lose') h = `<div class="loseh">${esc(m.title || '')}</div><div class="gl" id="mGoals"></div>` + btns();
     else if (m.kind === 'pause') h = `<span class="badge">${esc(m.level)}</span>` + btns();
     else if (m.kind === 'win') h = `<div class="stars">${[1, 2, 3].map(k => k <= m.stars ? '<b>★</b>' : '★').join('')}</div><div class="score">${Number(m.score).toLocaleString()}</div>`
       + (m.badges ? `<div class="ppl">${m.badges.map(p => `<div class="pp">${face(p)}<span>${esc(p.name)}</span><em>${esc(p.badge)}</em></div>`).join('')}</div>` : '') + btns();
@@ -350,7 +391,9 @@ function menu(m) {
     else h = btns();
   }
   el.innerHTML = h;
-  if (m.goals && $('mGoals')) goalsInto($('mGoals'), m.goals);
+  if (m.goals && $('mGoals')) goalsInto($('mGoals'), m.goals, m.bars);
+  const pic = $('mHow');
+  if (pic) { const z = SSArt.howSize(m.how), k = Math.min(2, devicePixelRatio || 1), u = Math.min(innerWidth / 340, innerHeight / 560, 2.4), s = Math.min(40 * u, 84 * u / z.h, 300 * u / z.w); pic.width = Math.ceil(z.w * s * k); pic.height = Math.ceil(z.h * s * k); pic.style.width = z.w * s + 'px'; pic.style.height = z.h * s + 'px'; SSArt.drawHow(pic.getContext('2d'), s * k, m.how); }
 }
 $('menu').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; buzz(15); b.classList.add('tap'); setTimeout(() => b.classList.remove('tap'), 150); send('M ' + b.dataset.m); });
 
@@ -406,5 +449,5 @@ else showConnect();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !ws && tv) { tries = 0; dial(tv.secret, false); } else if (document.hidden && drag) { drag = null; send('C -1'); } });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 // test hook (tools/sprout-party.mjs)
-window.ssPad = { got, get shown() { return shown; }, get cells() { return cells; } };
+window.ssPad = { got, get shown() { return shown; }, get cells() { return cells; }, get others() { return others; } };
 </script></body></html>

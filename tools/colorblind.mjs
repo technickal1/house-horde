@@ -56,6 +56,9 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const hex = t => t.match(/0x[0-9a-f]{6}/gi).map(h => '#' + h.slice(2)), leap = read('leap-street/game.js'), one = read('leap-street/one/game.js'), cars = hex(/const CAR_COLORS = \[([^\]]*)\]/.exec(leap)[1]);
   const marks = [...one.matchAll(/size: [\d.]+, color: (0x\w{6})/g)].flatMap(m => hex(m[1])), traffic = hex(/const PAINTS = \[([^\]]*)\]/.exec(one)[1]);
   check('Leap Street, the hero against the cars', ['#f07a2a', ...cars], 11.5, i => i > 0); check('Leap Street, rail light on and off', ['#ffb020', '#552222', '#4a2f22'], 30, i => i > 0);
+  // Its streets change ground: the edge of the square under the hero has to stand out on each one. And Relay's six hoppers are the shared players, each with a shape too.
+  const ground = [...leap.matchAll(/name: '([^']+)', grass: \[([^\]]*)\]/g)]; check('Leap Street, the square under the hero on every street', [...hex(/const spot = [^;]*/.exec(leap)[0]).slice(0, 1), ...ground.flatMap(m => hex(m[2]))], 25, i => i > 0);
+  const hoppers = [...leap.matchAll(/\{ color: '(#\w{6})', shape:/g)].map(m => m[1]); if (String(hoppers) !== String(fam.slice(0, 6))) { bad++; console.log('FAIL Leap Street and House Horde have different player colors'); }
   check('Leap Street one button, the marks', marks, 13); check('Leap Street one button, cars against marks', [...marks, ...traffic], 11.5, (i, j) => (i < 3) === (j < 3)); check('Leap Street one button, marks on the grass', ['#7ec850', ...marks], 13, i => i > 0);
   // Skewer Crew: foods and sauces each have their own shape or marks as well, and "you" is the kit's first player color with its stripes.
   const sk = k => pick('skewer-crew/art.js', new RegExp(`${k} = (\\{[^}]*\\}|'#\\w{6}')`)), food = sk('FOOD_COLORS'), sauce = sk('SAUCE_COLORS'), [skYou] = sk('YOU'), skInk = pick('skewer-crew/index.html', /--ink:(#\w{6})/), skPaper = pick('skewer-crew/index.html', /--paper:(#\w{6})/);

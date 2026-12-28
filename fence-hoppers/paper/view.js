@@ -164,8 +164,9 @@ function saw(e) {
   else if (e.k === 'bounce') e.o.spring = 0.35;
 }
 const none = () => {};
+const spot = (x, y, z) => { const M = st.M, w = M[3] * x + M[7] * y + M[11] * z + M[15]; return [0.5 + (M[0] * x + M[4] * y + M[8] * z + M[12]) / w / 2, 0.5 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w / 2]; }; // where on the screen that is, 0 to 1
 return {
-  gl: st.gl, pools: {}, ready, loaded, resize, quality() { sight(); resize(); }, sight() { sight(); }, newView, critter, dropCrit, wearHat, draw, burst, warm: none, preload: none, title: none, signs: none, words: none, saw,
+  spot, gl: st.gl, pools: {}, ready, loaded, resize, quality() { sight(); resize(); }, sight() { sight(); }, newView, critter, dropCrit, wearHat, draw, burst, warm: none, preload: none, title: none, signs: none, words: none, saw,
   newDay() { day = 0; born = 1; }, stats: () => ({ calls: st.calls, tris: st.count * 2, geo: 1, texs: st.texs }),
   dispose() { gone = true; const x = st.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); },
 };
