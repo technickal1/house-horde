@@ -2,6 +2,7 @@
 // Distances are world units along the run ("d"), times are seconds. Lanes are -1, 0, 1.
 export const LANE = 2.4;             // width of a lane
 const AWAY = 20;                     // seconds without a press: that player has put the remote or phone down, and the team stops waiting for them
+export const DOWN = 5;               // caps a rider grabs to earn their way back down before the fence
 export const HOP_AT = 0.30;          // the ideal press: this long before the fence
 export const FENCE_H = 2.0;
 export const PLAT_H = 1.5;           // height of things you can run on
@@ -61,7 +62,7 @@ export class Run {
   }
   newPlayer(id, i, n) {
     return { id, i, off: n > 1 ? SEAT_D[i] || 0 : 0, lane: n > 1 ? [0, -1, 1, 0, -1, 1][i] : 0, x: 0, y: 0, vy: 0, act: 'run', t: 0, arc: null, safe: 0, dizzy: 0, buf: null, bufT: 0,
-      hop: null, last: this.time || 0, rideHop: null, streak: 0, closeN: 0, lat: 0, bubble: false, spring: 0, kite: 0, glide: false, on: null, lean: 0, leanT: 0, floor: 0,
+      hop: null, last: this.time || 0, rideHop: null, climb: 0, streak: 0, closeN: 0, lat: 0, bubble: false, spring: 0, kite: 0, glide: false, on: null, lean: 0, leanT: 0, floor: 0,
       stats: { caps: 0, perfect: 0, good: 0, stumble: 0, crash: 0, grabs: 0, bestStreak: 0, close: 0, bounce: 0, big: 0, risky: 0, smash: 0, slick: 0 } };
   }
   addPlayer(id) { // someone joins in the middle: they ride until the next fence
@@ -268,7 +269,12 @@ export class Run {
   ride(p) {
     const c = this.active().filter(q => q !== p).sort((a, b) => this.players.filter(z => z.on === a).length - this.players.filter(z => z.on === b).length || Math.abs(a.lane - p.lane) - Math.abs(b.lane - p.lane))[0];
     if (!c) return false;
-    p.act = 'ride'; p.on = c; p.arc = null; p.lean = 0; p.t = 0; this.emit('ride', { p, on: c }); return true;
+    p.act = 'ride'; p.on = c; p.arc = null; p.lean = 0; p.climb = 0; p.t = 0; this.emit('ride', { p, on: c }); return true;
+  }
+  hopDown(p, hop) { // off a teammate's back and into a lane beside them: the one with the least in the way
+    const c = p.on, pd = this.dist + p.off, v = Math.max(1, this.v), full = L => this.obs.filter(o => o.lane === L && (o.t === 'block' || o.t === 'plat' || o.t === 'mover') && o.d + o.len / 2 > pd + v * 0.6 && o.d - o.len / 2 < pd + v * 2.4).length + (L === c.lane ? 0.5 : 0);
+    p.act = 'hop'; p.on = null; p.hop = hop; p.arc = { tu: 0.3, td: 0.5, h: Math.max(3.4, c.y + 1), y0: c.y }; p.t = 0; p.crossed = true; p.climb = 0; p.safe = 1.8;
+    p.lane = [0, -1, 1].map(q => c.lane + q).filter(q => q >= -1 && q <= 1).sort((a, b) => full(a) - full(b))[0]; this.emit('back', { p, early: !hop });
   }
   crash(p, o) {
     if (p.bubble) { p.bubble = false; p.safe = 1.2; this.emit('pop', { p, o }); return; }
@@ -407,8 +413,9 @@ export class Run {
     const lane = votes.indexOf(Math.max(...votes)) - 1, yard = s.choices[lane + 1];
     const on = act.filter(p => this.here(p)), at = on.map(p => p.hop ? p.hop.at : 0), spread = Math.max(...at) - Math.min(...at);
     const bigOk = s.golden && on.every(p => good.includes(p)) && good.length > 0 && (on.length > 1 ? spread < 0.42 : perf.length === 1);
-    if (s.golden) this.stars = 0;
-    if (!bigOk && perf.length) { this.stars = Math.min(3, this.stars + (act.length > 1 && perf.length === act.length ? 2 : 1)); this.emit('star', { n: this.stars }); }
+    if (s.golden) this.stars = bigOk ? 0 : 2; // a missed Big Hop costs one star, not all three
+    if (s.golden && !bigOk) this.emit('missed', { apart: on.length > 1 && on.every(p => good.includes(p)) });
+    else if (!bigOk && perf.length) { this.stars = Math.min(3, this.stars + (act.length > 1 && perf.length === act.length ? 2 : 1)); this.emit('star', { n: this.stars }); }
     // everyone who is playing hopped cleanly, riders too: the pack hopped together, and it's worth more every time in a row
     if (this.players.length > 1 && !this.rivals) {
       const crew = this.players.filter(p => this.here(p));
@@ -416,7 +423,7 @@ export class Run {
       else this.tog = 0;
     }
     // the riders are back on their feet (somebody who has put the phone down stays up there, safe, until they press something)
-    for (const p of this.players) if (p.act === 'ride' && this.here(p)) { const c = p.on; p.act = 'hop'; p.on = null; p.hop = { how: 'good', tau: 0, at: this.time }; p.arc = { tu: 0.3, td: 0.5, h: 3.4, y0: c.y }; p.t = 0; p.crossed = true; p.lane = [0, -1, 1].map(q => c.lane + q).find(q => q >= -1 && q <= 1 && q !== c.lane) ?? c.lane; p.safe = 1.5; this.emit('back', { p }); }
+    for (const p of this.players) if (p.act === 'ride' && this.here(p)) this.hopDown(p, { how: 'good', tau: 0, at: this.time });
     this.emit('fence', { s, lane, yard, golden: s.golden, big: bigOk });
     const v = this.baseSpeed();
     if (bigOk) {
@@ -452,9 +459,11 @@ export class Run {
         const rider = p.act === 'ride', px = rider ? p.x + p.lean * LANE : p.x, dy = Math.abs(c.y - p.y - 0.8);
         const ok = rider ? p.lean !== 0 && dd < 2.4 && Math.abs(c.x - px) < 1.3 && dy < 3 : dd < 0.7 && Math.abs(c.x - px) < 1.1 && dy < 1.5;
         if (!ok && !(reach && !rider && dd < reach && dy < 3.5)) continue;
-        c.got = true; if (c.dig) c.dig.got++; const n = c.n * pay * (this.loves(p) ? 2 : 1); this.caps += n; this.score += 5 * n; p.stats.caps += n; if (rider) p.stats.grabs++; this.emit('cap', { c, p, n }); break;
+        c.got = true; if (c.dig) c.dig.got++; const n = c.n * pay * (this.loves(p) ? 2 : 1); this.caps += n; this.score += 5 * n; p.stats.caps += n; if (rider) { p.stats.grabs++; p.climb++; this.gap = Math.min(100, this.gap + 1 / Math.sqrt(this.players.length)); } this.emit('cap', { c, p, n }); break;
       }
     }
+    // a rider with enough caps hops down early, unless a fence or Clipper is about to come by
+    if (!this.big && !this.charge) for (const p of this.players) if (p.act === 'ride' && p.climb >= DOWN && this.toFence(p.on) > 2.2) this.hopDown(p, null);
     if (this.balloons.length) { let j = 0; while (j < this.balloons.length && this.balloons[j].d < this.dist - 8) j++; if (j) for (const o of this.balloons.splice(0, j)) this.emit('drop', { o }); }
     for (const h of this.balloons) {
       if (h.got) continue; if (h.d > this.dist + 4) break;

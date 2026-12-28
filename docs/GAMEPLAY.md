@@ -41,8 +41,8 @@ Soft spot: practice has no end card, and there are no phones.
 **House Horde.** Slide, shoot, pick the better gate, send the helper when it is ready. A level is 20 to 90 seconds, then an upgrade. In Teamwork a rush comes down both sides at once, once or twice a level, so the crew has to split up and cover both. (In Runner and Shooter it comes along the way: a crew usually beats the boss as it arrives.)
 Soft spot: on Normal, two people first get stuck around Runner level 11 or 12.
 
-**Fence Hoppers.** Dodge for 11 seconds, then hop the fence on the beat. A run is 4 to 7 minutes. Hopping together pays more each time in a row, and three stars earn the Big Hop. A rider hops too; a phone that was put down stays out of the way.
-Soft spot: a small child is carried for about a fifth of the run.
+**Fence Hoppers.** Dodge for 11 seconds, then hop the fence on the beat. A run is 4 to 7 minutes. Hopping together pays more each time in a row, and three stars earn the Big Hop; missing it costs one star. A rider hops too, and five caps grabbed from a teammate's back get them down early. A phone that was put down stays out of the way.
+Soft spot: a small child is still carried for about a sixth of the run (it was nearly a quarter; bots on Easy and Normal, Dec 28), and with two small children only about four Big Hop tries in ten work.
 
 **Leap Street.** One hop at a time, and look before the next. Half of all runs are over in under 10 seconds. The checkered line shows the score to beat.
 Soft spot: one player at a time, and "Too slow!" comes without a warning.
