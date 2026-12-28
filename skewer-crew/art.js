@@ -19,7 +19,14 @@
   const METER = { raw: '#8a80a3', right: '#fff0d2', smoke: '#2a2230' };
   const FOLK = ['bear', 'bunny', 'frog', 'hedgehog', 'cat', 'sheep', 'penguin', 'mouse']; // neighbours in the line look as different as possible
 
-  const api = { FOOD_COLORS, SAUCE_COLORS, YOU, WOOD, TICKET, INK, METER, FOLK };
+  // Players with a phone: the party kit's players, each with a shape and a name as well. Blue is the one at the stall's own screen (and always means "you"
+  // there), so phones take the others first.
+  const LOOKS = [
+    { name: 'Blue', color: '#414bc1', d: 'M50 5A45 45 0 1 1 49.9 5Z' }, { name: 'Rust', color: '#a23304', d: 'M50 8 95 90H5Z' }, { name: 'Yellow', color: '#fffe30', d: 'M11 11H89V89H11Z' },
+    { name: 'Ice', color: '#a1fffb', d: 'M50 3 97 50 50 97 3 50Z' }, { name: 'Lilac', color: '#9689ff', d: 'M34 5H66V34H95V66H66V95H34V66H5V34H34Z' }, { name: 'Olive', color: '#b09928', d: 'M64 5A46 46 0 1 0 95 68 36 36 0 0 1 64 5Z' },
+  ];
+
+  const api = { LOOKS, FOOD_COLORS, SAUCE_COLORS, YOU, WOOD, TICKET, INK, METER, FOLK };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; } // the model builder and the colour check only need the colours
 
   const S = root.SCSprites, pc = v => (v * 100).toFixed(3) + '%';
@@ -64,5 +71,8 @@
   /** A ticket stub with its number: the only dark notched shape in the game. */
   const ticket = n => `<svg class="stub" viewBox="0 0 48 34" role="img" aria-label="ticket ${n}"><path d="M4 2H44V11A6 6 0 0 0 44 23V32H4V23A6 6 0 0 0 4 11Z" fill="${TICKET}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><text x="24" y="${n > 9 ? 24.5 : 26}" text-anchor="middle" font-size="${n > 9 ? 21 : 25}" font-weight="900" fill="#fff">${n}</text></svg>`;
 
-  root.SCArt = Object.assign(api, { pic, nine, icon, food, ticket, PX, CUT_X });
+  /** Who somebody is: a shape in their color and their name on a dark label. */
+  const badge = (i, words = true) => { const l = LOOKS[i]; return l ? `<span class="badge"><svg class="shape" viewBox="-6 -6 112 112" aria-hidden="true"><path d="${l.d}" fill="${l.color}" stroke="#fff" stroke-width="9" stroke-linejoin="round"/></svg>${words ? l.name : ''}</span>` : ''; };
+
+  root.SCArt = Object.assign(api, { badge, pic, nine, icon, food, ticket, PX, CUT_X });
 })(typeof self !== 'undefined' ? self : this);

@@ -28,8 +28,10 @@
     }
     return all;
   }
+  // Skewer Crew with everybody on phones: the TV shows the stall alone, and the ring stays away until somebody uses the remote.
+  let used = -1e9; const resting = () => performance.now() - used > 8000 && !!document.querySelector('#app.crew-view') && [...document.querySelectorAll('#home, #card')].every(e => e.hidden);
   function show() {
-    ring.hidden = !on || off(); if (ring.hidden) return;
+    ring.hidden = !on || off() || resting(); if (ring.hidden) return;
     const { r } = box(on), at = [r.x, r.y, r.width, r.height, on.className].join(); if (on === shown && at === shownAt) return; shown = on; shownAt = at; shownAs = on.className;
     const tag = [...on.querySelectorAll('.you-tag')].find(t => +getComputedStyle(t).opacity > 0.1)?.getBoundingClientRect();
     // the YOU label sticks out over the edge: leave a gap in the ring there
@@ -65,6 +67,7 @@
   const WAY = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   window.thsKey = (player, key, down) => {
     if (!down) return;
+    const asleep = resting(); used = performance.now(); if (asleep) { settle(); shown = null; show(); return; } // the first press only brings the ring back
     const way = WAY[key], all = way || !on || !open(on) ? settle() : null; if (!on) return;
     if (way) {
       const from = box(on); let best = null, least = 1e9;

@@ -25,7 +25,7 @@ const PAGES = {
   'fence-hoppers': [['fence-hoppers/start.html', HAND], ['fence-hoppers/index.html?tv', ['tv'], true], ['fence-hoppers/index.html?play', HAND, true], ['fence-hoppers/controller.html', ['phone']]],
   'leap-street': [['leap-street/index.html?tv', ['tv'], true], ['leap-street/', HAND, true], ['leap-street/one/', ALL, true]],
   'riff-pals': [['riff-pals/index.html?tv', ['tv'], true], ['riff-pals/', HAND, true]],
-  'skewer-crew': [['skewer-crew/', ALL, '#go']],
+  'skewer-crew': [['skewer-crew/index.html?tv', ['tv'], '#go'], ['skewer-crew/', HAND, '#go'], ['skewer-crew/controller.html', ['phone', 'sideways']]],
   'crosswalk-crew': [['crosswalk-crew/index.html?tv', ['tv'], true], ['crosswalk-crew/', HAND, true], ['crosswalk-crew/controller.html', ['phone']]],
   'fire-truck-crew': [['fire-truck-crew/index.html?tv', ['tv'], true], ['fire-truck-crew/', HAND, true], ['fire-truck-crew/controller.html', ['phone']]],
   'home-run-crew': [['home-run-crew/index.html?tv', ['tv'], true], ['home-run-crew/', HAND, true], ['home-run-crew/controller.html', ['phone']]],

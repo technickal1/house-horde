@@ -27,7 +27,7 @@ const open = async (hash, [width, height], opts = {}) => {
 };
 // Pictures are sprites made from the models in tools/skewer-art: no emoji and no drawn SVG (only the ticket stubs, which are a shape with a number).
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u20e3\ufe0f]/u;
-const plain = async (p, what) => { const r = await p.evaluate(() => ({ text: document.body.innerText + [...document.querySelectorAll('*')].map(e => (e.getAttribute('aria-label') || '') + (e.title || '') + ['::before', '::after'].map(q => getComputedStyle(e, q).content).join('')).join(' '), svg: document.querySelectorAll('svg:not(.stub)').length, img: document.images.length }));
+const plain = async (p, what) => { const r = await p.evaluate(() => ({ text: document.body.innerText + [...document.querySelectorAll('*')].map(e => (e.getAttribute('aria-label') || '') + (e.title || '') + ['::before', '::after'].map(q => getComputedStyle(e, q).content).join('')).join(' '), svg: document.querySelectorAll('svg:not(.stub,.shape,#joinQr)').length, img: document.images.length }));
   return [...(EMOJI.test(r.text) ? [`${what}: shows the emoji ${EMOJI.exec(r.text)[0]}`] : []), ...(r.svg + r.img ? [`${what}: has a picture that is not a sprite`] : [])]; };
 const snap = p => p.evaluate(() => __skewer.snapshot);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -207,7 +207,7 @@ if (!NIGHTS) {
   console.log('keys work'); await k.context().close();
 
   // 5. bad saves are ignored, a real night comes back paused, and the way to the game room is there
-  const junk = await open('', [390, 844], { init: () => { try { localStorage.setItem('sc-best', 'x'); localStorage.setItem('sc-taught', ',,zz,'); } catch (_) {} window.claude = { hot: { data: { game: 'skewer-crew', night: { v: 3, phase: 'open', items: 'no' }, choice: 9 }, snapshot(f) { window.kept = f; }, ready(f) { f(this.data); } } }; } });
+  const junk = await open('', [390, 844], { init: () => { try { localStorage.setItem('sc-best', 'x'); localStorage.setItem('sc-taught', ',,zz,'); } catch (_) {} window.claude = { hot: { data: { game: 'skewer-crew', night: { v: 4, phase: 'open', items: 'no' }, choice: 9 }, snapshot(f) { window.kept = f; }, ready(f) { f(this.data); } } }; } });
   assert.equal((await snap(junk)).screen, 'home');
   await junk.click('#go'); await sleep(2500);
   const kept = await junk.evaluate(() => JSON.stringify(window.kept())), was = await snap(junk); await junk.context().close();
