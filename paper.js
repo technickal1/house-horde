@@ -382,7 +382,7 @@ return{D,pattern,kinds:Object.keys(D),build(kind,p){const r=D[kind].build(p);r.h
   let nb = 0; const blob = (x, z, r, d) => { if (nb >= CAP + 80) return; const a = blobs.instanceMatrix.array, o = nb++ * 16; a.fill(0, o, o + 16); a[o] = r; a[o + 5] = 1; a[o + 10] = d || r; a[o + 12] = -x; a[o + 13] = .6; a[o + 14] = z; a[o + 15] = 1; };
   function lane(S, p, t) {
     const n = { bunny: 0, sock: 0 }; nb = 0;
-    for (const e of S.en) {
+    for (const e of S.en.act || S.en) { // act: the ones close enough to draw
       if (e.z > p.ZF) continue; const kind = e.sock ? 'sock' : 'bunny', m = crowd[kind]; if (n[kind] >= CAP) continue;
       if (e.ph == null) e.ph = Math.random() * TAU;
       const fz = 1 + Math.min(.6, e.z / 1300), size = (e.giant ? 60 : m.userData.P.size) * fz, f = e.fl > 0 ? Math.min(1, e.fl / .12) : 0, hs = e.hs || 0;
