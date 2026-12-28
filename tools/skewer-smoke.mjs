@@ -16,7 +16,7 @@ const ST = ['prep', 'grill', 'sauce', 'serve'], SIZES = [[390, 844], [844, 390],
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 const open = async (hash, [width, height], opts = {}) => {
-  const ctx = await b.newContext({ viewport: { width, height }, hasTouch: !!opts.touch }), p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width, height }, hasTouch: !!opts.touch }); await ctx.routeWebSocket(/mqtt/, () => {}); const p = await ctx.newPage(); // (no phones here: nothing goes to the real relays)
   p.on('pageerror', e => errors.push(hash + ': ' + e.message));
   p.on('console', m => { if (m.type() === 'error' && !(opts.blocked && /Failed to load resource/.test(m.text()))) errors.push(hash + ': ' + m.text()); });
   if (opts.blocked) await p.route('**/sounds/**', r => r.abort());

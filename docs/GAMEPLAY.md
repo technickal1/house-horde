@@ -25,8 +25,9 @@ Soft spot: with six people the fires can be out before the last one arrives.
 **Home Run Crew, Teamwork.** One well-timed press to swing, to run and to catch. Three rounds, 3 to 4 and a half minutes. After a home run everybody can press to jog in.
 Soft spot: the longest wait between presses is still about 25 seconds with six.
 
-**Skewer Crew.** One station is yours: chop, grill, sauce or serve. Keep the food moving for one 3-minute night. A quick player beats the bots and then waits for them.
-Soft spot: a quick player has nothing to do for a third to a half of the night. No phones yet.
+**Skewer Crew.** One station is yours: chop, grill, sauce or serve. Keep the food moving for one 3-minute night. Every phone runs a station of its own, up to six people, and good work by anybody lights three lanterns that make every customer cheer (3 to 6 times a night). Eight kinds of night take turns.
+Measured Dec 28, 2026 with pretend players (`tools/skewer-sim.mjs`): a quick player waits 19 to 41% of the night, down from 32 to 54, and three stars can be reached from every station (at the Grill it was impossible). In an ordinary crew of four, nobody's longest wait is much over 9 seconds, down from 15.
+Soft spot: Serve still waits the most, and sharing one is not possible, so a crew of five or six doubles up elsewhere.
 
 **Tinsel Time.** Everybody answers at once and one tree fills up. 3 to 4 minutes.
 Soft spot: 44 Christmas questions, so repeats come after a few games.

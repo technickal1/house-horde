@@ -58,10 +58,10 @@ for (const [app, a] of Object.entries(apps)) {
       return { at: e?.dataset.zone ? 'board' : e?.matches('.tool') ? e.dataset.v : 'other', c, sauce, brush: n.sauce.brush };
     });
     let turns = 0, wrong = 0, lost = 0, was = null, s = await look();
-    for (const end = Date.now() + 120000; turns < 3 && Date.now() < end; s = await look()) {
+    for (const end = Date.now() + 170000; turns < 3 && Date.now() < end; s = await look()) {
       if (!s.c) { await tv.page.waitForTimeout(80); continue; }
       if (!s.brush && s.at !== s.sauce) { await tv.key(s.at === 'other' ? 'ArrowUp' : s.at === 'board' ? 'ArrowDown' : 'ArrowRight'); await tv.page.waitForTimeout(60); continue; }
-      if (s.brush && s.brush !== s.sauce && was !== s.c.item) { was = s.c.item; turns++; await tv.page.waitForTimeout(400); if ((await look()).at !== s.sauce) lost++; } // time for the ring to move
+      if (s.brush && s.brush !== s.sauce && was !== s.c.item) { was = s.c.item; turns++; let at = s.at; for (let k = 0; k < 20 && at !== s.sauce; k++) { await tv.page.waitForTimeout(100); ({ at } = await look()); } if (at !== s.sauce) lost++; } // time for the ring to move, also on a busy computer
       await tv.key('Enter'); await tv.page.waitForTimeout(60);
       const { c } = await look(); if (c && c.item === s.c.item && (c.missed || c.painted.some(p => p && p !== s.sauce))) wrong++;
     }

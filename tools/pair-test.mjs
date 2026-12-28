@@ -62,5 +62,6 @@ async function test(game) {
   const [no, yes] = [await spoke(code), await spoke(ticket)]; assert.equal(no, 0, 'digits through the relay are not answered'); assert.ok(yes > 0, 'the ticket through the relay is');
   assert.deepEqual(errors, []); await odd.cx.close(); await screen.cx.close(); console.log(`ok: ${game} (${Math.round((Date.now() - was) / 1000)} s)`);
 }
-const bad = (await Promise.allSettled(GAMES.map(test))).map((r, i) => r.status === 'rejected' && `FAIL ${GAMES[i]}: ${r.reason.stack}`).filter(Boolean);
+const bad = [], queue = GAMES.slice(); // three at a time: more and the pages wait for the computer instead of for each other
+await Promise.all([1, 2, 3].map(async () => { while (queue.length) { const g = queue.shift(); await test(g).catch(e => bad.push(`FAIL ${g}: ${e.stack}`)); } }));
 await b.close(); if (bad.length) { console.log(bad.join('\n')); process.exit(1); } console.log('all pairing checks pass');
