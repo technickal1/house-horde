@@ -142,7 +142,7 @@ export class Yard {
     for (const i of R.items) { if (i.got) continue; const z = D - i.d; if (z > 6 || z < -54) continue; this.card(S['item.' + i.kind], i.lane * LANE, 1.05 + Math.sin(time * 4) * 0.12, z, { s: 1.15, yaw: Math.sin(time * 2.2) * 0.6, shadow: 1, glow: G }); }
     for (const h of R.hoops) { const z = D - h.d; if (h.got || z > 6 || z < -84) continue; this.card(S.hoop, h.lane * LANE, h.y + 0.5, z, { s: 1.35 * Math.min(1, (84 + z) / 8), rot: Math.sin(time * 3 + h.d) * 0.1, glow: 1 }); }
     for (const b of R.balloons) { if (b.got) continue; const z = D - b.d; if (z > 8 || z < -FAR) continue; this.card(S['balloon' + (b.d * 7 | 0) % 5], b.lane * LANE, b.y + Math.sin(time * 2.4 + b.d) * 0.1 + Math.max(0, z - 0.4) * 1.4, z, { s: 1.25 * Math.min(1, (FAR + z) / 6), rot: Math.sin(time * 1.7 + b.d) * 0.08, shadow: 0.7, glow: G }); } // a missed one floats away
-    const c = R.charge; if (c && !c.done && (c.go ? c.z < 4 : Math.sin(c.t * 22) > -0.35)) for (const L of c.lanes) for (let d = -4; d < 48; d += 2.2) { const z = -d + time * 9 % 2.2; this.mat(S.warn.in, L * LANE, 0.03, z, z - 2.21, 1.1, { glow: 1, a: 0.85 }); }
+    const c = R.charge; if (c && !c.done && (!c.go || c.z < 4)) for (const L of c.lanes) for (let d = -4; d < 48; d += 2.2) { const z = -d + time * 6 % 2.2; this.mat(S.warn.in, L * LANE, 0.03, z, z - 2.21, 1.1, { glow: 1, a: 0.85 * Math.min(1, c.t * 4) }); }
   }
 }
 const CLOUDS = [[-88, 40, 5.4], [-30, 52, 4.2], [22, 38, 3.6], [104, 46, 5.6], [-140, 30, 5]];

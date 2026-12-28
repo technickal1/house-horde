@@ -23,7 +23,7 @@ function touches(f) {
   if (/^cast\.js$/.test(f)) return ['house-horde', 'sprout-swap', 'fence-hoppers', 'tinsel-time'];
   if (/^cast\//.test(f)) return ['house-horde', 'tinsel-time'];
   if (/^play\//.test(f)) return ['play'];
-  const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', homerun: 'home-run-crew', riff: 'riff-pals', skewer: 'skewer-crew', sprout: 'sprout-swap', tinsel: 'tinsel-time', calm: 'leap-street', horde: 'house-horde' }[tool];
+  const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', homerun: 'home-run-crew', riff: 'riff-pals', skewer: 'skewer-crew', sprout: 'sprout-swap', tinsel: 'tinsel-time', calm: 'leap-street', leap: 'leap-street', horde: 'house-horde' }[tool];
   return tool ? (own ? [own] : []) : ['house-horde'];
 }
 let want = args.filter(a => !a.startsWith('--')); for (const a of args) if (/^--/.test(a) && !/^--(changed|quick|list)$/.test(a)) stop(`Unknown option ${a}`);
@@ -82,6 +82,7 @@ const TESTS = [
   ['home run flashing', ['home-run-crew'], node('tools/homerun-flash.mjs'), null, 1],
   ['tinsel phones and casting', ['tinsel-time', 'house-horde'], node('tools/tinsel-party.mjs'), null, 1],
   ['crosswalk phones', ['crosswalk-crew'], node('tools/crosswalk-party.mjs'), null, 1],
+  ['leap street hop and relay', ['leap-street'], node('tools/leap-play.mjs'), null, 1],
   ['leap street one button', ['leap-street'], node('tools/calm/play.cjs'), null, 1],
   ['leap street flashing', ['leap-street'], node('tools/calm/check.cjs', 'still'), null, 1],
 ];
