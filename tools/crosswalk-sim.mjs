@@ -31,4 +31,6 @@ for (const late of [0.6, 2, 6]) {
 { const w = new Walk({ crew: [{ id: 0 }, { id: 1, bot: true }] }); w.press(); w.press(); let k = 0; for (let i = 0; i < 2600 && !w.at; i++) { w.step(DT); if (i % 15 === 0 && w.open < 60) { w.input(0, k++ % 2 ? 1 : -1, 0); assert.equal(w.found, 0); } } assert.equal(w.at, 1); }
 // once a street is done its cars leave and it stays empty
 { const w = new Walk({ crew: [{ id: 0, bot: true }] }); while (!w.at) { if (!w.sign.go) w.press(); w.step(DT); } for (let i = 0; i < 720; i++) w.step(DT); assert.equal(w.streets[0].traffic.reduce((n, l) => n + l.cars.length, 0), 0); }
+// a press while the crew is crossing calls them over: helpers hurry, and it is never a wasted press
+{ const over = (call) => { const w = new Walk({ crew: [{ id: 0, bot: true }, { id: 1, bot: true }] }); w.press(); w.press(); for (let i = 0; !w.at; i++) { w.step(DT); if (call && w.sign.clear && w.phase === 'play' && i % 30 === 0) assert.ok(w.press()); } return w.time; }, a = over(false), b = over(true); assert.ok(b < a - 1, `called over: ${b.toFixed(1)}s against ${a.toFixed(1)}s`); }
 console.log('ok: rules hold');

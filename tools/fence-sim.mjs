@@ -1,5 +1,5 @@
 // Fence Hoppers balance: bots play many runs with no drawing. node tools/fence-sim.mjs [runs] [skill]
-import assert from 'assert/strict'; import { Run, Bot, SKILLS } from '../fence-hoppers/run.js';
+import assert from 'assert/strict'; import { Run, Bot, SKILLS, DOWN, LANE, HOP_AT } from '../fence-hoppers/run.js';
 const N = +process.argv[2] || 40;
 const KIND = { ace: { slip: 0, wob: 0.03 }, good: { slip: 0.04, wob: 0.09 }, okay: { slip: 0.09, wob: 0.15 }, kid: { slip: 0.2, wob: 0.24 } };
 // a phone somebody put down: it stops standing in the team's way, and one press brings it back at the next fence
@@ -12,6 +12,11 @@ const KIND = { ace: { slip: 0, wob: 0.03 }, good: { slip: 0.04, wob: 0.09 }, oka
   for (; run.time < 60 && !run.over; run.gap = 100) { const s = run.yardNow(); if (s && s.choices && !s.passed && run.toFence(run.players[0]) < 1.5 && run.toFence(run.players[0]) > 1 && run.players[1].act === 'run') run.ride(run.players[1]);
     for (const b of bots) b.think(run); const was = run.players[1].act; run.step(1 / 60); for (const e of run.events) if (e.k === 'together' && was === 'ride') carried++; run.events.length = 0; }
   assert.ok(carried > 0, 'a rider can hop with the team'); }
+// a rider who grabs enough caps is down before the fence, in a lane, and not in the middle of something
+{ const run = new Run({ seats: [0, 1], skill: 'easy', seed: 3 }), p = run.players[1]; run.time = 1; run.obs = []; run.ride(p); for (let i = 0; i < DOWN; i++) { assert.equal(p.act, 'ride'); run.coins.unshift(run.coins.pop()); Object.assign(run.coins[0], { d: run.dist + 1, x: p.on.x - LANE, y: p.on.y + 0.8, got: false, dig: null }); run.input(1, 'l'); p.x = p.on.x; run.pick(1 / 60); }
+  assert.equal(p.climb, 0); assert.equal(p.act, 'hop', 'down again'); assert.ok(run.events.some(e => e.k === 'back' && e.early)); for (let i = 0; i < 90; i++) run.step(1 / 60); assert.equal(p.act, 'run'); assert.ok(Math.abs(p.lane) < 2 && p.y === 0); }
+// a Big Hop that somebody misses costs one star, not all three
+{ const run = new Run({ seats: [0, 1], skill: 'easy', seed: 3 }); run.stars = 3; for (; !run.fences;) { run.obs.length = 0; run.gap = 100; if (run.toFence(run.players[0]) < HOP_AT && !run.players[0].hop) run.input(0, 'u'); run.step(1 / 60); } assert.equal(run.stars, 2); assert.ok(run.events.some(e => e.k === 'missed' && !e.apart)); assert.ok(!run.big); }
 const med = a => a.sort((x, y) => x - y)[a.length >> 1];
 for (const skill of process.argv[3] ? [process.argv[3]] : Object.keys(SKILLS)) for (const [kind, o] of Object.entries(KIND)) for (const n of kind === 'okay' || kind === 'kid' ? [1, 2, 4, 6] : [1]) {
   const F = [], T = [], P = [], B = [], C = [], X = [], K = {}; let first = [];

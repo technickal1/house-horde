@@ -1,6 +1,8 @@
 // Leap Street: an endless hopping game. Tap hops forward, swipes sidestep (left/right) or hop back.
+// Two ways to play it here: Hop (one hopper), and Relay (six hoppers, one after the other, down one street). One-button mode is its own page, one/.
 import * as THREE from './three.module.min.js';
 import { join } from './shapes.js';
+import { together } from './together.js';
 
 const GAME_NAME = 'Leap Street';
 const SAVE = 'ls-';                   // save-key prefix
@@ -23,12 +25,13 @@ const FORCED = hashFlags.has('hi') ? 'hi' : hashFlags.has('lo') ? 'lo' : null;
 let HQ = (FORCED || store.get('quality') || 'hi') === 'hi';
 
 document.title = GAME_NAME;
+if (TV) document.documentElement.classList.add('tv');
 document.getElementById('gname').textContent = GAME_NAME;
-if (TV) document.getElementById('how').textContent = 'OK hops forward. Left and right sidestep, down hops back.', document.getElementById('mHop').textContent = 'OK to hop', document.getElementById('again').textContent = 'OK to play again';
+const CLEAR = 0x7ec850;               // beyond the street's end
 
 // ---------- renderer ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setClearColor(0x7ec850);
+renderer.setClearColor(CLEAR);
 renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
@@ -79,6 +82,19 @@ function mesh(geo, cast = true, receive = false) {
 const playerGeo = join([[0.56, 0.03, 0.5, 0, 0.01, 0, PAD.any], { is: 'hero' }]);
 const player = mesh(playerGeo);
 scene.add(player);
+// A cream square with a dark edge stays on the ground under the hero: without red or green, orange on grass is nearly one colour.
+const spot = mesh(join([[0.9, 0.02, 0.84, 0, 0, 0, 0x2b2b38], [0.78, 0.03, 0.72, 0, 0.002, 0, 0xfffdf3]]), false);
+scene.add(spot);
+// Relay: the robot stays orange (nothing else on the street is), and its backpack, mitts and ears take the hopper's colour. The row of shapes at the top says the same without colour.
+const HOPPERS = [
+  { color: '#414bc1', shape: '<circle cx="12" cy="12" r="9"/>' }, { color: '#a23304', shape: '<path d="M12 2.500l10 18H2z"/>' }, { color: '#fffe30', shape: '<path d="M3.500 3.500h17v17h-17z"/>' },
+  { color: '#a1fffb', shape: '<path d="M12 1.500L22.500 12 12 22.500 1.500 12z"/>' }, { color: '#9689ff', shape: '<path d="M8.500 2h7v6.500H22v7h-6.500V22h-7v-6.500H2v-7h6.500z"/>' }, { color: '#b09928', shape: '<path d="M15 2a10.500 10.500 0 1 0 7 15A9.500 9.500 0 0 1 15 2z"/>' },
+]; // the shared player colours and Crosswalk Crew's shapes, in the same order
+const hopperGeo = (k) => {
+  const h = HOPPERS[k];
+  return h.geo ||= join([[0.56, 0.03, 0.5, 0, 0.01, 0, PAD.any], { is: 'hero', swap: { '#ffd23f': h.color, '#d9a81f': h.color, '#2ec4b6': '#fffdf3' } }]);
+};
+const badge = (k, look = '') => `<svg viewBox="-1 -1 26 26" class="${look}" fill="${HOPPERS[k].color}" stroke="#2b2b38" stroke-width="2" stroke-linejoin="round">${HOPPERS[k].shape}</svg>`;
 
 // cars point toward +x; mirrored with scale.x for the other direction
 // the shared colours that stay apart for colour-blind players, without the ones close to the hero's orange or the grey road
@@ -147,19 +163,31 @@ function updateParts(dt) {
   partMesh.instanceMatrix.needsUpdate = true;
 }
 
+// ---------- streets: a new one every 20 hops, with its own ground, leaves and name ----------
+const STREET = 20;
+const leaves = (a, b, c, d, e) => ({ '#37983c': a, '#46ad42': b, '#5cc251': c, '#24703a': d, '#2d7d3f': e });
+const STREETS = [
+  { name: 'Leap Street', grass: [0x86d05a, 0x7ec850], tuft: 0x6cbf48, pine: 0.35, rocks: 0.4 },
+  { name: 'Harvest Lane', grass: [0xcfc268, 0xc6b95e], tuft: 0xa99a42, pine: 0.1, rocks: 0.4, swap: leaves('#a8871f', '#c2a02a', '#dcbc3c', '#7d7328', '#8f8430') },
+  { name: 'Frost Road', grass: [0xdbe8ef, 0xd0dfe8], tuft: 0xb4cad8, pine: 0.8, rocks: 0.4, swap: leaves('#4f8f7c', '#a9cbd0', '#f4fafc', '#3b7566', '#cfe2e8') },
+  { name: 'Blossom Row', grass: [0x9ad28c, 0x90ca82], tuft: 0x78b56c, pine: 0.1, rocks: 0.2, swap: leaves('#c76a98', '#dc8db2', '#f2b9d0', '#4f8a55', '#5f9c62') },
+  { name: 'Sandy Way', grass: [0xe3cf9a, 0xdac58e], tuft: 0xc2aa6c, pine: 0.2, rocks: 0.7, swap: leaves('#5f8f4a', '#77a558', '#93bd6a', '#4f7d48', '#5c8c50') },
+];
+const streetAt = (i) => STREETS[Math.floor(Math.max(0, i) / STREET) % STREETS.length];
+
 // ---------- ground strips ----------
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[(Math.random() * a.length) | 0];
 const quarter = () => ((Math.random() * 4) | 0) * Math.PI / 2;
-function tree(b, x, z) {
-  const is = Math.random() < 0.35 ? 'pine' : pick(['bush', 'tree', 'tree']);
-  b.push([0.8, 0.03, 0.8, x, 0.02, z, PAD.grass], { is, x, z, turn: quarter(), size: rnd(0.94, 1.04) });
+function tree(b, x, z, look) {
+  const is = Math.random() < look.pine ? 'pine' : pick(['bush', 'tree', 'tree']);
+  b.push([0.8, 0.03, 0.8, x, 0.02, z, tmpC.set(look.grass[1]).multiplyScalar(0.5).getHex()], { is, x, z, turn: quarter(), size: rnd(0.94, 1.04), swap: look.swap });
 }
 function rock(b, x, z) {
   b.push([0.74, 0.03, 0.64, x, 0.02, z, PAD.grass], { is: 'rock', x, z, turn: pick([0, Math.PI]) });
 }
 function groundGeo(row) {
-  const { type, i } = row;
+  const { type, i } = row, look = streetAt(i);
   const b = [];
   const shade = (c) => tmpC.set(c).multiplyScalar(0.62).getHex();
   const strip = (c, y = 0, sideOnly = false) => {
@@ -168,14 +196,14 @@ function groundGeo(row) {
     b.push([WORLD - EDGE, 0.5, 1, (EDGE + WORLD) / 2, y - 0.25, 0, shade(c)]);
   };
   if (type === 'grass') {
-    strip(i % 2 ? 0x86d05a : 0x7ec850);
+    strip(look.grass[i % 2 ? 0 : 1]);
     for (let x = -WORLD + 1; x <= WORLD - 1; x++) {
       const inside = Math.abs(x) <= HALF;
-      if (i < 0 && inside) { tree(b, x, 0); continue; }        // wall of trees behind the start
-      if (inside && row.blocked.has(x)) { (row.rocks.has(x) ? rock : tree)(b, x, 0); continue; }
-      if (!inside && Math.random() < 0.4) tree(b, x, rnd(-0.1, 0.1));
+      if (i < 0 && inside) { tree(b, x, 0, look); continue; }  // wall of trees behind the start
+      if (inside && row.blocked.has(x)) { (row.rocks.has(x) ? rock : tree)(b, x, 0, look); continue; }
+      if (!inside && Math.random() < 0.4) tree(b, x, rnd(-0.1, 0.1), look);
       else if (inside && Math.random() < 0.18) b.push([0.12, 0.08, 0.12, x + rnd(-0.3, 0.3), 0.04, rnd(-0.3, 0.3), pick([0xffffff, 0xffd23f, 0xff8fab, 0xb9a0ff])]);
-      else if (Math.random() < 0.2) b.push([0.3, 0.06, 0.12, x + rnd(-0.3, 0.3), 0.03, rnd(-0.35, 0.35), 0x6cbf48]);
+      else if (Math.random() < 0.2) b.push([0.3, 0.06, 0.12, x + rnd(-0.3, 0.3), 0.03, rnd(-0.35, 0.35), look.tuft]);
     }
   } else if (type === 'road') {
     strip(0x55555f, -0.03);
@@ -191,23 +219,32 @@ function groundGeo(row) {
     for (let x = -WORLD + 0.5; x < WORLD; x += 1) b.push([0.25, 0.06, 0.9, x, 0.0, 0, 0x6e4426]);
     for (let k = 0; k < 10; k++) b.push([0.1, 0.05, 0.1, rnd(-WORLD, WORLD), 0.0, rnd(-0.45, 0.45), 0x7a6e60]);
     b.push([WORLD * 2, 0.08, 0.08, 0, 0.06, -0.3, 0xb8b8c8], [WORLD * 2, 0.08, 0.08, 0, 0.06, 0.3, 0xb8b8c8]);
-    b.push({ is: 'signal', x: -EDGE - 0.6, z: -0.45 });
+    for (const s of [-1, 1]) b.push({ is: 'signal', x: s * POST, z: -0.45 }, [0.26, 0.62, 0.26, s * POST, 0.31, 0.42, 0x4a4a58]); // a light and a gate at each end
   }
   return join(b);
 }
 
 // ---------- rows ----------
+// The rail crossing says "train" twice, so it never depends on a colour: the lamps light, and a striped gate comes down at each end.
+const POST = EDGE + 0.6, GATE = 2.6;
+const lampGeo = new THREE.BufferGeometry();
+{ const one = new THREE.BoxGeometry(0.28, 0.28, 0.05).toNonIndexed().attributes.position.array, at = new Float32Array(one.length * 2);
+  for (const [k, s] of [-1, 1].entries()) for (let i = 0; i < one.length; i += 3) at.set([one[i] + s * POST, one[i + 1] + 1.45, one[i + 2] - 0.35], k * one.length + i);
+  lampGeo.setAttribute('position', new THREE.BufferAttribute(at, 3)); lampGeo.computeBoundingSphere(); }
+const gateGeo = join(Array.from({ length: 6 }, (_, k) => [GATE / 6, 0.15, 0.1, (k + 0.5) * GATE / 6, 0, 0, k % 2 ? 0xf2f2ea : 0xe8423f]), -9);
 // The rail light comes on once and stays on until the train has gone. Never blink it: flashing can trigger seizures.
 const LIGHT_OFF = 0x552222, LIGHT_ON = 0xffb020;
 const rows = new Map();
 let plan = [];
 let lastType = 'grass';
+// The first hops are the easy ones: single lanes, slow cars, wide gaps, long logs and no trains. All of that has gone by row 30.
+const ease = (i) => Math.max(0, 1 - i / 30);
 function planMore(i) {
-  const d = Math.min(1, i / 160);
-  const r = Math.random();
+  const d = Math.min(1, i / 160), early = i < 12;
+  const r = Math.random() * (early ? 0.75 : 1);
   let type, n;
-  if (r < 0.45) { type = 'road'; n = 1 + ((Math.random() * (2 + d * 2.5)) | 0); }
-  else if (r < 0.75) { type = 'river'; n = 1 + ((Math.random() * (1.6 + d * 1.5)) | 0); }
+  if (r < 0.45) { type = 'road'; n = early ? 1 : 1 + ((Math.random() * (2 + d * 2.5)) | 0); }
+  else if (r < 0.75) { type = 'river'; n = early ? 1 : 1 + ((Math.random() * (1.6 + d * 1.5)) | 0); }
   else { type = 'rails'; n = Math.random() < 0.25 + d * 0.3 ? 2 : 1; }
   for (let k = 0; k < n; k++) plan.push(type);
   const g = Math.random() < 0.3 + (1 - d) * 0.3 ? 2 : 1;
@@ -231,7 +268,7 @@ function makeRow(i) {
     const n = Math.random() < 0.5 ? (Math.random() < 0.5 ? 2 : 1) : 0;
     for (let k = 0; k < n; k++) {
       const x = ((Math.random() * (2 * HALF + 1)) | 0) - HALF;
-      row.blocked.add(x); if (Math.random() < 0.4) row.rocks.add(x);
+      row.blocked.add(x); if (Math.random() < streetAt(i).rocks) row.rocks.add(x);
     }
   }
   row.group.position.z = -i;
@@ -240,10 +277,10 @@ function makeRow(i) {
   const d = Math.min(1, i / 160);
   row.dir = Math.random() < 0.5 ? 1 : -1;
   if (type === 'road') {
-    row.speed = rnd(1.6, 2.8) + d * 2.4;
+    row.speed = (rnd(1.6, 2.8) + d * 2.4) * (1 - 0.4 * ease(i));
     const truck = Math.random() < 0.35;
     const len = truck ? 2.5 : 1.6;
-    const count = 2 + ((Math.random() * (1.5 + d * 2)) | 0);
+    const count = 2 + (i < 12 ? 0 : (Math.random() * (1.5 + d * 2)) | 0);
     const color = pick(CAR_COLORS);
     let x = rnd(-WORLD, -WORLD + 4);
     for (let k = 0; k < count; k++) {
@@ -254,12 +291,12 @@ function makeRow(i) {
       x += (2 * WORLD) / count + rnd(-1, 1);
     }
   } else if (type === 'river') {
-    row.speed = rnd(1.0, 2.0) + d * 1.4;
+    row.speed = (rnd(1.0, 2.0) + d * 1.4) * (1 - 0.35 * ease(i));
     row.water = new THREE.Mesh(waterGeo, waterMats[row.dir]);
     row.water.position.y = -0.47; row.water.receiveShadow = true;
     row.group.add(row.water);
-    const len = Math.max(2, pick([2, 3, 3, 4]) - (d > 0.6 && Math.random() < 0.4 ? 1 : 0)); // (the shortest log there is a model for)
-    const count = Math.max(3, Math.round((2 * WORLD * (0.5 - d * 0.12)) / len));
+    const len = i < 12 ? 4 : Math.max(2, pick([2, 3, 3, 4]) - (d > 0.6 && Math.random() < 0.4 ? 1 : 0)); // (the shortest log there is a model for)
+    const count = Math.max(3, Math.round((2 * WORLD * (0.5 - d * 0.12 + 0.35 * ease(i))) / len));
     let x = -WORLD;
     for (let k = 0; k < count; k++) {
       const m = mesh(logGeo(len), true, true);
@@ -277,9 +314,10 @@ function makeRow(i) {
     row.train.mesh.visible = false;
     row.group.add(row.train.mesh);
     row.lightMat = new THREE.MeshBasicMaterial({ color: LIGHT_OFF });
-    row.light = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.05), row.lightMat);
-    row.light.position.set(-EDGE - 0.6, 1.45, -0.35);
-    row.group.add(row.light);
+    row.group.add(new THREE.Mesh(lampGeo, row.lightMat));
+    row.shut = 0;
+    row.gates = [-1, 1].map((s) => { const g = mesh(gateGeo, false); g.position.set(s * POST, 0.58, 0.42); g.rotation.y = s > 0 ? Math.PI : 0; row.group.add(g); return g; });
+    swing(row, 0);
   }
   for (const mv of row.movers) mv.mesh.position.x = mv.x;
   scene.add(row.group);
@@ -292,21 +330,26 @@ const TAPE = (() => { const b = [], n = 2 * EDGE / 0.25; for (let k = 0; k < n; 
   for (const s of [-1, 1]) { b.push([0.1, 1.5, 0.1, s * (HALF + 1), 0.75, 0, 0x2b2b38]); for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) b.push([0.24, 0.22, 0.06, s * (HALF + 1) + 0.17 + k * 0.24, 1.38 - j * 0.22, 0, (k + j) % 2 ? 0xfffdf3 : 0x2b2b38]); }
   const m = mesh(join(b), false); m.visible = false; scene.add(m); return m; })();
 const LINE_FROM = 5; // a best score smaller than this has no line: it would lie on the start
+/** Moves the gates of a crossing: up (0) to down (1), in about a third of a second. */
+function swing(row, dt) {
+  row.shut = Math.max(0, Math.min(1, row.shut + (row.warn > 0 || row.train.active ? dt : -dt) * 3));
+  for (const g of row.gates) g.rotation.z = (1 - row.shut) * 1.45;
+}
 function dropRow(row) {
   scene.remove(row.group);
   row.ground.geometry.dispose();
-  if (row.light) { row.light.geometry.dispose(); row.lightMat.dispose(); }
+  if (row.lightMat) row.lightMat.dispose();
   rows.delete(row.i);
 }
 
 // ---------- sound: recorded effects (sfx/) plus a tiny synth ----------
-let actx = null, master = null, roadGain = null;
+let actx = null, master = null, roadGain = null, quiet = store.get('sound') === 'off';
 const bufs = {};
 function initAudio() {
   if (actx) return;
   // The TV drops sound without the roomier 'playback'; 'quicksound' in the address leaves it out, to compare.
   try { actx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: TV && !/quicksound/.test(location.href) ? 'playback' : 'interactive' }); } catch (e) { return; }
-  master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
+  master = actx.createGain(); master.gain.value = quiet ? 0 : 0.9; master.connect(actx.destination);
   for (const n of ['train', 'whistle', 'horn1', 'horn2', 'horn3', 'road']) {
     fetch('sfx/' + n + '.mp3').then((r) => r.arrayBuffer())
       .then((a) => new Promise((ok, no) => actx.decodeAudioData(a, ok, no)))
@@ -346,6 +389,8 @@ const sfx = {
   splash: () => { noise(0.45, 0.35, 900); beep(600, 150, 0.3, 'sine', 0.1); },
   squash: () => { noise(0.2, 0.4, 500); beep(160, 50, 0.25, 'sawtooth', 0.12); },
   slow: () => beep(500, 90, 0.6, 'triangle', 0.12),
+  tick: (f) => beep(f, f * 0.94, 0.16, 'triangle', 0.13),
+  street: () => { beep(440, 445, 0.12, 'triangle', 0.1); setTimeout(() => beep(554, 560, 0.12, 'triangle', 0.1), 100); setTimeout(() => beep(659, 666, 0.2, 'triangle', 0.1), 200); },
   best: () => { beep(523, 530, 0.12, 'triangle', 0.14); setTimeout(() => beep(784, 794, 0.22, 'triangle', 0.14), 110); },
 };
 function wakeAudio() {
@@ -357,82 +402,173 @@ if (TV) wakeAudio(); // the TV app lets sound start without a tap
 
 // ---------- game state ----------
 const $ = (id) => document.getElementById(id);
-const ui = { score: $('score'), best: $('best'), title: $('title'), over: $('over'), why: $('why'), final: $('final'), newbest: $('newbest'), fps: $('fps') };
+const ui = { score: $('score'), best: $('best'), crew: $('crew'), band: $('band'), title: $('title'), over: $('over'), menu: $('menu'), fps: $('fps') };
+const CREW = HOPPERS.length;
+let relay = false;        // Relay: six hoppers take turns, and the street goes on where the last one crashed
+let hopper = 0;           // whose turn it is
+const bestKey = () => (relay ? 'relay' : 'best');
 let best = +(store.get('best') || 0);
-let state = 'title';      // title | play | dead
+let state = 'title';      // title | play | pass (the next hopper gets ready) | dead (the run is over) | pause
 let line = 0;             // the best score when this run began
-let P, scrollRow, deadAt, score, camZ, hornWait = 0, playTime = 0;
+let P, scrollRow, deadAt, score, camZ, hornWait = 0, playTime = 0, top = 0, uncounted = 0, goalMet = 0, hold = 0;
 if (SHOW_FPS) ui.fps.classList.remove('hide');
 
+const newHopper = (x, r) => ({ x, r, hop: null, queued: null, ride: null, squash: 0, dead: null, face: 0, bump: 0, moved: false });
 function reset() {
   for (const row of [...rows.values()]) dropRow(row);
   plan = []; lastType = 'grass';
-  P = { x: 0, r: 0, hop: null, queued: null, ride: null, squash: 0, dead: null, face: 0, bump: 0 };
-  scrollRow = -3; score = 0; camZ = 0; playTime = 0;
-  line = best; TAPE.visible = line >= LINE_FROM; TAPE.position.z = -line - 0.5;
+  scrollRow = -3; score = 0; camZ = 0; playTime = 0; hopper = 0; hold = 0; goalMet = 0;
+  P = newHopper(0, 0);
+  best = +(store.get(bestKey()) || 0); line = best; TAPE.visible = line >= LINE_FROM; TAPE.position.z = -line - 0.5;
   for (let i = -BEHIND; i <= AHEAD; i++) makeRow(i);
-  player.position.set(0, 0, 0); player.scale.set(1, 1, 1); player.rotation.set(0, 0, 0);
+  top = AHEAD;
+  stand(); band('');
   ui.score.textContent = '0';
   ui.best.textContent = 'Best ' + best;
 }
+/** Puts the hopper whose turn it is on its feet. */
+function stand() {
+  player.geometry = relay ? hopperGeo(hopper) : playerGeo;
+  player.position.set(P.x, 0, -P.r); player.scale.set(1, 1, 1); player.rotation.set(0, 0, 0);
+  ui.crew.innerHTML = relay ? HOPPERS.map((h, k) => badge(k, k < hopper ? 'done' : k === hopper ? 'now' : '')).join('') : '';
+}
+/** Relay: the next hopper starts on the nearest grass behind the crash. The street itself carries on. */
+function nextHopper() {
+  let r = P.r; while (r > 0 && rows.get(r)?.type !== 'grass') r--;
+  const free = [0, 1, -1, 2, -2, 3, -3].find((x) => !rows.get(r).blocked.has(x));
+  hopper++; P = newHopper(free, r); scrollRow = r - 2; stand();
+}
 
+// ---------- the band: one line of words while playing. A warning (with a bar that runs out) goes before a street's name. ----------
+let bandFor = 0, bandText = '';
+function band(text, left = null, seconds = 0) {
+  if (text !== bandText) { bandText = text; if (text) ui.band.firstElementChild.textContent = text; ui.band.classList.toggle('off', !text); ui.band.classList.toggle('warn', left !== null); }
+  if (left !== null) ui.band.lastElementChild.style.transform = `scaleX(${left.toFixed(3)})`;
+  bandFor = seconds;
+}
+const WARN = 3.5; // seconds before "Too slow!" that the warning comes up
+let ticked = 0;
+function warnings(dt, rate) {
+  const slow = P.moved ? (P.r + 2.6 - scrollRow) / rate : 99, drift = P.ride ? (EDGE - P.x * P.ride.row.dir) / P.ride.row.speed : 99, left = Math.min(slow, drift * 2);
+  if (left < WARN) {
+    const n = Math.ceil(left); if (n !== ticked) { ticked = n; sfx.tick(330 + n * 50); }
+    band(drift * 2 < slow ? 'Hop off the log!' : 'Keep hopping!', Math.max(0, left / WARN));
+  } else { ticked = 0; if (bandFor > 0 && (bandFor -= dt) > 0) return; if (bandText) band(''); }
+}
+
+// ---------- choices on a card: arrows move, OK takes the lit one, a tap takes the one it lands on ----------
+let menu = null;                                         // { items: [element, what to do][], i }
+function choices(items, i = 0) { menu = { items, i }; light(); }
+function light() { menu.items.forEach(([el], k) => el.classList.toggle('on', k === menu.i)); menu.lit?.(menu.i); }
+function move(d) { menu.i = (menu.i + d + menu.items.length) % menu.items.length; light(); }
+const only = (card) => { for (const c of [ui.title, ui.over, ui.menu]) c.classList.toggle('hide', c !== card); $('hud').classList.toggle('bare', card === ui.title || state === 'dead'); };
+
+const HOW = [
+  TV ? 'OK hops forward. Left and right sidestep, down hops back.' : 'Tap to hop forward. Swipe left or right to sidestep, down to hop back.',
+  'Six hoppers, one long street. When one crashes, pass it on.',
+  'One press picks a path, with all the time in the world.',
+];
+function toTitle() {
+  count(); reset(); state = 'title'; only(ui.title);
+  const start = (r) => () => { relay = r; reset(); state = 'play'; only(null); hop(0, 1); };
+  choices([[$('mHop'), start(false)], [$('mRelay'), start(true)], [$('mOne'), goOne]], relay ? 1 : 0);
+  menu.lit = (i) => { $('how').textContent = HOW[i]; }; light();
+}
 // One-button mode is its own page (one/), made without any flashing. It remembers itself, so the next start goes straight there.
-let oneNext = false;
 function goOne() { location.href = 'one/index.html' + location.search.replace(/[?&]pick\b/, '') + location.hash; }
-// dx: -1 left, 1 right; dz: 1 forward, -1 back
-function act(dx, dz) {
+
+/** Adds this run's hops to today's total. Not at every hop: saving takes a moment on a TV. */
+function count() { const t = together(uncounted); uncounted = 0; goalMet = t.reached || goalMet; return t; }
+
+function pause() {
+  if (state !== 'play' && state !== 'pass') return;
+  const from = state; count(); state = 'pause'; only(ui.menu); if (roadGain) roadGain.gain.value = 0;
+  const sound = () => { $('pSound').textContent = quiet ? 'Sound: off' : 'Sound: on'; }; sound();
+  choices([
+    [$('pGo'), () => { if (from === 'pass') return passCard(); state = 'play'; hold = 1; only(null); menu = null; }],
+    [$('pSound'), () => { quiet = !quiet; store.set('sound', quiet ? 'off' : 'on'); if (master) master.gain.value = quiet ? 0 : 0.9; sound(); }],
+    [$('pMenu'), toTitle],
+  ]);
+}
+/** Back on the remote, Escape, or the pause button. False on the title, so the TV app may close. */
+function back() {
+  if (state === 'title') return false;
+  if (state === 'play' || state === 'pass') pause(); else toTitle();
+  return true;
+}
+
+// dx: -1 left, 1 right; dz: 1 forward, -1 back; ok: a press that takes a choice (OK, Space, a tap) and not the up arrow
+function act(dx, dz, ok = dz === 1) {
   wakeAudio();
-  if (state === 'title' && dz !== 1) { oneNext = !oneNext; $('mHop').classList.toggle('on', !oneNext); $('mOne').classList.toggle('on', oneNext); return; } // the arrows pick a mode
-  if (state === 'title' && oneNext) return goOne();
-  if (state === 'title') { state = 'play'; ui.title.classList.add('hide'); hop(0, 1); return; }
-  if (state === 'dead') {
-    if (performance.now() - deadAt < 700) return;   // ignore taps that were meant as hops
-    reset(); state = 'play'; ui.over.classList.add('hide'); return;
-  }
-  if (P.hop) P.queued = [dx, dz]; else hop(dx, dz);
+  if (state === 'play') { hold = 0; if (P.hop) P.queued = [dx, dz]; else hop(dx, dz); return; }
+  if ((state === 'dead' || state === 'pass') && (ui.over.classList.contains('hide') || performance.now() - deadAt < 1000)) return; // presses that were meant as hops
+  if (!menu) return;
+  if (ok || (dz === 1 && state !== 'pause')) menu.items[menu.i][1](); else move(dx || -dz);
 }
 const FACE = { '0,1': 0, '0,-1': Math.PI, '-1,0': Math.PI / 2, '1,0': -Math.PI / 2 };
 function hop(dx, dz) {
   P.face = FACE[dx + ',' + dz];
   const tr = P.r + dz;
   const onLog = !!P.ride;
-  const tx = dz === 0 && onLog ? P.x + dx : Math.round(P.x) + dx;
+  // off a log's end the nearest column can lie outside the street: come back in
+  const tx = dz === 0 && onLog ? P.x + dx : THREE.MathUtils.clamp(Math.round(P.x), -HALF, HALF) + dx;
   const target = rows.get(tr);
   const blocked = !target || (dz === 0 && !onLog && Math.abs(tx) > HALF) || (dz === 0 && onLog && Math.abs(tx) > EDGE)
     || target.blocked.has(Math.round(tx));
   if (blocked) { P.bump = 1; sfx.bump(); return; }
-  P.ride = null;
+  P.ride = null; P.moved = true;
   P.hop = { t: 0, fx: P.x, fr: P.r, tx, tr };
   if (dz === 0) sfx.side(); else sfx.hop();
 }
 
+/** The hopper is further than anybody was in this run. */
+function further() {
+  uncounted += P.r - score; score = P.r; ui.score.textContent = score;
+  if (score % STREET === 0 && score) { band(streetAt(score).name, null, 2.5); sfx.street(); }
+  if (score > line) record();
+}
 // Past the old best: kept at once, so leaving in the middle of a run never loses it.
 function record() {
-  best = score; store.set('best', best);
+  best = score; store.set(bestKey(), best);
   ui.best.textContent = line >= LINE_FROM ? 'New best!' : 'Best ' + best;
   if (score !== line + 1 || line < LINE_FROM) return;
   sfx.best(); burst(P.x, 0.3, -P.r, [0xffd23f, 0xfffdf3, 0x414bc1], 24, 2.6, 4);
 }
 
+const WHY = { car: 'Squashed by traffic!', train: 'Flattened by a train!', water: 'Splash! Ride the logs.', edge: 'Swept off the edge!', slow: 'Too slow! Keep hopping.' };
 function die(why) {
   if (P.dead) return;
-  P.dead = why; P.hop = null; P.ride = null;
-  state = 'dead'; deadAt = performance.now();
+  P.dead = why; P.hop = null; P.ride = null; band('');
+  const last = !relay || hopper === CREW - 1, now = P;
+  state = last ? 'dead' : 'pass'; deadAt = performance.now(); menu = null;
   if (navigator.vibrate) navigator.vibrate(why === 'water' ? 60 : 120);
   const x = P.x, z = -P.r;
   if (why === 'water' || why === 'edge') { sfx.splash(); burst(x, 0, z, [0xffffff, 0xbfe8ff, 0x3fa7e0], 18, 2.2, 4); }
   else if (why === 'slow') sfx.slow();
   else { sfx.squash(); if (why === 'car') horn(0.8); burst(x, 0.3, z, [0xf07a2a, 0xffd23f, 0x2b2b38], 16, 3, 3); }
-  const text = { car: 'Squashed by traffic!', train: 'Flattened by a train!', water: 'Splash! Ride the logs.', edge: 'Swept off the edge!', slow: 'Too slow! Keep hopping.' }[why];
-  const newBest = score > line;
-  setTimeout(() => {
-    ui.why.textContent = text;
-    ui.final.textContent = score;
-    ui.newbest.textContent = newBest ? 'New best!' : 'Best ' + best;
-    ui.best.textContent = 'Best ' + best;
-    ui.over.classList.remove('hide');
-    if (BOT) setTimeout(() => act(0, 1), 900);
-  }, 650);
+  setTimeout(() => { if (P === now && state === (last ? 'dead' : 'pass')) (last ? endCard : passCard)(); }, 650);
+}
+const press = TV ? 'OK' : 'Tap';
+/** Between two hoppers: who is next, and that they start when they are ready. */
+function passCard() {
+  count(); state = 'pass'; only(ui.over); ui.over.classList.add('passing');
+  $('why').textContent = WHY[P.dead]; $('final').innerHTML = badge(hopper + 1); $('newbest').textContent = `Pass it on! Hopper ${hopper + 2} of ${CREW}`;
+  $('again').textContent = press + ' when ready';
+  choices([[$('again'), () => { nextHopper(); state = 'play'; only(null); menu = null; }]]);
+  if (BOT) setTimeout(() => act(0, 1), 900);
+}
+function endCard() {
+  const t = count(), short = best - score + 1;
+  only(ui.over); ui.over.classList.remove('passing');
+  $('why').textContent = relay ? 'All six have hopped!' : WHY[P.dead];
+  $('final').textContent = score;
+  $('newbest').textContent = score > line ? 'New best!' : short <= 10 ? `${short} more ${short === 1 ? 'hop' : 'hops'} for a new best` : 'Best ' + best;
+  $('today').firstElementChild.textContent = goalMet ? `Together today: ${t.hops} hops. You passed ${goalMet}!` : `Together today: ${t.hops} of ${t.goal} hops`;
+  $('today').lastElementChild.firstElementChild.style.width = (goalMet ? 100 : t.hops / t.goal * 100) + '%';
+  ui.best.textContent = 'Best ' + best;
+  $('again').textContent = press + ' to play again';
+  choices([[$('again'), () => { reset(); state = 'play'; only(null); menu = null; }], [$('games'), toTitle]]);
+  if (BOT) setTimeout(() => act(0, 1), 900);
 }
 
 // ---------- input: tap hops forward, swipes go left, right or back ----------
@@ -443,30 +579,41 @@ function swipeFrom(e) {
   const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return false;
   touch.done = true;
-  if (Math.abs(dx) > Math.abs(dy)) act(dx < 0 ? -1 : 1, 0); else act(0, dy < 0 ? 1 : -1);
+  if (Math.abs(dx) > Math.abs(dy)) act(dx < 0 ? -1 : 1, 0); else act(0, dy < 0 ? 1 : -1, false);
   return true;
+}
+function tap(e) {
+  if (e.target.closest?.('#pause')) return back();
+  const i = menu ? menu.items.findIndex(([el]) => el.contains(e.target)) : -1;
+  if (i >= 0) { menu.i = i; light(); } else if (state === 'pause') return; // a tap beside the pause menu changes nothing
+  act(0, 1);
 }
 addEventListener('pointermove', (e) => { if (touch && !touch.done && e.pointerId === touch.id) swipeFrom(e); });
 addEventListener('pointerup', (e) => {
-  if (state === 'title' && e.target.closest?.('#mOne')) return goOne();
   if (!touch || e.pointerId !== touch.id) return;
-  if (!touch.done && !swipeFrom(e)) act(0, 1);
+  if (!touch.done && !swipeFrom(e)) tap(e);
   touch = null;
 });
 addEventListener('pointercancel', () => { touch = null; });
+const OK = [0, 1, true], UP = [0, 1, false], LEFT = [-1, 0], RIGHT = [1, 0], DOWN = [0, -1];
 const KEYS = {
-  ArrowUp: [0, 1], w: [0, 1], W: [0, 1], ' ': [0, 1], Enter: [0, 1], Select: [0, 1], NumpadEnter: [0, 1], MediaPlayPause: [0, 1],
-  ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0],
-  ArrowDown: [0, -1], s: [0, -1], S: [0, -1],
+  ArrowUp: UP, w: UP, W: UP, ' ': OK, Enter: OK, Select: OK, NumpadEnter: OK, MediaPlayPause: OK,
+  ArrowLeft: LEFT, a: LEFT, A: LEFT, ArrowRight: RIGHT, d: RIGHT, D: RIGHT, ArrowDown: DOWN, s: DOWN, S: DOWN,
 };
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
-  const k = KEYS[e.key] || (e.keyCode === 23 ? [0, 1] : null);
-  if (k) { e.preventDefault(); act(k[0], k[1]); }
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') { back(); return; }
+  const k = KEYS[e.key] || (e.keyCode === 23 ? OK : null);
+  if (k) { e.preventDefault(); act(...k); }
 });
 // The TV app turns remote presses into onRemoteKey calls instead of DOM key events.
-window.onRemoteKey = (player, k, down) => { if (down && KEYS[k]) act(KEYS[k][0], KEYS[k][1]); };
-window.lsBack = () => false; // nothing to back out of in a run (a new best is already kept), so the app may close
+window.onRemoteKey = (player, k, down) => { if (down && KEYS[k]) act(...KEYS[k]); };
+window.lsBack = back;
+// Somebody left the app or the TV went to sleep: wait for them, and be quiet meanwhile.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { if (actx) actx.resume().catch(() => {}); return; }
+  pause(); count(); if (actx) actx.suspend().catch(() => {});
+});
 const padWas = {};
 function pollPads() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -475,14 +622,16 @@ function pollPads() {
     const b = (i) => p.buttons[i] && p.buttons[i].pressed;
     const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
     const now = {
-      l: b(14) || ax < -0.6, r: b(15) || ax > 0.6, d: b(13) || ay > 0.6,
-      u: b(12) || ay < -0.6 || p.buttons.some((x, i) => x.pressed && i < 12),
+      l: b(14) || ax < -0.6, r: b(15) || ax > 0.6, d: b(13) || ay > 0.6, u: b(12) || ay < -0.6,
+      ok: p.buttons.some((x, i) => x.pressed && i < 12 && i !== 9), menu: b(9),
     };
     const was = padWas[p.index] || {};
-    if (now.u && !was.u) act(0, 1);
-    if (now.l && !was.l) act(-1, 0);
-    if (now.r && !was.r) act(1, 0);
-    if (now.d && !was.d) act(0, -1);
+    if (now.ok && !was.ok) act(...OK);
+    if (now.u && !was.u) act(...UP);
+    if (now.l && !was.l) act(...LEFT);
+    if (now.r && !was.r) act(...RIGHT);
+    if (now.d && !was.d) act(...DOWN);
+    if (now.menu && !was.menu) back();
     padWas[p.index] = now;
   }
 }
@@ -494,8 +643,8 @@ function moverAt(row, x, pad) {
 }
 function hitTest(row, x) {
   if (!row) return null;
-  if (row.type === 'road' && moverAt(row, x, 0.28)) return 'car';
-  if (row.type === 'rails' && row.train.active && Math.abs(row.train.x - x) < TRAIN_LEN / 2 + 0.3) return 'train';
+  if (row.type === 'road' && moverAt(row, x, 0.2)) return 'car'; // a little less than it looks: a brush past is a near miss
+  if (row.type === 'rails' && row.train.active && Math.abs(row.train.x - x) < TRAIN_LEN / 2 + 0.22) return 'train';
   return null;
 }
 
@@ -528,7 +677,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   pollPads();
-  if (BOT && state === 'play' && !P.hop) botMove();
+  if (BOT && state === 'play' && hold <= 0 && !P.hop) botMove();
   update(dt);
   const t0 = performance.now();
   renderer.render(scene, camera);
@@ -550,7 +699,10 @@ function frame(now) {
   }
 }
 
+const clear = new THREE.Color(CLEAR);
 function update(dt) {
+  if (state === 'pause') return;
+  if (hold > 0) { hold -= dt; return; } // a moment to look, after a pause
   const t = performance.now() / 1000;
   for (const m of Object.values(waterMats)) m.map.offset.x -= (m === waterMats[1] ? 1 : -1) * dt * 0.35;
   // move traffic, logs and trains on every live row
@@ -575,6 +727,7 @@ function update(dt) {
       }
     } else if (row.type === 'rails') {
       const tr = row.train, near = Math.abs(row.i - P.r);
+      swing(row, dt);
       if (tr.active) {
         tr.x += row.dir * row.speed * dt;
         tr.mesh.position.x = tr.x;
@@ -604,11 +757,11 @@ function update(dt) {
       player.position.z = -(h.fr + (h.tr - h.fr) * k);
       if (k >= 1) {
         P.hop = null; P.r = h.tr; P.x = h.tx; player.position.y = 0;
-        if (P.r > score) { score = P.r; ui.score.textContent = score; if (score > line) record(); }
+        if (P.r > score) further();
         const row = rows.get(P.r);
         if (row.type === 'river') {
-          const log = moverAt(row, P.x, -0.05);
-          if (log) P.ride = { row, log, off: P.x - log.x }; else die('water');
+          const log = moverAt(row, P.x, 0.25);           // a toe on the end is enough, and the hopper scrambles on
+          if (log) { const most = log.len / 2 - 0.15; P.ride = { row, log, off: THREE.MathUtils.clamp(P.x - log.x, -most, most) }; } else die('water');
         } else if (row.type === 'grass' && HQ) burst(P.x, 0.05, -P.r, [0xd9f2b0, 0xa8dc80], 4, 1.2, 1.2);
         P.squash = 1;
         if (state === 'play' && P.queued) { const q = P.queued; P.queued = null; hop(q[0], q[1]); }
@@ -622,18 +775,20 @@ function update(dt) {
 
     // slow pressure: the view creeps forward; fall too far behind and the run ends
     const rate = 0.32 + Math.min(score / 300, 0.35);
-    scrollRow = Math.max(scrollRow + (score > 0 ? rate * dt : 0), P.r - 2);
+    scrollRow = Math.max(scrollRow + (P.moved ? rate * dt : 0), P.r - 2);
     if (scrollRow > P.r + 2.6) die('slow');
+    if (!P.dead) warnings(dt, rate);
 
-    for (let i = P.r - BEHIND; i <= P.r + AHEAD; i++) if (!rows.has(i)) makeRow(i);
-    for (const row of [...rows.values()]) if (row.i < Math.min(P.r, scrollRow) - BEHIND - 2) dropRow(row);
+    while (top < P.r + AHEAD) makeRow(++top);
+    const keep = BEHIND + (relay ? 7 : 2);               // the next hopper may start up to five rows further back
+    for (const row of rows.values()) if (row.i < Math.min(P.r, scrollRow) - keep) dropRow(row);
   }
 
   // road hum follows how much traffic is around you
   if (roadGain) {
     let n = 0;
     for (let i = P.r - 2; i <= P.r + 3; i++) if (rows.get(i)?.type === 'road') n++;
-    const want = state === 'dead' ? 0.05 : Math.min(1, n / 3) * 0.45 + 0.05;
+    const want = state === 'dead' || state === 'pass' ? 0.05 : Math.min(1, n / 3) * 0.45 + 0.05;
     roadGain.gain.value += (want - roadGain.gain.value) * Math.min(1, dt * 2);
   }
 
@@ -651,7 +806,8 @@ function update(dt) {
     const s = P.squash * 0.18 + Math.sin(P.bump * Math.PI) * 0.12;
     player.scale.set(1 + s * 0.7, 1 - s, 1 + s * 0.7);
   }
-  if (P.ride && !P.dead) player.position.y = 0.08;
+  if (P.ride && !P.dead) player.position.y = 0.12;
+  spot.visible = !P.dead; spot.position.set(player.position.x, P.ride ? 0.13 : 0.03, player.position.z);
   updateParts(dt);
 
   // camera: follows the player, never drifts back, and creeps with the scroll
@@ -659,6 +815,7 @@ function update(dt) {
   camZ += (want - camZ) * Math.min(1, dt * 5);
   const tx = THREE.MathUtils.clamp(P.x * 0.5, -1.5, 1.5);
   const target = tmpV.set(tx, 0, -camZ - 3);
+  renderer.setClearColor(clear.lerp(tmpC.set(streetAt(camZ - 4).grass[1]), Math.min(1, dt * 2)));
   camera.position.copy(target).add(CAM_OFF);
   camera.lookAt(target);
   sun.target.position.copy(target);
@@ -666,6 +823,7 @@ function update(dt) {
 }
 
 applyQuality();
-reset();
+relay = hashFlags.has('relay');
+toTitle();
 requestAnimationFrame(frame);
 window.__game = { act, get state() { return state; }, get score() { return score; }, setQuality(hi) { HQ = hi; applyQuality(); } };

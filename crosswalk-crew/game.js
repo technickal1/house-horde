@@ -14,8 +14,8 @@ const TV = query.has('tv') || flags.has('tv') || window.CC_TV === true, STILL = 
 const TOUCH = !TV && (flags.has('touch') || (matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints > 0));
 const HOME = /\.github\.io$|^localhost$|^127\./.test(location.hostname) || !!window.hhApp;      // our own site or the TV app: phones can join, and there is a game list to go back to
 const store = { get(k, d) { try { const v = localStorage.getItem(SAVE + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(SAVE + k, JSON.stringify(v)); } catch (e) {} } };
-const save = { walk: 0, team: false, wait: 6, gap: 0.5, sound: 1, ...store.get('save', {}) };
-if (!WALKS[save.walk]) save.walk = 0;
+const save = { walk: 0, team: false, wait: 6, gap: 0.5, sound: 1, done: [], ...store.get('save', {}) };
+if (!WALKS[save.walk]) save.walk = 0; save.done = WALKS.map((q) => q.id).filter((id) => Array.isArray(save.done) && save.done.includes(id));
 const keep = () => store.set('save', save);
 const WAITS = [2, 3, 4, 6, 8, 10, 15], GAPS = [0.5, 1, 2, 3], SOUNDS = [['Off', 0], ['Quiet', 0.45], ['Normal', 1]];
 const next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
@@ -42,16 +42,17 @@ const roadMid = (s) => s.base + (s.n - 1) / 2;
 const cars = new Map(), things = new Map(), crew = new Map();
 
 let team = false;                        // Teamwork is on
-const pads = [];                         // Teamwork's stop signs: { part, near, far, post, up }
+const pads = [];                         // Teamwork's stop signs: { part, near, far, posts, up: the cars are stopped, on: worth showing, call: [near, far] needs somebody }
+let heap = null;                         // what the crew found, beside the door at the end
 function build(walk, seed = 7) {
-  if (town) art.clear(town); for (const m of [cars, things, crew]) { for (const g of m.values()) g.removeFromParent(); m.clear(); } for (const f of floats) f.g.removeFromParent(); floats = [];
+  if (town) art.clear(town); for (const m of [cars, things, crew]) { for (const g of m.values()) g.removeFromParent(); m.clear(); } for (const f of floats) f.g.removeFromParent(); floats = []; if (heap) for (const g of heap) { g.removeFromParent(); g.geometry.dispose(); } heap = null;
   const list = people.map((p) => ({ id: p.id })); for (let i = 0; list.length < HELP; i++) list.push({ id: 'helper' + i, bot: true });
   w = new (team ? TeamWalk : Walk)({ walk, seed, crew: list }); for (const h of w.crew) h.look = lookFor(h.id);
   const pal = art.PALETTES[walk]; renderer.setClearColor(pal.grass); scene.fog = null; town = art.town(w, pal, seeded(walk + 3)); scene.add(town);
   if (!guard) { guard = art.guard(); scene.add(guard); }
   guard.visible = !team; for (const q of pads) for (const g of [q.near, q.far, ...q.posts]) g.removeFromParent(); pads.length = 0;
   if (team) for (const s of w.streets) for (const part of s.parts) {
-    const q = { s, part, near: art.pad(false), far: art.pad(true), posts: [art.post(), art.post()], up: 0 }; pads.push(q); scene.add(q.near, q.far, ...q.posts); q.near.position.set(part.near.x, 0.022, -part.near.r); q.far.position.set(part.far.x, 0.022, -part.far.r);
+    const q = { s, part, near: art.pad(false), far: art.pad(true), posts: [art.post(), art.post()], up: 0, on: 0, call: [0, 0] }; pads.push(q); scene.add(q.near, q.far, ...q.posts); q.near.position.set(part.near.x, 0.022, -part.near.r); q.far.position.set(part.far.x, 0.022, -part.far.r);
     q.posts.forEach((g, i) => g.position.set((i ? 1 : -1) * (HALF + 1.2), 0, -(part.base + (part.n - 1) / 2 + (i ? -0.5 : 0.5) * (part.n + 0.9))));
   }
   view.row = view.from = view.to = roadMid(w.street); view.t = 1; armUp = 0; quality();
@@ -59,10 +60,13 @@ function build(walk, seed = 7) {
 function lookFor(id) { const p = people.find((q) => q.id === id); if (p) return p.look; const used = new Set([...people.map((q) => q.look), ...w.crew.filter((h) => h.id !== id && h.look !== undefined).map((h) => h.look)]); for (let i = 0; i < 6; i++) if (!used.has(i)) return i; return 0; }
 function sync(map, want, make) { for (const [k, g] of map) if (!want.has(k)) { g.removeFromParent(); map.delete(k); } for (const [k, v] of want) if (!map.has(k)) { const g = make(v); map.set(k, g); scene.add(g); } }
 
+const ease = (v, to, by) => v + Math.sign(to - v) * Math.min(Math.abs(to - v), by);
 /** The view and the guard's arm keep time even when a picture is skipped (the checks in tools/ skip most of them). */
 function glide(dt) {
   const up = w.sign.state === 'down' ? 0 : 1; armUp += Math.sign(up - armUp) * Math.min(Math.abs(up - armUp), dt * 2.2); nod = Math.max(0, nod - dt * 1.6);
-  for (const q of pads) { const to = q.part.up && q.s === w.street ? 1 : 0; q.up += Math.sign(to - q.up) * Math.min(Math.abs(to - q.up), dt * 2.2); }
+  for (const q of pads) { const to = q.part.up && q.s === w.street ? 1 : 0; q.up = ease(q.up, to, dt * 2.2);
+    const here = q.s === (w.phase === 'done' ? w.streets[w.at + 1] : w.street), need = here && w.phase === 'play' && q.part === w.active ? w.need : null; q.on = here ? ease(q.on, (w.phase === 'done' ? q.part.k === 0 : w.shown(q.part)) ? 1 : 0, dt * 2.2) : 0;
+    q.call = q.call.map((v, i) => ease(v, need === (i ? 'far' : 'near') ? 1 : 0, dt * 2.2)); }
   // the view glides from street to street at one slow, even speed: faster, and the crew and curbs sliding by count as flicker
   const after = w.phase === 'done' && w.streets[w.at + 1], to = after ? roadMid(after) : w.phase === 'done' ? w.kinds.length - 0.5 : roadMid(w.street); if (to !== view.to) { view.from = view.row; view.to = to; view.t = 0; } view.t = Math.min(1, view.t + dt / 3.4); const t = view.t, e = t < 0.2 ? t * t * 3.125 : t > 0.8 ? 1 - (1 - t) * (1 - t) * 3.125 : (t - 0.1) * 1.25; view.row = view.from + (view.to - view.from) * e;
 }
@@ -81,8 +85,11 @@ function draw(dt) {
     else { x = g.position.x + (x - g.position.x) * Math.min(1, dt * 12); }
     g.position.set(x, 0, -r); g.userData.tag.position.y = 2.02 + y; b.position.y = y; b.rotation.z = Math.sin(h.bump * Math.PI * 2) * 0.12; const cheer = w.phase === 'done' && !h.hop ? Math.abs(Math.sin(w.t2 * 4 + h.look)) * 0.22 : 0; b.position.y += cheer; turn(g, w.phase === 'done' && w.t2 < 2.4 ? 2 : h.face, dt);
   }
-  for (const q of pads) {   // only this street's, so there is never a sign that does nothing
-    const on = q.s === (w.phase === 'done' ? w.streets[w.at + 1] : w.street), e = q.up * q.up * (3 - 2 * q.up); for (const g of [q.near, q.far, ...q.posts]) g.visible = on; for (const g of q.posts) art.raise(g, e); }
+  const soft = (v) => v * v * (3 - 2 * v);
+  for (const q of pads) {   // only the road being done, so there is never a sign that does nothing; the one that needs somebody is ringed and bigger
+    for (const g of [q.near, q.far, ...q.posts]) { g.visible = q.on > 0; g.scale.setScalar(Math.max(0.01, soft(q.on))); } for (const g of q.posts) art.raise(g, soft(q.up));
+    [q.near, q.far].forEach((g, i) => { const c = soft(q.call[i]); g.scale.multiplyScalar(1 + 0.35 * c); g.userData.ring.visible = c > 0.02; g.userData.ring.scale.setScalar(Math.max(0.01, c)); }); }
+  if (w.phase === 'done' && w.at + 1 >= w.streets.length && w.found) { if (!heap) heap = gather(); const e = soft(Math.min(1, w.t2 / 1.2)); for (const g of heap) g.scale.setScalar(Math.max(0.01, e)); }
   // the guard: the first press lifts the sign, the second walks forward with it
   art.pose(guard, armUp * armUp * (3 - 2 * armUp) - Math.sin(nod * Math.PI) * 0.1);
   const gr = w.guard.r; guard.position.set(GUARD_X, 0, -gr); turn(guard, w.sign.clear && w.phase === 'play' ? 1 : 0, dt * 0.6);   // in the road they face the cars
@@ -90,6 +97,11 @@ function draw(dt) {
   const tx = -0.75, tz = -view.row; camera.position.set(tx + CAM.x, CAM.y, tz + CAM.z); camera.lookAt(tx, 0, tz); camera.translateY(-view.lift); sun.position.set(tx - 7, 16, tz + 7); sun.target.position.set(tx, 0, tz);
   for (const m of town.children) if (m.userData.row != null) m.visible = Math.abs(m.userData.row - view.row) < view.reach;
   renderer.render(scene, camera);
+}
+/** The things the crew found, half on each side of the door. */
+function gather() {
+  const kinds = w.streets.flatMap((s) => s.items.filter((q) => q.got !== null).map((q) => q.kind)), half = Math.ceil(kinds.length / 2), z = -(w.kinds.length - 1);
+  return [kinds.slice(0, half), kinds.slice(half)].filter((k) => k.length).map((k, i) => { const g = art.pile(k); g.position.set(i ? 4 : -5.3, 0, z + 1.2); scene.add(g); return g; });
 }
 function turn(g, face, dt) { const to = (face * Math.PI) / 2; let d = (to - g.rotation.y) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; g.rotation.y += d * Math.min(1, dt * 10); }
 
@@ -99,20 +111,20 @@ const PRESS = TOUCH ? 'Tap' : TV ? 'Press OK' : 'Press Space';
 /** The one line on the screen: what to do now. */
 function say(guardHere = !guardOnPhone()) {
   if (team) return w.say();
-  const g = w.sign; if (w.phase === 'done') return 'Everyone is across!'; if (g.clear) return guardHere && !people.length && !TOUCH ? 'Cross now! Arrows hop' : 'Cross now!'; if (g.go) return g.quiet ? 'Walking out' : 'Cars are stopping';
+  const g = w.sign; if (w.phase === 'done') return 'Everyone is across!'; if (g.clear) return guardHere && !people.length ? `${PRESS}: call them over` : 'Cross now!'; if (g.go) return g.quiet ? 'Walking out' : 'Cars are stopping';
   return guardHere ? `${PRESS}: ${g.state === 'down' ? 'lift the sign' : 'walk out'}` : 'Wait for the guard';
 }
-/** What the one button does next: 'stop' (sign up), 'walk' (forward) or 'rest' (nothing to press). */
-const job = () => (team || w.phase === 'done' || w.sign.go ? 'rest' : w.sign.state === 'down' ? 'stop' : 'walk');
+/** What the one button does next: 'stop' (sign up), 'walk' (forward), 'call' (the crew over) or 'rest' (nothing to press). */
+const job = () => (!team && w.phase === 'play' && w.sign.clear ? 'call' : team || w.phase === 'done' || w.sign.go ? 'rest' : w.sign.state === 'down' ? 'stop' : 'walk');
 function hud() {
-  set('say', esc(say())); const j = job(); if (last.job !== j) { last.job = j; $('sign').dataset.job = $('stop').dataset.job = j; $('stop').setAttribute('aria-label', j === 'walk' ? 'Walk forward' : 'Raise the stop sign'); }
+  set('say', esc(say())); const j = job(); if (last.job !== j) { last.job = j; $('sign').dataset.job = $('stop').dataset.job = j; $('stop').setAttribute('aria-label', j === 'walk' ? 'Walk forward' : j === 'call' ? 'Call the crew over' : 'Raise the stop sign'); }
   if (last.at !== w.at || last.did !== w.phase) { last.at = w.at; last.did = w.phase; set('dots', w.streets.map((s) => `<i class="${s.done ? 'did' : s.i === w.at ? 'now' : ''}"></i>`).join('')); }
 }
 function events() {
   for (const e of w.ev) {
-    if (e.k === 'street') { if (dropQ) { dropQ = false; HQ = false; store.set('quality', 'lo'); quality(); } }
+    if (e.k === 'street') { for (const [k, s] of seats) if (clock > s.until) { seats.delete(k); if (s.h && s.h.bot && w.crew.length > HELP && w.crew.includes(s.h)) w.leave(s.h.id); } if (dropQ) { dropQ = false; HQ = false; store.set('quality', 'lo'); quality(); } }
     else if (e.k === 'find') { fx.find(); buzzOne(e.id, 'find'); const g = art.thing(e.kind); g.userData.ring.visible = false; g.position.set(e.x, 0.3, -e.r); scene.add(g); floats.push({ g, t: 0 }); }
-    else if (e.k === 'over') finish(); else if (e.k === 'nod') { nod = nod || 1; fx.nod(); } else if (e.k === 'hop' && e.bot) continue; else if (team && e.k === 'raise') fx.hold(); else if (fx[e.k]) fx[e.k]();
+    else if (e.k === 'over') finish(); else if (e.k === 'nod') { if (!team) nod = nod || 1; fx.nod(); } else if (e.k === 'call') { nod = nod || 1; fx.call(); for (const h of w.crew) if (!h.bot && !w.across(h)) buzzOne(h.id, 'call'); } else if (e.k === 'hop' && e.bot) continue; else if (team && e.k === 'raise') fx.hold(); else if (fx[e.k]) fx[e.k]();
     if (e.k === 'clear') buzz('go'); if (e.k === 'done') buzz('win'); if (e.k === 'wait' || e.k === 'bump') buzzOne(e.id, 'bump');
   }
   if (w.ev.length) tell(); w.ev.length = 0;
@@ -143,23 +155,24 @@ const MENUS = {
     { label: 'Walk', value: () => WALKS[save.walk].name, go: () => { save.walk = (save.walk + 1) % WALKS.length; keep(); const m = menu; swap(() => { build(save.walk); if (menu === m) paint(); }); } },
     { label: 'Settings', go: () => open('settings') }, ...(HOME ? [TOUCH ? { label: 'Be a controller for the TV', go: () => { location.href = 'controller.html'; } } : { label: 'Leave', go: () => { location.href = '../games/'; } }] : [])] }),
   settings: () => ({ head: '<h1>Settings</h1>', rows: [...settings(), { label: 'Back', go: () => open('title') }] }),
-  pause: () => ({ head: '<h1>Paused</h1><p>' + (team ? (TOUCH ? 'Swipe to hop. A tap hops forward.' : TV ? 'Hop with the arrows. OK hops forward.' : 'Hop with the arrows. Player two: W A S D.') : TOUCH ? 'Tap for the guard. Swipe to hop.' : 'Hop with the arrows. Player two: W A S D.') + '</p>', rows: [{ label: 'Keep going', go: resume }, { label: 'Start this walk again', go: begin }, { label: 'Stop here', go: title }] }),
-  end: () => ({ head: `<h1>You made it!</h1><p>${team && w.found === w.lost ? `Together you found all ${w.lost} lost things.` : `You found ${w.found} of ${w.lost} lost things.`}</p>`, rows: [{ label: 'Next walk', value: () => WALKS[(save.walk + 1) % WALKS.length].name, go: () => { save.walk = (save.walk + 1) % WALKS.length; keep(); begin(); } }, { label: 'Same walk again', go: begin }, { label: 'Stop here', go: title }] }),
+  pause: () => ({ head: '<h1>Paused</h1><p>' + (team ? (TOUCH ? 'Swipe to hop. A tap goes where you are needed.' : TV ? 'Hop with the arrows. OK goes where you are needed.' : 'Hop with the arrows. Space goes where you are needed.') : TOUCH ? 'Tap for the guard. Swipe to hop.' : 'Hop with the arrows. Player two: W A S D.') + '</p>', rows: [{ label: 'Keep going', go: resume }, { label: 'Start this walk again', go: begin }, { label: 'Stop here', go: title }] }),
+  end: () => ({ head: `<h1>You made it!</h1><p>${team && w.found === w.lost ? `Together you found all ${w.lost} lost things.` : `You found ${w.found} of ${w.lost} lost things.`}<br>${walksDone()}</p>`, rows: [{ label: 'Next walk', value: () => WALKS[(save.walk + 1) % WALKS.length].name, go: () => { save.walk = (save.walk + 1) % WALKS.length; keep(); begin(); } }, { label: 'Same walk again', go: begin }, { label: 'Stop here', go: title }] }),
 };
 function swap(f) { $('fade').classList.add('on'); fading = 0.85; after = f; }                 // restarts fade; the picture never jumps
 let fading = 0, after = null;
 function start(t) { save.team = team = t; keep(); roles(); begin(); }
-function begin() { menu = null; $('menu').hidden = true; mode = 'wait'; swap(() => { build(save.walk); play(); }); tell(); }
+function begin() { menu = null; $('menu').hidden = true; mode = 'wait'; swap(() => { build(save.walk, STILL ? 7 : 1 + Math.floor(Math.random() * 9999)); play(); }); tell(); }   // the lost things lie somewhere new every time
 function title() { menu = null; team = false; roles(); $('menu').hidden = true; mode = 'wait'; swap(() => { build(save.walk); open('title'); }); }
 function play() { mode = 'play'; menu = null; $('menu').hidden = true; $('hud').hidden = false; w.idle = 0; $('stop').hidden = !TOUCH || team; $('sign').classList.toggle('mid', team); showJoin(); tell(); }
 const resume = play;
 function pause() { if (mode === 'play') open('pause'); }
-function finish() { fx.over(); open('end'); }
+function finish() { fx.over(); const id = WALKS[save.walk].id; if (!save.done.includes(id)) { save.done.push(id); keep(); } open('end'); }
+const walksDone = () => (save.done.length >= WALKS.length ? `All ${WALKS.length} walks done!` : `${save.done.length} of ${WALKS.length} walks done.`);
 
 // ---------- the one button ----------
 let pressed = -1e9;
 function press(force) {
-  if (team && mode === 'play' && !menu) return hopBy('k0', 'u');
+  if (team && mode === 'play' && !menu) return help('k0');
   const now = clock; if (now - pressed < save.gap) return; pressed = now; wakeSound();   // a shaky second press is dropped
   if (menu && menu.name === 'end' && clock - menu.born < 1.5) return;   // a press meant for the street
   if (menu) { const i = menu.auto && menu.t < 0.35 && menu.held <= 0 ? (menu.at + menu.rows.length - 1) % menu.rows.length : menu.at; return choose(i); }   // just moved on: the press was meant for the one before
@@ -167,19 +180,26 @@ function press(force) {
 }
 
 // ---------- hoppers ----------
+let helpers = 9;
 function join(id) {
   let p = people.find((q) => q.id === id); if (p) return p; if (people.length >= MAX) return null;
-  const helper = w.crew.find((h) => h.bot); const used = new Set(people.map((q) => q.look)); let look = helper ? helper.look : [0, 1, 2, 3, 4, 5].find((i) => !used.has(i) && !w.crew.some((h) => h.look === i)); if (look === undefined) look = [0, 1, 2, 3, 4, 5].find((i) => !used.has(i));
+  const kept = new Set([...seats.values()].filter((s) => clock <= s.until).map((s) => s.h)), helper = w.crew.find((h) => h.bot && !kept.has(h)) || (w.crew.length >= MAX ? w.crew.find((h) => h.bot) : null); const used = new Set(people.map((q) => q.look)); let look = helper ? helper.look : [0, 1, 2, 3, 4, 5].find((i) => !used.has(i) && !w.crew.some((h) => h.look === i)); if (look === undefined) look = [0, 1, 2, 3, 4, 5].find((i) => !used.has(i));
   p = { id, look }; people.push(p);
-  if (helper) { for (const q of w.items) if (q.got === helper.id) q.got = id; helper.id = id; helper.bot = false; helper.still = 0; helper.want = null; } else { const h = w.join(id, false); if (h) h.look = look; }
+  if (helper) takeOver(helper, id); else { const h = w.join(id, false); if (h) h.look = look; }
   showJoin(); tell(); return p;
 }
-function part(id) {
+const rename = (h, id) => { for (const s of w.streets) for (const q of s.items) if (q.got === h.id) q.got = id; h.id = id; };
+/** A player takes a helper's place, or their own back. */
+function takeOver(h, id) { rename(h, id); h.bot = h.helped = h.led = false; h.still = 0; h.want = null; }
+/** Somebody stops playing. A helper takes over if the crew would be too small, or if they may be back (away). Returns their hopper. */
+function part(id, away) {
   const i = people.findIndex((q) => q.id === id); if (i < 0) return; people.splice(i, 1); const h = w.who(id); if (!h) return;
-  if (w.crew.length <= HELP) { const n = 'helper' + Math.floor(clock * 1000); for (const q of w.items) if (q.got === id) q.got = n; h.id = n; h.bot = true; } else { w.leave(id); } showJoin(); tell();
+  if (away || w.crew.length <= HELP) { rename(h, 'helper' + ++helpers); h.bot = true; } else w.leave(id); showJoin(); tell(); return h;
 }
 const DIR = { u: [0, 1], d: [0, -1], l: [-1, 0], r: [1, 0] };
 function hopBy(id, k) { wakeSound(); if (mode !== 'play') return; join(id); if (!w.who(id)) return; w.input(id, ...DIR[k]); }
+/** The one button in Teamwork: a hop to wherever this player is needed. */
+function help(id) { if (!team) return hopBy(id, 'u'); wakeSound(); if (mode !== 'play') return; join(id); if (w.who(id)) w.useful(id); }
 /** Arrows: the menu's light in a menu, a hopper on the street. */
 function arrow(id, k) { wakeSound(); if (menu) { const n = menu.rows.length; menu.held = 20; menu.auto = false; if (k === 'u' || k === 'l') menu.at = (menu.at + n - 1) % n; else menu.at = (menu.at + 1) % n; menu.t = 0; fx.at(menu.at); paint(); tell(); return; } hopBy(id, k); }
 
@@ -211,13 +231,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 const joypads = new Map();
 function pollPads() { // a pad's stick or arrows hop; its buttons are the one button, until it has hopped: then they hop too
   for (const p of navigator.getGamepads ? navigator.getGamepads() : []) { if (!p) continue; const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0, was = joypads.get(p.index) || { hops: false }, now = { hops: was.hops, u: b(12) || ay < -0.6, d: b(13) || ay > 0.6, l: b(14) || ax < -0.6, r: b(15) || ax > 0.6, start: b(9), x: p.buttons.some((q, i) => q.pressed && i !== 9 && (i < 12 || i > 15)) }; joypads.set(p.index, now);
-    for (const k of 'udlr') if (now[k] && !was[k]) { if (mode === 'play') now.hops = true; arrow('g' + p.index, k); } if (now.start && !was.start) back(); if (now.x && !was.x) { if ((now.hops || team) && mode === 'play') hopBy('g' + p.index, 'u'); else press(); } }
+    for (const k of 'udlr') if (now[k] && !was[k]) { if (mode === 'play') now.hops = true; arrow('g' + p.index, k); } if (now.start && !was.start) back(); if (now.x && !was.x) { if ((now.hops || team) && mode === 'play') help('g' + p.index); else press(); } }
 }
 
 // ---------- phones as controllers (link.js), the party kit ----------
-// Phone to TV:  R hop | R guard (my job; Teamwork has no guard, so everybody hops)   F 0..5 (which hopper I am)   D u|d|l|r a hop   G the one button   M <row> a tap on its copy of the menu   M back   P t ping (link.js echoes)
-// TV to phone:  JSON {v, mode, team, role, full, taken, me, looks, menu, say, job} and 'H kind' to buzz
-const LINK_V = 3, phones = new Map(), fakes = new Set(), sent = new Map(); let host = null, fakeHook = null, tellDue = false, tellAt = -1e9;
+// Phone to TV:  R hop | R guard (my job; Teamwork has no guard, so everybody hops)   F 0..5 (which hopper I am)   D u|d|l|r a hop, t a tap (in Teamwork: where I'm needed)   B <seat> I was here a moment ago   G the one button   M <row> a tap on its copy of the menu   M back   P t ping (link.js echoes)
+// TV to phone:  JSON {v, mode, team, role, full, taken, seat, me, looks, menu, note, say, job} and 'H kind' to buzz
+const LINK_V = 4, phones = new Map(), fakes = new Set(), sent = new Map(); let host = null, fakeHook = null, tellDue = false, tellAt = -1e9;
 const SITE = HOME && /^https?:$/.test(location.protocol) && !/\.invalid$|appassets/.test(location.hostname) ? new URL('.', location.href).href : 'https://technickal1.github.io/house-horde/crosswalk-crew/';
 const roomCode = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)), secret = (() => { let s = store.get('secret2', null); if (!s) { s = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => b.toString(16).padStart(2, '0')).join(''); store.set('secret2', s); } return s; })();
 const guardOnPhone = () => [...phones.values()].some((p) => p.role === 'guard');
@@ -235,26 +255,44 @@ function pick(n, i) {
   const q = people.find((z) => z.id === 'p' + n); if (!q || q.look === i || people.some((z) => z.look === i)) return; const h = w.who(q.id), o = w.crew.find((z) => z.look === i); if (o) { o.look = q.look; drop(o); } q.look = i; if (h) { h.look = i; drop(h); } fx.pick(); tell();
 }
 const drop = (h) => { const g = crew.get(h); if (g) { g.removeFromParent(); crew.delete(h); } };     // drawn again in its new look
+/** What this player did, for their own phone at the end. */
+function thanks(id) {
+  const h = w.who(id); if (!h) return ''; const f = w.streets.reduce((n, s) => n + s.items.filter((q) => q.got === id).length, 0), t = h.holds, parts = [f ? `found ${f} lost thing${f > 1 ? 's' : ''}` : '', t ? `stopped the cars ${t > 1 ? t + ' times' : 'once'}` : ''].filter(Boolean);
+  return parts.length ? `You ${parts.join(' and ')}.` : 'You got everyone across together.';
+}
 function stateFor(n) {
-  const p = phones.get(n), o = { v: LINK_V, mode, team, role: p.role, taken: p.role !== 'guard' && guardOnPhone(), full: p.role !== 'hop' && people.length >= MAX }; const q = people.find((z) => z.id === 'p' + n); if (q) { const L = art.LOOKS[q.look]; o.me = { name: L.name, shape: art.SHAPES[L.shape], color: L.color, dark: L.dark }; }
+  const p = phones.get(n), o = { v: LINK_V, mode, team, seat: p.seat, role: p.role, taken: p.role !== 'guard' && guardOnPhone(), full: p.role !== 'hop' && people.length >= MAX }; const q = people.find((z) => z.id === 'p' + n); if (q) { const L = art.LOOKS[q.look]; o.me = { name: L.name, shape: art.SHAPES[L.shape], color: L.color, dark: L.dark }; }
   if (menu && o.me) o.looks = art.LOOKS.map((L, i) => ({ shape: art.SHAPES[L.shape], color: L.color, dark: L.dark, name: L.name, free: !people.some((z) => z.look === i && z !== q), mine: q.look === i }));
   if (menu) o.menu = { at: menu.at, title: $('menuIn').querySelector('h1').textContent, rows: menu.rows.map((r) => ({ label: r.label, value: r.value ? r.value() : '' })) };
-  else if (mode === 'play') Object.assign(o, { say: p.role === 'guard' ? w.sign.clear && w.phase === 'play' ? 'The crew is crossing' : say(true).replace(PRESS, 'Tap') : say(false), job: job() });
+  if (mode === 'end' && o.me) o.note = thanks('p' + n);
+  if (mode === 'play') Object.assign(o, { say: p.role === 'guard' ? job() === 'call' ? 'Tap: call them over' : say(true).replace(PRESS, 'Tap') : team ? w.sayTo('p' + n) : w.phase === 'play' && w.who('p' + n) && w.across(w.who('p' + n)) ? 'You are across!' : say(false), job: job() });
   return o;
 }
 function flushPhones() { if (!phones.size || clock - tellAt < (tellDue ? 0.06 : 1)) return; tellDue = false; tellAt = clock; for (const n of phones.keys()) sendTo(n, JSON.stringify(stateFor(n))); }
+// A phone that drops off (its screen went dark, the Wi-Fi hiccuped) keeps its seat for a minute and a half: a helper plays its
+// hopper on, and when the phone is back it gets the same hopper, in the same place, with everything it found.
+const AWAY = 90, seats = new Map();
+function comeBack(n, seat) {
+  const p = phones.get(n), s = seats.get(seat); if (!s) return; seats.delete(seat); if (clock > s.until) return; p.seat = seat;
+  if (s.role === 'guard' || (s.was === 'guard' && team)) { if (!team && !guardOnPhone()) { if (p.role === 'hop') part('p' + n); p.role = 'guard'; if (s.paused && mode === 'pause') resume(); } else if (team) p.was = 'guard'; }
+  if (s.role === 'hop' && (team || s.was === undefined)) {
+    const id = 'p' + n, h = s.h; if (h && h.bot && w.crew.includes(h)) { if (p.role === 'hop') part(id); if (people.length < MAX) { people.push({ id, look: h.look }); takeOver(h, id); p.role = 'hop'; } }
+    else if (join(id)) { p.role = 'hop'; pick(n, s.look); } }
+  showJoin(); tell();
+}
 const phoneLink = {
-  open: (n) => { phones.set(n, { role: null }); if (team) roles(); showJoin(); tell(); },
+  open: (n) => { phones.set(n, { role: null, seat: Math.random().toString(36).slice(2, 10) }); if (team) roles(); showJoin(); tell(); },
   heard: (n, t) => {
     const p = phones.get(n); if (!p || typeof t !== 'string') return; let m;
+    if ((m = /^B ([a-z0-9]{1,8})$/.exec(t))) return comeBack(n, m[1]);
     if (t === 'R guard') { if (team) { p.was = 'guard'; return tell(); } if (p.role !== 'guard' && guardOnPhone()) return tell(); if (p.role === 'hop') part('p' + n); p.role = 'guard'; showJoin(); return tell(); }
     if (t === 'R hop') { if (team && p.was !== undefined && p.role === 'hop') p.was = 'hop'; if (join('p' + n)) p.role = 'hop'; showJoin(); return tell(); }
     if ((m = /^F ([0-5])$/.exec(t))) { if (p.role === 'hop') pick(n, +m[1]); return; }
-    if ((m = /^D ([udlr])$/.exec(t))) { if (p.role === 'hop') hopBy('p' + n, m[1]); return; }
+    if ((m = /^D ([udlrt])$/.exec(t))) { if (p.role === 'hop') { if (m[1] === 't') help('p' + n); else hopBy('p' + n, m[1]); } return; }
     if (t === 'G') { if (p.role === 'guard') press(); return; } if (t === 'M back') { if (mode === 'play' || mode === 'pause') back(); return; }
     if ((m = /^M (\d)$/.exec(t)) && menu && menu.rows[+m[1]] && menu.rows[+m[1]].label !== 'Leave') { choose(+m[1]); if (menu) menu.held = 20; }
   },
-  gone: (n) => { const p = phones.get(n); if (!p) return; phones.delete(n); if (p.role === 'hop') part('p' + n); if (p.role === 'guard' && mode === 'play') pause(); showJoin(); tell(); },
+  gone: (n) => { const p = phones.get(n); if (!p) return; phones.delete(n); const q = people.find((z) => z.id === 'p' + n), s = { role: p.role, was: p.was, look: q && q.look, until: clock + AWAY, h: null, paused: p.role === 'guard' && mode === 'play' }; if (p.role === 'hop') s.h = part('p' + n, true); if (s.paused) pause(); seats.set(p.seat, s); showJoin(); tell(); },
 };
 // (the web version pairs phones over the internet, so with none there is nothing to join; the store apps don't need it)
 addEventListener('online', () => showJoin()); addEventListener('offline', () => showJoin());

@@ -22,14 +22,14 @@ h1{margin:0;font-size:calc(50*var(--u));font-weight:900;line-height:.95;text-ali
 #who,#menu{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(14*var(--u))}#who h1,#menu h1{font-size:calc(40*var(--u))}
 #who button{flex:0 1 calc(210*var(--u));display:grid;justify-items:center;align-content:center;gap:calc(4*var(--u));font-size:calc(19*var(--u))}#who button b{font-size:calc(34*var(--u));font-weight:900}#who svg{height:calc(78*var(--u))}
 @media(orientation:landscape){#who .two{flex-direction:row!important}#who button{flex:1!important}}#who .two{display:flex;flex-direction:column;gap:calc(14*var(--u));flex:0 1 auto}
-#menu button{display:flex;justify-content:space-between;gap:calc(10*var(--u));text-align:left;font-size:calc(24*var(--u))}#menu button.on{background:var(--lime)}#menu em{font-style:normal;font-size:.85em;text-align:right}
-@media(orientation:landscape){#menu{display:grid;grid-template-columns:1fr 1fr;align-content:center}#menu h1{grid-column:1/3}}
+#menu p{margin:0;text-align:center}#menu button{display:flex;justify-content:space-between;gap:calc(10*var(--u));text-align:left;font-size:calc(24*var(--u))}#menu button.on{background:var(--lime)}#menu em{font-style:normal;font-size:.85em;text-align:right}
+@media(orientation:landscape){#menu{display:grid;grid-template-columns:1fr 1fr;align-content:center}#menu h1,#menu p{grid-column:1/3}}
 #looks{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6*var(--u))}#looks button{padding:calc(5*var(--u));min-height:48px;display:grid;place-items:center;border-radius:calc(14*var(--u));box-shadow:none}#looks button.on{background:var(--lime)}#looks button:disabled svg{opacity:.3}#looks svg{width:min(100%,calc(38*var(--u)));display:block}
 #pad{flex:1;min-height:0;position:relative;border:calc(5*var(--u)) solid var(--ink);border-radius:calc(30*var(--u));background:var(--card);display:grid;place-items:center;text-align:center}
 #pad svg.a{position:absolute;width:calc(54*var(--u));height:calc(54*var(--u));fill:#aeb6c4}#pad .u{top:calc(18*var(--u));left:calc(50% - 27*var(--u))}#pad .d{bottom:calc(18*var(--u));left:calc(50% - 27*var(--u));transform:rotate(180deg)}#pad .l{left:calc(18*var(--u));top:calc(50% - 27*var(--u));transform:rotate(-90deg)}#pad .r{right:calc(18*var(--u));top:calc(50% - 27*var(--u));transform:rotate(90deg)}
 #mid{display:grid;justify-items:center;gap:calc(8*var(--u));pointer-events:none;max-width:62%}#mid svg{width:calc(92*var(--u));height:calc(92*var(--u))}#mid b{font-size:calc(34*var(--u));font-weight:900;line-height:1.05}
 #guard{flex:1;min-height:0;display:grid;place-items:center;position:relative;border:calc(5*var(--u)) solid var(--ink);border-radius:calc(30*var(--u));background:var(--card);overflow:hidden}#guard svg{position:absolute;inset:0;margin:auto;width:auto;height:min(72%,90vw);max-width:94%;top:0;bottom:22%}#guard div{position:absolute;bottom:0;left:0;right:0;padding:calc(8*var(--u)) calc(16*var(--u)) calc(14*var(--u));text-align:center}#gSay{display:block;font-size:calc(34*var(--u));font-weight:900}#gMore{display:block;min-height:1.2em;font-size:calc(20*var(--u))}
-[data-job=stop] .w,[data-job=walk] .s,[data-job=rest] .w{display:none}[data-job=rest] .s path:first-child{fill:#8b93a3}
+[data-job=stop] .w,[data-job=walk] .s,[data-job=call] .s,[data-job=rest] .w{display:none}[data-job=rest] .s path:first-child{fill:#8b93a3}
 </style></head><body>
 <div id="connect" class="screen"><div id="side"><h1>Crosswalk Crew</h1><button id="saved" class="go" hidden></button><div>Type the code on the TV</div><div id="digits"><b></b><b></b><b></b><b></b></div><div id="note"></div><a href="index.html">Play on this device instead</a></div><div id="keys"></div></div>
 <div id="on" class="screen" hidden>
@@ -44,7 +44,7 @@ h1{margin:0;font-size:calc(50*var(--u));font-weight:900;line-height:.95;text-ali
 <script>
 'use strict';
 const $ = i => document.getElementById(i), store = (k, v) => { try { return v === undefined ? localStorage.getItem('cc-c-' + k) : localStorage.setItem('cc-c-' + k, v); } catch (e) { return null; } };
-const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), hex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#2f7de1', path = v => /^[MmHhVvLlCcAaZz0-9 .,-]+$/.test(v) ? v : '', LINK_V = 3;
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), hex = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#2f7de1', path = v => /^[MmHhVvLlCcAaZz0-9 .,-]+$/.test(v) ? v : '', LINK_V = 4;
 // a buzz only for hoppers: the guard's phone may be resting on someone's hand
 const buzz = p => { if (!(shown && shown.role === 'guard') && navigator.vibrate && !document.hidden) try { navigator.vibrate(p); } catch (e) {} };
 const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); store('id', v); return v; })();
@@ -69,13 +69,16 @@ function dial(words, isCode) {
   };
 }
 const send = t => ws && ws.readyState === 1 && ws.send(t);
-function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.startsWith('P ')) return; if (t.startsWith('H ')) return buzz({ bump: 25, find: [15, 40, 25], go: 40, win: [30, 60, 30, 60, 60] }[t.slice(2)] || 0); try { show(JSON.parse(t)); } catch (e) {} }
+function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.startsWith('P ')) return; if (t.startsWith('H ')) return buzz({ bump: 25, find: [15, 40, 25], go: 40, call: 20, win: [30, 60, 30, 60, 60] }[t.slice(2)] || 0); try { show(JSON.parse(t)); } catch (e) {} }
 
 // ---- what the TV says is on ----
-let menuKey = '', looksKey = '', dressed = false;
+let menuKey = '', looksKey = '', dressed = false, seat = store('seat'), sat = null;
 function show(o) {
   if (o.v > LINK_V) try { if (sessionStorage.getItem('cc-c-up') !== String(o.v)) { sessionStorage.setItem('cc-c-up', o.v); location.reload(); } } catch (e) {}
   if (!o.role) dressed = false;
+  // back after a dropped link: ask for the same seat again before asking for a job
+  if (ws && sat !== ws && /^[a-z0-9]{1,8}$/.test(o.seat)) { sat = ws; if (seat && seat !== o.seat) send('B ' + seat); }
+  if (/^[a-z0-9]{1,8}$/.test(o.seat) && seat !== o.seat) { seat = o.seat; store('seat', seat); }
   if (o.role) asked = false;                    // (after Teamwork the TV may ask for a job again)
   else if (!asked) { asked = true; const was = store('role'); if (was && !(was === 'guard' && o.taken) && !(was === 'hop' && o.full)) { send('R ' + was); } }
   if (o.role && (!shown || shown.role !== o.role)) picking = false; shown = o;
@@ -83,7 +86,7 @@ function show(o) {
   // the guard keeps the one big button on every screen: it also takes whatever the TV's menu has lit
   $('menu').hidden = who || !o.menu || o.role === 'guard'; $('pad').hidden = who || !!o.menu || o.role !== 'hop'; $('guard').hidden = who || o.role !== 'guard'; $('status').textContent = o.role === 'guard' ? 'Guard' : o.me ? 'You are ' + o.me.name : 'Connected';
   if (o.role === 'guard') { const lit = o.menu && o.menu.rows[o.menu.at]; $('gSay').textContent = lit ? lit.label : o.say || 'Get ready'; $('gMore').textContent = lit ? lit.value || 'Press to pick this one' : ''; $('guard').dataset.job = lit ? 'stop' : o.job || 'rest'; }
-  if (o.menu && !$('menu').hidden) { const k = JSON.stringify(o.menu); if (k !== menuKey) { menuKey = k; $('menu').innerHTML = `<h1>${esc(o.menu.title)}</h1>` + o.menu.rows.map((r, i) => r.label === 'Leave' ? '' : `<button data-m="${i}" class="${i === o.menu.at ? 'on' : ''}">${esc(r.label)}${r.value ? `<em>${esc(r.value)}</em>` : ''}</button>`).join(''); } }
+  if (o.menu && !$('menu').hidden) { const k = JSON.stringify([o.menu, o.note]); if (k !== menuKey) { menuKey = k; $('menu').innerHTML = `<h1>${esc(o.menu.title)}</h1>` + (o.note ? `<p>${esc(o.note)}</p>` : '') + o.menu.rows.map((r, i) => r.label === 'Leave' ? '' : `<button data-m="${i}" class="${i === o.menu.at ? 'on' : ''}">${esc(r.label)}${r.value ? `<em>${esc(r.value)}</em>` : ''}</button>`).join(''); } }
   // six looks, and nobody can be picked twice; this phone's last pick is asked for again once
   const L = !who && o.role === 'hop' && Array.isArray(o.looks) ? o.looks.slice(0, 6) : null; $('looks').hidden = !L;
   if (L) {
@@ -102,11 +105,11 @@ $('guard').addEventListener('pointerdown', e => { e.preventDefault(); send('G');
 const KEY = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
 addEventListener('keydown', e => { if (!shown || $('on').hidden || !$('who').hidden) return; if (KEY[e.key]) { e.preventDefault(); if (shown.role === 'hop') send('D ' + KEY[e.key]); } else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat && shown.role === 'guard') send('G'); } });
 
-// ---- hopping: a swipe goes out the moment it has clearly gone one way; a tap hops forward ----
+// ---- hopping: a swipe goes out the moment it has clearly gone one way; a tap hops forward, or in Teamwork to wherever I'm needed ----
 const pad = $('pad'); let f = null; const hop = k => { send('D ' + k); buzz(9); };
 pad.addEventListener('pointerdown', e => { e.preventDefault(); f = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, at: 0 }; try { pad.setPointerCapture(e.pointerId); } catch (er) {} });
 pad.addEventListener('pointermove', e => { if (!f || e.pointerId !== f.id) return; const now = performance.now(); if (now - f.at < 180) { f.x = e.clientX; f.y = e.clientY; return; } const dx = e.clientX - f.x, dy = e.clientY - f.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return; hop(Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 'l' : 'r' : dy < 0 ? 'u' : 'd'); Object.assign(f, { x: e.clientX, y: e.clientY, moved: true, at: now }); });
-const lift = e => { if (!f || e.pointerId !== f.id) return; if (!f.moved && e.type === 'pointerup') hop('u'); f = null; }; pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
+const lift = e => { if (!f || e.pointerId !== f.id) return; if (!f.moved && e.type === 'pointerup') hop(shown && shown.v >= 4 ? 't' : 'u'); f = null; }; pad.addEventListener('pointerup', lift); pad.addEventListener('pointercancel', lift);
 
 setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
 const hash = (location.hash.match(/^#(\d{4}|[\w-]{22})$/) || [])[1];
