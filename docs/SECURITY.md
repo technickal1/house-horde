@@ -21,7 +21,7 @@ Everything is in the browser's storage on the device, under a prefix for each ga
 - player names, faces and colors that people pick;
 - on the TV, a long random secret for pairing (the QR code holds a different one, new each time the game opens); on a phone, its own random ID and the secret and name of the TV it joined.
 
-All the games on the website share one address, Clunker Dash included, so each can read the others' storage. Treat them as one app: a careless script in one is a problem for all.
+All the games on this website share one address, so each can read the others' storage. Treat them as one app: a careless script in one is a problem for all.
 
 ## What is sent
 
