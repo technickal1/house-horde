@@ -15,7 +15,7 @@ There are no accounts, payments, ads, analytics, chat or server of ours, so ther
 
 ## What is stored, and where
 
-Everything is in the browser's storage on the device, under a prefix for each game (`hh-`, `ss-`, `ls-`, `rp-`, `fh-`, `cc-`, `sc-`, `ft-`, `tt-`, and `gr-` for the title screen):
+Everything is in the browser's storage on the device, under a prefix for each game (`hh-`, `ss-`, `ls-`, `rp-`, `fh-`, `cc-`, `sc-`, `ft-`, `tt-`, `sm-`, and `gr-` for the title screen):
 
 - progress, scores and settings;
 - player names, faces and colors that people pick;

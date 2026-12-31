@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#54708a">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sew Many">
+<title>Sew Many</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:"Sew";src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Sew";src:url(fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0030-0039,U+002C}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{--ink:#2b2438;--felt:#fdf5e2;--u:clamp(6px,1.55vmin,17px);background:#54708a url(art/linen.webp) center/cover;color:var(--ink);font:800 max(17px,calc(2.6*var(--u)))/1.1 "Sew","Arial Rounded MT Bold",system-ui,sans-serif}
+[hidden]{display:none!important}
+#play{position:fixed;inset:0;display:grid;gap:calc(1.6*var(--u));grid-template:"hud" auto "say" auto "board" minmax(0,1fr) "tools" auto/minmax(0,1fr);
+  padding:max(calc(1.6*var(--u)),env(safe-area-inset-top)) max(calc(1.6*var(--u)),env(safe-area-inset-right)) max(calc(2*var(--u)),env(safe-area-inset-bottom)) max(calc(1.6*var(--u)),env(safe-area-inset-left))}
+#hud{grid-area:hud;display:flex;justify-content:center;gap:calc(1.4*var(--u))}
+/* a felt card with a running stitch along its edge */
+.felt{background:var(--felt);border-radius:calc(1.6*var(--u));box-shadow:0 calc(.5*var(--u)) 0 #0004;outline:2px dashed #b8433a;outline-offset:calc(-.75*var(--u));padding:calc(1.3*var(--u)) calc(1.7*var(--u))}
+#hud .felt{flex:1;max-width:calc(24*var(--u));text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#hud b{font-size:1.5em;font-weight:900;line-height:1}#hud canvas{width:calc(6.6*var(--u));height:calc(6.6*var(--u));display:block}
+#next{flex-direction:row!important;gap:.4em}
+#say{grid-area:say;justify-self:center;align-self:center;color:#fff;text-align:center;min-height:2.3em;display:flex;align-items:center;justify-content:center;font-size:1.12em;text-shadow:0 2px 0 #24364a,0 0 6px #24364a;text-wrap:balance}
+#say b{font-size:1.6em;font-weight:900;margin-left:.3em}
+#board{grid-area:board;min-width:0;min-height:0;position:relative}#board canvas{position:absolute;display:block}
+#tools{grid-area:tools;display:flex;justify-content:center;gap:calc(1.6*var(--u))}
+button{font:inherit;font-weight:900;color:var(--ink);background:#ffd257;border:0;border-radius:calc(1.5*var(--u));box-shadow:0 calc(.6*var(--u)) 0 #a86f00;outline:2px dashed #7a5200;outline-offset:calc(-.65*var(--u));padding:0 calc(2.4*var(--u));min-height:max(52px,calc(6.4*var(--u)));cursor:pointer}
+button:active{transform:translateY(calc(.4*var(--u)));box-shadow:0 calc(.2*var(--u)) 0 #a86f00}
+button.quiet{background:var(--felt);box-shadow:0 calc(.6*var(--u)) 0 #b3a27c;outline-color:#8d7c57}
+button:disabled{background:#c9c5bd;box-shadow:0 calc(.6*var(--u)) 0 #8f8b83;outline-color:#8f8b83;color:#56525e}
+button i{font-style:normal;display:inline-block;min-width:1.5em;margin-left:.4em;padding:.12em .3em;border-radius:1em;background:var(--ink);color:#fff;font-size:max(16px,.9em)}
+button.on{box-shadow:0 0 0 calc(.7*var(--u)) #fff,0 0 0 calc(1.2*var(--u)) var(--ink)} /* where the remote is */
+.card{position:fixed;inset:0;display:grid;place-items:center;background:#1c2a3a99;padding:5vh 5vw}
+.card>div{width:min(100%,calc(62*var(--u)));max-height:100%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:calc(1.8*var(--u));padding:calc(3*var(--u)) calc(3.4*var(--u))}
+.card h1{margin:0;font-size:2.7em;font-weight:900;line-height:.95;color:#a3242f}.card p{margin:0;text-wrap:balance}.card canvas{height:calc(9*var(--u));display:block}
+.row{display:flex;gap:calc(1.6*var(--u));justify-content:center;flex-wrap:wrap;width:100%}.row button{flex:1 1 0;padding-inline:calc(1.2*var(--u));white-space:nowrap}
+.card .big{font-size:1.35em;width:100%;min-height:calc(8*var(--u))}
+.levels button.sel{background:#1d3a78;color:#fff;box-shadow:0 calc(.6*var(--u)) 0 #0d1d45;outline-color:#cfd8ff}.levels button.sel::before{content:"\2713\00a0"}
+.levels button.sel.on{box-shadow:0 0 0 calc(.7*var(--u)) #fff,0 0 0 calc(1.2*var(--u)) var(--ink)}
+#end b{font-size:2.4em;line-height:1}
+/* wide screens: the board on its side, everything else in a column next to it */
+@media(min-aspect-ratio:1/1){#play{grid-template:"board hud" auto "board say" minmax(0,1fr) "board tools" auto/minmax(0,1fr) calc(27*var(--u));gap:calc(1.6*var(--u)) calc(2.4*var(--u))}
+  #hud,#tools{flex-direction:column;align-items:stretch}#hud .felt{max-width:none;padding-block:calc(1*var(--u))}#tools button{width:100%}#say{min-height:0;flex-direction:column}#say b{margin:.1em 0 0;font-size:2em}}
+@media(min-aspect-ratio:1/1) and (max-height:500px){#play{grid-template-columns:minmax(0,1fr) 172px;gap:6px 12px;padding-block:8px}#hud,#tools{gap:7px}#hud .felt{padding:5px 8px}#next canvas{width:38px;height:38px}#tools{flex-flow:row wrap}#tools button{min-height:44px;padding:0 6px;flex:1 1 40%;width:auto}#pause{flex-basis:100%!important}#say{font-size:17px}#say b{font-size:1.5em}#hud b{font-size:1.25em}
+  .card{padding:6px 5vw}.card>div{gap:9px;padding:14px 20px;width:min(100%,560px)}.card h1{font-size:2em}.card canvas{display:none}.card button{min-height:46px}}
+.tv #play{padding:5vh 5vw}.tv #pause{display:none}
+#fps{position:fixed;left:5vw;bottom:5vh;color:#fff;font:700 16px monospace;text-shadow:0 1px 2px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<main id="play">
+  <div id="hud"><div class="felt"><span>Score</span><b id="score">0</b></div><div class="felt"><span>Best</span><b id="best">0</b></div><div class="felt" id="next"><span>Next</span><canvas></canvas></div></div>
+  <div id="say" aria-live="polite"></div>
+  <div id="board"><canvas></canvas></div>
+  <div id="tools"><button id="undo">Undo<i></i></button><button id="shake">Shake<i></i></button><button id="pause" class="quiet">Pause</button></div>
+</main>
+<div class="card" id="title"><div class="felt"><h1>Sew Many</h1><canvas></canvas><p id="how"></p>
+  <div class="row levels"><button class="quiet" data-level="easy">Easy</button><button class="quiet" data-level="medium">Medium</button><button class="quiet" data-level="hard">Hard</button></div>
+  <button class="big" data-act="go"></button><div class="row"><button class="quiet" data-act="fresh">New quilt</button><button class="quiet" data-act="sound"></button></div></div></div>
+<div class="card" id="rest" hidden><div class="felt"><h1>Paused</h1><p>Your quilt is saved.</p><button class="big" data-act="resume">Keep sewing</button>
+  <div class="row"><button class="quiet" data-act="title">Menu</button><button class="quiet" data-act="sound"></button></div></div></div>
+<div class="card" id="end" hidden><div class="felt"><h1>Quilt finished!</h1><canvas></canvas><p id="made"></p><b id="total"></b><p id="was"></p><button class="big" data-act="fresh">Sew another</button>
+  <div class="row"><button class="quiet" data-act="title">Menu</button></div></div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

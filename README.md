@@ -200,6 +200,22 @@ Family baseball in a 3D backyard ballpark, with two games on the title. It lives
 - `node tools/homerun-artifact.mjs out.html` packs the one-page version for Claude (one device, no phones).
 - Tests: `node tools/homerun-sim.mjs` (whole games without a page; fails when the balance is off), and with the repo served on port 8765, `node tools/homerun-party.mjs [part ...]` (one-button bots, the rules above, ten screen sizes, phones on a pretend link, the packed page), `node tools/homerun-flash.mjs`, `node tools/pair-test.mjs home-run-crew` and `node tools/phone-text-test.mjs home-run-crew`. `node tools/homerun-icons.mjs` draws the icons.
 
+## Sew Many (sew-many/)
+
+A calm number puzzle for one screen: drag a line through matching numbers that touch, corners included, and they sew into one bigger patch. It lives in its own folder and installs as its own app.
+
+- `rules.js` the rules (no drawing; the tests and bots use it too), `audio.js` the sounds, `game.js` the page, `index.html` styles and cards.
+- **Rules.** A line starts on two of the same number. After that each next patch is the same as the last one or double it (2, 2, 4, 8). Everything on the line is added up and goes up to the next number there is, so three 2s make 8. The new patch is the score. To allow only the same number, take `b === a + 1` out of `canLink`.
+- Easy, Medium and Hard change how many different numbers fall in (`LEVELS`): 6, 9 or 11. Easy never ends, because its shakes never run out. Bots finish a Medium quilt in about 230 to 330 sewings and a Hard one in about 140.
+- Undo takes back one sewing. Shake mixes the board and always leaves a match. Making a number for the first time in a quilt gives one more of each, up to 3. When nothing matches and no shakes are left, the quilt is finished.
+- The board is 5 by 7 upright and 7 by 5 on a wide screen. Turning a device turns the board on its side, so neighbors stay neighbors. Each level keeps its own quilt and best score, under `sm-` keys.
+- Sounds: each patch added to a line plays the next note of a five-note scale (taking one off plays it softer), sewing answers with a warm chime, and a number never made before gets a little run of notes. All soft tones made with Web Audio.
+- Remote (`index.html?tv`): arrows move the ring, OK picks a patch, OK on a match that touches it adds that one, OK again on the last one sews. Right of the board are Undo and Shake. Back lets go of the line, then pauses. The TV app may call `window.onRemoteKey(player, key, down)` and `window.smBack()` (false on the title).
+- Every number has a fabric with its own color, pattern and label (`tools/sew-art/fabrics.py`). After 4096 the fabrics start again with a dark edge on the label. `cd tools/sew-art && python3 build.py` makes all the art in Blender (needs `pip install bpy pillow numpy`, about 2 minutes).
+- The canvas is painted only while something moves. `#fps` shows the frame rate.
+- Not built yet: phones as controllers, and Teamwork.
+- Tests: `node tools/sew-rules.mjs [quilts]` (rules, and how long quilts last), `node tools/sew-play.mjs` (by finger and by remote; serve the repo on port 8765 first).
+
 ## The Henry Story (games/)
 
 The title screen (named The Henry Story; the home page technickal1.github.io forwards here) that lists every family game: `https://technickal1.github.io/house-horde/games/`. One page, no build step. The Game Room TV app (`play/README.md`) is this page with the games packed in; it picks up a new card only with its next install.
@@ -207,4 +223,4 @@ The title screen (named The Henry Story; the home page technickal1.github.io for
 - Each card links to a game's own front door (`../start.html`, `../sprout-swap/`, `../leap-street/`, `../riff-pals/`, `../fence-hoppers/`, `../home-run-crew/`). Clunker Dash lives in its own repo on the same site, so its card links to `../../clunker-dash-tv/` and its icon is a copy in `games/icons/`. Add a card in `games/index.html` when a new game folder lands, and remake `games/icons/` (a 2×2 of the game icons) if you like.
 - Remote and keyboard: arrows move to the nearest card, OK/Enter plays it. The last game played (`gr-last`) starts picked. Touch screens just tap.
 - App naming: new games' TV app ids use the `thehenrystory` name (for example `app.thehenrystory.riffpals`). Installed TV apps (`app.househorde.tv`, `app.sproutswap.tv`, `app.leapstreet.tv`) keep their ids, because a new id means empty saves.
-- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); five across on wide screens and three across on tall ones (an eleventh card needs new rules); blurbs hide on small phones.
+- Fits any screen with no scrolling (the same `--u` shrink loop as `start.html`); six across on wide screens and three across on tall ones, for twelve cards (a thirteenth needs new rules); blurbs hide on small phones.

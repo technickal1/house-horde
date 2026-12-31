@@ -1,0 +1,2 @@
+Sew Many: the patches, linen and icon are ours, made in Blender (tools/sew-art). The sounds are ours, made in code.
+Fonts: Grandstander and Fredoka, SIL Open Font License 1.1.
