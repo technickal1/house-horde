@@ -81,7 +81,7 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 <a class="ls" href="../leap-street/" data-k="ls"><i></i><img src="../leap-street/icons/icon-192.png" alt=""><b>Leap Street</b><span>Hop across roads, rivers and rails</span></a>
 <a class="rp" href="../riff-pals/" data-k="rp"><i></i><img src="../riff-pals/icons/icon-192.png" alt=""><b>Riff Pals</b><span>Play back the frog's tune on the beat</span></a>
 <a class="fh" href="../fence-hoppers/" data-k="fh"><i></i><img src="../fence-hoppers/icons/icon-192.png" alt=""><b>Fence Hoppers</b><span>Time the hop and outrun the robot mower</span></a>
-<a class="cd" href="../../clunker-dash-tv/" data-k="cd"><i></i><img src="icons/clunker-dash.png" alt=""><b>Clunker Dash</b><span>Launch your junker and build it into a rocket</span></a>
+<a class="cd" href="https://tv.clunkerdash.com/" data-k="cd"><i></i><img src="icons/clunker-dash.png" alt=""><b>Clunker Dash</b><span>Launch your junker and build it into a rocket</span></a>
 <a class="sc" href="../skewer-crew/" data-k="sc"><i></i><img src="../skewer-crew/icons/icon-192.png" alt=""><b>Skewer Crew</b><span>Run a night market food stall together</span></a>
 <a class="cc" href="../crosswalk-crew/" data-k="cc"><i></i><img src="../crosswalk-crew/icons/icon-192.png" alt=""><b>Crosswalk Crew</b><span>Stop the cars and get everyone across</span></a>
 <a class="ft" href="../fire-truck-crew/" data-k="ft"><i></i><img src="../fire-truck-crew/icons/icon-192.png" alt=""><b>Fire Truck Crew</b><span>Drive, aim the hose and put out the fires</span></a>
@@ -114,14 +114,15 @@ cards.forEach((a,i)=>{a.addEventListener('focus',()=>{cur=i});a.addEventListener
 if(matchMedia('(hover:hover)').matches||/\bTV\b|CrKey|AFT|BRAVIA|GoogleTV/i.test(navigator.userAgent))pick(cur,true);
 addEventListener('pointerdown',()=>cards.forEach(a=>a.classList.remove('on')));
 // Offline play: opening this page once saves every game on it (offline.js does the saving, one worker per game). A game
-// counts as saved once its worker runs, which it only does with every file in. On mobile data it asks first.
+// counts as saved once its worker runs, which it only does with every file in. On mobile data it asks first. Clunker Dash
+// has a website of its own, which this page can't save or look into: it saves itself when it is opened.
 (async()=>{if(!('serviceWorker'in navigator)||!window.isSecureContext||window.thsApp)return;
   const sw=navigator.serviceWorker,line=document.getElementById('saved'),net=navigator.connection||{},say=(t,ask)=>{line.hidden=!t;line.textContent=t;line.className=ask?'ask':'';line.disabled=!ask;fit()};
-  const games=cards.map(a=>({a,dir:new URL('./',a.href).href,key:{hh:'house-horde@',cd:'rr-'}[a.dataset.k]||a.getAttribute('href').split('/')[1]+'@'}));
+  const away=cards.filter(a=>a.origin!==location.origin),games=cards.filter(a=>!away.includes(a)).map(a=>({a,dir:new URL('./',a.href).href,key:{hh:'house-horde@'}[a.dataset.k]||a.getAttribute('href').split('/')[1]+'@'}));
   const saved=async g=>{const r=(await sw.getRegistrations()).find(r=>r.scope===g.dir);return !!(r&&r.active&&(await caches.keys()).some(k=>k.startsWith(g.key)))};
   let failed=0,busy=false;
   const show=async()=>{let n=0;for(const g of games){const ok=await saved(g);n+=ok;g.a.classList.toggle('off',!ok&&!navigator.onLine);let u=g.a.querySelector('u');if(ok&&!u){u=document.createElement('u');u.textContent='\u2713';u.setAttribute('aria-label','Saved for offline play');g.a.append(u)}else if(!ok&&u)u.remove()}
-    if(n===games.length)say('All games saved. No internet needed!');
+    if(n===games.length)say(away.length?'All games saved. Clunker Dash saves itself when you open it':'All games saved. No internet needed!');
     else if(!navigator.onLine)say(n?'No internet: games with a \u2713 still work':'No internet. Open this page online once to save the games');
     else if(busy)say(`Saving games to play offline: ${n} of ${games.length}`);
     else if(failed)say('Some games aren\'t saved yet. Tap to try again',true);

@@ -41,7 +41,7 @@ function link(game, dst) { // the same calls over home Wi-Fi, plus the game's ow
   fs.writeFileSync(path.join(dst, 'link.js'), read(path.join(HERE, 'web/ths-link.js')) + (modes ? '(() => {\n' + modes[0] + '})();\n' : ''));
 }
 const NAME = Buffer.from('Tmljaw==', 'base64').toString(); // a first name in some games' comments; it doesn't ship, and isn't spelled out here
-const SITE = /\bSITE = [^\n]*?'https:\/\/technickal1\.github\.io\/[^']*';/;
+const SITE = /\bSITE = [^\n]*?'https:\/\/(technickal1\.github\.io|tv\.clunkerdash\.com)\/[^']*';/; // Clunker Dash has a website of its own
 const SITE_TO = 'SITE = { toString: () => window.thsSite ? thsSite() : "" };';
 // Google's TV rules: Back may not go round in circles. At home it opens and closes the pause card; in the store apps a
 // second press leaves the round.
@@ -137,7 +137,7 @@ for (const name of want) {
     fs.cpSync(path.join(REPO, 'fonts'), path.join(out, 'fonts'), { recursive: true });
     const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd', 'skewer-crew': 'sc', 'crosswalk-crew': 'cc', 'fire-truck-crew': 'ft', 'home-run-crew': 'hr', 'tinsel-time': 'tt', 'sew-many': 'sm' };
     edit(f, Object.entries(cards).filter(([g]) => !app.games.includes(g)).map(([, c]) => [new RegExp(`<a class="${c}"[^\\n]*</a>\\n`), '']));
-    edit(f, [['href="../start.html"', 'href="../index.html"', app.games.includes('house-horde') ? 1 : 0], ['href="../tinsel-time/start.html"', 'href="../tinsel-time/index.html"', app.games.includes('tinsel-time') ? 1 : 0], ['href="../../clunker-dash-tv/"', 'href="../clunker-dash/"', app.games.includes('clunker-dash') ? 1 : 0]]);
+    edit(f, [['href="../start.html"', 'href="../index.html"', app.games.includes('house-horde') ? 1 : 0], ['href="../tinsel-time/start.html"', 'href="../tinsel-time/index.html"', app.games.includes('tinsel-time') ? 1 : 0], ['href="https://tv.clunkerdash.com/"', 'href="../clunker-dash/"', app.games.includes('clunker-dash') ? 1 : 0]]);
     if (!app.games.includes('clunker-dash')) fs.rmSync(path.join(out, 'games/icons/clunker-dash.png'));
     if (app.name !== 'The Henry Story') edit(f, [['>The Henry Story<', `>${app.name}<`, 2]]);
     page(f, 1, false);
@@ -148,7 +148,7 @@ for (const name of want) {
   const bad = [];
   for (const f of walk(out).filter(f => /\.(js|html|css|txt)$/.test(f))) {
     const t = read(f);
-    for (const re of [/wss?:\/\/(?!' \+)[\w.]+/, /technickal1/, /gstatic|googleapis/, new RegExp(`\\b${NAME}\\b`), /\bClaude\b/i, /MobControl/i, /rust-to-rocket/].slice(0, app.family ? 4 : 7)) { const m = re.exec(t); if (m) bad.push(`${path.relative(out, f)}: ${t.slice(Math.max(0, m.index - 50), m.index + 60).replace(/\s+/g, ' ')}`); }
+    for (const re of [/wss?:\/\/(?!' \+)[\w.]+/, /technickal1/, /clunkerdash\.com/, /gstatic|googleapis/, new RegExp(`\\b${NAME}\\b`), /\bClaude\b/i, /MobControl/i, /rust-to-rocket/].slice(0, app.family ? 5 : 8)) { const m = re.exec(t); if (m) bad.push(`${path.relative(out, f)}: ${t.slice(Math.max(0, m.index - 50), m.index + 60).replace(/\s+/g, ' ')}`); }
   }
   if (bad.length) stop(name + ' must not ship with:\n  ' + bad.join('\n  '));
   // Every file a page or script asks for by name is there.
