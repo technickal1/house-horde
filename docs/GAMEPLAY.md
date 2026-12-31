@@ -41,6 +41,9 @@ Soft spot: Teamwork is easy when everybody joins in. Two half-good bots taking t
 **Riff Pals.** Hear a line, play it back. A song is about 70 to 90 seconds. With phones, up to six pups trade lines: one each with two or three players, pairs from four up, and everybody together on every fourth line and the last. A press counts from when the finger went down, however slow the Wi-Fi. "Any arrow" lets the smallest hands play with just the beat. Practice plays every line twice (not on Hard), then shows how much the second try helped and offers the next tempo.
 Soft spot: with six, each pup plays about half the lines and only watches the others. No Rivals yet.
 
+**Sew Many.** Drag through matching numbers and they sew into a bigger one; the panel always shows the next patch to reach for. Every link sounds one note higher, so a long line plays a tune. No clock. A Medium quilt lasts about 230 to 330 sewings and a Hard one about 140 (bots, Dec 31, 2026), Easy never ends, and a quilt waits where it was left.
+Soft spot: one line at a time, so on the TV the others can only point. No phones or Teamwork yet.
+
 ## The runners and the shooter (you can lose)
 
 **House Horde.** Slide, shoot, pick the better gate, send the helper when it is ready. A level is 20 to 90 seconds, then an upgrade. In Teamwork a rush comes down both sides at once, once or twice a level, so the crew has to split up and cover both. (In Runner and Stew it comes along the way: a crew usually beats the boss as it arrives.)

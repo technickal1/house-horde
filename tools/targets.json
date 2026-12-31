@@ -12,6 +12,7 @@
     "fire-truck-crew": {"tv": {"text": 26.8, "draws": 50}, "hand": {"text": 16, "draws": 55}},
     "home-run-crew": {"tv": {"text": 19.3, "draws": 35}, "hand": {"text": 16.1, "draws": 35}},
     "tinsel-time": {"tv": {"text": 19, "draws": 10}, "hand": {"text": 16, "draws": 10}},
+    "sew-many": {"tv": {"text": 24, "draws": 60}, "hand": {"text": 16, "draws": 60}},
     "games": {"tv": {"text": 16, "draws": 10}, "hand": {"text": 16, "draws": 10}}
   },
   "fenceDrawsSixPlayers": 95,
@@ -26,6 +27,7 @@
     "fire-truck-crew": 6.4,
     "home-run-crew": 2.2,
     "tinsel-time": 1,
+    "sew-many": 0.8,
     "games": 0.6
   },
   "notes": {
@@ -44,6 +46,6 @@
     "riff-pals": {"version": "main e7364dd", "date": "Dec 26, 2026", "test": "Falling, a bot playing, two songs", "average": 59.5, "before": "40, when the still board was painted every time", "how": "rpDebug.sharp stayed at 1; Sliding was 58 to 59 and Copy me 58 on a14b0c7"},
     "crosswalk-crew": {"version": "main a14b0c7", "date": "Dec 26, 2026", "test": "one player; Teamwork without phones was 59.8", "average": 59.7, "how": "#fps"},
     "sprout-swap": {"version": "main a14b0c7", "date": "Dec 26, 2026", "test": "one board", "average": 59.7, "how": "#fps"},
-    "neverMeasured": []
+    "neverMeasured": ["sew-many"]
   }
 }

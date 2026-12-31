@@ -84,5 +84,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   // Tinsel Time: the kit's nine players, its two extra and coal, a pattern each; three answers, which also have a letter and a line pattern.
   const tinsel = pick('tinsel-time/look.js', /LOOKS = \[(.*?)\]\.map/), three = [...read('tinsel-time/look.css').matchAll(/--[abc]:(#\w{6})/g)].map(m => m[1]); crowd('Tinsel Time players', tinsel); check('Tinsel Time, the three answers', three, 20);
   if (String(tinsel.slice(0, fam.length)) !== String(fam)) { bad++; console.log('FAIL Tinsel Time and House Horde have different player colors'); }
+  // Sew Many: twelve fabrics, each with a pattern of its own and its number on a label. Their colors sit in the art script.
+  check('Sew Many, fabrics', pick('tools/sew-art/fabrics.py', /BASE = \[([^\]]*)\]/), 14);
   console.log(bad ? bad + ' problems' : 'all good'); process.exitCode = bad ? 1 : 0;
 }

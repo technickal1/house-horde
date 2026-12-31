@@ -23,7 +23,7 @@ function touches(f) {
   if (/^cast\.js$/.test(f)) return ['house-horde', 'sprout-swap', 'fence-hoppers', 'tinsel-time'];
   if (/^cast\//.test(f)) return ['house-horde', 'tinsel-time'];
   if (/^play\//.test(f)) return ['play'];
-  const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', homerun: 'home-run-crew', riff: 'riff-pals', skewer: 'skewer-crew', sprout: 'sprout-swap', tinsel: 'tinsel-time', calm: 'leap-street', leap: 'leap-street', horde: 'house-horde' }[tool];
+  const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', homerun: 'home-run-crew', riff: 'riff-pals', sew: 'sew-many', skewer: 'skewer-crew', sprout: 'sprout-swap', tinsel: 'tinsel-time', calm: 'leap-street', leap: 'leap-street', horde: 'house-horde' }[tool];
   return tool ? (own ? [own] : []) : ['house-horde'];
 }
 let want = args.filter(a => !a.startsWith('--')); for (const a of args) if (/^--/.test(a) && !/^--(changed|quick|list)$/.test(a)) stop(`Unknown option ${a}`);
@@ -52,6 +52,7 @@ const TESTS = [
   ['crosswalk rules', ['crosswalk-crew'], node('tools/crosswalk-sim.mjs')],
   ['crosswalk teamwork rules', ['crosswalk-crew'], node('tools/crosswalk-team-sim.mjs')],
   ['home run balance', ['home-run-crew'], node('tools/homerun-sim.mjs')],
+  ['sew rules and balance', ['sew-many'], node('tools/sew-rules.mjs')],
   ['skewer balance', ['skewer-crew'], node('tools/skewer-sim.mjs')],
   ['fence always a way through', ['fence-hoppers'], node('tools/fence-fair.mjs')],
   ['fence riders and put-down phones', ['fence-hoppers'], node('tools/fence-sim.mjs', '2', 'easy')],
@@ -60,6 +61,7 @@ const TESTS = [
   ['skewer phones', ['skewer-crew'], node('tools/skewer-party.mjs'), null, 1],
   ['every game offline', ALWAYS, node('tools/offline-test.mjs'), null, 1],
   ['store apps', ALWAYS, ['bash', '-c', 'node play/sync.mjs && node play/tests/app.mjs && node play/tests/phones.mjs'], null, 1],
+  ['sew by finger and remote', ['sew-many'], node('tools/sew-play.mjs'), null, 1],
   ['riff play-through', ['riff-pals'], node('tools/riff-smoke.mjs'), null, 1],
   ['house horde random input', ['house-horde'], node('tools/horde/fuzz.js'), fuzzOk, 1],
   ['house horde bots', ['house-horde'], node('tools/horde/camp.js', '[["B",1,0,1,"kid"],["A",2,1,1,"adult"],["S",1,0,1,"adult"]]', '6'), campOk, 1],

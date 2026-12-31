@@ -1,0 +1,45 @@
+// Plays Sew Many in a browser, by finger and by remote:  node tools/sew-play.mjs     (serve the repo on port 8765 first)
+// Pictures go to OUT (default /tmp/check).
+import assert from 'node:assert/strict'; import fs from 'node:fs'; import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright'), OUT = process.env.OUT || '/tmp/check', URL0 = 'http://localhost:8765/sew-many/'; fs.mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), ok = m => console.log('ok   ' + m);
+async function page(o, url) {
+  const c = await browser.newContext({ deviceScaleFactor: 1, serviceWorkers: 'block', ...o }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('response', r => { if (r.status() >= 400) p.errs.push(r.url()); });
+  await p.addInitScript(() => { const f = OscillatorNode.prototype.start; window.__notes = []; OscillatorNode.prototype.start = function (...a) { __notes.push(Math.round(this.frequency.value)); return f.apply(this, a); }; });
+  await p.goto(URL0 + url); await p.waitForFunction(() => window.__sew?.q); await p.waitForTimeout(300); return p;
+}
+const cells = p => p.evaluate(() => __sew.q.cells.slice()), info = p => p.evaluate(() => ({ line: __sew.line, mode: __sew.mode, score: __sew.q.score, say: document.querySelector('#say').textContent, w: __sew.q.w, h: __sew.q.h, ring: __sew.ring, side: __sew.side, undos: __sew.q.undos, shakes: __sew.q.shakes }));
+/** A board with nothing to match except what is put there. 5 across held upright, 7 on its side. */
+const lay = (p, put, more = {}) => p.evaluate(([put, more]) => { const { w, h } = __sew.q, cells = Array.from({ length: w * h }, (_, i) => 14 + (i % w) % 2 + Math.floor(i / w) % 2 * 2); for (const [i, e] of Object.entries(put)) cells[i] = e; __sew.load({ level: 'medium', w, h, cells, score: 100, top: 20, floor: 1, undos: 3, shakes: 2, ...more }); __notes.length = 0; }, [put, more]);
+
+{ // a finger on a phone
+  const p = await page({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, ''), t = await p.context().newCDPSession(p);
+  const spot = i => p.evaluate(i => __sew.spot(i), i), send = async (type, at) => { await t.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] }); await p.waitForTimeout(40); };
+  const drag = async (list, up = true) => { await send('touchStart', await spot(list[0])); for (const i of list.slice(1)) await send('touchMove', await spot(i)); if (up) await send('touchEnd'); };
+  await p.tap('[data-act=go]'); assert.equal((await info(p)).mode, 'play'); await p.waitForTimeout(200);
+  await lay(p, { 10: 1, 11: 1, 17: 2, 13: 3, 14: 4 }); await drag([10, 11, 17, 13], false); await p.waitForTimeout(150);
+  let s = await info(p); assert.deepEqual(s.line, [10, 11, 17, 13]); assert.match(s.say, /4 patches make16/); const notes = await p.evaluate(() => __notes.filter((_, i) => i % 3 === 0)); assert.equal(notes.length, 4, 'one tone for each patch'); assert.ok(notes.every((n, i) => !i || n > notes[i - 1]), 'each a step higher');
+  await p.screenshot({ path: OUT + '/sew-line-phone.png' }); await send('touchMove', await spot(17)); s = await info(p); assert.deepEqual(s.line, [10, 11, 17], 'going back takes the last one off'); await send('touchMove', await spot(13));
+  await p.evaluate(() => { __notes.length = 0; }); await send('touchEnd'); s = await info(p); assert.equal(s.score, 116); assert.ok(await p.evaluate(() => __notes.length >= 12), 'a chime when they change'); assert.equal((await cells(p))[13], 4); await p.waitForTimeout(80); await p.screenshot({ path: OUT + '/sew-sewing-phone.png' }); ok('a finger links 2, 2, 4 and 8 into 16, with a tone each and a chime');
+  await p.waitForTimeout(700); await p.tap('#undo'); s = await info(p); assert.deepEqual([s.score, s.undos], [100, 2]); assert.deepEqual((await cells(p)).slice(10, 15), [1, 1, 14, 3, 4]); ok('Undo puts it back');
+  await lay(p, { 0: 1, 6: 1, 12: 1, 18: 1, 24: 1 }); await send('touchStart', await spot(0)); await send('touchMove', await spot(24)); await send('touchEnd'); s = await info(p); assert.equal(s.score, 116, 'one quick flick across five'); ok('a quick slanted flick catches every patch on its way');
+  await lay(p, { 10: 1, 11: 1 }); await drag([10, 15]); await drag([10]); assert.equal((await info(p)).score, 100); await send('touchStart', await spot(10)); await send('touchMove', await spot(11)); await send('touchCancel'); s = await info(p); assert.deepEqual([s.score, s.line.length], [100, 0]); ok('a wrong or broken-off drag costs nothing');
+  await drag([10, 11]); await p.waitForTimeout(600); const was = await cells(p); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(300); s = await info(p); assert.deepEqual([s.w, s.h], [7, 5]); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300); assert.deepEqual(await cells(p), was); ok('turning the phone keeps the quilt');
+  await p.reload(); await p.waitForFunction(() => window.__sew?.q); assert.equal(await p.textContent('[data-act=go]'), 'Keep sewing'); await p.tap('[data-act=go]'); assert.deepEqual(await cells(p), was); ok('closing the page keeps the quilt');
+  await lay(p, {}); s = await info(p); assert.match(s.say, /Shake/); // nothing matches: shake; when no shakes are left, it is finished
+  await lay(p, { 0: 1, 34: 1 }); await p.tap('#shake'); s = await info(p); assert.equal(s.shakes, 1); assert.ok(await p.evaluate(() => __sew.q.pair())); ok('Shake finds a match when there is none');
+  await lay(p, {}, { shakes: 0 }); await p.waitForFunction(() => __sew.mode === 'end'); await p.waitForTimeout(200); await p.screenshot({ path: OUT + '/sew-end-phone.png' }); await p.tap('#end [data-act=fresh]'); assert.equal((await info(p)).score, 0); ok('a finished quilt shows its card and starts another');
+  await p.tap('#pause'); assert.equal((await info(p)).mode, 'rest'); await p.tap('#rest [data-act=sound]'); await p.evaluate(() => { __notes.length = 0; }); await p.tap('#rest [data-act=resume]'); await lay(p, { 10: 1, 11: 1 }); await drag([10, 11]); assert.equal(await p.evaluate(() => __notes.length), 0); ok('Sound off is silent');
+  await p.tap('#pause'); await p.tap('#rest [data-act=title]');   await p.evaluate(() => { for (const l of ['easy', 'medium', 'hard']) localStorage.setItem('sm-quilt-' + l, '{"level":"easy","cells":[1]}'); localStorage.setItem('sm-set', '"x"'); }); await p.reload(); await p.waitForFunction(() => window.__sew?.q); assert.equal(await p.textContent('[data-act=go]'), 'Play'); ok('a broken save starts fresh');
+  assert.deepEqual(p.errs, []); await p.context().close();
+}
+{ // the remote on a TV
+  const p = await page({ viewport: { width: 1280, height: 720 } }, 'index.html?tv'), key = k => p.evaluate(k => { onRemoteKey(1, k, true); onRemoteKey(1, k, false); }, k), U = 'ArrowUp', D = 'ArrowDown', L = 'ArrowLeft', R = 'ArrowRight', keys = async (...l) => { for (const k of l) await key(k); }, back = () => p.evaluate(() => smBack());
+  assert.equal(await back(), false, 'Back on the title is left to the app'); await keys(U, R, 'Enter'); assert.equal(await p.evaluate(() => document.querySelector('.sel').dataset.level), 'hard'); await keys(L, 'Enter', D, 'Enter'); let s = await info(p); assert.equal(s.mode, 'play'); assert.equal(s.ring, 17); ok('the remote picks a level and starts');
+  await lay(p, { 17: 1, 11: 1, 12: 2 }); await keys('Enter', U, 'Enter'); assert.equal((await info(p)).line.length, 1, 'not a match'); await keys(R, 'Enter', R, 'Enter'); await p.waitForTimeout(200); await p.screenshot({ path: OUT + '/sew-line-tv.png' }); s = await info(p); assert.deepEqual(s.line, [17, 11, 12]); await key('Enter'); s = await info(p); assert.equal(s.score, 108); ok('OK, arrows and OK link corners too; OK again sews');
+  await p.waitForTimeout(500); await keys(R); s = await info(p); await keys(R, R); s = await info(p); assert.equal(s.side, 0); await key('Enter'); s = await info(p); assert.deepEqual([s.score, s.side], [100, -1]); await keys(R, D, 'Enter'); assert.equal((await info(p)).shakes, 1); ok('the ring reaches Undo and Shake');
+  await lay(p, { 17: 1, 18: 1 }); await key(L); while ((await info(p)).ring !== 17) { s = await info(p); await key(s.ring % 7 > 3 ? L : s.ring % 7 < 3 ? R : s.ring > 17 ? U : D); } await key('Enter'); assert.equal(await back(), true); s = await info(p); assert.deepEqual([s.line.length, s.mode], [0, 'play']); await back(); assert.equal((await info(p)).mode, 'rest'); await p.screenshot({ path: OUT + '/sew-pause-tv.png' }); await back(); assert.equal((await info(p)).mode, 'play'); ok('Back lets go of the line, then pauses');
+  await p.waitForTimeout(12500); assert.ok((await p.evaluate(() => __sew.hint))?.length === 2); await p.screenshot({ path: OUT + '/sew-hint-tv.png' }); ok('after a quiet while a pair is pointed out');
+  assert.deepEqual(p.errs, []); await p.context().close();
+}
+await browser.close(); console.log('all good');

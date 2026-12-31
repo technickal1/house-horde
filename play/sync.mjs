@@ -17,7 +17,7 @@ const PARTS = {
   'leap-street': { from: path.join(REPO, 'leap-street'), take: ['index.html', 'game.js', 'shapes.js', 'together.js', 'models.js', 'one', 'three.module.min.js', 'three-LICENSE.txt', 'sfx', 'icons', 'CREDITS.txt'] },
   'riff-pals': { from: path.join(REPO, 'riff-pals'), shared: ['fonts'], take: ['index.html', 'controller.html', 'art.js', 'audio.js', 'chart.js', 'game.js', 'link.js', 'qr.js', 'music', 'icons', 'CREDITS.txt'] },
   // Everything in the folder but what only the website needs.
-  ...Object.fromEntries(['skewer-crew', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew'].map(g => [g, { from: path.join(REPO, g), take: fs.readdirSync(path.join(REPO, g)).filter(f => !/^(manifest\.webmanifest|sw\.js)$/.test(f)) }])),
+  ...Object.fromEntries(['skewer-crew', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'sew-many'].map(g => [g, { from: path.join(REPO, g), take: fs.readdirSync(path.join(REPO, g)).filter(f => !/^(manifest\.webmanifest|sw\.js)$/.test(f)) }])),
   'tinsel-time': { from: path.join(REPO, 'tinsel-time'), take: fs.readdirSync(path.join(REPO, 'tinsel-time')).filter(f => !/^(manifest\.webmanifest|sw\.js|start\.html)$/.test(f)) },
   'clunker-dash': { from: CLUNKER, wide: true, take: null }, // its page lists its own scripts: see clunkerFiles
 };
@@ -51,11 +51,13 @@ const BACK = {
   'riff-pals': ["if (!card.hidden && paused) return resume();", "if (!card.hidden && paused) return title();"],
   'crosswalk-crew': ["if (mode === 'pause') { resume(); return true; }", "if (mode === 'pause') { title(); return true; }"],
   'tinsel-time': ["if (mode === 'play') { paused = !paused;", "if (mode === 'play') { if (paused) lobby(); else paused = true;"],
+  'sew-many': ["if (mode === 'rest') { act('resume'); return true; }", "if (mode === 'rest') { title(); return true; }"],
   'clunker-dash': ["function back() {\n  if (S.mode === 'pause') choose('resume');", "function back() {\n  if (S.mode === 'pause') choose('title');"],
 };
 /** Phones get only the files in the game's own folder, so the fonts its phone page uses go in there. */
 const ownFonts = d => { fs.mkdirSync(path.join(d, 'fonts')); for (const f of ['grandstander.woff2', 'fredoka-numbers.woff2']) fs.copyFileSync(path.join(REPO, 'fonts', f), path.join(d, 'fonts', f)); };
 const CHANGE = {
+  'sew-many'() {}, // one screen, no phones: nothing to change
   'house-horde'(d, depth, family) {
     const bot = family ? [] : [[/\bClaude\b/g, 'Robo', 'any']], phones = [
       ['</head>', '<script>if(window.thsApp&&thsApp.tv())document.write(\'<link rel="stylesheet" href="hh-tv.css">\')</script></head>'],
@@ -133,7 +135,7 @@ for (const name of want) {
   if (app.start) { // the picker, with a card for each game this app holds
     fs.cpSync(path.join(REPO, 'games'), path.join(out, 'games'), { recursive: true }); for (const f of ['manifest.webmanifest', 'sw.js']) fs.rmSync(path.join(out, 'games', f));
     fs.cpSync(path.join(REPO, 'fonts'), path.join(out, 'fonts'), { recursive: true });
-    const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd', 'skewer-crew': 'sc', 'crosswalk-crew': 'cc', 'fire-truck-crew': 'ft', 'home-run-crew': 'hr', 'tinsel-time': 'tt' };
+    const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd', 'skewer-crew': 'sc', 'crosswalk-crew': 'cc', 'fire-truck-crew': 'ft', 'home-run-crew': 'hr', 'tinsel-time': 'tt', 'sew-many': 'sm' };
     edit(f, Object.entries(cards).filter(([g]) => !app.games.includes(g)).map(([, c]) => [new RegExp(`<a class="${c}"[^\\n]*</a>\\n`), '']));
     edit(f, [['href="../start.html"', 'href="../index.html"', app.games.includes('house-horde') ? 1 : 0], ['href="../tinsel-time/start.html"', 'href="../tinsel-time/index.html"', app.games.includes('tinsel-time') ? 1 : 0], ['href="../../clunker-dash-tv/"', 'href="../clunker-dash/"', app.games.includes('clunker-dash') ? 1 : 0]]);
     if (!app.games.includes('clunker-dash')) fs.rmSync(path.join(out, 'games/icons/clunker-dash.png'));
