@@ -8,7 +8,7 @@ const $ = i => document.getElementById(i), LINK_V = 3, KEEP_MS = 5 * 60000, TIME
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem('tt-' + k) : localStorage.setItem('tt-' + k, v); } catch { return null; } };
 const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // what can be played: questions for everybody, the superfan against the family, and votes on faces
-const GAMES = [{ id: 'trivia', name: 'Christmas Trivia', note: 'tap to change' }, { id: 'fan', name: 'Twenty One Pilots', note: 'tap to change' }, { id: 'nice', name: 'Nice List', note: 'tap to change' }];
+const GAMES = [{ id: 'trivia', name: 'Christmas Trivia', note: 'tap to change' }, { id: 'fan', name: 'Twenty One Pilots', note: 'tap to change' }, { id: 'lore', name: 'Pilots Lore', note: 'tap to change' }, { id: 'nice', name: 'Nice List', note: 'tap to change' }];
 const flags = new Set(location.hash.slice(1).split(','));
 const clean = s => s.replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 10).trim();
 
@@ -27,7 +27,7 @@ const jingle = () => { let t = 0.5; for (const [n, b] of [[76, 1], [76, 1], [76,
 // a seat belongs to a phone's own id, so a phone that drops out and comes back finds its name, ornament and points
 const seats = new Map(), phones = new Map(); let mode = 'lobby', paused = false, quiz = null, host = null, count = 0; // (the TV's own players are in couches, below)
 let team = store('team') !== '0', secs = TIMES.includes(+store('secs')) ? +store('secs') : 30, cursor = 0, game = Math.max(0, GAMES.findIndex(g => g.id === store('game'))), votes = 8, fan = '', faces = [];
-const pics = Faces(clean, () => { rehang(); draw(); }), kind = () => GAMES[game].id, nice = () => quiz instanceof Votes, duel = () => !!quiz && !!quiz.fan;
+const pics = Faces(clean, () => { rehang(); draw(); }), kind = () => GAMES[game].id, band = () => kind() === 'fan' || kind() === 'lore', nice = () => quiz instanceof Votes, duel = () => !!quiz && !!quiz.fan;
 const here = () => [...seats.values()].filter(s => s.on), // the couch: the keyboard or a tap here, and each remote as a player of its own. at: the last question it took part in; pick: the answer lit up for it
   couches = new Map(), sits = c => !!quiz && quiz.at - c.at < 2, couch = (id, name) => { let c = couches.get(id); if (!c) couches.set(id, c = { id, name, at: -9, pick: 0 }); return c; }, sitting = () => [...couches.values()].filter(sits);
 const everyone = () => [...seats.values()].map(s => ({ id: s.id, look: s.look, name: s.name, on: s.on })).concat([...couches.values()].filter(c => sits(c) || quiz?.score?.has(c.id)).map(c => ({ id: c.id, look: -1, name: c.name, on: sits(c) })));
@@ -57,7 +57,7 @@ const free = (i, me) => i >= 0 && i < ttLooks.length && ![...seats.values()].som
 // ---------- menus: the same rows on the TV and on every phone ----------
 const MENUS = {
   lobby: () => [['Play', '', start], [GAMES[game].name, GAMES[game].note, () => { game = (game + 1) % GAMES.length; store('game', GAMES[game].id); }], { trivia: () => [team ? 'Teamwork' : 'Rivals', hhModes.of(team ? 'team' : 'rivals').line, () => { team = !team; store('team', team ? 1 : 0); }],
-    fan: () => here().length > 1 ? [superfan().name, 'is the superfan', () => { const p = here(); fan = p[(p.indexOf(superfan()) + 1) % p.length].id; }] : ['Superfan', 'needs two phones', () => {}], nice: () => people().length > 1 ? [`${votes} votes`, `on ${people().length} people`, () => { votes = { 5: 8, 8: 12, 12: 5 }[votes]; }] : ['Add faces', 'on a phone first', () => {}] }[kind()](), [`${secs} seconds`, 'to answer', () => { secs = TIMES[(TIMES.indexOf(secs) + 1) % TIMES.length]; store('secs', secs); }]],
+    [kind() === 'lore' ? 'lore' : 'fan']: () => here().length > 1 ? [superfan().name, 'is the superfan', () => { const p = here(); fan = p[(p.indexOf(superfan()) + 1) % p.length].id; }] : ['Superfan', 'needs two phones', () => {}], nice: () => people().length > 1 ? [`${votes} votes`, `on ${people().length} people`, () => { votes = { 5: 8, 8: 12, 12: 5 }[votes]; }] : ['Add faces', 'on a phone first', () => {}] }[kind()](), [`${secs} seconds`, 'to answer', () => { secs = TIMES[(TIMES.indexOf(secs) + 1) % TIMES.length]; store('secs', secs); }]],
   end: () => [['Play again', '', start], ['Back', 'to the join screen', lobby]],
   pause: () => [['Keep going', '', () => { paused = false; }], ['Stop', 'this game', lobby], [sound ? 'Sound on' : 'Sound off', '', () => { sound = !sound; store('sound', sound ? 1 : 0); chime([76]); }]],
 };
@@ -70,8 +70,9 @@ function start() {
     if (people().length < 2) return; faces = people(); const old = seenOf('voted'), fresh = shuffle(LIKELY.filter(l => !old.includes(l[1]))), list = [...fresh, ...shuffle(LIKELY.filter(l => old.includes(l[1])))].slice(0, votes);
     store('voted', JSON.stringify([...(fresh.length < votes ? [] : old), ...list.map(l => l[1])])); quiz = new Votes({ list, faces, secs, who: canAnswer });
   } else {
-    const two = k === 'fan' && here().length > 1, pack = PACKS[k === 'fan' ? 1 : 0], seen = 'seen' + (k === 'fan' ? '-fan' : ''), d = (two ? dealDuel : deal)(pack.list, seenOf(seen)); store(seen, JSON.stringify(d.seen));
-    quiz = new Quiz({ questions: d.picked, team: k === 'fan' || team, secs, who: canAnswer, fan: two ? superfan().id : '' });
+    // (Pilots Lore is the story's questions out of the same pack, so a question seen in one game isn't new in the other)
+    const two = band() && here().length > 1, pack = PACKS[band() ? 1 : 0], list = k === 'lore' ? pack.list.filter(q => q.lore) : pack.list, seen = 'seen' + (band() ? '-fan' : ''), old = seenOf(seen), d = (two ? dealDuel : deal)(list, old), used = d.picked.map(q => q.q); store(seen, JSON.stringify([...old.filter(q => !used.includes(q) && pack.list.some(x => x.q === q)), ...used]));
+    quiz = new Quiz({ questions: d.picked, team: band() || team, secs, who: canAnswer, fan: two ? superfan().id : '' });
   }
   mode = 'play'; paused = false; cursor = 0; phase = 'ask'; $('hung').textContent = ''; chime([72, 76, 79]);
 }
@@ -99,12 +100,14 @@ const SPOT = [[50, 30], [33, 62], [67, 60], [42, 45], [60, 74], [22, 74], [57, 4
 /** A face that comes, changes or goes after its ornaments were hung. */
 function rehang() { for (const b of $('hung').children) { const s = seats.get(b.dataset.id), d = document.createElement('div'); if (!s) continue; d.innerHTML = ttBall(s.look, faceOf(s)); b.replaceChildren(...d.firstChild.childNodes); } }
 const put = (el, html) => { if (el.shown !== html) { el.shown = html; el.innerHTML = html; } }, who = (l, f) => l.map((x, i) => f(x, i)).join('');
+/** With few enough people their faces are drawn bigger. */
+const crowd = (id, l, most) => { $(id).classList.toggle('few', l.length <= most); return l; };
 function draw() {
   tellSoon(); const p = everyone(), m = menuNow(), up = mode === 'lobby' && menuNow() === 'lobby';
   $('lobby').hidden = mode !== 'lobby'; $('play').hidden = mode !== 'play'; $('end').hidden = mode !== 'end'; $('pause').hidden = !paused;
   for (const k of ['lobby', 'end', 'pause']) if (k === m) put($(k + 'Menu'), rows().map(([t, s], i) => `<button data-m="${i}" class="${i ? '' : 'go '}${i === cursor ? 'on' : ''}">${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</button>`).join(''));
   document.body.classList.toggle('wide', nice() && mode !== 'lobby'); document.body.classList.toggle('full', mode === 'lobby' || (!!quiz && (mode === 'end' && !quiz.team || quiz.full))); // (the join screen shows the tree at its best)
-  if (up) { put($('lobbyWho'), who(kind() === 'nice' ? people() : here(), s => `<div>${badge(s)}<span>${esc(s.name)}</span></div>`)); $('joinSay').textContent = navigator.onLine === false ? 'Phones need the internet to join' : 'Scan to play, then add your face'; }
+  if (up) { put($('lobbyWho'), who(crowd('lobbyWho', kind() === 'nice' ? people() : here(), 8), s => `<div>${badge(s)}<span>${esc(s.name)}</span></div>`)); $('joinSay').textContent = navigator.onLine === false ? 'Phones need the internet to join' : 'Scan to play, then add your face'; }
   if (!quiz) return; if (nice()) return drawVotes(p);
   const spots = quiz.team || duel() ? quiz.hung : p.filter(s => quiz.score.has(s.id)).map(s => s.id), H = $('hung'); // Rivals: one ornament for each player with a point
   for (let i = H.children.length; i < Math.min(spots.length, SPOTS); i++) { const s = p.find(x => x.id === spots[i]); H.insertAdjacentHTML('beforeend', ttBall(s ? s.look : -1, s ? faceOf(s) : '')); const b = H.lastElementChild, [x, y] = SPOT[i]; b.dataset.id = spots[i]; b.style.left = x + '%'; b.style.top = y + '%'; b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 60 + 160 * (i % 4)); }
@@ -112,12 +115,12 @@ function draw() {
     const q = quiz.q, show = quiz.phase === 'show'; $('play').classList.toggle('show', show); $('num').textContent = duel() && show ? pointSay() : duel() ? `${quiz.at + 1} of ${quiz.list.length}, for ${quiz.q.side === 'fan' ? fanName() : 'the family'}` : `Question ${quiz.at + 1} of ${quiz.list.length}`; $('score').textContent = duel() ? `Family ${quiz.sides.fam}, ${fanName()} ${quiz.sides.fan}` : ''; $('q').textContent = q.q; $('clock').hidden = show; $('clock').textContent = Math.ceil(quiz.left);
     put($('answers'), q.a.map((a, i) => `<button class="ans a${i}${show && i === q.right ? ' yes' : ''}${lit(i).on ? ' cur' : ''}" data-a="${i}"><b>${ABC[i]}</b>${esc(a)}${lit(i).tag}${show && i === q.right ? '<em>✓</em>' : ''}</button>`).join(''));
     $('more').textContent = show ? q.more : '';
-    put($('playWho'), who(p.filter(s => s.on), s => { const got = quiz.got.includes(s.id), in_ = quiz.answers.has(s.id); return `<div class="${show ? got ? '' : 'off' : in_ ? '' : 'off'}">${badge(s)}${show ? got ? '✓' : '&nbsp;' : in_ ? 'In' : '…'}</div>`; }));
+    put($('playWho'), who(crowd('playWho', p.filter(s => s.on), 9), s => { const got = quiz.got.includes(s.id), in_ = quiz.answers.has(s.id); return `<div class="${show ? got ? '' : 'off' : in_ ? '' : 'off'}">${badge(s)}${show ? got ? '✓' : '&nbsp;' : in_ ? 'In' : '…'}</div>`; }));
   }
   if (mode === 'end') {
     const n = quiz.hung.length, { fan: f, fam } = quiz.sides; $('endTitle').textContent = duel() ? f === fam ? 'It’s a draw!' : f > fam ? `${fanName()} wins!` : 'The family wins!' : quiz.team ? quiz.full ? 'The tree is full!' : `${n} ornaments up!` : 'Nice playing!';
     $('endSay').textContent = duel() ? `Family ${fam}, ${fanName()} ${f}` : quiz.team ? `${quiz.right} right answers, all together.${quiz.full ? '' : ` ${SPOTS} light the star.`}` : 'Most right answers wins.';
-    put($('endWho'), quiz.team ? who(p.filter(s => quiz.score.has(s.id)), s => `<div>${badge(s)}<span>${esc(s.name)}</span></div>`) : who(quiz.places(p.map(s => s.id)), r => { const s = p.find(x => x.id === r.id); return `<div>${duel() ? '' : `<b>${r.place === 1 && r.n ? 'Win' : r.place}</b>`}${badge(s)}<span>${esc(s.name)}</span><em>✓${r.n}</em></div>`; }));
+    put($('endWho'), quiz.team ? who(crowd('endWho', p.filter(s => quiz.score.has(s.id)), 8), s => `<div>${badge(s)}<span>${esc(s.name)}</span></div>`) : who(crowd('endWho', quiz.places(p.map(s => s.id)), 8), r => { const s = p.find(x => x.id === r.id); return `<div>${duel() ? '' : `<b>${r.place === 1 && r.n ? 'Win' : r.place}</b>`}${badge(s)}<span>${esc(s.name)}</span><em>✓${r.n}</em></div>`; }));
   }
 }
 const fanName = () => seats.get(quiz.fan)?.name || 'Superfan', pointSay = () => { const w = quiz.point, n = w === 'fan' ? fanName() : 'The family'; return !w ? 'Nobody got it' : w === quiz.q.side ? `${n} got it!` : `${n} stole it!`; };
