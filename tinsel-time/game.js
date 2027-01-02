@@ -4,11 +4,11 @@
 import { Quiz, Votes, deal, dealDuel, shuffle, SPOTS } from './rules.js';
 import { PACKS, LIKELY } from './packs.js';
 import { Faces, MOST } from './pics.js';
-const $ = i => document.getElementById(i), LINK_V = 2, KEEP_MS = 5 * 60000, TIMES = [20, 30, 45], ABC = ['A', 'B', 'C'];
+const $ = i => document.getElementById(i), LINK_V = 3, KEEP_MS = 5 * 60000, TIMES = [20, 30, 45], ABC = ['A', 'B', 'C'];
 const store = (k, v) => { try { return v === undefined ? localStorage.getItem('tt-' + k) : localStorage.setItem('tt-' + k, v); } catch { return null; } };
 const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 // what can be played: questions for everybody, the superfan against the family, and votes on faces
-const GAMES = [{ id: 'trivia', name: 'Christmas Trivia', note: '10 questions' }, { id: 'fan', name: 'Twenty One Pilots', note: 'superfan or family?' }, { id: 'nice', name: 'Nice List', note: 'who is most likely?' }];
+const GAMES = [{ id: 'trivia', name: 'Christmas Trivia', note: 'tap to change' }, { id: 'fan', name: 'Twenty One Pilots', note: 'tap to change' }, { id: 'nice', name: 'Nice List', note: 'tap to change' }];
 const flags = new Set(location.hash.slice(1).split(','));
 const clean = s => s.replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 10).trim();
 
@@ -27,7 +27,7 @@ const jingle = () => { let t = 0.5; for (const [n, b] of [[76, 1], [76, 1], [76,
 // a seat belongs to a phone's own id, so a phone that drops out and comes back finds its name, ornament and points
 const seats = new Map(), phones = new Map(); let mode = 'lobby', paused = false, quiz = null, host = null, count = 0; // (the TV's own players are in couches, below)
 let team = store('team') !== '0', secs = TIMES.includes(+store('secs')) ? +store('secs') : 30, cursor = 0, game = Math.max(0, GAMES.findIndex(g => g.id === store('game'))), votes = 8, fan = '', faces = [];
-const pics = Faces(clean, () => draw()), kind = () => GAMES[game].id, nice = () => quiz instanceof Votes, duel = () => !!quiz && !!quiz.fan;
+const pics = Faces(clean, () => { rehang(); draw(); }), kind = () => GAMES[game].id, nice = () => quiz instanceof Votes, duel = () => !!quiz && !!quiz.fan;
 const here = () => [...seats.values()].filter(s => s.on), // the couch: the keyboard or a tap here, and each remote as a player of its own. at: the last question it took part in; pick: the answer lit up for it
   couches = new Map(), sits = c => !!quiz && quiz.at - c.at < 2, couch = (id, name) => { let c = couches.get(id); if (!c) couches.set(id, c = { id, name, at: -9, pick: 0 }); return c; }, sitting = () => [...couches.values()].filter(sits);
 const everyone = () => [...seats.values()].map(s => ({ id: s.id, look: s.look, name: s.name, on: s.on })).concat([...couches.values()].filter(c => sits(c) || quiz?.score?.has(c.id)).map(c => ({ id: c.id, look: -1, name: c.name, on: sits(c) })));
@@ -38,7 +38,7 @@ function sit(n, id, look, name) {
   let s = seats.get(id); const old = s && s.on && s.n;
   if (!s) {
     for (const [k, o] of seats) if (!o.on && (Date.now() - o.left > KEEP_MS || seats.size >= 12)) seats.delete(k);
-    if (seats.size >= 12) return; count++; s = { id, look: 0, name: '' }; seats.set(id, s); s.look = -1;
+    if (seats.size >= 12) return; count++; s = { id, look: 0, name: '' }; seats.set(id, s); s.look = -1; pics.only([...seats.keys()]);
   }
   if (old && old !== n) { phones.delete(old); host && host.drop(old); }
   s.n = n; s.on = true; phones.set(n, id);
@@ -48,7 +48,9 @@ function sit(n, id, look, name) {
 }
 /** Everybody who can be voted for: the players, then people somebody added on a phone. A player with the same name as a saved face is that face. */
 const people = () => { const p = here().map(s => ({ id: s.id, name: s.name, look: s.look })), names = p.map(s => s.name.toLowerCase()); return [...p, ...pics.all().filter(f => !names.includes(f.name.toLowerCase())).map(f => ({ id: '', name: f.name, look: -2 }))].slice(0, MOST); };
-const badge = p => { const u = pics.of(p.name); return u ? `<i class="face"><img src="${u}" alt="" draggable="false"></i>` : p.look > -2 ? ttBall(p.look) : `<i class="face none"><b>${esc([...p.name][0] || '')}</b></i>`; };
+/** A player's face is the one added on that phone, or else a saved one with the same name; it sits in the player's ornament. */
+const faceOf = p => p.id && pics.mine(p.id) || pics.of(p.name);
+const badge = p => { const u = faceOf(p); return p.look > -2 ? ttBall(p.look, u) : u ? `<i class="face"><img src="${u}" alt="" draggable="false"></i>` : `<i class="face none"><b>${esc([...p.name][0] || '')}</b></i>`; };
 const superfan = () => { const p = here(); return p.find(s => s.id === fan) || p[0]; };
 const free = (i, me) => i >= 0 && i < ttLooks.length && ![...seats.values()].some(s => s !== me && s.look === i);
 
@@ -94,16 +96,18 @@ setInterval(() => { const now = performance.now(), dt = Math.min(1, (now - was) 
 // ---------- the picture ----------
 // where ornaments hang, in hundredths of the tree, filled in this mixed order so it never looks lopsided
 const SPOT = [[50, 30], [33, 62], [67, 60], [42, 45], [60, 74], [22, 74], [57, 43], [78, 74], [47, 17], [50, 59], [40, 75], [35, 34], [64, 32], [28, 50], [72, 47], [49, 82], [31, 80], [69, 81], [15, 81], [85, 80]];
+/** A face that comes, changes or goes after its ornaments were hung. */
+function rehang() { for (const b of $('hung').children) { const s = seats.get(b.dataset.id), d = document.createElement('div'); if (!s) continue; d.innerHTML = ttBall(s.look, faceOf(s)); b.replaceChildren(...d.firstChild.childNodes); } }
 const put = (el, html) => { if (el.shown !== html) { el.shown = html; el.innerHTML = html; } }, who = (l, f) => l.map((x, i) => f(x, i)).join('');
 function draw() {
   tellSoon(); const p = everyone(), m = menuNow(), up = mode === 'lobby' && menuNow() === 'lobby';
   $('lobby').hidden = mode !== 'lobby'; $('play').hidden = mode !== 'play'; $('end').hidden = mode !== 'end'; $('pause').hidden = !paused;
   for (const k of ['lobby', 'end', 'pause']) if (k === m) put($(k + 'Menu'), rows().map(([t, s], i) => `<button data-m="${i}" class="${i ? '' : 'go '}${i === cursor ? 'on' : ''}">${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</button>`).join(''));
   document.body.classList.toggle('wide', nice() && mode !== 'lobby'); document.body.classList.toggle('full', mode === 'lobby' || (!!quiz && (mode === 'end' && !quiz.team || quiz.full))); // (the join screen shows the tree at its best)
-  if (up) { put($('lobbyWho'), who(kind() === 'nice' ? people() : here(), s => `<div>${badge(s)}<span>${esc(s.name)}</span></div>`)); $('joinSay').textContent = navigator.onLine === false ? 'Phones need the internet to join' : 'Scan with your phone to play'; }
+  if (up) { put($('lobbyWho'), who(kind() === 'nice' ? people() : here(), s => `<div>${badge(s)}<span>${esc(s.name)}</span></div>`)); $('joinSay').textContent = navigator.onLine === false ? 'Phones need the internet to join' : 'Scan to play, then add your face'; }
   if (!quiz) return; if (nice()) return drawVotes(p);
   const spots = quiz.team || duel() ? quiz.hung : p.filter(s => quiz.score.has(s.id)).map(s => s.id), H = $('hung'); // Rivals: one ornament for each player with a point
-  for (let i = H.children.length; i < Math.min(spots.length, SPOTS); i++) { const s = p.find(x => x.id === spots[i]); H.insertAdjacentHTML('beforeend', ttBall(s ? s.look : -1)); const b = H.lastElementChild, [x, y] = SPOT[i]; b.style.left = x + '%'; b.style.top = y + '%'; b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 60 + 160 * (i % 4)); }
+  for (let i = H.children.length; i < Math.min(spots.length, SPOTS); i++) { const s = p.find(x => x.id === spots[i]); H.insertAdjacentHTML('beforeend', ttBall(s ? s.look : -1, s ? faceOf(s) : '')); const b = H.lastElementChild, [x, y] = SPOT[i]; b.dataset.id = spots[i]; b.style.left = x + '%'; b.style.top = y + '%'; b.classList.add('new'); setTimeout(() => b.classList.remove('new'), 60 + 160 * (i % 4)); }
   if (mode === 'play') {
     const q = quiz.q, show = quiz.phase === 'show'; $('play').classList.toggle('show', show); $('num').textContent = duel() && show ? pointSay() : duel() ? `${quiz.at + 1} of ${quiz.list.length}, for ${quiz.q.side === 'fan' ? fanName() : 'the family'}` : `Question ${quiz.at + 1} of ${quiz.list.length}`; $('score').textContent = duel() ? `Family ${quiz.sides.fam}, ${fanName()} ${quiz.sides.fan}` : ''; $('q').textContent = q.q; $('clock').hidden = show; $('clock').textContent = Math.ceil(quiz.left);
     put($('answers'), q.a.map((a, i) => `<button class="ans a${i}${show && i === q.right ? ' yes' : ''}${lit(i).on ? ' cur' : ''}" data-a="${i}"><b>${ABC[i]}</b>${esc(a)}${lit(i).tag}${show && i === q.right ? '<em>✓</em>' : ''}</button>`).join(''));
@@ -145,7 +149,7 @@ let lock = null; const awake = () => { if (navigator.wakeLock && !lock && !docum
 const send = (n, t) => host && host.send(n, t);
 function stateFor(n) {
   const s = seats.get(phones.get(n)); if (!s) return { v: LINK_V, mode: 'full' };
-  const o = { v: LINK_V, mode: paused ? 'pause' : mode, me: { look: s.look, name: s.name }, pics: pics.tag(s.id) }, r = rows(); if (r) o.menu = r.map(([label, note]) => ({ label, note }));
+  const o = { v: LINK_V, mode: paused ? 'pause' : mode, me: { look: s.look, name: s.name }, pics: pics.tag(s.id), face: pics.mineTag(s.id) }, r = rows(); if (r) o.menu = r.map(([label, note]) => ({ label, note }));
   if (mode === 'lobby') { o.free = ttLooks.map((_, i) => free(i, s) ? 1 : 0); o.names = people().filter(p => !p.id).map(p => p.name); }
   if (mode === 'play' && nice()) { const show = quiz.phase === 'show'; Object.assign(o, { kind: 'nice', num: quiz.at + 1, of: quiz.list.length, q: `Most likely to ${quiz.q[0]}?`, a: faces.map(f => f.name), looks: faces.map(f => f.look), mine: quiz.answers.has(s.id) ? quiz.answers.get(s.id) : -1 }); if (show) o.won = quiz.won.map(i => faces[i].name).join(', '); }
   else if (mode === 'play') { const q = quiz.q, show = quiz.phase === 'show'; Object.assign(o, { num: quiz.at + 1, of: quiz.list.length, q: q.q, a: q.a, mine: quiz.answers.has(s.id) ? quiz.answers.get(s.id) : -1 }); if (show) { o.right = q.right; o.more = q.more; } if (duel()) o.turn = q.side === 'fan' ? s.id === quiz.fan ? 'Your question!' : `For ${fanName()}. Ready to steal?` : s.id === quiz.fan ? 'For the family. Ready to steal?' : 'For the family!'; }
