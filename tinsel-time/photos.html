@@ -7,8 +7,8 @@
 <!-- Faces for Nice List: pick photos, move each face into the ring, and name it. They are saved in this browser and nowhere else.
      controller.html sends them to the TV over the direct Wi-Fi link after this phone joins, never through the internet. -->
 <style>
-body{background:linear-gradient(#18224f,#3a478c);--u:min(calc(100vw / 390),calc(100dvh / 700),2px);height:100dvh;font-size:calc(20*var(--u));padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
-@media(orientation:landscape){body{--u:min(calc(100vw / 760),calc(100dvh / 390),2px)}}
+body{background:linear-gradient(#18224f,#3a478c);--u:min(calc(100vw / 390),calc(100svh / 700),2px);height:100%;font-size:calc(20*var(--u));padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+@media(orientation:landscape){body{--u:min(calc(100vw / 760),calc(100svh / 390),2px)}}
 .btn{background:#33418f;border:calc(4*var(--u)) solid var(--paper);border-radius:calc(20*var(--u));padding:calc(8*var(--u)) calc(14*var(--u));min-height:48px;color:var(--paper);text-decoration:none;display:grid;place-items:center;text-align:center;flex:1}.btn.go{background:var(--go)}
 .screen{height:100%;display:flex;flex-direction:column;gap:calc(12*var(--u))}h1{font-size:calc(38*var(--u));text-align:center}p{margin:0;text-align:center;font-size:calc(18*var(--u))}.row{display:flex;gap:calc(12*var(--u))}
 #all{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:calc(105*var(--u));gap:calc(6*var(--u));align-content:start}#all button{background:none;border:0;padding:0;display:grid;justify-items:center;align-content:center;gap:calc(4*var(--u));min-width:0;font-size:calc(17*var(--u))}#all .face{font-size:calc(72*var(--u))}#all span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

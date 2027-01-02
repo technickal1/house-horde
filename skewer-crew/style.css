@@ -28,7 +28,7 @@ svg{display:block;overflow:visible}
 .nine i{background-repeat:no-repeat;margin:0 -.3px -.3px 0}
 [hidden]{display:none!important}
 
-#app{position:fixed;inset:0;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);overflow:hidden;
+#app{position:fixed;inset:0;height:100%;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);overflow:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 @media (min-aspect-ratio:1/1){#app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
 
@@ -260,7 +260,7 @@ svg{display:block;overflow:visible}
 .watch .em{font-size:calc(34*var(--u))}
 
 /* ---------- Start, how-to and result ---------- */
-.over{position:fixed;inset:0;height:100dvh;z-index:20;container-type:size;background:linear-gradient(#0b1238,#1d2560 55%,#43315f);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.over{position:fixed;inset:0;height:100%;z-index:20;container-type:size;background:linear-gradient(#0b1238,#1d2560 55%,#43315f);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .over.dim{background:#0b1238d9}
 .over>*{--s:min(1cqw,.445cqh)}
 @container (min-aspect-ratio:1/1){.over>*{--s:min(.5cqw,.76cqh)}.over>.home.help{--s:min(.5cqw,.69cqh)}.over>.cardbox{--s:min(.5cqw,.56cqh)}}

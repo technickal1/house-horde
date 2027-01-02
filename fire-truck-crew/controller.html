@@ -11,8 +11,8 @@
 @font-face{font-family:"HH Round";src:url(fonts/fredoka-numbers.woff2) format("woff2");font-weight:100 900;font-display:swap;size-adjust:97%;ascent-override:83.5%;descent-override:19.6%;line-gap-override:0%;unicode-range:U+0030-0039,U+0025,U+002B,U+002C,U+002F,U+00D7,U+00F7,U+2212}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
-body{--u:min(calc(100vw / 390),calc(100dvh / 700),2px);--ink:#26304a;--lime:#d6ee2a;--card:#fffdf6;height:100dvh;background:#8ccf63;color:var(--ink);font:800 calc(22*var(--u))/1.15 "HH Round","Arial Rounded MT Bold",system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
-@media(orientation:landscape){body{--u:min(calc(100vw / 760),calc(100dvh / 390),2px)}}
+body{--u:min(calc(100vw / 390),calc(100svh / 700),2px);--ink:#26304a;--lime:#d6ee2a;--card:#fffdf6;height:100%;background:#8ccf63;color:var(--ink);font:800 calc(22*var(--u))/1.15 "HH Round","Arial Rounded MT Bold",system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+@media(orientation:landscape){body{--u:min(calc(100vw / 760),calc(100svh / 390),2px)}}
 button{font:inherit;color:inherit;cursor:pointer;background:#fff;border:calc(4*var(--u)) solid var(--ink);border-radius:calc(20*var(--u));box-shadow:0 calc(5*var(--u)) 0 var(--ink);padding:calc(10*var(--u)) calc(18*var(--u))}button:active{transform:translateY(calc(3*var(--u)));box-shadow:0 calc(2*var(--u)) 0 var(--ink)}button:disabled{color:#5d667c;background:#dfe3ea}
 .go{background:var(--lime)}.screen{height:100%;display:flex;flex-direction:column;gap:calc(12*var(--u))}
 h1{margin:0;font-size:calc(50*var(--u));font-weight:900;line-height:.95;text-align:center}
