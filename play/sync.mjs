@@ -133,11 +133,12 @@ for (const name of want) {
     if (fs.existsSync(path.join(dst, 'controller.html'))) edit(path.join(dst, 'controller.html'), [[/<link rel="manifest"[^>]*>/, '', 'any']]);
   }
   if (app.start) { // the picker, with a card for each game this app holds
-    fs.cpSync(path.join(REPO, 'games'), path.join(out, 'games'), { recursive: true }); for (const f of ['manifest.webmanifest', 'sw.js']) fs.rmSync(path.join(out, 'games', f));
+    fs.cpSync(path.join(REPO, 'games'), path.join(out, 'games'), { recursive: true }); for (const f of ['manifest.webmanifest', 'sw.js', 'cast-room.js']) fs.rmSync(path.join(out, 'games', f));
     fs.cpSync(path.join(REPO, 'fonts'), path.join(out, 'fonts'), { recursive: true });
     const f = path.join(out, 'games/index.html'), cards = { 'house-horde': 'hh', 'sprout-swap': 'ss', 'leap-street': 'ls', 'riff-pals': 'rp', 'fence-hoppers': 'fh', 'clunker-dash': 'cd', 'skewer-crew': 'sc', 'crosswalk-crew': 'cc', 'fire-truck-crew': 'ft', 'home-run-crew': 'hr', 'tinsel-time': 'tt', 'sew-many': 'sm' };
     edit(f, Object.entries(cards).filter(([g]) => !app.games.includes(g)).map(([, c]) => [new RegExp(`<a class="${c}"[^\\n]*</a>\\n`), '']));
     edit(f, [['href="../start.html"', 'href="../index.html"', app.games.includes('house-horde') ? 1 : 0], ['href="../tinsel-time/start.html"', 'href="../tinsel-time/index.html"', app.games.includes('tinsel-time') ? 1 : 0], ['href="https://tv.clunkerdash.com/"', 'href="../clunker-dash/"', app.games.includes('clunker-dash') ? 1 : 0]]);
+    edit(f, [['<script src="../cast.js"></script><script src="cast-room.js"></script>\n', '']]); // casting is for the website
     if (!app.games.includes('clunker-dash')) fs.rmSync(path.join(out, 'games/icons/clunker-dash.png'));
     if (app.name !== 'The Henry Story') edit(f, [['>The Henry Story<', `>${app.name}<`, 2]]);
     page(f, 1, false);

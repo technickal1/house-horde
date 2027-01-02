@@ -20,8 +20,8 @@ function touches(f) {
   const top = f.split('/')[0]; if (GAMES.includes(top)) return [top];
   if (/^(docs|\.claude|\.github|privacy|lab)$/.test(top) || /\.(md|txt)$/.test(f)) return [];
   if (/^(offline\.js|fonts\/)/.test(f) || /^tools\/(check|offline|colorblind|targets)/.test(f)) return GAMES; if (/^tools\/(pair-test|phone-)/.test(f)) return ['house-horde', ...PHONES];
-  if (/^cast\.js$/.test(f)) return ['house-horde', 'sprout-swap', 'fence-hoppers', 'tinsel-time'];
-  if (/^cast\//.test(f)) return ['house-horde', 'tinsel-time'];
+  if (/^cast\.js$/.test(f)) return ['house-horde', 'games', 'tinsel-time'];
+  if (/^cast\//.test(f)) return ['house-horde', 'games', 'tinsel-time'];
   if (/^play\//.test(f)) return ['play'];
   const tool = /^tools\/(\w+)/.exec(f)?.[1], own = { crosswalk: 'crosswalk-crew', fence: 'fence-hoppers', paper: 'fence-hoppers', fire: 'fire-truck-crew', homerun: 'home-run-crew', riff: 'riff-pals', sew: 'sew-many', skewer: 'skewer-crew', sprout: 'sprout-swap', tinsel: 'tinsel-time', calm: 'leap-street', leap: 'leap-street', horde: 'house-horde' }[tool];
   return tool ? (own ? [own] : []) : ['house-horde'];
@@ -87,6 +87,7 @@ const TESTS = [
   ['home run phones', ['home-run-crew'], node('tools/homerun-party.mjs'), null, 1],
   ['home run flashing', ['home-run-crew'], node('tools/homerun-flash.mjs'), null, 1],
   ['tinsel phones and casting', ['tinsel-time', 'house-horde'], node('tools/tinsel-party.mjs'), null, 1],
+  ['casting from the Game Room', ['games', 'house-horde'], node('tools/cast-room.mjs'), null, 1],
   ['crosswalk phones', ['crosswalk-crew'], node('tools/crosswalk-party.mjs'), null, 1],
   ['leap street hop and relay', ['leap-street'], node('tools/leap-play.mjs'), null, 1],
   ['leap street one button', ['leap-street'], node('tools/calm/play.cjs'), null, 1],

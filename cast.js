@@ -11,8 +11,9 @@
    * TV side. info() gives { secret, name } once the game's room is open, or null until then.
    * One Cast app can hold several games: asked(game, soft) hears which one a phone wants, before it is answered. soft means
    * the phone only came back to its page, so nothing should change for it. An answer says which game it is for.
+   * room(d, from, say) hears the Game Room's own messages (hhCastRoom below); say(d) answers that phone.
    */
-  window.hhCastReceiver = (info, asked = () => {}) => {
+  window.hhCastReceiver = (info, asked = () => {}, room = null) => {
     if (!window.cast || !cast.framework) return false;
     const ctx = cast.framework.CastReceiverContext.getInstance();
     const tell = (to, tries = 0) => {
@@ -22,6 +23,7 @@
     };
     ctx.addCustomMessageListener(NS, e => {
       let d = e.data; if (typeof d === 'string') try { d = JSON.parse(d); } catch { d = null; }
+      if (room && d && d.want === 'room') return room(d, e.senderId, o => ctx.sendCustomMessage(NS, e.senderId, o));
       // (a page saved before games had names says none, and never changes a game that is on)
       const named = !!d && typeof d.game === 'string'; asked(named ? d.game : '', !named || !!d.soft); tell(e.senderId);
     });
@@ -64,5 +66,34 @@
     const s = document.createElement('script');
     s.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
     document.head.append(s);
+  };
+
+  /**
+   * Phone side, for the Game Room (games/cast-room.js): one session in which the phone picks and changes the game.
+   * on(what, d): 'able' this browser can cast, 'on' a TV is connected, 'off' it no longer is, 'say' the TV said d.
+   * Returns { start(), stop(), send(d) }.
+   */
+  window.hhCastRoom = (appId, on) => {
+    let c = null, s = null;
+    const send = d => s ? s.sendMessage(NS, { want: 'room', ...d }).catch(() => {}) : Promise.resolve();
+    const use = n => {
+      if (!n || n === s) return;
+      s = n; s.addMessageListener(NS, (ns, text) => { let d = null; try { d = JSON.parse(text); } catch {} if (n === s && d && d.room === 1) on('say', d); });
+      on('on');
+    };
+    window.__onGCastApiAvailable = ok => {
+      if (!ok) return;
+      const F = cast.framework, S = F.SessionState; c = F.CastContext.getInstance();
+      c.setOptions({ receiverApplicationId: appId, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+      c.addEventListener(F.CastContextEventType.SESSION_STATE_CHANGED, e => {
+        if (e.sessionState === S.SESSION_STARTED || e.sessionState === S.SESSION_RESUMED) use(c.getCurrentSession());
+        if (e.sessionState === S.SESSION_ENDED && s) { s = null; on('off'); }
+      });
+      on('able'); use(c.getCurrentSession());
+    };
+    const js = document.createElement('script');
+    js.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+    document.head.append(js);
+    return { send, start() { if (c && !s) c.requestSession().catch(() => {}); }, stop() { if (c) c.endCurrentSession(true); } };
   };
 })();

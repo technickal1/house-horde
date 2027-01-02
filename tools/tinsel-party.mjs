@@ -92,7 +92,7 @@ async function saved() { // the page where photos are picked, cropped and named
     await p.click('[data-i="0"]'); await p.waitForSelector('#edit:not([hidden])'); await p.click('#drop'); await p.waitForFunction(() => document.querySelectorAll('#all button').length === 15); await p.close(); }
   await cx.close();
 }
-async function casting() { // the one Cast app: Tinsel Time when a phone asks for it, House Horde when it asks for that or nobody says
+async function casting() { // the one Cast app: Tinsel Time when a phone asks for it, House Horde when it asks for that, the list of games when nobody says
   const tv = async () => { const cx = await b.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' }); await cx.route(u => !u.href.startsWith(ROOT), r => r.abort()); await cx.routeWebSocket(/.*/, () => {});
     await cx.addInitScript(() => { if (window !== top) return; window.answers = []; let hear; const c = { sendCustomMessage: (ns, to, d) => answers.push(d), addCustomMessageListener: (ns, f) => { hear = f; }, start() {} }; window.say = d => hear({ senderId: 'a', data: d }); window.cast = { framework: { CastReceiverContext: { getInstance: () => c }, CastReceiverOptions: function () {}, system: { MessageType: { JSON: 1 } } } }; });
     const p = await cx.newPage(); p.on('pageerror', e => errors.push('cast: ' + e.stack)); await p.goto(ROOT + 'cast/'); return p; };
@@ -104,6 +104,6 @@ async function casting() { // the one Cast app: Tinsel Time when a phone asks fo
   const n = await p.evaluate(() => answers.length); await p.evaluate(() => say({ want: 'join', game: '', soft: false })); await answered(p, n + 1); assert.equal(await title(p), 'horde', 'casting House Horde changes to it'); assert.equal((await last(p)).game, undefined);
   const m = await p.evaluate(() => answers.length); await p.evaluate(() => say({ want: 'join', game: 'tinsel-time', soft: false })); await answered(p, m + 1); assert.equal((await last(p)).game, 'tinsel-time', 'and back'); await p.context().close();
   const q = await tv(); await q.evaluate(() => say({ want: 'join' })); await answered(q, 1); assert.equal(await title(q), 'horde', 'an older House Horde page still works'); await q.context().close();
-  const r = await tv(); await r.waitForTimeout(4300); assert.equal(await title(r), 'horde', 'nobody says: House Horde'); await r.context().close();
+  const r = await tv(); await r.waitForTimeout(4300); assert.match(await r.evaluate(() => document.getElementById('game').src), /games\/index\.html\?cast$/, 'nobody says: the list of games'); await r.context().close();
 }
 try { const only = process.argv.slice(2); await Promise.all([remote, words, party, nice, saved, casting].filter(f => !only.length || only.includes(f.name)).map(async f => { try { await f(); console.log('ok ' + f.name); } catch (e) { process.exitCode = 1; console.log(`FAIL ${f.name}: ${e.stack}`); } })); assert.deepEqual(errors, []); if (!process.exitCode) console.log('all Tinsel Time page checks pass'); } catch (e) { console.log('FAIL ' + e.message + '\n' + e.stack + '\n' + errors.join('\n')); process.exitCode = 1; } await b.close();

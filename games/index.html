@@ -73,8 +73,22 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 /* small phones: shorter blurbs so the cards stay big enough to tap */
 @media(max-width:500px),(max-height:500px){a span{display:none}}
 @media(max-width:500px){nav:has(a:nth-child(9)) a b{font-size:max(16px,calc(27*var(--u)))}nav:has(a:nth-child(9)) a{grid-template-columns:minmax(0,1fr);padding-inline:calc(8*var(--u))}h1 span{font-size:calc(54*var(--u))}}
+/* casting (cast-room.js): the button, what is on the TV, and the phone as its controller or remote */
+#tv{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;color:var(--pp);font-size:max(18px,calc(30*var(--u)));text-align:center}
+#tv button,#pad button,#bar button{font:inherit;font-weight:900;color:var(--ik);background:#c9b8ff;border:3px solid #6b4fc4;box-shadow:0 4px 0 #6b4fc4;border-radius:16px;min-height:46px;padding:4px 18px;touch-action:none}
+#tv button:active,#pad button:active,#pad button.down,#bar button:active{transform:translateY(3px);box-shadow:0 1px 0 #6b4fc4}
+#tv .go{background:#ff5a5f;border-color:#c42b34;box-shadow:0 4px 0 #c42b34}
+#tv[hidden],#tv [hidden],#play[hidden],#play [hidden]{display:none}
+body.casting #saved,body.casting p.hint{display:none}
+#play{position:fixed;inset:0;z-index:5;background:#2a1b45;display:flex;flex-direction:column;font-size:18px}
+#bar{display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 10px 10px;color:var(--pp)}#bar b{flex:1;min-width:0;text-align:center;line-height:1.05}
+#play iframe{flex:1;width:100%;min-height:0;border:0;background:#1b1230}
+#pad{flex:1;min-height:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:16px;width:min(92vw,62vh);margin:auto;max-height:min(92vw,62vh);font-size:30px;user-select:none;-webkit-user-select:none}
+#pad button{border-radius:26px;padding:0}#pad .ok{background:#ff5a5f;border-color:#c42b34;box-shadow:0 4px 0 #c42b34}#pad .back{font-size:20px;background:var(--pp);border-color:var(--ik);box-shadow:0 4px 0 var(--ik)}
+@media(orientation:landscape) and (max-height:520px){#play{flex-direction:row}#bar{flex-direction:column;justify-content:space-between;width:112px;padding:10px 6px 10px calc(6px + env(safe-area-inset-left));font-size:16px}#bar b{flex:0 1 auto}#bar button{width:100%;padding:4px}#play iframe{height:100%;width:auto}#pad{max-height:88vh;width:min(60vw,110vh)}}
 </style></head><body>
 <h1><span>The Henry Story</span></h1>
+<div id="tv" hidden><button id="castTo" class="go" hidden>Cast to a TV</button><span id="tvSay" role="status" hidden></span><button id="tvPlay" class="go" hidden>Play</button><button id="tvStop" hidden>Stop casting</button></div>
 <nav id="games">
 <a class="hh" href="../start.html" data-k="hh"><i></i><img src="../icons/icon-192.png" alt=""><b>House Horde</b><span>Blast the sock army with the whole family</span></a>
 <a class="ss" href="../sprout-swap/" data-k="ss"><i></i><img src="../sprout-swap/icons/icon-192.png" alt=""><b>Sprout Swap</b><span>Swap garden pieces to grow the backyard</span></a>
@@ -91,6 +105,8 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 </nav>
 <p class="hint">Arrows to pick, OK to play</p>
 <button id="saved" tabindex="-1" hidden></button>
+<div id="play" hidden><div id="bar"><button id="toList">◀ Games</button><b id="playName"></b><button id="swap">Remote</button></div>
+<div id="pad" hidden><button class="back" data-k="Back">Back</button><button data-k="ArrowUp" aria-label="Up">▲</button><i></i><button data-k="ArrowLeft" aria-label="Left">◀</button><button class="ok" data-k="Enter">OK</button><button data-k="ArrowRight" aria-label="Right">▶</button><i></i><button data-k="ArrowDown" aria-label="Down">▼</button><i></i></div></div>
 <script>
 // The page fits the device it is on: what doesn't fit is drawn smaller, and nothing scrolls.
 const B=document.body,fit=()=>{B.style.removeProperty('--u');const b=parseFloat(getComputedStyle(B).getPropertyValue('--u'))||2;
@@ -110,13 +126,15 @@ addEventListener('keydown',e=>{const k=keys[e.key];
   if(k){e.preventDefault();if(!cards.some(a=>a.classList.contains('on')))pick(cur,true);else move(...k)}
   else if(e.key==='Enter'||e.key===' '||e.key==='Select'){e.preventDefault();pick(cur,true);cards[cur].click()}});
 cards.forEach((a,i)=>{a.addEventListener('focus',()=>{cur=i});a.addEventListener('click',()=>{try{localStorage.setItem(KEY,a.dataset.k)}catch(e){}})});
+// On a TV that a phone casts to (../cast/), this page only shows the list: the phone picks.
+const onCast=/[?&]cast\b/.test(location.search);if(onCast)document.querySelector('p.hint').textContent='Pick a game on your phone';
 // A TV or a keyboard shows the picked card right away; touch screens just tap.
-if(matchMedia('(hover:hover)').matches||/\bTV\b|CrKey|AFT|BRAVIA|GoogleTV/i.test(navigator.userAgent))pick(cur,true);
+if(!onCast)if(matchMedia('(hover:hover)').matches||/\bTV\b|CrKey|AFT|BRAVIA|GoogleTV/i.test(navigator.userAgent))pick(cur,true);
 addEventListener('pointerdown',()=>cards.forEach(a=>a.classList.remove('on')));
 // Offline play: opening this page once saves every game on it (offline.js does the saving, one worker per game). A game
 // counts as saved once its worker runs, which it only does with every file in. On mobile data it asks first. Clunker Dash
 // has a website of its own, which this page can't save or look into: it saves itself when it is opened.
-(async()=>{if(!('serviceWorker'in navigator)||!window.isSecureContext||window.thsApp)return;
+(async()=>{if(!('serviceWorker'in navigator)||!window.isSecureContext||window.thsApp||onCast)return;
   const sw=navigator.serviceWorker,line=document.getElementById('saved'),net=navigator.connection||{},say=(t,ask)=>{line.hidden=!t;line.textContent=t;line.className=ask?'ask':'';line.disabled=!ask;fit()};
   const away=cards.filter(a=>a.origin!==location.origin),games=cards.filter(a=>!away.includes(a)).map(a=>({a,dir:new URL('./',a.href).href,key:{hh:'house-horde@'}[a.dataset.k]||a.getAttribute('href').split('/')[1]+'@'}));
   const saved=async g=>{const r=(await sw.getRegistrations()).find(r=>r.scope===g.dir);return !!(r&&r.active&&(await caches.keys()).some(k=>k.startsWith(g.key)))};
@@ -138,4 +156,6 @@ addEventListener('pointerdown',()=>cards.forEach(a=>a.classList.remove('on')));
   if((navigator.standalone||matchMedia('(display-mode:standalone)').matches)&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   try{await sw.register('sw.js')}catch(e){}
   await show();if(navigator.onLine&&!asks())save()})().catch(()=>{});
-</script></body></html>
+</script>
+<script src="../cast.js"></script><script src="cast-room.js"></script>
+</body></html>
