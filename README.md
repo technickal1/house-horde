@@ -111,6 +111,7 @@ Christmas party games for a room full of phones: up to 12, plus "the couch" (the
 
 - **Christmas Trivia**: ten questions with three answers.
 - **Twenty One Pilots**: one phone is the superfan, everyone else is the family. Easy questions belong to the family, hard ones to the superfan, and a side that misses can have its question stolen. The family's answer is its most picked one. With one phone it is plain trivia. Facts in our own words only: no lyrics, pictures or recordings.
+- **Pilots Lore**: the same game with only the questions about the story in the band's albums and videos (`lore: 1` in `packs.js`). The story's darkest parts are left out, because children play.
 - **Nice List**: everybody votes for who is most likely to do something kind or silly, and the winner's face hangs in a wreath. Anyone can be voted for, with a phone or without.
 
 - `start.html` casts it, shows it on this screen, or joins as a controller. `index.html` is the TV's page, `controller.html` the phone's, `photos.html` where faces are picked, cropped and named on a phone. It has a card in the Game Room and is packed in the family's Game Room TV app, where phones join over the home Wi-Fi and each remote is a player of its own (cast to a TV, the page gets no remote). Faces saved on the website are not in the TV app's phone pages, which have another address: add them there again.
@@ -121,7 +122,7 @@ Christmas party games for a room full of phones: up to 12, plus "the couch" (the
 - A question ends when every connected phone has answered, or when time runs out. A phone that drops out keeps its seat, name and points for five minutes.
 - Phone to TV: `J id look name`, `A n` answer or vote, `L n` ornament, `N name`, `M menu row`, `M back`, `X question` next, `F set tag`, `F pieces name`, `f piece data`, `F end` faces, `G pieces tag` and `g piece data` your own face (`G 0 x` takes it away). TV to phone: `H right|wrong` and the state as JSON (`stateFor`).
 - Pictures are rendered by `tools/tinsel-art/render.py` and packed by `pack.py`. The TV page's sound uses `latencyHint: 'playback'`, which a Chromecast needs, so nothing is timed by sound.
-- Tests: `node tools/tinsel-rules.mjs`, `node tools/tinsel-party.mjs` (remote alone, every question on small screens, twelve phones, votes with photos, players' own faces, the superfan game, the photo page, casting with a pretend Cast). `#still` stops the clock for tests.
+- Tests: `node tools/tinsel-rules.mjs`, `node tools/tinsel-party.mjs` (remote alone, every question on small screens, twelve phones, votes with photos, players' own faces, the superfan game, the lore game, the photo page, casting with a pretend Cast). `#still` stops the clock for tests.
 
 ## Crosswalk Crew (crosswalk-crew/)
 
