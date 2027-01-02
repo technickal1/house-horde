@@ -6,7 +6,7 @@ Rules for anything a player sees, hears or presses. What the games are for is in
 
 1. **Read it from the couch.** TV text is as big as on a Nintendo Switch game. Skewer Crew's test holds the floor at 24 px on a 1080p screen and 16 px on a phone.
 2. **Stay inside the edges.** Keep words and buttons 5% in from each side on a TV, because some TVs cut the edges off.
-3. **Everything fits, nothing scrolls.** Each screen fits its device, from a small phone to a TV.
+3. **Everything fits, nothing scrolls.** Each screen fits its device, from a small phone to a TV. Size pages with `height:100%` and `svh`, not `dvh`: inside an installed app a phone can report `dvh` taller than the screen, which cuts off the bottom button.
 4. **Say it once, in few words.** Each piece of information is on the screen once. Use short words, icons and badges in small groups. The calm games have one line that says what to do now.
 5. **No interruptions.** A restart or a menu shouldn't jump or flash. An update waits until the round is over.
 

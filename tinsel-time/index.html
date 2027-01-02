@@ -7,7 +7,7 @@
 <!-- The TV's page: the join screen, the games, and what the phones are told (game.js). Any browser can show it: a Cast TV, a
      laptop on a cable, a tablet. Everything is measured in --u, one unit of a 1280 by 720 picture. Nothing here blinks or shakes. -->
 <style>
-body{--u:min(calc(100vw / 1280),calc(100dvh / 720));display:grid;place-items:center;font-size:calc(26*var(--u))}
+body{--u:min(calc(100vw / 1280),calc(100svh / 720));display:grid;place-items:center;font-size:calc(26*var(--u))}
 #stage{width:calc(1280*var(--u));height:calc(720*var(--u));padding:calc(38*var(--u)) calc(66*var(--u));display:grid;grid-template-columns:calc(410*var(--u)) 1fr;gap:calc(34*var(--u));position:relative}
 #tree{position:relative;width:calc(410*var(--u));height:calc(578*var(--u));align-self:end}#tree>img{position:absolute;inset:0;width:100%;height:100%}#lit,#starOn{opacity:0;transition:opacity 1.6s}.full #lit,.full #starOn{opacity:1}#tree .st{left:39%;width:22%;height:auto;inset:auto auto auto 39%;top:-3.4%}
 #hung .ball{position:absolute;font-size:calc(48*var(--u));margin:-.3em 0 0 -.5em;transition:opacity .7s,transform .7s}#hung .ball:has(.me){font-size:calc(60*var(--u))}#hung .ball.new{opacity:0;transform:translateY(-.7em)}

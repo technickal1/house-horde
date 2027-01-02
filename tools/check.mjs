@@ -103,6 +103,8 @@ async function sizes() {
     for (const f of fs.readdirSync(REPO)) if (!/^(\..*|.*\.md|_site|play|tools|docs|node_modules)$/.test(f)) fs.cpSync(path.join(REPO, f), path.join(site, f), { recursive: true });
     const out = execFileSync('node', [path.join(REPO, 'tools/offline.mjs'), site], { encoding: 'utf8', stdio: 'pipe' }), bad = [];
     for (const [, g, mb] of out.matchAll(/^(\S+) +\d+ files, ([\d.]+) MB/gm)) { const most = LIMITS.megabytes[g]; if (!most) bad.push(`${g} has no size limit in tools/targets.json`); else if (+mb > most) bad.push(`${g} is ${mb} MB, limit ${most}`); }
+    // index.html and clone.html are built outside this repo
+    for (const f of fs.readdirSync(site, { recursive: true })) if (/\.(html|css)$/.test(f) && !['index.html', 'clone.html'].includes(f) && /\ddvh\b/.test(fs.readFileSync(path.join(site, f), 'utf8'))) bad.push(`${f} sizes itself with dvh, which can be too tall in an installed app: use height:100% and svh`);
     return [bad.length ? 1 : 0, out + bad.join('\n')];
   } catch (e) { return [1, String(e.stderr || e.message)]; } finally { fs.rmSync(site, { recursive: true, force: true }); }
 }
