@@ -5,7 +5,7 @@
 <title>Tinsel Time controller</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="look.css">
 <!-- A phone as a controller: join with the QR code or the four digits, choose a name and an ornament, then answer. It always
-     shows what the TV shows, and sends only button presses, a name, the number of an ornament, and the faces saved in photos.html. -->
+     shows what the TV shows, and sends only button presses, a name, the number of an ornament, your own face and the faces saved in photos.html. -->
 <style>
 body{background:linear-gradient(#18224f,#3a478c);--u:min(calc(100vw / 390),calc(100dvh / 700),2px);height:100dvh;touch-action:none;font-size:calc(22*var(--u));padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 @media(orientation:landscape){body{--u:min(calc(100vw / 760),calc(100dvh / 390),2px)}}
@@ -17,9 +17,11 @@ body{background:linear-gradient(#18224f,#3a478c);--u:min(calc(100vw / 390),calc(
 #top{display:flex;align-items:center;gap:calc(10*var(--u));min-height:44px}#status{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#top .ball{font-size:calc(40*var(--u))}#stop{min-height:44px;padding:0 calc(14*var(--u));font-size:calc(19*var(--u))}
 #me{display:flex;flex-direction:column;gap:calc(12*var(--u));align-items:center}#me>div:first-child{display:flex;gap:calc(14*var(--u));align-items:center;width:100%}#big .ball{font-size:calc(104*var(--u))}#name{flex:1;min-width:0;font:inherit;font-size:calc(30*var(--u));color:var(--ink);background:var(--paper);border:0;border-radius:calc(16*var(--u));padding:calc(12*var(--u));width:100%;user-select:text;-webkit-user-select:text;touch-action:auto}label{flex:1;min-width:0;display:grid;gap:calc(4*var(--u))}
 #looks{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6*var(--u));width:100%}#looks button{background:none;border:calc(3*var(--u)) solid #0000;border-radius:calc(14*var(--u));padding:calc(4*var(--u)) 0;min-height:48px;display:grid;place-items:center}#looks .ball{font-size:calc(42*var(--u))}#looks .on{border-color:var(--gold);background:#33418f}#looks :disabled{opacity:.2}
-#faces{color:inherit;text-decoration:none;width:100%;text-align:center;display:grid;place-items:center;min-height:44px;padding:0;font-size:calc(19*var(--u))}
+#pics{display:flex;gap:calc(10*var(--u));width:100%}#pics>*{flex:1 1 0;min-width:0;color:inherit;text-decoration:none;text-align:center;display:grid;place-items:center;min-height:48px;padding:calc(4*var(--u));font-size:calc(19*var(--u));line-height:1.1}#mine{flex-grow:1.3!important}#mine.new{background:var(--gold);color:var(--ink);font-size:calc(23*var(--u))}#big{cursor:pointer}
+#me.less{margin:0 auto;width:min(100%,calc(360*var(--u)))}#me.less>:not(#pics),#me.less #faces{display:none}
+#sheet{position:fixed;inset:0;height:auto;z-index:2;background:linear-gradient(#18224f,#3a478c);padding:inherit;justify-content:center;align-items:center}#sheet h1{font-size:calc(40*var(--u))}#sheet p{margin:0;text-align:center;max-width:calc(340*var(--u))}.col{display:flex;flex-direction:column;gap:calc(14*var(--u));width:min(100%,calc(350*var(--u)))}.col .btn{font-size:calc(24*var(--u));min-height:calc(66*var(--u))}#crop{display:flex;flex-direction:column;align-items:center;gap:calc(22*var(--u));width:100%}#view{width:calc(320*var(--u));height:calc(320*var(--u));border-radius:50%;background:#dfe6ff;touch-action:none;box-shadow:0 0 0 calc(7*var(--u)) var(--gold)}#zoom{width:100%;min-height:44px;margin:0;accent-color:var(--gold)}
 #menu{display:flex;flex-wrap:wrap;gap:calc(10*var(--u));margin-top:auto}#menu .btn{padding:calc(6*var(--u)) calc(4*var(--u));font-size:calc(20*var(--u));line-height:1.1;flex:1 1 0;min-width:0}#menu .btn.go{flex:0 0 100%;font-size:calc(32*var(--u));min-height:calc(76*var(--u))}
-@media(orientation:landscape){#lobbyish.lob{display:grid;grid-template-columns:1fr 1fr;align-items:center}#menu{margin:0;gap:calc(9*var(--u))}#menu .btn.go{min-height:calc(64*var(--u))}#big .ball{font-size:calc(80*var(--u))}}
+@media(orientation:landscape){#crop{flex-direction:row;justify-content:center;gap:calc(34*var(--u))}.col{gap:calc(10*var(--u))}#pick .btn{min-height:calc(54*var(--u))}#lobbyish.lob{display:grid;grid-template-columns:1fr 1fr;align-items:center}#menu{margin:0;gap:calc(9*var(--u))}#menu .btn.go{min-height:calc(64*var(--u))}#big .ball{font-size:calc(80*var(--u))}}
 #lobbyish{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(14*var(--u))}#say{text-align:center;font-size:calc(38*var(--u));margin:auto 0}
 #ask{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(12*var(--u))}#q{font-size:calc(25*var(--u));min-height:calc(88*var(--u));display:flex;align-items:center;text-wrap:balance}#as{flex:1;min-height:0;display:grid;gap:calc(12*var(--u));grid-auto-rows:1fr}#as .ans{display:flex;align-items:center;gap:calc(14*var(--u));border-width:calc(5*var(--u));border-radius:calc(24*var(--u));padding:0 calc(14*var(--u));font-size:calc(29*var(--u));min-height:0}#as b{width:calc(58*var(--u));height:calc(58*var(--u));font-size:calc(34*var(--u))}#as em{margin-left:auto;font-style:normal;font-size:calc(40*var(--u))}
 #as.faces{grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(7*var(--u))}#as.faces button{display:flex;align-items:center;gap:calc(9*var(--u));min-width:0;min-height:0;background:#33418f;border:calc(3*var(--u)) solid var(--paper);border-radius:calc(16*var(--u));padding:0 calc(8*var(--u));font-size:calc(23*var(--u));text-align:left}#as.faces .ball{font-size:calc(34*var(--u))}#as.faces .face{font-size:calc(36*var(--u))}#as.faces span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
@@ -29,20 +31,30 @@ body{background:linear-gradient(#18224f,#3a478c);--u:min(calc(100vw / 390),calc(
 <div id="connect" class="screen"><div id="side"><h1>Tinsel Time</h1><button id="saved" class="btn go" hidden></button><div>Type the code on the TV</div><div id="digits"><b></b><b></b><b></b><b></b></div><div id="note"></div></div><div id="keys"></div></div>
 <div id="on" class="screen" hidden>
   <div id="top"><span id="ball"></span><span id="status"></span><button id="stop" class="btn" hidden>Pause</button></div>
-  <div id="lobbyish"><div id="me"><div><span id="big"></span><label>Your name<input id="name" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" list="names"></label><datalist id="names"></datalist></div><div id="looks"></div><a id="faces" class="btn" href="photos.html">Add faces for Nice List</a></div><div id="say"></div><div id="menu"></div></div>
+  <div id="lobbyish"><div id="me"><div><span id="big"></span><label>Your name<input id="name" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" list="names"></label><datalist id="names"></datalist></div><div id="looks"></div><div id="pics"><button id="mine" class="btn new">Add my face</button><a id="faces" class="btn" href="photos.html">Other people’s faces</a></div></div><div id="say"></div><div id="menu"></div></div>
   <div id="ask" hidden><div id="q"></div><div id="as"></div><div id="foot"><span id="say2"></span><button id="next" class="btn" hidden>Next</button></div></div>
 </div>
-<script src="link.js"></script><script src="look.js"></script>
+<!-- your own face: take or pick a photo, then move it into the ring. It is kept on this phone, and goes only to the TV. -->
+<div id="sheet" class="screen" hidden>
+  <div id="pick" class="col"><h1>Your face</h1><p id="pickSay"></p><button id="snap" class="btn go">Take a selfie</button><button id="choose" class="btn">Pick a photo</button><button id="noface" class="btn">Use my ornament</button><button class="btn" data-shut>Cancel</button></div>
+  <div id="crop"><canvas id="view" width="640" height="640"></canvas><div class="col"><p>Drag your face into the ring</p><input id="zoom" type="range" min="0" max="100" value="0" aria-label="Zoom"><button id="use" class="btn go">Use this face</button><button class="btn" data-shut>Cancel</button></div></div>
+  <input id="cam" type="file" accept="image/*" capture="user" hidden><input id="lib" type="file" accept="image/*" hidden>
+</div>
+<script src="link.js"></script><script src="look.js"></script><script src="crop.js"></script>
 <script>
 'use strict';
 const $ = i => document.getElementById(i), store = (k, v) => { try { return v === undefined ? localStorage.getItem('tt-c-' + k) : localStorage.setItem('tt-c-' + k, v); } catch (e) { return null; } };
-const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 2;
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), LINK_V = 3;
 const buzz = p => { if (navigator.vibrate && !document.hidden) try { navigator.vibrate(p); } catch (e) {} };
 const id = store('id') || (() => { const v = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 14); store('id', v); return v; })();
 let tv = null; try { tv = JSON.parse(store('tv')); } catch (e) {} if (!tv || typeof tv.secret !== 'string') tv = null;
 let ws = null, typed = '', tries = 0, fromCode = false, retry = 0, echoAt = 0, shown = null, sentFaces = false;
 // faces saved on this phone (photos.html)
 let faces = []; try { faces = JSON.parse(store('faces')) || []; } catch (e) {} if (!Array.isArray(faces)) faces = []; const faceTag = faces.length ? store('facetag') || 'a' : '';
+
+// your own face, kept on this phone: { img, tag }
+let mine = null; try { mine = JSON.parse(store('me')); } catch (e) {} if (!mine || !/^[A-Za-z0-9+/=]{1,70000}$/.test(mine.img) || !/^[a-z0-9]{1,8}$/.test(mine.tag)) mine = null; let sentMine = null; // what this link has already sent
+const myFace = () => mine ? 'data:image/jpeg;base64,' + mine.img : '';
 
 // ---- the code ----
 for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫']) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = k; if (!k) b.style.visibility = 'hidden'; $('keys').append(b); }
@@ -53,10 +65,10 @@ $('saved').addEventListener('click', () => tv && dial(tv.secret, false));
 function dial(words, isCode) {
   clearTimeout(retry); if (ws) { ws.onclose = null; ws.close(); } fromCode = isCode; $('note').textContent = 'Connecting…';
   const me = ws = hhDial(words, id, s => { if (s && typeof s.secret === 'string') { tv = { secret: s.secret, name: 'TV' }; store('tv', JSON.stringify(tv)); } });
-  me.onopen = () => { echoAt = Date.now(); tries = 0; typed = ''; showTyped(); history.replaceState(null, '', location.pathname + location.search); $('connect').hidden = true; $('on').hidden = false; $('status').textContent = 'Connected'; const L = store('look'); send(`J ${id} ${/^\d{1,2}$/.test(L) ? L : -1} ${store('name') || ''}`.trim()); };
+  me.onopen = () => { echoAt = Date.now(); tries = 0; typed = ''; showTyped(); history.replaceState(null, '', location.pathname + location.search); $('connect').hidden = true; $('on').hidden = false; $('status').textContent = 'Connected'; const was = shown && shown.me || {}, L = store('look') || String(was.look ?? ''); send(`J ${id} ${/^\d{1,2}$/.test(L) ? L : -1} ${store('name') || was.name || ''}`.trim()); /* (opening the camera can drop the link: come back as the same player) */ };
   me.onmessage = e => got(e.data);
   me.onclose = () => {
-    ws = null; sentFaces = false; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Tinsel Time open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more.", scan: 'The TV answered, but this phone needs the QR code. Scan the one on the TV.' }[me.stage] || "Couldn't find that TV. Check the code.";
+    ws = null; sentFaces = false; sentMine = null; const why = { start: "Can't reach the pairing service. Is this phone online?", relay: 'No TV answered that code. Is Tinsel Time open on the TV?', answered: "The TV answered, but the link didn't come up. Try once more.", scan: 'The TV answered, but this phone needs the QR code. Scan the one on the TV.' }[me.stage] || "Couldn't find that TV. Check the code.";
     if (fromCode && $('on').hidden) { typed = ''; showTyped(); return showConnect(why); }
     if (tv && tries < 8) { tries++; $('status').textContent = 'Reconnecting…'; retry = setTimeout(() => dial(tv.secret, false), Math.min(8000, 800 * tries)); } else showConnect($('on').hidden ? why : 'The TV went away. Is the game open?');
   };
@@ -68,19 +80,25 @@ function sendFaces(have) {
   for (const f of faces.slice(0, 16)) { if (!f || typeof f.name !== 'string') continue; const p = String(f.img || '').match(/.{1,480}/g) || []; all.push(`F ${p.length} ${f.name}`, ...p.map((d, i) => `f ${i} ${d}`)); } all.push('F end');
   const more = () => { if (ws !== line || line.readyState !== 1) return; for (const t of all.splice(0, 40)) line.send(t); if (all.length) setTimeout(more, 40); }; more();
 }
+/** Your own face goes the same way; 'G 0' takes back one the TV still has. */
+function sendMine(have) {
+  const tag = mine ? mine.tag : ''; if (have === tag || sentMine === tag || !ws || ws.via === 'relay') return; sentMine = tag; if (!mine) return send('G 0 x');
+  const line = ws, p = mine.img.match(/.{1,480}/g), all = [`G ${p.length} ${tag}`, ...p.map((d, i) => `g ${i} ${d}`)], more = () => { if (ws !== line || line.readyState !== 1 || sentMine !== tag) return; for (const t of all.splice(0, 40)) line.send(t); if (all.length) setTimeout(more, 40); }; more();
+}
 function got(t) { if (typeof t !== 'string') return; echoAt = Date.now(); if (t.startsWith('P ')) return; if (t.startsWith('H ')) return buzz(t === 'H right' ? [30, 60, 30] : 25); let o; try { o = JSON.parse(t); } catch (e) { return; } if (o && typeof o === 'object') show(o); }
 
 // ---- what the TV says is on ----
 const put = (el, html) => { if (el.shown !== html) { el.shown = html; el.innerHTML = html; } }, num = (v, most) => Number.isInteger(v) && v >= 0 && v <= most ? v : -1, list = (v, most) => Array.isArray(v) ? v.slice(0, most) : [];
 function show(o) {
   if (o.v > LINK_V) try { if (sessionStorage.getItem('tt-c-up') !== String(o.v)) { sessionStorage.setItem('tt-c-up', o.v); location.reload(); } } catch (e) {}
-  shown = o; if (o.me && o.v >= 2) sendFaces(o.pics); const me = o.me || {}, look = num(me.look, 11), lobby = o.mode === 'lobby', play = o.mode === 'play', menu = list(o.menu, 6);
-  $('ask').hidden = !play; $('lobbyish').hidden = play; $('lobbyish').className = lobby ? 'lob' : ''; $('stop').hidden = !play; $('me').hidden = !lobby; $('say').hidden = lobby;
-  put($('ball'), o.me && !lobby ? ttBall(look) : ''); $('status').textContent = lobby ? 'You’re in!' : String(me.name || '');
+  shown = o; if (o.me && o.v >= 2) sendFaces(o.pics); if (o.me && o.v >= 3) sendMine(String(o.face || '')); const me = o.me || {}, look = num(me.look, 11), lobby = o.mode === 'lobby', play = o.mode === 'play', menu = list(o.menu, 6);
+  $('ask').hidden = !play; $('lobbyish').hidden = play; $('lobbyish').className = lobby ? 'lob' : ''; $('stop').hidden = !play; $('me').hidden = !lobby && !(o.me && !play); $('me').className = lobby ? '' : 'less';
+  $('mine').hidden = !(o.v >= 3); $('mine').classList.toggle('new', !mine); $('mine').textContent = ws && ws.via === 'relay' ? mine ? 'Faces need the TV’s own Wi-Fi' : 'Add my face' : !mine ? 'Add my face' : o.face === mine.tag ? 'Change my face' : 'Sending your face…'; $('say').hidden = lobby;
+  put($('ball'), o.me && !lobby ? ttBall(look, myFace()) : ''); $('status').textContent = lobby ? 'You’re in!' : String(me.name || '');
   if (o.mode === 'full') $('say').textContent = 'All twelve places are taken. Share a phone!'; else if (o.mode === 'pause') $('say').textContent = 'Taking a break'; else if (o.mode === 'end') $('say').textContent = String(o.say || '');
   if (lobby) {
-    put($('names'), list(o.names, 16).map(n => `<option value="${esc(n)}">`).join('')); $('faces').textContent = !faces.length ? 'Add faces for Nice List' : ws && ws.via === 'relay' ? 'Faces need the TV’s own Wi-Fi' : o.pics === faceTag ? `Your ${faces.length} ${faces.length > 1 ? 'faces are' : 'face is'} on the TV` : 'Sending your faces…';
-    put($('big'), ttBall(look)); if (document.activeElement !== $('name')) $('name').value = String(me.name || '');
+    put($('names'), list(o.names, 16).map(n => `<option value="${esc(n)}">`).join('')); $('faces').textContent = !faces.length ? 'Other people’s faces' : ws && ws.via === 'relay' ? 'Faces need the TV’s own Wi-Fi' : o.pics === faceTag ? `Your ${faces.length} ${faces.length > 1 ? 'faces are' : 'face is'} on the TV` : 'Sending your faces…';
+    put($('big'), ttBall(look, myFace())); if (document.activeElement !== $('name')) $('name').value = String(me.name || '');
     const free = list(o.free, 12); put($('looks'), free.map((f, i) => `<button data-l="${i}" class="${i === look ? 'on' : ''}" aria-label="${ttLooks[i].name}"${f || i === look ? '' : ' disabled'}>${ttBall(i)}</button>`).join(''));
   }
   put($('menu'), menu.map((r, i) => `<button class="btn${i ? '' : ' go'}" data-m="${i}">${esc(r && r.label)}${r && r.note ? `<small>${esc(r.note)}</small>` : ''}</button>`).join(''));
@@ -99,6 +117,15 @@ $('looks').addEventListener('click', e => { const b = e.target.closest('[data-l]
 $('menu').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b && shown) { $('name').blur(); send(`M ${shown.mode} ${b.dataset.m}`); buzz(9); } });
 $('as').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { send('A ' + b.dataset.a); buzz(12); } });
 $('next').addEventListener('click', () => shown && send('X ' + shown.num)); $('stop').addEventListener('click', () => send('M back'));
+// ---- your own face ----
+const crop = ttCrop($('view'), $('zoom')); let picking = 0;
+function sheet(part, say) { $('sheet').hidden = !part; $('pick').hidden = part !== 'pick'; $('crop').hidden = part !== 'crop'; $('noface').hidden = !mine; $('pickSay').textContent = say || (ws && ws.via === 'relay' ? 'This phone isn’t on the TV’s own Wi-Fi, so a face can’t be sent. Join that Wi-Fi first.' : 'It shows on the TV as you. It stays on this phone and the TV.'); }
+const keepMine = m => { mine = m; store('me', m ? JSON.stringify(m) : ''); sheet(''); if (shown) show(shown); };
+for (const k of ['mine', 'big']) $(k).addEventListener('click', () => shown && shown.v >= 3 && sheet('pick'));
+$('snap').addEventListener('click', () => $('cam').click()); $('choose').addEventListener('click', () => $('lib').click()); $('noface').addEventListener('click', () => keepMine(null));
+for (const k of ['cam', 'lib']) $(k).addEventListener('change', async () => { const f = $(k).files[0], n = ++picking; $(k).value = ''; if (!f) return; try { const p = await ttPhoto(f); if (n !== picking) return; sheet('crop'); crop.open(p); } catch (e) { if (n === picking) sheet('pick', 'That photo didn’t open. Try another one.'); } });
+$('use').addEventListener('click', () => { keepMine({ img: crop.jpeg(), tag: Date.now().toString(36).slice(-8) }); buzz(12); });
+for (const b of document.querySelectorAll('[data-shut]')) b.addEventListener('click', () => { picking++; sheet(''); });
 const named = () => { const v = $('name').value.trim().slice(0, 10); if (v) { store('name', v); send('N ' + v); } }; $('name').addEventListener('change', named); $('name').addEventListener('keydown', e => { if (e.key === 'Enter') $('name').blur(); }); $('name').addEventListener('focus', () => $('name').select());
 
 setInterval(() => { if (!ws || ws.readyState !== 1) return; send('P ' + Date.now()); if (Date.now() - echoAt > 4500) ws.close(); }, 1500);
