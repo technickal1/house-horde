@@ -15,7 +15,7 @@
   const show = (e, yes) => { $(e).hidden = !yes; };
   function draw(say) {
     const name = ALL.get(tv.now); document.body.classList.toggle('casting', on);
-    show('castTo', !on); show('tvStop', on); show('tvSay', on); show('tvPlay', on && !!name && tv.ready && !wanted); show('tv', true);
+    show('castTo', !on); show('tvStop', on); show('tvSay', on); show('tvPlay', on && !!name && tv.ready && !wanted); show('onTv', true);
     $('tvSay').textContent = say || (wanted ? `Opening ${ALL.get(wanted)} on the TV…` : name ? `On the TV: ${name}` : 'Tap a game to play it on the TV');
     fit();
   }
@@ -27,8 +27,17 @@
       if (g === 'house-horde') try { localStorage.setItem('hh-c-tv', JSON.stringify({ secret: tv.secret, name: 'House Horde TV' })); sessionStorage.removeItem('hh-bye'); } catch (e) { /* private mode: type the code */ }
       page = document.createElement('iframe'); page.allow = 'autoplay; fullscreen; screen-wake-lock; vibrate; accelerometer; gyroscope; magnetometer'; page.title = ALL.get(g) + ' controller';
       page.src = (g === 'clunker-dash' ? CLUNKER : g === 'house-horde' ? '../' : `../${g}/`) + 'controller.html' + (tv.ticket ? '#' + tv.ticket : ''); $('play').append(page);
+      if (tv.ticket && g !== 'clunker-dash') again(page, 4);
     }
     if ($('play').hidden) { show('play', true); history.pushState({ play: 1 }, ''); } // the phone's own Back closes it
+  }
+  /** A slow TV may still be loading when the phone first tries, and a controller page tries its ticket only once (12 s). It
+   *  drops the ticket from its address when it is in, so while that is still there, try again. */
+  function again(f, left) {
+    setTimeout(() => {
+      if (f !== page || !left) return; let out = false; try { out = f.contentWindow.location.hash.length > 5; } catch (e) { /* not ours to see */ }
+      if (out) { f.contentWindow.location.reload(); again(f, left - 1); }
+    }, 14000);
   }
   function close() { lift(); shown = ''; show('play', false); if (page) page.remove(); page = null; draw(); }
   const leave = () => { if (history.state && history.state.play) history.back(); else close(); };

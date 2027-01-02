@@ -10,7 +10,8 @@ const SITE = 'https://technickal1.github.io/house-horde/', KEYS = { 'house-horde
 const only = process.argv.slice(2), errors = [], TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', woff2: 'font/woff2', mp3: 'audio/mpeg', json: 'application/json', webmanifest: 'application/json' };
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 // just enough of an MQTT broker, as in pair-test.mjs
-const broker = clients => ws => {
+const broker = (clients, deaf) => ws => {
+  if (deaf && deaf()) return;
   const me = { ws, topics: [] }; clients.add(me); let buf = Buffer.alloc(0);
   ws.onMessage(m => {
     buf = Buffer.concat([buf, Buffer.from(m)]);
@@ -33,9 +34,9 @@ const SENDER = `{ let s = null, heard = [], told; const session = () => ({ addMe
   setTimeout(() => { __onGCastApiAvailable(true); if (sessionStorage.cast) { s = session(); set('SESSION_RESUMED'); } }, 50); }`;
 /** A TV with the Cast page, and phones in the Game Room. */
 async function room() {
-  const clients = new Set(), phones = new Map(); let tv;
+  const clients = new Set(), phones = new Map(), r = { deaf: false }; let tv;
   const device = async o => {
-    const cx = await b.newContext({ serviceWorkers: 'block', ...o }); cx.setDefaultTimeout(40000); await cx.routeWebSocket(/mqtt/, broker(clients));
+    const cx = await b.newContext({ serviceWorkers: 'block', ...o }); cx.setDefaultTimeout(40000); await cx.routeWebSocket(/mqtt/, broker(clients, () => o.isMobile && r.deaf));
     await cx.route(/^https?:/, r => {
       const u = new URL(r.request().url()); if (/cast_receiver_framework/.test(u.pathname)) return r.fulfill({ contentType: TYPES.js, body: CAF }); if (/cast_sender/.test(u.pathname)) return r.fulfill({ contentType: TYPES.js, body: SENDER });
       const home = u.href.startsWith(SITE) ? [REPO, u.pathname.slice('/house-horde/'.length)] : u.hostname === 'tv.clunkerdash.com' ? [CLUNKER, u.pathname.slice(1)] : null;
@@ -52,7 +53,7 @@ async function room() {
     await cx.exposeFunction('__toTv', d => tv.evaluate(([id, d]) => __hear(id, d), [id, d])); await p.goto(SITE + 'games/'); await p.waitForSelector('#castTo:not([hidden])'); return p;
   };
   const game = () => tv.frames().find(f => f.parentFrame() === tv.mainFrame()), shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
-  return { tv, phone, game, shot, end: async () => { await tc.close(); for (const p of phones.values()) await p.context().close(); } };
+  return Object.assign(r, { tv, phone, game, shot, end: async () => { await tc.close(); for (const p of phones.values()) await p.context().close(); } });
 }
 const fits = async (p, what) => assert.deepEqual(await p.evaluate(() => { const out = []; for (const e of document.querySelectorAll('button,h1 span,#tvSay,#playName,nav a b')) { const r = e.getBoundingClientRect(); if (!r.width || e.closest('nav') && document.getElementById('play').hidden === false) continue; if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 2 && e.clientWidth || parseFloat(getComputedStyle(e).fontSize) < 15.9) out.push(`${e.id || e.textContent} ${getComputedStyle(e).fontSize}`); } return out; }), [], what);
 const joined = p => p.waitForFunction(() => { const f = document.querySelector('#play iframe'); return !!f; }).then(async () => {
@@ -80,7 +81,7 @@ async function remote(r, p, g) { // the remote's presses reach the game
 async function rules() { // what the Cast page takes and refuses, a second phone, the phone's Back, coming back, stopping
   const r = await room(), p = await r.phone('a'), say = d => r.tv.evaluate(d => __hear('a', d), d), src = () => r.tv.evaluate(() => document.getElementById('game').src);
   await fits(p, 'before casting'); await r.shot(p, '0-before'); await p.click('#castTo'); await r.tv.waitForFunction(() => document.getElementById('game').src.includes('/games/index.html?cast')); await p.waitForTimeout(900); await r.shot(r.tv, '1-list-tv'); await r.shot(p, '1-list-phone'); await fits(p, 'casting');
-  assert.equal(await r.game().evaluate(() => document.getElementById('castTo').hidden && document.getElementById('tv').hidden), true, 'the TV shows no cast button');
+  assert.equal(await r.game().evaluate(() => document.getElementById('castTo').hidden && document.getElementById('onTv').hidden), true, 'the TV shows no cast button');
   for (const d of [{ do: 'open', game: 'https://example.com/' }, { do: 'open', game: 'constructor' }, { do: 'open' }, { do: 'key', key: 'x', down: true }, { do: 'back' }, {}]) await say({ want: 'room', ...d }); assert.match(await src(), /games\/index\.html\?cast$/);
   await tap(p, 'crosswalk-crew'); await joined(p); const q = await r.phone('b', 740, 360); await q.click('#castTo'); await q.waitForSelector('#tvPlay:not([hidden])'); assert.match(await src(), /crosswalk/, 'a second phone changes nothing by casting'); await q.click('#tvPlay'); await joined(q); await fits(q, 'sideways'); await r.shot(q, '2-sideways');
   await q.click('#swap'); await q.waitForSelector('#pad:not([hidden])'); await fits(q, 'sideways remote'); await r.shot(q, '2-sideways-remote'); await remote(r, q, 'crosswalk-crew'); await q.click('#toList'); await q.waitForSelector('#play', { state: 'hidden' });
@@ -90,8 +91,11 @@ async function rules() { // what the Cast page takes and refuses, a second phone
   await r.tv.evaluate(() => { document.getElementById('game').contentWindow.location.href = '../games/'; }); await q.waitForSelector('#play', { state: 'hidden' }); assert.match(await q.textContent('#tvSay'), /Tap a game/, 'a game that is left leads to the list');
   await p.click('#tvStop'); await p.waitForSelector('#castTo:not([hidden])'); await r.end();
 }
+async function late() { // the phone's first try reaches nobody, as with a slow TV: it tries again by itself
+  const r = await room(), p = await r.phone('a'); await p.click('#castTo'); r.deaf = true; await tap(p, 'riff-pals'); await p.waitForSelector('#play iframe'); await p.waitForTimeout(3000); r.deaf = false; await joined(p); await r.end();
+}
 const groups = [['house-horde', 'sprout-swap', 'leap-street'], ['riff-pals', 'fence-hoppers', 'skewer-crew'], ['fire-truck-crew', 'home-run-crew', 'sew-many'], ['crosswalk-crew', 'tinsel-time', 'clunker-dash']];
 if (!fs.existsSync(CLUNKER)) { groups[3].pop(); console.log('SKIPPED clunker-dash: its repo is not here'); }
-const jobs = only.length ? (only[0] === 'rules' ? [['rules', rules]] : [[only.join(' '), () => play(only)]]) : [['rules', rules], ...groups.map(g => [g.join(', '), () => play(g)])];
+const jobs = only.length ? (only[0] === 'rules' ? [['rules', rules], ['late', late]] : [[only.join(' '), () => play(only)]]) : [['rules', rules], ['late', late], ...groups.map(g => [g.join(', '), () => play(g)])];
 await Promise.all(jobs.map(async ([n, f]) => { try { await f(); console.log('ok ' + n); } catch (e) { process.exitCode = 1; console.log(`FAIL ${n}: ${e.stack}`); } }));
 if (errors.length) { process.exitCode = 1; console.log('FAIL errors on the pages:\n' + [...new Set(errors)].join('\n')); } if (!process.exitCode) console.log('all casting checks pass'); await b.close();

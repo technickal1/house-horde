@@ -84,7 +84,7 @@ function state() {
   if (now === '') return host ? { ...s, ready: true, secret } : s;
   if (now === 'clunker-dash') return ticket ? { ...s, ready: true, ticket } : s;
   if (!now || now === 'games') return s;
-  try { const w = frame.contentWindow; if (!w.location.href.startsWith(SITE + now + '/')) return s; if (TICKET.test(w.hhTicket)) return { ...s, ready: true, ticket: w.hhTicket }; if (w.onRemoteKey) s.ready = true; } catch {}
+  try { const w = frame.contentWindow; if (!w.location.href.startsWith(SITE + now + '/') || w.document.readyState !== 'complete') return s; if (TICKET.test(w.hhTicket)) return { ...s, ready: true, ticket: w.hhTicket }; if (w.onRemoteKey) s.ready = true; } catch {}
   return s;
 }
 function tellRooms() {

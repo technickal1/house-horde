@@ -73,12 +73,12 @@ a:active{transform:translateY(calc(4*var(--u)));box-shadow:0 calc(3*var(--u)) 0 
 /* small phones: shorter blurbs so the cards stay big enough to tap */
 @media(max-width:500px),(max-height:500px){a span{display:none}}
 @media(max-width:500px){nav:has(a:nth-child(9)) a b{font-size:max(16px,calc(27*var(--u)))}nav:has(a:nth-child(9)) a{grid-template-columns:minmax(0,1fr);padding-inline:calc(8*var(--u))}h1 span{font-size:calc(54*var(--u))}}
-/* casting (cast-room.js): the button, what is on the TV, and the phone as its controller or remote */
-#tv{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;color:var(--pp);font-size:max(18px,calc(30*var(--u)));text-align:center}
-#tv button,#pad button,#bar button{font:inherit;font-weight:900;color:var(--ik);background:#c9b8ff;border:3px solid #6b4fc4;box-shadow:0 4px 0 #6b4fc4;border-radius:16px;min-height:46px;padding:4px 18px;touch-action:none}
-#tv button:active,#pad button:active,#pad button.down,#bar button:active{transform:translateY(3px);box-shadow:0 1px 0 #6b4fc4}
-#tv .go{background:#ff5a5f;border-color:#c42b34;box-shadow:0 4px 0 #c42b34}
-#tv[hidden],#tv [hidden],#play[hidden],#play [hidden]{display:none}
+/* casting (cast-room.js; no id here may be "tv", which the TV apps put after the # of the address): the button, what is on the TV, and the phone as its controller or remote */
+#onTv{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;color:var(--pp);font-size:max(18px,calc(30*var(--u)));text-align:center}
+#onTv button,#pad button,#bar button{font:inherit;font-weight:900;color:var(--ik);background:#c9b8ff;border:3px solid #6b4fc4;box-shadow:0 4px 0 #6b4fc4;border-radius:16px;min-height:46px;padding:4px 18px;touch-action:none}
+#onTv button:active,#pad button:active,#pad button.down,#bar button:active{transform:translateY(3px);box-shadow:0 1px 0 #6b4fc4}
+#onTv .go{background:#ff5a5f;border-color:#c42b34;box-shadow:0 4px 0 #c42b34}
+#onTv[hidden],#onTv [hidden],#play[hidden],#play [hidden]{display:none}
 body.casting #saved,body.casting p.hint{display:none}
 #play{position:fixed;inset:0;z-index:5;background:#2a1b45;display:flex;flex-direction:column;font-size:18px}
 #bar{display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 10px 10px;color:var(--pp)}#bar b{flex:1;min-width:0;text-align:center;line-height:1.05}
@@ -88,7 +88,7 @@ body.casting #saved,body.casting p.hint{display:none}
 @media(orientation:landscape) and (max-height:520px){#play{flex-direction:row}#bar{flex-direction:column;justify-content:space-between;width:112px;padding:10px 6px 10px calc(6px + env(safe-area-inset-left));font-size:16px}#bar b{flex:0 1 auto}#bar button{width:100%;padding:4px}#play iframe{height:100%;width:auto}#pad{max-height:88vh;width:min(60vw,110vh)}}
 </style></head><body>
 <h1><span>The Henry Story</span></h1>
-<div id="tv" hidden><button id="castTo" class="go" hidden>Cast to a TV</button><span id="tvSay" role="status" hidden></span><button id="tvPlay" class="go" hidden>Play</button><button id="tvStop" hidden>Stop casting</button></div>
+<div id="onTv" hidden><button id="castTo" class="go" hidden>Cast to a TV</button><span id="tvSay" role="status" hidden></span><button id="tvPlay" class="go" hidden>Play</button><button id="tvStop" hidden>Stop casting</button></div>
 <nav id="games">
 <a class="hh" href="../start.html" data-k="hh"><i></i><img src="../icons/icon-192.png" alt=""><b>House Horde</b><span>Blast the sock army with the whole family</span></a>
 <a class="ss" href="../sprout-swap/" data-k="ss"><i></i><img src="../sprout-swap/icons/icon-192.png" alt=""><b>Sprout Swap</b><span>Swap garden pieces to grow the backyard</span></a>
