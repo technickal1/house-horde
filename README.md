@@ -30,10 +30,13 @@ the publish step adds them to the list of files saved for offline play.
 ## Casting to any TV (Google Cast)
 
 - `cast/index.html` is the Cast receiver (Cast console app `FB7299FC`, Custom Receiver, URL `https://technickal1.github.io/house-horde/cast/`). Keep this path: the console points at it.
+- **From the Game Room** (`games/`, the red "Cast to a TV" button): the TV shows the list, and a tap on a card opens that game there. `games/cast-room.js` then shows the game's own `controller.html` in a frame under a small bar ("Games" leads back to the list, "Remote" swaps in arrows, OK and Back, sent over Cast). Leap Street and Sew Many have no controller page, so they only get the remote. Any number of phones may cast to the same TV; they all follow when one changes the game. Phones that can't cast scan the game's code, again for each game. The messages are listed in `cast/index.html`.
+- Clunker Dash is shown from its own website (`https://tv.clunkerdash.com/cast/`) in a frame, and posts its join ticket to our page.
+- `node tools/cast-room.mjs [game ...]` checks it all with a pretend Cast and the real pages.
 - It plays `index.html` the way the TV app does (1280-wide page with `cast/tv.css` and `cast/tv.js`, copies of the TV app's), and seats phones with `cast/phones.js`, a JavaScript copy of the TV app's `Phones.java`. Keep the copies in step.
-- One Cast app opens more than one game. The phone's message names the game (`hhCastSender`'s last argument), and `GAMES` in `cast/index.html` lists the ones it may open. A new game needs a line there, a `hhRoom()` on its page that returns `{ secret, name }`, and a Cast button on its start page. The Cast console needs no change. House Horde starts when a phone asks for it, or after 4 seconds.
+- One Cast app opens more than one game. The phone's message names the game (`hhCastSender`'s last argument), and `GAMES` in `cast/index.html` lists the ones it may open. A new game needs a line there and a card in the Game Room, and `cast-room.js` must know whether it takes a remote. A Cast button on a game's own start page also needs a `hhRoom()` on its page that returns `{ secret, name }`. The Cast console needs no change. When no phone says what it wants, the list shows after 4 seconds.
 - `cast.js` (first shared with Clunker Dash, whose copy opens one game) has both sides: the receiver tells the phone that cast it how to reach the room, and `start.html`'s "Cast to a TV" button stores that like a saved TV and opens `controller.html`.
-- Casting works from Chrome on Android or a computer. iPhones and iPads join with the code on the TV.
+- Casting works from Chrome on Android or a computer. iPhones and iPads join with the code on the TV. A cast TV's own remote doesn't reach the games.
 - The TV app's `site/start.html` must get the same Cast button, or `site.sh` will copy the old page back over it.
 
 ## Sprout Swap (sprout-swap/)

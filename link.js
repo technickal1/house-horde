@@ -162,7 +162,8 @@
       const offer = await r.lock({ id, try: tag, sdp: pc.localDescription.sdp });
       mail = relay([r.name + '/' + tag], async (topic, body) => {
         const a = await r.open(body);
-        if (a && pc.signalingState === 'have-local-offer') { clearInterval(again); await pc.setRemoteDescription({ type: 'answer', sdp: home(a.sdp) }).catch(end); }
+        // (the answer comes over both relays, often at the same moment: using the second too fails and closes the link)
+        if (a && a.sdp && !s.answered && pc.signalingState === 'have-local-offer') { s.answered = true; clearInterval(again); await pc.setRemoteDescription({ type: 'answer', sdp: home(a.sdp) }).catch(end); }
       });
       mail.whenUp(line => mail.post(r.name + '/tv', offer, line));
       again = setInterval(() => mail.post(r.name + '/tv', offer), 2500);

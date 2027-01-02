@@ -10,7 +10,8 @@
 </head><body>
 <iframe id="game" allow="autoplay; fullscreen"></iframe>
 <script>
-// House Horde on a TV, cast from a phone (Google Cast receiver, app FB7299FC). Plays the game the way the TV app does:
+// Our games on a TV, cast from a phone (Google Cast receiver, app FB7299FC). The Game Room's list shows until a phone picks.
+// House Horde plays the way the TV app does:
 // laid out as a 1280x720 page with tv.css and tv.js added, phones seated by phones.js (a copy of the app's Phones.java).
 'use strict';
 const SITE = new URL('../', location.href).href, PAGE_WIDTH = 1280;
@@ -34,9 +35,10 @@ async function play(name) {
     .replace('</body>', '<script>' + extra.js.replace(/<\/script/gi, '<\\/script') + '<\/script></body>');
 }
 frame.addEventListener('load', () => {
-  if (now) return; // another game's page looks after itself
   let href = '';
   try { href = frame.contentWindow.location.href; } catch {}
+  if (now !== 'games' && href.startsWith(SITE + 'games/')) return open('games'); // somebody left a game
+  if (now) return; // another game's page looks after itself
   if (href && href !== 'about:srcdoc' && href.startsWith(SITE)) play(new URL(href).pathname.split('/').pop() || 'index.html');
 });
 
@@ -45,14 +47,19 @@ window.hhCastApp = { hit: (lane, amount) => phones.hit(lane, amount), newGame: (
 let host = null, room = 0;
 const links = new Map();
 const phone = n => { let p = links.get(n); if (!p) links.set(n, p = { n, id: '', version: '', send: t => host && host.send(n, t), close: () => host && host.drop(n) }); return p; };
-// The other games this Cast app can open, each by its own page. Only these: a phone sends a name from this list, never an address.
-const GAMES = { 'tinsel-time': 'tinsel-time/index.html' };
-let now = null; // the game on screen: '' is House Horde, null nothing yet
+// The other pages this Cast app can open. Only these: a phone sends a name from this list, never an address.
+const GAMES = {
+  games: 'games/index.html?cast', 'tinsel-time': 'tinsel-time/index.html',
+  ...Object.fromEntries(['sprout-swap', 'leap-street', 'riff-pals', 'fence-hoppers', 'skewer-crew', 'crosswalk-crew', 'fire-truck-crew', 'home-run-crew', 'sew-many'].map(g => [g, g + '/index.html?tv'])),
+  'clunker-dash': 'https://tv.clunkerdash.com/cast/',
+};
+let now = null; // what is on screen: '' is House Horde, 'games' the list, null nothing yet
+let ticket = ''; // Clunker Dash's, which it has to hand over itself: it has an address of its own
 function open(game) {
   if (now === game) return;
-  now = game; room++;
+  now = game; room++; ticket = ''; tellRooms();
   if (host) { host.close(); host = null; }
-  if (game) { frame.removeAttribute('srcdoc'); frame.src = SITE + GAMES[game]; return; }
+  if (game) { frame.removeAttribute('srcdoc'); frame.src = new URL(GAMES[game], SITE).href; return; }
   frame.removeAttribute('src'); play('index.html'); const mine = room;
   hhHost({
     code, secret, name: 'House Horde TV', address: () => '',
@@ -61,13 +68,45 @@ function open(game) {
 }
 // What a phone needs to find the game that is on.
 const info = () => {
+  if (now === null || now === 'games') return null;
   if (!now) return host ? { secret, name: 'House Horde TV' } : null;
   let r = null; try { r = frame.contentWindow.hhRoom(); } catch {}
   return r && { secret: r.secret, name: r.name, game: now };
 };
-// The phone that cast this TV says which game it wants, learns the secret, and connects as the first controller. It asks right
-// away, so House Horde waits for that instead of starting under another game; older phone pages name no game and mean it.
-const casting = hhCastReceiver(info, (game, soft) => { if (game && !Object.hasOwn(GAMES, game)) return; if (now === null || !soft) open(game); });
-if (casting) setTimeout(() => { if (now === null) open(''); }, 4000); else open('');
+
+// The Game Room on a phone (games/cast-room.js) picks and changes the game, and can be a remote for it. Its messages:
+// { do: 'hi' }, { do: 'open', game }, { do: 'key', key, down }, { do: 'back' }. It hears { room: 1, now, ready } and how to join:
+// the ticket in the game's QR code, or House Horde's secret. 'ready' comes once the game can be joined or steered.
+const BACK = ['ssBack', 'lsBack', 'rpBack', 'fhBack', 'ccBack', 'ftBack', 'hrBack', 'ttBack', 'smBack'], TICKET = /^[\w-]{22}$/;
+const rooms = new Map(); let told = '';
+function state() {
+  const s = { room: 1, now: now === '' ? 'house-horde' : now, ready: false };
+  if (now === '') return host ? { ...s, ready: true, secret } : s;
+  if (now === 'clunker-dash') return ticket ? { ...s, ready: true, ticket } : s;
+  if (!now || now === 'games') return s;
+  try { const w = frame.contentWindow; if (!w.location.href.startsWith(SITE + now + '/') || w.document.readyState !== 'complete') return s; if (TICKET.test(w.hhTicket)) return { ...s, ready: true, ticket: w.hhTicket }; if (w.onRemoteKey) s.ready = true; } catch {}
+  return s;
+}
+function tellRooms() {
+  if (!rooms.size) return;
+  const s = state(), t = JSON.stringify(s); if (t === told) return; told = t;
+  for (const [id, say] of rooms) try { say(s); } catch { rooms.delete(id); }
+}
+setInterval(tellRooms, 400);
+addEventListener('message', e => { if (now === 'clunker-dash' && e.source === frame.contentWindow && e.origin === new URL(GAMES[now]).origin && TICKET.test(e.data && e.data.clunkerTicket)) { ticket = e.data.clunkerTicket; tellRooms(); } });
+function fromRoom(d, id, say) {
+  rooms.set(id, say);
+  if (d.do === 'hi') { if (now === null) open('games'); say(state()); }
+  else if (d.do === 'open') { const g = d.game === 'house-horde' ? '' : d.game; if (g === '' || typeof g === 'string' && Object.hasOwn(GAMES, g)) open(g); say(state()); }
+  else if (now && now !== 'games' && now !== 'clunker-dash') try { // the remote
+    const w = frame.contentWindow;
+    if (d.do === 'key' && /^(Arrow(Left|Right|Up|Down)|Enter)$/.test(d.key)) w.onRemoteKey(1, d.key, !!d.down);
+    if (d.do === 'back') w[BACK.find(f => w[f])]();
+  } catch (e) { console.log('remote: ' + e.message); }
+}
+// A phone on one game's own start page says which game it wants, learns the secret, and connects as the first controller.
+// Older phone pages name no game and mean House Horde. Until somebody picks, the TV shows the list.
+const casting = hhCastReceiver(info, (game, soft) => { if (game && !Object.hasOwn(GAMES, game)) return; if (now === null || now === 'games' || !soft) open(game); }, fromRoom);
+if (casting) setTimeout(() => { if (now === null) open('games'); }, 4000); else open('');
 </script>
 </body></html>
